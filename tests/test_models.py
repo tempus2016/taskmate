@@ -59,6 +59,18 @@ class TestParseDatetime:
         assert result.tzinfo is not None
         assert result.hour == 12
 
+    @pytest.mark.parametrize("value", ["", "   "])
+    def test_empty_string_returns_none_without_warning(self, value, caplog):
+        # Callers pass "" for a missing value; warning on it flooded the log (#1298).
+        with caplog.at_level("WARNING", logger="custom_components.taskmate.models"):
+            assert parse_datetime(value) is None
+        assert "Could not parse stored datetime" not in caplog.text
+
+    def test_garbage_string_still_warns(self, caplog):
+        with caplog.at_level("WARNING", logger="custom_components.taskmate.models"):
+            assert parse_datetime("not-a-date") is None
+        assert "Could not parse stored datetime" in caplog.text
+
 
 # ---------------------------------------------------------------------------
 # format_datetime
