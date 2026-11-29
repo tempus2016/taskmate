@@ -175,7 +175,9 @@ class RafflesMixin:
             raise TaskMateError("child_not_found", child_id=child_id)
         if raffle.get("status") != "open":
             raise TaskMateError("raffle_closed")
-        if parse_datetime(raffle.get("draw_at")) <= dt_util.now():
+        # No readable draw time counts as due, the same as the minutely draw check.
+        draw_at = parse_datetime(raffle.get("draw_at"))
+        if draw_at is None or draw_at <= dt_util.now():
             raise TaskMateError("raffle_drawing")
         if not self.raffle_open_to(raffle, child_id):
             raise TaskMateError("raffle_not_open_to", child_name=child.name)

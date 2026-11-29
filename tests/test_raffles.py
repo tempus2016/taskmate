@@ -90,6 +90,16 @@ class TestTickets:
         with patch(RAFFLES, return_value=later), pytest.raises(ValueError):
             run(coord.async_buy_raffle_tickets(raffle["id"], a.id, 1))
 
+    @pytest.mark.parametrize("stored", ["", None, "not-a-date"])
+    def test_no_tickets_when_the_draw_time_is_unreadable(self, stored):
+        """A raffle with no readable draw time is due, as the minutely draw treats it."""
+        coord, storage, a, _b = _setup()
+        raffle = _raffle(coord)
+        coord.get_raffle(raffle["id"])["draw_at"] = stored
+        with patch(RAFFLES, return_value=_now()), pytest.raises(ValueError):
+            run(coord.async_buy_raffle_tickets(raffle["id"], a.id, 1))
+        assert storage.get_child(a.id).points == 100
+
 
 class TestDraw:
     def test_draw_is_weighted_by_tickets(self):
