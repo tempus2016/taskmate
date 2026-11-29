@@ -62,8 +62,14 @@ def parse_datetime(value: str | datetime | None) -> datetime | None:
     If the datetime is naive (no timezone info), assume UTC for backward
     compatibility. All newly stored datetimes include timezone info via
     format_datetime(), so naive values only appear in legacy data.
+
+    An empty or blank string means "no date" and returns None quietly;
+    callers pass "" for a missing value, so warning on it flooded the log
+    on every refresh (#1298). Other unparseable strings still warn.
     """
     if value is None:
+        return None
+    if isinstance(value, str) and not value.strip():
         return None
     if isinstance(value, datetime):
         if value.tzinfo is None:
