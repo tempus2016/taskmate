@@ -6502,24 +6502,39 @@ class TaskMateChildCard extends LitElement {
   _renderCelebration() {
     const attrs = (window.__taskmate_attrs && window.__taskmate_attrs(this.hass, this.config.entity)) || this.hass?.states?.[this.config.entity]?.attributes || {};
     const pointsIcon = attrs.points_icon || "mdi:star";
+    // A set-time row celebrates as "<chore>@<time>". The chores list and
+    // today's completions key on the base chore id, with the time in time_id.
+    const celebratingId = String(this._celebrating || "");
+    const at = celebratingId.indexOf("@");
+    const baseId = at >= 0 ? celebratingId.slice(0, at) : celebratingId;
+    const timeId = at >= 0 ? celebratingId.slice(at + 1) : "";
     const celebratingChore = (attrs.chores || []).find(
       c => c.id === this._celebrating
     );
+    const baseChore = celebratingChore
+      || (attrs.chores || []).find(c => c.id === baseId);
     const completions = attrs.todays_completions || [];
+    const isSetTime = !!timeId && !celebratingChore;
     const latestCompletion = completions.filter(
-      c => c.chore_id === this._celebrating && c.child_id === this.config.child_id
+      c => (isSetTime
+        ? c.chore_id === baseId && c.time_id === timeId
+        : c.chore_id === this._celebrating) && c.child_id === this.config.child_id
     ).pop();
+    const setTimePoints = isSetTime
+      ? Number((baseChore?.times || []).find(t => String(t.id) === timeId)?.points) || 0
+      : null;
     const points = (this._celebrationPoints != null)
       ? this._celebrationPoints
       : (latestCompletion && latestCompletion.points != null)
         ? latestCompletion.points
-        : (celebratingChore?.points || 0);
+        : (setTimePoints != null)
+          ? setTimePoints
+          : (celebratingChore?.points || 0);
     // A chore a parent still has to approve hasn't paid yet, so the overlay
     // must not say it has. Auto-approved chores keep the plain "+N".
     const child = (attrs.children || []).find(c => c.id === this.config.child_id);
     // A set-time row celebrates as "<chore>@<time>"; the rule lives on the chore.
-    const approvalChore = celebratingChore
-      || (attrs.chores || []).find(c => c.id === String(this._celebrating || "").split("@")[0]);
+    const approvalChore = baseChore;
     const awaiting = approvalChore ? this._needsApproval(approvalChore, child) : false;
 
     return html`
