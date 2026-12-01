@@ -79,7 +79,8 @@ class QuestsMixin:
 
         Returned shape (for sensors / cards):
         ``{quest_id, name, icon, total_steps, step, done, times_completed,
-        bonus_points, next_chore_id}``, plus ``last_completed`` (the local
+        bonus_points, next_chore_id}``, plus ``steps`` (the chore ids, in
+        order) while the quest is running, and ``last_completed`` (the local
         date, ``YYYY-MM-DD``) once the child has finished it at least once —
         the trophy cabinet card dates a finished quest by it.
         """
@@ -103,6 +104,10 @@ class QuestsMixin:
                 "bonus_points": quest.bonus_points,
                 "next_chore_id": quest.steps[step] if not done and step < total else "",
             }
+            if not done:
+                # The chain, so the child card can list every step (#1307).
+                # Only while it is running: overview attributes are capped.
+                entry["steps"] = list(quest.steps)
             if times > 0 and (last := _local_date(prog.get("last_completed"))):
                 entry["last_completed"] = last
             out.append(entry)

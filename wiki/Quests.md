@@ -47,6 +47,19 @@ In the quest dialog you tap chores to add them as steps, then use the ▲▼ con
 
 ---
 
+## On the Child Card
+
+The [child card](Dashboard-Cards.md#child-card) shows a box for each quest the child is on, under the advent strip: the quest's name and bonus, a progress bar, "Step 2 of 6", and the next step. When that chore can be done now, the box has its own **Done** button, and the chore is tagged "Quest step 2 of 6" in the list. Tap the box to see every step: done steps are ticked, the next one says "Do this next", and later ones are greyed out.
+
+| Option | Default | Description |
+|--------|---------|-------------|
+| `show_quests` | `true` | Show the quest box and the tag |
+| `quest_layout` | `strip` | `strip` shows progress and the next step; `trail` lists every step without a tap |
+
+A quest finished today shows "Quest complete" until the end of the day. After that the [Trophy Cabinet card](Trophy-Cabinet-Card.md) keeps it.
+
+---
+
 ## Sensor Attributes
 
 Each child's entry in the `sensor.taskmate_overview` `children` attribute carries a `quests` array. Each item describes that child's progress through one active quest assigned to them:
@@ -62,6 +75,7 @@ Each child's entry in the `sensor.taskmate_overview` `children` attribute carrie
 | `times_completed` | How many times this child has finished the chain |
 | `bonus_points` | The bonus awarded on completion |
 | `next_chore_id` | The chore ID the child needs to do next (empty when done) |
+| `steps` | The quest's chore IDs in order; only while the quest is running |
 | `last_completed` | The day this child last finished the chain (`YYYY-MM-DD`); only there once they have finished it. The [Trophy Cabinet card](Trophy-Cabinet-Card.md) uses it to date the quest |
 
 Only **active** quests assigned to the child appear in the array.

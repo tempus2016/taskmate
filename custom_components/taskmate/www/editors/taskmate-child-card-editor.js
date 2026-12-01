@@ -211,6 +211,18 @@ class TaskMateChildCardEditor extends LitElement {
           },
         },
       },
+      {
+        name: 'quest_layout',
+        selector: {
+          select: {
+            options: [
+              { value: 'strip', label: this._t('child.editor.quest_layout_strip') },
+              { value: 'trail', label: this._t('child.editor.quest_layout_trail') },
+            ],
+            mode: 'dropdown',
+          },
+        },
+      },
       { name: 'sort_available_first', selector: { boolean: {} } },
       { name: 'include_anytime_chores', selector: { boolean: {} } },
       { name: 'show_countdown', selector: { boolean: {} } },
@@ -218,6 +230,7 @@ class TaskMateChildCardEditor extends LitElement {
       { name: 'show_help_button', selector: { boolean: {} } },
       { name: 'show_mood', selector: { boolean: {} } },
       { name: 'show_weekly_goal', selector: { boolean: {} } },
+      { name: 'show_quests', selector: { boolean: {} } },
       { name: 'show_personal_bests', selector: { boolean: {} } },
       { name: 'show_boost_alert', selector: { boolean: {} } },
       { name: 'show_appeals', selector: { boolean: {} } },
@@ -242,10 +255,10 @@ class TaskMateChildCardEditor extends LitElement {
     return {
       top: pick('entity', 'child_id', 'time_category'),
       appearance: pick('card_design', 'density'),
-      appearanceMore: pick('seasonal', 'show_description', 'set_times_layout'),
+      appearanceMore: pick('seasonal', 'show_description', 'set_times_layout', 'quest_layout'),
       which: pick('sort_available_first', 'include_anytime_chores', 'due_days_mode', 'recurrence_done_mode',
         'first_come_claimed_mode', 'dependency_mode', 'elapsed_time_mode'),
-      kid: pick('show_countdown', 'show_minutes_left', 'show_help_button', 'show_mood', 'show_weekly_goal',
+      kid: pick('show_countdown', 'show_minutes_left', 'show_help_button', 'show_mood', 'show_weekly_goal', 'show_quests',
         'show_personal_bests', 'show_boost_alert', 'show_screen_time', 'show_tour', 'pre_reader'),
       kidNested: pick('pre_reader_labels'),
       advanced: pick('show_parent_actions', 'show_appeals', 'pre_reader_points', 'debug'),
@@ -313,6 +326,8 @@ class TaskMateChildCardEditor extends LitElement {
       show_help_button: this._t('child.editor.show_help_button'),
       show_mood: this._t('child.editor.show_mood'),
       show_weekly_goal: this._t('child.editor.show_weekly_goal'),
+      show_quests: this._t('child.editor.show_quests'),
+      quest_layout: this._t('child.editor.quest_layout'),
       show_personal_bests: this._t('child.editor.show_personal_bests'),
       show_boost_alert: this._t('child.editor.show_boost_alert'),
       show_appeals: this._t('child.editor.show_appeals'),
@@ -343,6 +358,8 @@ class TaskMateChildCardEditor extends LitElement {
       dependency_mode: this._t('child.editor.dependency_helper'),
       elapsed_time_mode: this._t('child.editor.elapsed_helper'),
       set_times_layout: this._t('common.set_times.layout_helper'),
+      show_quests: this._t('child.editor.show_quests_helper'),
+      quest_layout: this._t('child.editor.quest_layout_helper'),
       sort_available_first: this._t('child.editor.sort_available_first_helper'),
       include_anytime_chores: this._t('child.editor.include_anytime_chores_helper'),
       show_parent_actions: this._t('common.editor.show_parent_actions_helper'),
@@ -373,6 +390,8 @@ class TaskMateChildCardEditor extends LitElement {
       show_help_button: this.config.show_help_button ?? this._helpButtonDefault(),
       show_mood: this.config.show_mood !== false,
       show_weekly_goal: this.config.show_weekly_goal !== false,
+      show_quests: this.config.show_quests !== false,
+      quest_layout: this.config.quest_layout === 'trail' ? 'trail' : 'strip',
       show_personal_bests: this.config.show_personal_bests !== false,
       show_boost_alert: this.config.show_boost_alert !== false,
       show_appeals: this.config.show_appeals !== false,
@@ -446,6 +465,7 @@ class TaskMateChildCardEditor extends LitElement {
         time_category: 'anytime', due_days_mode: 'hide',
         recurrence_done_mode: 'dim', elapsed_time_mode: 'dim',
         first_come_claimed_mode: 'hide', set_times_layout: 'family', sort_available_first: true,
+        show_quests: true, quest_layout: 'strip',
       };
       // Options the child's stage (#1262) fills in stay out of the YAML
       // until the parent actually sets them, so the stage keeps working.
