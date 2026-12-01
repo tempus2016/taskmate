@@ -2522,6 +2522,11 @@ class ChoresMixin:
         if self.unmet_dependencies(chore, child_id):
             return False
 
+        # Season pack quest-only chores (#1306): held back until this child
+        # reaches that step, so one can't be used up before the quest needs it.
+        if self.quest_step_locked(chore, child_id):
+            return False
+
         # Calendar moves/removals (#977): an occurrence removed from today, or
         # moved away from it, takes the chore off today's list; one moved onto
         # today puts it on, whatever the regular schedule says.
@@ -2679,7 +2684,10 @@ class ChoresMixin:
 
         A recurring chore asks its recurrence window (which also honours the
         minimum gap); any other chore only has the gap (#1267) to wait out.
+        A pack chore waiting for its quest step has no date to give (#1306).
         """
+        if self.quest_step_locked(chore, child_id):
+            return None
         if getattr(chore, "schedule_mode", "specific_days") == "recurring":
             return self.recurrence_next_open(chore, child_id, today)
         return self.min_gap_rest_until(chore, child_id, today)
