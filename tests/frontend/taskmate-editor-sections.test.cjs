@@ -76,7 +76,7 @@ test("child editor summaries describe the current settings", () => {
   assert.equal(s.appearance, "Global design · Compact · Custom header colour · Seasonal on");
   assert.equal(s.which, "Available first · Not due: hide · Missed: dim · 4 more");
   // Pre-Reader Mode hides the help button by default, so 7 of the 9 are on.
-  assert.match(s.kid, /^\d of 9 on · Picture mode on$/);
+  assert.match(s.kid, /^\d+ of 10 on · Picture mode on$/);
   assert.equal(s.advanced, "Parent actions on · Appeals on · Debug on");
 });
 

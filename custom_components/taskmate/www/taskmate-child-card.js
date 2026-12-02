@@ -1974,6 +1974,48 @@ class TaskMateChildCard extends LitElement {
       .tm-advent-today button:disabled { opacity: .5; cursor: default; }
       .tm-advent-ft { padding: 6px 12px 10px; font-size: .8rem; color: var(--secondary-text-color, #727272); }
       .tm-care-wrap.tmd { margin: 4px 0 10px; }
+      /* Quests (#1307): one box per active quest, under the advent strip. */
+      .tm-quests { display: grid; gap: 8px; margin: 0 16px 12px; }
+      .tm-quests.tmd { margin: 0 0 12px; }
+      .tm-quest { border-radius: 14px; overflow: hidden; background: var(--secondary-background-color, #f3f3f3); color: var(--primary-text-color, #33373d); }
+      .tm-quest-hd { display: flex; align-items: center; gap: 8px; inline-size: 100%; min-block-size: 44px; padding: 8px 12px 0; border: 0; background: none; color: inherit; font: inherit; text-align: start; cursor: pointer; }
+      .tm-quest-hd > ha-icon { --mdc-icon-size: 22px; flex: none; color: var(--tm-child, var(--primary-color, #03a9f4)); }
+      .tm-quest-hd b { flex: 1; min-width: 0; font-size: .95rem; overflow-wrap: anywhere; }
+      .tm-quest-bonus { flex: none; border-radius: 999px; padding: 2px 8px; font-size: .78rem; font-weight: 700; white-space: nowrap;
+        background: color-mix(in srgb, var(--primary-color, #03a9f4) 16%, transparent); }
+      .tm-quest-hd .chev { --mdc-icon-size: 20px; flex: none; color: var(--secondary-text-color, #727272); }
+      .tm-quest-bar { display: flex; gap: 4px; padding: 8px 12px 0; }
+      .tm-quest-bar i { flex: 1; block-size: 8px; border-radius: 4px; background: var(--divider-color, rgba(0,0,0,.12)); }
+      .tm-quest-bar i.done { background: var(--success-color, #43a047); }
+      .tm-quest-bar i.next { background: #f9a825; }
+      .tm-quest-meta { padding: 4px 12px 10px; font-size: .8rem; color: var(--secondary-text-color, #727272); }
+      .tm-quest-next { display: flex; align-items: center; gap: 12px; padding: 10px 12px; color: var(--primary-text-color, #33373d);
+        background: color-mix(in srgb, #f9a825 16%, var(--card-background-color, var(--ha-card-background, #fff)));
+        border-top: 1px solid color-mix(in srgb, #f9a825 45%, transparent); }
+      .tm-quest-next > ha-icon { color: #f9a825; }
+      .tm-quest-next > ha-icon { --mdc-icon-size: 28px; flex: none; }
+      .tm-quest-next .bd { flex: 1; min-width: 0; font-size: .9rem; line-height: 1.3; overflow-wrap: anywhere; }
+      .tm-quest-next .bd small { display: block; opacity: .8; font-size: .8rem; }
+      .tm-quest-next button { flex: none; border: 0; border-radius: 10px; padding: 8px 14px; min-block-size: 44px; font: inherit; font-weight: 700; cursor: pointer;
+        background: var(--primary-color, #03a9f4); color: var(--text-primary-color, #fff); }
+      .tm-quest-next button:disabled { opacity: .5; cursor: default; }
+      .tm-quest-trail { list-style: none; margin: 0; padding: 0 12px 10px; }
+      .tm-quest-trail li { display: flex; align-items: center; gap: 10px; padding: 4px 0; font-size: .88rem; }
+      .tm-quest-trail .n { flex: none; display: grid; place-items: center; inline-size: 26px; block-size: 26px; border-radius: 50%; font-size: .78rem; font-weight: 700;
+        background: var(--divider-color, rgba(0,0,0,.12)); color: var(--secondary-text-color, #727272); }
+      .tm-quest-trail .lbl { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+      .tm-quest-trail li.done .n { background: var(--success-color, #43a047); color: #fff; }
+      .tm-quest-trail li.done .lbl { color: var(--secondary-text-color, #727272); text-decoration: line-through; }
+      .tm-quest-trail li.next { font-weight: 700; }
+      .tm-quest-trail li.next .n { background: #f9a825; color: #3e2723; }
+      .tm-quest-trail li.later .lbl { color: var(--secondary-text-color, #727272); }
+      .tm-quest-trail .go { flex: none; font-size: .75rem; font-weight: 700; }
+      .tm-quest.finished { display: flex; align-items: center; gap: 10px; padding: 10px 12px; }
+      .tm-quest.finished .ic { font-size: 1.6rem; line-height: 1; }
+      .tm-quest.finished .bd { flex: 1; min-width: 0; font-size: .9rem; line-height: 1.3; }
+      .tm-quest.finished .bd small { display: block; color: var(--secondary-text-color, #727272); font-size: .8rem; }
+      .quest-step-label { display: inline-flex; align-items: center; gap: 3px; font-size: 12px; font-weight: 700; color: var(--primary-text-color, #212121); }
+      .quest-step-label ha-icon { --mdc-icon-size: 12px; color: #f9a825; }
       .tm-care { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 14px; text-align: start;
         background: var(--secondary-background-color, #f3f3f3); color: var(--primary-text-color, #33373d); font: inherit; font-size: .9rem; line-height: 1.3; border: 0; }
       .tm-care .ic { font-size: 1.6rem; line-height: 1; }
@@ -3565,6 +3607,7 @@ class TaskMateChildCard extends LitElement {
 
         ${this._renderCareBlocks(child, "classic")}
         ${this._renderAdvent(child, attrs, allChores, "classic")}
+        ${this._renderQuests(child, allChores, childChores, todaysCompletions, "classic")}
         <div class="chores-container">
           ${this._renderDayTabs(child, allChores, "classic")}
           ${this._showingTomorrow(child, allChores)
@@ -4157,6 +4200,7 @@ class TaskMateChildCard extends LitElement {
           </div>` : ""}
         ${this._renderCareBlocks(child, "tmd")}
         ${this._renderAdvent(child, attrs, allChores, "tmd")}
+        ${this._renderQuests(child, allChores, childChores, todaysCompletions, "tmd")}
         ${this._renderDayTabs(child, allChores, "tmd")}
         ${this._showingTomorrow(child, allChores)
           ? this._renderTomorrow(child, allChores, "tmd")
@@ -4314,6 +4358,7 @@ class TaskMateChildCard extends LitElement {
     const sharedLabel = r.shared !== undefined && (r.chore.daily_limit || 1) > 1 && !r.firstComeLocked
       ? `${Math.min(r.shared, r.chore.daily_limit)}/${r.chore.daily_limit}`
       : "";
+    const questStep = r.done ? null : this._questStepOf(r.chore, r.child);
     const weeklyLabel = r.chore._weeklyTarget > 0
       ? this._t("child.weekly_target_progress", { done: r.chore._weeklyProgress, target: __tmNum(this.hass, r.chore._weeklyTarget) })
       : "";
@@ -4322,7 +4367,7 @@ class TaskMateChildCard extends LitElement {
     // there is no second note here squeezing the name.
     return html`
       ${(r.boost && !r.done) || r.mandatory || r.auction || r.photo || r.openEnded || depNames.length
-        || (!r.done && this._choreSteps(r.chore).length) || recLabel || firstComeLabel || sharedLabel || weeklyLabel || (r.team && !r.done)
+        || (!r.done && this._choreSteps(r.chore).length) || recLabel || firstComeLabel || sharedLabel || weeklyLabel || (r.team && !r.done) || questStep
         || this._hasStreakOrReminder(r.chore, r.child, r.done)
         || (!r.done && (r.chore.estimated_minutes || r.chore.quantity_unit || this._helpEnabled())) ? html`
         <div class="tmd-meta">
@@ -4339,6 +4384,7 @@ class TaskMateChildCard extends LitElement {
           ${firstComeLabel ? this._designWhyTag("✅", firstComeLabel) : ""}
           ${sharedLabel ? html`<span class="tmd-tag tm-shared-limit">👥 ${sharedLabel}</span>` : ""}
           ${weeklyLabel ? html`<span class="tmd-tag">📅 ${weeklyLabel}</span>` : ""}
+          ${questStep ? html`<span class="tmd-tag tm-quest-tag">🗺️ ${_ltrNums(this._t("child.quest_step_tag", { step: __tmNum(this.hass, questStep.step), total: __tmNum(this.hass, questStep.total) }))}</span>` : ""}
           ${r.team && !r.done ? this._renderTeamProgress(r.team, "tmd-tag") : ""}
           ${this._renderStepsTag(r.chore, r.child, r.done, "tmd-tag")}
         </div>` : ""}
@@ -5876,6 +5922,7 @@ class TaskMateChildCard extends LitElement {
     // Done, but a parent still has to check it: the row says so instead of
     // looking exactly like a paid one. Undo works the same either way.
     const isAwaiting = isCompletedForToday && this._isAwaitingApproval(chore, child, childCompletionsToday);
+    const questStep = this._questStepOf(chore, child);
 
     // Chore number (1-indexed for display) and color class (cycle through 8 colors)
     const choreNumber = choreIndex + 1;
@@ -6004,6 +6051,12 @@ class TaskMateChildCard extends LitElement {
             ${chore.difficulty ? html`<span class="difficulty-badge difficulty-${chore.difficulty}">${this._t('child.difficulty_' + chore.difficulty) || chore.difficulty}</span>` : ''}
             ${this.config.show_description && chore.description ? html`
               <div class="chore-description">${chore.description}</div>
+            ` : ''}
+            ${!isCompletedForToday && questStep ? html`
+              <div class="quest-step-label">
+                <ha-icon icon="mdi:map-marker-path"></ha-icon>
+                ${_ltrNums(this._t('child.quest_step_tag', { step: __tmNum(this.hass, questStep.step), total: __tmNum(this.hass, questStep.total) }))}
+              </div>
             ` : ''}
             ${depBlocked && (chore._dependencyNames || []).length ? html`
               <div class="dependency-label">
@@ -7392,6 +7445,104 @@ class TaskMateChildCard extends LitElement {
           </div>` : ""}
         <div class="tm-advent-ft">${_ltrNums(this._t("child.advent_opened", { done: opened, total: __tmNum(this.hass, counted.length) }))}${badgeLine}</div>
       </div>`;
+  }
+
+  /**
+   * Quests (#1307): the active quests this child is on, from the overview
+   * sensor's per-child `quests`. A quest finished today stays as a one-line
+   * "Quest complete" until the day ends; the Trophy Cabinet keeps it after.
+   */
+  _questsFor(child) {
+    if (this.config.show_quests === false) return [];
+    const d = new Date();
+    const today = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    return ((child && child.quests) || []).filter(q => q && Number(q.total_steps) > 0
+      && (!q.done || q.last_completed === today));
+  }
+
+  /** The quest step this chore is for this child right now, if any: {step, total}. */
+  _questStepOf(chore, child) {
+    const q = this._questsFor(child).find(x => !x.done && x.next_chore_id && x.next_chore_id === chore.id);
+    return q ? { step: Number(q.step) + 1, total: Number(q.total_steps) } : null;
+  }
+
+  /**
+   * Whether the quest box can offer Done for its next step: the chore is on
+   * today's list for this child, not done yet, and nothing locks it (the same
+   * locks every row uses). Otherwise the box only names it.
+   */
+  _questCanDo(chore, child, childChores, todaysCompletions) {
+    const row = chore && (childChores || []).find(c => c.id === chore.id);
+    if (!row) return false;
+    if ((todaysCompletions || []).some(c => c.chore_id === chore.id && c.child_id === child.id)) return false;
+    if (this._optimisticCompletions && this._optimisticCompletions[`${chore.id}_${child.id}`]) return false;
+    return !this._choreLocks(row, false).locked;
+  }
+
+  _toggleQuest(id, open) {
+    this._questOpen = { ...(this._questOpen || {}), [id]: !open };
+    this.requestUpdate();
+  }
+
+  /** Called from the classic render() AND _renderDesigned (the two-render-paths rule). */
+  _renderQuests(child, allChores, childChores, todaysCompletions, mode) {
+    const quests = this._questsFor(child);
+    if (!quests.length) return "";
+    const byId = new Map((allChores || []).map(c => [c.id, c]));
+    const trailDefault = this.config.quest_layout === "trail";
+    const pointsName = this._pointsNameFor();
+    const quest = (q) => {
+      const bonus = this._t("child.quest_bonus", { points: __tmNum(this.hass, q.bonus_points || 0), points_name: pointsName });
+      if (q.done) {
+        return html`<div class="tm-quest finished" role="status">
+          <span class="ic" aria-hidden="true">🏆</span>
+          <div class="bd"><b>${this._t("child.quest_complete", { name: q.name })}</b><small>${bonus}</small></div>
+        </div>`;
+      }
+      const total = Number(q.total_steps);
+      const step = Math.min(Number(q.step) || 0, total - 1);
+      const stepText = _ltrNums(this._t("child.quest_step", { step: __tmNum(this.hass, step + 1), total: __tmNum(this.hass, total) }));
+      const next = byId.get(q.next_chore_id);
+      const open = this._questOpen && q.quest_id in this._questOpen ? this._questOpen[q.quest_id] : trailDefault;
+      const steps = Array.isArray(q.steps) ? q.steps : [];
+      const canDo = this._questCanDo(next, child, childChores, todaysCompletions);
+      const loading = next ? !!this._loading[next.id] : false;
+      const trailId = `tm-quest-${q.quest_id}`;
+      const stateWord = (i) => this._t(i < step ? "child.quest_state_done" : i === step ? "child.quest_state_next" : "child.quest_state_later");
+      return html`<div class="tm-quest">
+        <button type="button" class="tm-quest-hd" aria-expanded="${open ? "true" : "false"}" aria-controls="${trailId}"
+          @click=${() => this._toggleQuest(q.quest_id, open)}>
+          <ha-icon icon="${q.icon || "mdi:map-marker-path"}"></ha-icon>
+          <b>${q.name}</b>
+          <span class="tm-quest-bonus">${bonus}</span>
+          ${steps.length ? html`<ha-icon class="chev" icon="${open ? "mdi:chevron-up" : "mdi:chevron-down"}"></ha-icon>` : ""}
+        </button>
+        <div class="tm-quest-bar" role="progressbar" aria-label="${stepText}"
+          aria-valuemin="0" aria-valuemax="${total}" aria-valuenow="${step}">
+          ${Array.from({ length: total }, (_, i) => html`<i class="${i < step ? "done" : i === step ? "next" : ""}"></i>`)}
+        </div>
+        <div class="tm-quest-meta">${stepText}</div>
+        ${open && steps.length ? html`<ol class="tm-quest-trail" id="${trailId}">
+          ${steps.map((id, i) => {
+            const c = byId.get(id);
+            const cls = i < step ? "done" : i === step ? "next" : "later";
+            return html`<li class="${cls}" aria-label="${`${i + 1}. ${c ? c.name : "…"}: ${stateWord(i)}`}">
+              <span class="n" aria-hidden="true">${i < step ? "✓" : i > step ? "🔒" : __tmNum(this.hass, i + 1)}</span>
+              <span class="lbl" aria-hidden="true">${c ? c.name : "…"}</span>
+              ${i === step ? html`<span class="go" aria-hidden="true">${this._t("child.quest_do_next")}</span>` : ""}
+            </li>`;
+          })}
+        </ol>` : ""}
+        ${next ? html`<div class="tm-quest-next">
+          <ha-icon icon="${next.icon || q.icon || "mdi:map-marker-path"}" aria-hidden="true"></ha-icon>
+          <div class="bd">${this._t("child.quest_next_label")} <b>${next.name}</b>
+            <small>${this._t("child.quest_move_on")} · +${__tmNum(this.hass, next.points || 0)}</small></div>
+          ${canDo ? html`<button type="button" ?disabled=${loading}
+            @click=${() => { if (!loading) this._handleComplete(next, child); }}>${this._t("child.done")} ✓</button>` : ""}
+        </div>` : ""}
+      </div>`;
+    };
+    return html`<div class="tm-quests ${mode === "tmd" ? "tmd" : ""}">${quests.map(quest)}</div>`;
   }
 
   _renderCareBlocks(child, mode) {
