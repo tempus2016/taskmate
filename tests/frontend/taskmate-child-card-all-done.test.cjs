@@ -160,7 +160,7 @@ test("mood strip CSS: one row of five, 44px floor, designed styles use tokens", 
   const src = require("node:fs").readFileSync(
     require("node:path").join(__dirname, "../../custom_components/taskmate/www/taskmate-child-card.js"), "utf8");
   const rule = (sel) => {
-    const m = src.match(new RegExp(`\\n\\s*${sel.replace(/[.()]/g, "\\$&")} \\{([^}]*)\\}`));
+    const m = src.match(new RegExp(`\\n\\s*${sel.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")} \\{([^}]*)\\}`));
     assert.ok(m, `rule for ${sel}`);
     return m[1];
   };

@@ -100,6 +100,6 @@ test("every card editor's entity field uses the shared selector", () => {
   for (const f of files) {
     const src = readFileSync(path.join(dir, f), "utf8");
     const role = f === "taskmate-photo-gallery-card-editor.js" ? `, "activity"` : "";
-    assert.match(src, new RegExp(`name: ["']entity["'],\\s*selector: window\\.__taskmate_entity_selector\\?\\.\\(this${role.replace(/[()]/g, "\\$&")}\\)`), `${f} has its own entity selector`);
+    assert.match(src, new RegExp(`name: ["']entity["'],\\s*selector: window\\.__taskmate_entity_selector\\?\\.\\(this${role.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\)`), `${f} has its own entity selector`);
   }
 });
