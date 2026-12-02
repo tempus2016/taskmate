@@ -53,6 +53,12 @@ If two seasons overlap (Back to school can start before Summer ends), the cards 
 
 All points and costs are fixed numbers. Change them after the pack installs if they don't suit your family.
 
+### Quest steps
+
+A pack's quest runs through its chores in order. Most of them are everyday jobs that are on the list from the start. The last steps of a quest are chores made only for that quest (Hang the decorations and Trick-or-treat tidy-up; Make a paper chain and Bake Christmas biscuits; Label your school things). Each one stays off a child's list until it's their next step, and then appears. Doing one early wouldn't move the quest on, and it wouldn't come back before the season ends, so this keeps the quest finishable.
+
+Take one of these chores out of the quest, or pause or delete the quest, and it's an ordinary chore again.
+
 ### 🎃 Halloween
 
 | Item | Details |

@@ -194,6 +194,20 @@ def pack_string_keys() -> list[str]:
     return keys
 
 
+def is_quest_only_chore(template_id: str) -> bool:
+    """True for a chore a pack installed only as a step of its quest (#1306).
+
+    Pack chores carry the template id ``season.<season>.<key>``. Such a chore
+    stays off a child's list until it is their current quest step: it rests
+    for longer than the season, so doing it early would use it up.
+    """
+    parts = (template_id or "").split(".")
+    if len(parts) != 3 or parts[0] != "season":
+        return False
+    spec = PACKS.get(parts[1], {}).get("chores", {}).get(parts[2])
+    return bool(spec and spec.get("quest_only"))
+
+
 def pack_contents(season: str) -> list[dict]:
     """What a pack holds, for the panel's chips and Preview: kind, key and the
     fixed numbers. Names are looked up by the panel from the same keys."""
