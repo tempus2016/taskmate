@@ -130,6 +130,8 @@ show_minutes_left: true       # (v7.0.0) "About 25 min left" from the chores' es
 show_help_button: true        # (v7.0.0) the "I'm stuck" button on each outstanding chore
 show_mood: true               # (v7.0.0) end-of-day mood check-in once the day's chores are done
 show_weekly_goal: true        # (v7.0.0) the child's own weekly goal (needs the global setting)
+show_quests: true             # the quest box and the "Quest step" tag on the next step's chore
+quest_layout: strip           # strip | trail — compact progress, or every step listed
 show_boost_alert: true        # (v7.1.0) the full-card BOOST! alert when a boost starts
 show_appeals: true            # (v7.1.0) what the child can appeal, and how it went
 show_tomorrow: true           # the Today / Tomorrow switch, when something is due tomorrow
@@ -193,6 +195,7 @@ header_color: "#9b59b6"       # leave unset to use the child's own colour
 - **Mood check-in (v7.0.0)** — once the day's chores are done, the card asks "How was your day?" with five faces. One answer per day. Hide it with `show_mood: false`. See [Mood Check-In](Mood-Check-In.md)
 - **Boosts (v7.1.0)** — a live [boost](Boost-Windows.md) shows a countdown banner and ×2 chips with the boosted points; when it starts the card is covered by a BOOST! alert once per device. Hide the alert with `show_boost_alert: false`
 - **Weekly goal (v7.0.0)** — while weekly goals are on in Settings, the child sets their own points target for the week and sees a progress bar towards it. Hide it with `show_weekly_goal: false`. See [Weekly Goals](Weekly-Goals.md)
+- **Quests** — each [quest](Quests.md) the child is on gets a box under the advent strip: its name, the bonus, a progress bar, "Step 2 of 6", and the next step with a **Done** button when that chore can be done now. The next step's chore is also tagged "Quest step 2 of 6" in the list. Tap the box to list every step (done, next, later); `quest_layout: trail` opens it by default. A quest finished today shows "Quest complete" until the day ends. Hide it all with `show_quests: false`
 - **Sick day (v7.0.0)** — on a [sick day](Sick-Days.md) the card says "Rest up and get better" and shows no chores due; anything already ticked stays listed so it can still be undone
 - **Make it right (v7.0.0)** — after a penalty with a [make-it-right](Make-It-Right-Penalties.md) chore, the card says which chore to do and by when to earn points back, and that chore appears on the list even if it isn't normally due
 - **Per-chore streaks** — a chore done on two or more of its due days in a row shows **🔥 N days**. See [Per-Chore Streaks](Per-Chore-Streaks.md)

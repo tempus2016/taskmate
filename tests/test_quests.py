@@ -220,3 +220,26 @@ class TestQuestLastCompleted:
         coord = _coord([q], Child(name="Mia", id="kid"))
         coord._progress["q1"] = {"kid": {"step": 0, "completed_count": 3, "last_completed": "2024-02-11T18:30:00"}}
         assert coord.quest_progress_for_child("kid")[0]["last_completed"] == "2024-02-11"
+
+
+# ---------------------------------------------------------------------------
+# child card (#1307): a running quest lists its steps; a finished one doesn't
+# ---------------------------------------------------------------------------
+
+
+class TestQuestStepsForCards:
+    def test_running_quest_lists_its_steps_in_order(self):
+        q = Quest(name="Morning", steps=["a", "b", "c"], id="q1")
+        coord = _coord([q], Child(name="Mia", id="kid"))
+        run(coord._async_advance_quests("kid", "a"))
+        (entry,) = coord.quest_progress_for_child("kid")
+        assert entry["steps"] == ["a", "b", "c"]
+        assert entry["next_chore_id"] == "b"
+
+    def test_finished_quest_leaves_the_steps_out(self):
+        q = Quest(name="Once", steps=["a"], bonus_points=0, id="q1")
+        coord = _coord([q], Child(name="Mia", id="kid", points=0, total_points_earned=0))
+        run(coord._async_advance_quests("kid", "a"))
+        (entry,) = coord.quest_progress_for_child("kid")
+        assert entry["done"] is True
+        assert "steps" not in entry
