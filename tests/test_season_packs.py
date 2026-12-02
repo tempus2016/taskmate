@@ -381,6 +381,69 @@ def test_little_elf_badge_after_20_doors(coord):
     coord.badges.award_manually.assert_awaited_once_with("k1", badge_id, manual=False)
 
 
+# ── Quest-only chores (#1306) ────────────────────────────────────────────────
+
+
+def _elf_helper(coord):
+    _on(coord, "christmas")
+    run(coord.async_sync_season_packs(date(2026, 12, 1)))
+    chores = {
+        c.template_id.rsplit(".", 1)[1]: c
+        for c in coord.storage.get_chores()
+        if c.template_id.startswith("season.christmas.")
+    }
+    coord.occurrence_override = MagicMock(return_value=None)
+    dt_util_mock._now = dt.datetime(2026, 12, 1, 9, 0, tzinfo=dt.UTC)
+    return chores, coord.storage.get_quests()[0]
+
+
+def test_quest_only_chores_wait_for_their_step(coord):
+    chores, quest = _elf_helper(coord)
+
+    def avail(key, kid="k1"):
+        return coord.is_chore_available_for_child(chores[key], kid)
+
+    # The pack's everyday chores are on the list from day one...
+    assert avail("write_cards") and avail("wrap_gift") and avail("set_table")
+    # ...but the quest-only ones wait for their step, so they can't be used up early.
+    assert not avail("paper_chain") and not avail("bake_biscuits")
+
+    coord.storage.set_quest_child_progress(quest.id, "k1", {"step": 4})
+    assert avail("paper_chain") and not avail("bake_biscuits")
+    assert not avail("paper_chain", "k2")  # each child has their own progress
+
+    coord.storage.set_quest_child_progress(quest.id, "k1", {"step": 5})
+    assert not avail("paper_chain") and avail("bake_biscuits")
+
+    coord.storage.set_quest_child_progress(quest.id, "k1", {"step": 6, "completed_count": 1})
+    assert not avail("bake_biscuits")  # quest finished: nothing left to unlock
+
+
+def test_locked_quest_chore_has_no_next_open_date(coord):
+    chores, _quest = _elf_helper(coord)
+    assert coord.chore_next_open(chores["paper_chain"], "k1") is None
+
+
+def test_quest_only_chore_is_ordinary_once_out_of_the_quest(coord):
+    chores, quest = _elf_helper(coord)
+    # A parent took the step out of the quest: it's just a chore now.
+    quest.steps = [s for s in quest.steps if s != chores["paper_chain"].id]
+    coord.storage.update_quest(quest)
+    assert coord.is_chore_available_for_child(chores["paper_chain"], "k1")
+    # A paused or deleted quest doesn't hide its chores either.
+    quest.active = False
+    coord.storage.update_quest(quest)
+    assert coord.is_chore_available_for_child(chores["bake_biscuits"], "k1")
+    coord.storage.remove_quest(quest.id)
+    assert coord.is_chore_available_for_child(chores["bake_biscuits"], "k1")
+
+
+def test_quest_only_flag_is_only_on_quest_steps():
+    for season, pack in PACKS.items():
+        flagged = {k for k, c in pack["chores"].items() if c.get("quest_only")}
+        assert flagged <= set(pack.get("quest", {}).get("steps", [])), season
+
+
 # ── Remove pack ──────────────────────────────────────────────────────────────
 
 

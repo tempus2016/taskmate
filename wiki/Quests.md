@@ -17,6 +17,7 @@ Step 1 chore approved → Step 2 unlocks → … → Final step approved → Bon
 - A child advances **one step** each time the chore at their **current step** is completed and approved
 - Only the chore matching the current step advances the quest — completing a later chore early does nothing for the quest
 - Bonus sub-task completions don't count toward quest steps
+- A [season pack](Season-Event-Packs.md#quest-steps) chore made only for its quest stays hidden until it's the child's current step
 - Finishing the final step awards the quest's **bonus points**, fires a `taskmate_quest_completed` event, and triggers an epic [celebration](Celebrations.md)
 
 > Quests are built from existing chores, so create your chores first. See [Chores](Chores.md).

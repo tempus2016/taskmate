@@ -17,6 +17,7 @@ from homeassistant.util import dt as dt_util
 from . import notify_strings
 from .errors import TaskMateError
 from .models import PointsTransaction, Quest
+from .season_packs import is_quest_only_chore
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -112,6 +113,26 @@ class QuestsMixin:
                 entry["last_completed"] = last
             out.append(entry)
         return out
+
+    def quest_step_locked(self, chore, child_id: str) -> bool:
+        """True while a pack's quest-only chore isn't this child's current step (#1306).
+
+        Only chores a season pack made for its quest are held back. Once no
+        active quest for this child has the chore as a step (a parent took it
+        out, paused or deleted the quest) it is an ordinary chore again. A
+        finished quest keeps its quest-only chores locked.
+        """
+        if not is_quest_only_chore(getattr(chore, "template_id", "")):
+            return False
+        waiting = False
+        for quest in self.storage.get_quests():
+            if not quest.active or chore.id not in quest.steps or not self._quest_applies_to(quest, child_id):
+                continue
+            step = int(self.storage.get_quest_child_progress(quest.id, child_id).get("step", 0))
+            if step < len(quest.steps) and quest.steps[step] == chore.id:
+                return False
+            waiting = True
+        return waiting
 
     # ── Progression ──────────────────────────────────────────────────────
     async def _async_advance_quests(self, child_id: str, chore_id: str, completion_id: str = "") -> None:
