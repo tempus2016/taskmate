@@ -578,6 +578,12 @@ class TaskMateRewardsCard extends LitElement {
         flex-shrink: 0;
       }
 
+      /* Jackpot / savings jar not yet full: same grey as an unaffordable claim button */
+      .reward-icon-container.not-ready {
+        background: linear-gradient(135deg, #bdc3c7, #95a5a6);
+        box-shadow: none;
+      }
+
       .reward-icon-container ha-icon {
         --mdc-icon-size: 24px;
         color: white;
@@ -1436,6 +1442,9 @@ class TaskMateRewardsCard extends LitElement {
     const poolFull = enablePoolMode && (
       isJackpot ? jackpotPoolTotal >= displayCost : currentStars >= displayCost
     );
+    // Grey the pool icon until the pool is full. Jackpot funding is shared, so
+    // it applies with or without a child; a savings jar needs a child in context.
+    const poolNotReady = enablePoolMode && !poolFull && (isJackpot || !!childId);
 
     // Wallet mode: affordability based on gross − committed
     const committedPoints = relevantChild?.committed_points || 0;
@@ -1522,7 +1531,7 @@ class TaskMateRewardsCard extends LitElement {
               <ha-icon icon="${isLoading ? 'mdi:loading' : rewardIcon}"></ha-icon>
             </button>
           ` : html`
-            <div class="reward-icon-container" title="${isTimeLocked ? this._timeLockLabel(reward) : (isUnavailable ? this._t('rewards.unavailable_hint') : '')}">
+            <div class="reward-icon-container ${poolNotReady ? 'not-ready' : ''}" title="${isTimeLocked ? this._timeLockLabel(reward) : (isUnavailable ? this._t('rewards.unavailable_hint') : (poolNotReady ? this._t('rewards.not_enough_points') : ''))}">
               <ha-icon icon="${rewardIcon}"></ha-icon>
             </div>
           `}
