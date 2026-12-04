@@ -20,10 +20,10 @@ function isoIn(days) {
 }
 const weekday = (iso) => new Date(`${iso}T12:00:00`).toLocaleDateString(undefined, { weekday: "long" });
 
-function childCard({ design = "classic", child = {}, rewards = [] } = {}) {
+function childCard({ design = "classic", child = {}, rewards = [], config = {} } = {}) {
   const ChildCard = loadCard("taskmate-child-card.js").get("taskmate-child-card");
   const card = new ChildCard();
-  card.setConfig({ entity: ENTITY, child_id: "kid1", card_design: design });
+  card.setConfig({ entity: ENTITY, child_id: "kid1", card_design: design, ...config });
   const calls = [];
   card.hass = {
     states: { [ENTITY]: { state: "ok", attributes: {
@@ -68,6 +68,19 @@ for (const design of DESIGNS) {
     // (1000 - 842) / 45 → 4 days
     assert.ok(markup.includes(localize("child.forecast_body", { rate: 45, day: weekday(isoIn(4)) })), "forecast");
     assert.ok(markup.includes(`<img class="tm-reward-pic" src="${IMG}"`), "the reward picture replaces the icon");
+  });
+}
+
+for (const design of DESIGNS) {
+  test(`child: ${design} hides only the forecast with show_savings_forecast: false`, () => {
+    const child = { points_expiry: { points: 40, date: isoIn(3) }, earn_rate: 45 };
+    const on = render(childCard({ design, rewards: [LEGO], child }).render()).markup;
+    assert.match(on, /tm-care-forecast/);
+    const explicit = render(childCard({ design, rewards: [LEGO], child, config: { show_savings_forecast: true } }).render()).markup;
+    assert.match(explicit, /tm-care-forecast/);
+    const off = render(childCard({ design, rewards: [LEGO], child, config: { show_savings_forecast: false } }).render()).markup;
+    assert.doesNotMatch(off, /tm-care-forecast/);
+    assert.match(off, /tm-care-expiry/, "the other reward strips stay");
   });
 }
 

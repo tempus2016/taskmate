@@ -4273,6 +4273,7 @@
   "child.record_best_week_points": "Больше всего {points_name} за неделю",
   "child.record_best_single_award": "Самая большая разовая награда",
   "child.editor.show_personal_bests": "Показывать новые личные рекорды",
+  "child.editor.show_savings_forecast": "Показывать прогноз накоплений",
   "bests.default_title": "Личные рекорды",
   "bests.error.entity_required": "Укажи сущность",
   "bests.subtitle": "Твои рекорды, которые можно побить",

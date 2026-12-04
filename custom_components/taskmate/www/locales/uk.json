@@ -4273,6 +4273,7 @@
   "child.record_best_week_points": "Найбільше {points_name} за тиждень",
   "child.record_best_single_award": "Найбільша разова нагорода",
   "child.editor.show_personal_bests": "Показувати нові особисті рекорди",
+  "child.editor.show_savings_forecast": "Показувати прогноз заощаджень",
   "bests.default_title": "Особисті рекорди",
   "bests.error.entity_required": "Вкажи сутність",
   "bests.subtitle": "Твої власні рекорди, які треба побити",

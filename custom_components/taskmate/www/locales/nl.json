@@ -4273,6 +4273,7 @@
   "child.record_best_week_points": "Meeste {points_name} in één week",
   "child.record_best_single_award": "Grootste beloning in één keer",
   "child.editor.show_personal_bests": "Nieuwe persoonlijke records tonen",
+  "child.editor.show_savings_forecast": "Spaarprognose tonen",
   "bests.default_title": "Persoonlijke records",
   "bests.error.entity_required": "Kies eerst een entiteit",
   "bests.subtitle": "Je eigen records om te verbreken",

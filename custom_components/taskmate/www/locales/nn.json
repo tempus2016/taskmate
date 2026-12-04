@@ -4273,6 +4273,7 @@
   "child.record_best_week_points": "Flest {points_name} på éi veke",
   "child.record_best_single_award": "Største enkeltløning",
   "child.editor.show_personal_bests": "Vis nye personlege rekordar",
+  "child.editor.show_savings_forecast": "Vis spareprognose",
   "bests.default_title": "Personlege rekordar",
   "bests.error.entity_required": "Oppgje ein entitet",
   "bests.subtitle": "Dine eigne rekordar å slå",

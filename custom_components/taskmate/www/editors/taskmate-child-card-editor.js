@@ -232,6 +232,7 @@ class TaskMateChildCardEditor extends LitElement {
       { name: 'show_weekly_goal', selector: { boolean: {} } },
       { name: 'show_quests', selector: { boolean: {} } },
       { name: 'show_personal_bests', selector: { boolean: {} } },
+      { name: 'show_savings_forecast', selector: { boolean: {} } },
       { name: 'show_boost_alert', selector: { boolean: {} } },
       { name: 'show_appeals', selector: { boolean: {} } },
       { name: 'show_screen_time', selector: { boolean: {} } },
@@ -259,7 +260,7 @@ class TaskMateChildCardEditor extends LitElement {
       which: pick('sort_available_first', 'include_anytime_chores', 'due_days_mode', 'recurrence_done_mode',
         'first_come_claimed_mode', 'dependency_mode', 'elapsed_time_mode'),
       kid: pick('show_countdown', 'show_minutes_left', 'show_help_button', 'show_mood', 'show_weekly_goal', 'show_quests',
-        'show_personal_bests', 'show_boost_alert', 'show_screen_time', 'show_tour', 'pre_reader'),
+        'show_personal_bests', 'show_savings_forecast', 'show_boost_alert', 'show_screen_time', 'show_tour', 'pre_reader'),
       kidNested: pick('pre_reader_labels'),
       advanced: pick('show_parent_actions', 'show_appeals', 'pre_reader_points', 'debug'),
     };
@@ -329,6 +330,7 @@ class TaskMateChildCardEditor extends LitElement {
       show_quests: this._t('child.editor.show_quests'),
       quest_layout: this._t('child.editor.quest_layout'),
       show_personal_bests: this._t('child.editor.show_personal_bests'),
+      show_savings_forecast: this._t('child.editor.show_savings_forecast'),
       show_boost_alert: this._t('child.editor.show_boost_alert'),
       show_appeals: this._t('child.editor.show_appeals'),
       show_screen_time: this._t('child.editor.show_screen_time'),
@@ -393,6 +395,7 @@ class TaskMateChildCardEditor extends LitElement {
       show_quests: this.config.show_quests !== false,
       quest_layout: this.config.quest_layout === 'trail' ? 'trail' : 'strip',
       show_personal_bests: this.config.show_personal_bests !== false,
+      show_savings_forecast: this.config.show_savings_forecast !== false,
       show_boost_alert: this.config.show_boost_alert !== false,
       show_appeals: this.config.show_appeals !== false,
       show_screen_time: this.config.show_screen_time !== false,
@@ -460,7 +463,7 @@ class TaskMateChildCardEditor extends LitElement {
     for (const [key, value] of Object.entries(newValues)) {
       const defaults = {
         show_countdown: true, show_minutes_left: true, show_help_button: helpDefault, show_mood: true, show_weekly_goal: true,
-        show_personal_bests: true, show_boost_alert: true, show_appeals: true, show_screen_time: true,
+        show_personal_bests: true, show_savings_forecast: true, show_boost_alert: true, show_appeals: true, show_screen_time: true,
         show_tour: true, debug: false, density: 'normal', seasonal: true,
         time_category: 'anytime', due_days_mode: 'hide',
         recurrence_done_mode: 'dim', elapsed_time_mode: 'dim',

@@ -4273,6 +4273,7 @@
   "child.record_best_week_points": "Bir haftada en çok {points_name}",
   "child.record_best_single_award": "Tek seferde en büyük ödül",
   "child.editor.show_personal_bests": "Yeni kişisel rekorları göster",
+  "child.editor.show_savings_forecast": "Birikim tahminini göster",
   "bests.default_title": "Kişisel Rekorlar",
   "bests.error.entity_required": "Lütfen bir varlık tanımla",
   "bests.subtitle": "Kırman gereken kendi rekorların",

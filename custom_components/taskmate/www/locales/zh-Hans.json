@@ -4273,6 +4273,7 @@
   "child.record_best_week_points": "单周最多{points_name}",
   "child.record_best_single_award": "单次最高奖励",
   "child.editor.show_personal_bests": "显示新的个人最佳",
+  "child.editor.show_savings_forecast": "显示储蓄预测",
   "bests.default_title": "个人最佳",
   "bests.error.entity_required": "请指定一个实体",
   "bests.subtitle": "挑战你自己的纪录",

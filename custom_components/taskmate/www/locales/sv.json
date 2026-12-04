@@ -4273,6 +4273,7 @@
   "child.record_best_week_points": "Flest {points_name} på en vecka",
   "child.record_best_single_award": "Största enskilda belöning",
   "child.editor.show_personal_bests": "Visa nya personbästan",
+  "child.editor.show_savings_forecast": "Visa sparprognos",
   "bests.default_title": "Personbästan",
   "bests.error.entity_required": "Ange en entitet",
   "bests.subtitle": "Dina egna rekord att slå",
