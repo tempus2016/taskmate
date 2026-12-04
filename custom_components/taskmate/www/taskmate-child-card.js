@@ -8032,7 +8032,7 @@ class TaskMateChildCard extends LitElement {
           aria-label="${this._t("child.rate_stars", { count: n })}" @click=${() => this._rateReward(child, rate, n)}>☆</button>`)}</span>
       </div>`);
     }
-    const next = this._savingsForecast(child);
+    const next = this.config.show_savings_forecast !== false ? this._savingsForecast(child) : null;
     if (next) {
       const r = next.reward;
       // Only a picture uploaded through TaskMate's own image endpoint is shown.

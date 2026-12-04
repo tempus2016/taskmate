@@ -4273,6 +4273,7 @@
   "child.record_best_week_points": "Najwięcej {points_name} w jeden tydzień",
   "child.record_best_single_award": "Największa pojedyncza nagroda",
   "child.editor.show_personal_bests": "Pokaż nowe rekordy życiowe",
+  "child.editor.show_savings_forecast": "Pokaż prognozę oszczędzania",
   "bests.default_title": "Rekordy życiowe",
   "bests.error.entity_required": "Podaj encję",
   "bests.subtitle": "Twoje własne rekordy do pobicia",

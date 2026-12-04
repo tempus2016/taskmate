@@ -4273,6 +4273,7 @@
   "child.record_best_week_points": "1週間の最多{points_name}",
   "child.record_best_single_award": "1回の最大獲得",
   "child.editor.show_personal_bests": "自己ベストの更新を表示",
+  "child.editor.show_savings_forecast": "貯金の見通しを表示",
   "bests.default_title": "自己ベスト",
   "bests.error.entity_required": "エンティティを指定してください",
   "bests.subtitle": "自分の記録をこえよう",

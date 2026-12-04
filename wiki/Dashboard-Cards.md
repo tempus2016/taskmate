@@ -130,6 +130,7 @@ show_minutes_left: true       # (v7.0.0) "About 25 min left" from the chores' es
 show_help_button: true        # (v7.0.0) the "I'm stuck" button on each outstanding chore
 show_mood: true               # (v7.0.0) end-of-day mood check-in once the day's chores are done
 show_weekly_goal: true        # (v7.0.0) the child's own weekly goal (needs the global setting)
+show_savings_forecast: true   # the "At this rate" savings forecast strip
 show_quests: true             # the quest box and the "Quest step" tag on the next step's chore
 quest_layout: strip           # strip | trail — compact progress, or every step listed
 show_boost_alert: true        # (v7.1.0) the full-card BOOST! alert when a boost starts

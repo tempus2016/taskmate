@@ -4273,6 +4273,7 @@
   "child.record_best_week_points": "Most {points_name} in a week",
   "child.record_best_single_award": "Biggest single award",
   "child.editor.show_personal_bests": "Show new personal bests",
+  "child.editor.show_savings_forecast": "Show savings forecast",
   "bests.default_title": "Personal Bests",
   "bests.error.entity_required": "Please define an entity",
   "bests.subtitle": "Your own records to beat",
