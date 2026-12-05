@@ -4267,6 +4267,7 @@
   "child.record_best_week_points": "Meiste {points_name} in einer Woche",
   "child.record_best_single_award": "Größte Einzelbelohnung",
   "child.editor.show_personal_bests": "Neue Bestleistungen anzeigen",
+  "child.editor.show_savings_forecast": "Sparprognose anzeigen",
   "bests.default_title": "Bestleistungen",
   "bests.error.entity_required": "Bitte eine Entität angeben",
   "bests.subtitle": "Deine eigenen Rekorde zum Knacken",

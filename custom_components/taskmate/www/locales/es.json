@@ -4273,6 +4273,7 @@
   "child.record_best_week_points": "Más {points_name} en una semana",
   "child.record_best_single_award": "Mayor premio de una vez",
   "child.editor.show_personal_bests": "Mostrar los nuevos récords personales",
+  "child.editor.show_savings_forecast": "Mostrar previsión de ahorro",
   "bests.default_title": "Récords personales",
   "bests.error.entity_required": "Define una entidad",
   "bests.subtitle": "Tus propios récords por batir",

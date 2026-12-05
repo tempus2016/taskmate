@@ -251,3 +251,68 @@ for (const design of [null, "playroom"]) {
     assert.match(kid1, /Kid 2/);
   });
 }
+
+// ── Pool icon greys out until the pool is full ───────────────────────────
+// Jackpot and savings-jar rows showed a purple circle even when far from the
+// goal, so they looked redeemable. The classic circle now uses the same grey
+// as an unaffordable claim button until the pool is full.
+
+const NOT_READY = /class="reward-icon-container not-ready"/;
+const READY = /class="reward-icon-container\s*"/;
+
+function savingsJar(allocation) {
+  const children = [{ id: "kid1", name: "Kid 1", points: 999 }];
+  const reward = {
+    id: "jar",
+    name: "Bike",
+    icon: "mdi:gift",
+    cost: 20,
+    is_jackpot: false,
+    pool_enabled: true,
+    assigned_to: [],
+    pool_allocations: { kid1: allocation },
+  };
+  return { reward, children };
+}
+
+test("pool icon: an underfunded jackpot is grey with a child selected", () => {
+  const { reward, children } = jackpot(50, [20, 10]);
+  const { classic } = renderRow(makeCard({ selectedChildId: "kid1" }), reward, children);
+  assert.match(classic.markup, NOT_READY);
+});
+
+test("pool icon: an underfunded jackpot is grey with no child selected", () => {
+  const { reward, children } = jackpot(50, [20, 10]);
+  const { classic } = renderRow(makeCard(), reward, children);
+  assert.match(classic.markup, NOT_READY);
+  assert.match(classic.markup, /reward-icon-container not-ready" title="[^"]+"/);
+});
+
+test("pool icon: a full jackpot is the normal colour", () => {
+  const { reward, children } = jackpot(50, [40, 10]);
+  const { classic } = renderRow(makeCard({ selectedChildId: "kid1" }), reward, children);
+  assert.match(classic.markup, READY);
+  assert.doesNotMatch(classic.markup, /not-ready/);
+});
+
+test("pool icon: a savings jar follows the selected child's allocation", () => {
+  const low = savingsJar(5);
+  assert.match(renderRow(makeCard({ selectedChildId: "kid1" }), low.reward, low.children).classic.markup, NOT_READY);
+
+  const full = savingsJar(20);
+  const fullMarkup = renderRow(makeCard({ selectedChildId: "kid1" }), full.reward, full.children).classic.markup;
+  assert.match(fullMarkup, READY);
+  assert.doesNotMatch(fullMarkup, /not-ready/);
+
+  const noChild = renderRow(makeCard(), low.reward, low.children).classic.markup;
+  assert.match(noChild, READY);
+  assert.doesNotMatch(noChild, /not-ready/);
+});
+
+test("pool icon: a regular unaffordable reward still uses the grey claim button", () => {
+  const children = [{ id: "kid1", name: "Kid 1", points: 5 }];
+  const reward = { id: "ice-cream", name: "Ice cream", cost: 20, is_jackpot: false, assigned_to: [] };
+  const { classic } = renderRow(makeCard({ selectedChildId: "kid1" }), reward, children);
+  assert.match(classic.markup, /class="claim-btn cant-afford\s*"/);
+  assert.doesNotMatch(classic.markup, /not-ready/);
+});

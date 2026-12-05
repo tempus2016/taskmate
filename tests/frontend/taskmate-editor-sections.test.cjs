@@ -76,7 +76,7 @@ test("child editor summaries describe the current settings", () => {
   assert.equal(s.appearance, "Global design · Compact · Custom header colour · Seasonal on");
   assert.equal(s.which, "Available first · Not due: hide · Missed: dim · 4 more");
   // Pre-Reader Mode hides the help button by default, so 7 of the 9 are on.
-  assert.match(s.kid, /^\d+ of 10 on · Picture mode on$/);
+  assert.match(s.kid, /^\d+ of 11 on · Picture mode on$/);
   assert.equal(s.advanced, "Parent actions on · Appeals on · Debug on");
 });
 
@@ -97,4 +97,20 @@ test("child editor: names in picture mode sits under picture-only mode, off unti
   assert.match(nested(off), /\.disabled=true\b/);
   assert.match(nested(editor("child", { pre_reader: true })), /\.disabled=false\b/);
   assert.equal(off._computeHelper({ name: "pre_reader_labels" }), localize("child.editor.pre_reader_labels_helper"));
+});
+
+test("child editor: the savings forecast switch sits by personal bests, on by default, stores only off", () => {
+  const el = editor("child");
+  const kid = plain(el._sections().kid.map((f) => f.name));
+  assert.equal(kid.indexOf("show_savings_forecast"), kid.indexOf("show_personal_bests") + 1);
+  assert.equal(el._computeLabel({ name: "show_savings_forecast" }), localize("child.editor.show_savings_forecast"));
+  assert.notEqual(localize("child.editor.show_savings_forecast"), "child.editor.show_savings_forecast");
+  assert.equal(formData(el.render(), "show_savings_forecast").show_savings_forecast, true);
+  assert.equal(formData(editor("child", { show_savings_forecast: false }).render(), "show_savings_forecast").show_savings_forecast, false);
+  const sent = [];
+  el._dispatchConfig = (c) => sent.push(c);
+  el._formChanged({ detail: { value: { show_savings_forecast: false } } });
+  el._formChanged({ detail: { value: { show_savings_forecast: true } } });
+  assert.equal(sent[0].show_savings_forecast, false);
+  assert.ok(!("show_savings_forecast" in sent[1]));
 });

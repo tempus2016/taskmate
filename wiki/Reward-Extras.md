@@ -60,6 +60,7 @@ The child card shows the cheapest reward the child can't afford yet, with a fore
 - The pace is the child's average over the last 14 days: approved chore points plus bonuses and other additions. Refunds and gifts from a sibling don't count.
 - Jackpots, savings-jar rewards, streak freezes and rewards that aren't available are skipped.
 - It's hidden when the child is earning next to nothing, or the reward is more than 60 days away.
+- Hide it on one child card with `show_savings_forecast: false` (or switch off **Show savings forecast** in the card editor). The other reward strips stay.
 
 The pace is on `sensor.taskmate_overview` as the child's `earn_rate`, only when it's above zero.
 
