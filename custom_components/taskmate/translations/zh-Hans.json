@@ -1851,6 +1851,20 @@
         }
       }
     },
+    "show_pet": {
+      "name": "显示宠物",
+      "description": "选择卡片显示哪只宠物：孩子宠物家族中的一只，或省略 family_index 以显示正在成长的宠物。成长仍归正在成长的宠物。",
+      "fields": {
+        "child_id": {
+          "name": "孩子 ID",
+          "description": "孩子"
+        },
+        "family_index": {
+          "name": "家族宠物",
+          "description": "它在宠物家族中的位置，从 0 开始。省略则显示正在成长的宠物。"
+        }
+      }
+    },
     "mark_reward_delivered": {
       "name": "标记奖励已兑现",
       "description": "已兑换的奖励已交给孩子，因此从待兑现列表中移除。孩子自己确认时请提供 child_id。",
@@ -2973,6 +2987,9 @@
     },
     "pet_no_egg": {
       "message": "还没有可以孵的蛋。"
+    },
+    "pet_not_in_family": {
+      "message": "这只宠物不在宠物家族里。"
     },
     "auction_not_found": {
       "message": "这个拍卖已经不存在了。请刷新卡片。"

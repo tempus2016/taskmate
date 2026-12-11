@@ -1851,6 +1851,20 @@
         }
       }
     },
+    "show_pet": {
+      "name": "Show a pet",
+      "description": "Choose which pet the cards show: one from the child's pet family, or leave family_index out to show the pet growing now. Growth stays with the growing pet.",
+      "fields": {
+        "child_id": {
+          "name": "Child ID",
+          "description": "The child"
+        },
+        "family_index": {
+          "name": "Family pet",
+          "description": "Its place in the pet family, counting from 0. Leave it out to show the growing pet."
+        }
+      }
+    },
     "mark_reward_delivered": {
       "name": "Mark reward delivered",
       "description": "A redeemed reward has been handed over, so it leaves the owed list. Give child_id when the child is confirming their own.",
@@ -2973,6 +2987,9 @@
     },
     "pet_no_egg": {
       "message": "There's no egg to hatch yet."
+    },
+    "pet_not_in_family": {
+      "message": "That pet isn't in the pet family."
     },
     "auction_not_found": {
       "message": "That auction no longer exists. Refresh the card."

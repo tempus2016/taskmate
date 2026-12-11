@@ -4196,6 +4196,8 @@
   "pet.hatch": "Abrir el huevo",
   "pet.hatch_question": "¿Qué mascota le sale a {name}?",
   "pet.family_title": "Familia de mascotas",
+  "pet.show_pet": "Mostrar a {name}",
+  "pet.growing_name": "{name} está creciendo",
   "pet.evolve_stage": "¡{name} ha crecido!",
   "pet.evolve_legendary": "¡{name} se ha vuelto legendario! ✨",
   "pet.evolve_egg": "¡{name} ha puesto un huevo! 🥚",

@@ -4196,6 +4196,8 @@
   "pet.hatch": "Faire éclore l’œuf",
   "pet.hatch_question": "Quel animal éclot pour {name} ?",
   "pet.family_title": "Famille d’animaux",
+  "pet.show_pet": "Montrer {name}",
+  "pet.growing_name": "{name} grandit",
   "pet.evolve_stage": "{name} a grandi !",
   "pet.evolve_legendary": "{name} est devenu légendaire ! ✨",
   "pet.evolve_egg": "{name} a pondu un œuf ! 🥚",

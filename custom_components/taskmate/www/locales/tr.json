@@ -4196,6 +4196,8 @@
   "pet.hatch": "Yumurtayı çatlat",
   "pet.hatch_question": "{name} için hangi evcil hayvan çıksın?",
   "pet.family_title": "Evcil hayvan ailesi",
+  "pet.show_pet": "{name} göster",
+  "pet.growing_name": "{name} büyüyor",
   "pet.evolve_stage": "{name} büyüdü!",
   "pet.evolve_legendary": "{name} efsanevi oldu! ✨",
   "pet.evolve_egg": "{name} yumurtladı! 🥚",

@@ -4196,6 +4196,8 @@
   "pet.hatch": "Wykluj jajko",
   "pet.hatch_question": "Jaki zwierzak wykluje się dla: {name}?",
   "pet.family_title": "Rodzina zwierzaków",
+  "pet.show_pet": "Pokaż: {name}",
+  "pet.growing_name": "{name} rośnie",
   "pet.evolve_stage": "{name} urósł!",
   "pet.evolve_legendary": "{name} stał się legendą! ✨",
   "pet.evolve_egg": "{name} zniósł jajko! 🥚",

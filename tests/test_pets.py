@@ -362,3 +362,111 @@ def test_everything_switched_off_has_no_goal_after_grown():
     with a, b:
         state = coord.pet_state(child)
     assert state["stage"] == "grown" and "goal" not in state and "home" not in state
+
+
+# ── choosing which pet is shown (#1323) ─────────────────────────────────────
+
+
+def _family_of_two(coord, storage, child):
+    """Sparky and Hop in the family, Bean growing now."""
+    child = _grown(coord, storage, child, extra=1500)
+    a, b = _at()
+    with a, b:
+        run(coord.async_check_pet_growth())
+        run(coord.async_adopt_pet(child.id, "bunny", "Hop", hatch_egg=True))
+        child = _grow(coord, storage, child, 100, 3500)
+        run(coord.async_check_pet_growth())
+        run(coord.async_adopt_pet(child.id, "cat", "Bean", hatch_egg=True))
+    return storage.get_child(child.id)
+
+
+def test_show_a_family_pet_and_back():
+    coord, storage, child = _setup()
+    child = _family_of_two(coord, storage, child)
+    a, b = _at()
+    with a, b:
+        assert "shown" not in coord.pet_state(child)
+        run(coord.async_show_pet(child.id, 1))
+        state = coord.pet_state(child)
+        assert state["shown"] == 1
+        # The top level stays the growing pet: the trophy cabinet reads it.
+        assert state["name"] == "Bean" and state["species"] == "cat" and state["stage"] == "egg"
+        assert [f["name"] for f in state["family"]] == ["Sparky", "Hop"]
+        run(coord.async_show_pet(child.id, 0))
+        assert coord.pet_state(child)["shown"] == 0
+        run(coord.async_show_pet(child.id, None))
+        assert "shown" not in coord.pet_state(child)
+        assert "shown" not in storage.get_section("pets", dict)[child.id]
+
+
+def test_show_pet_refuses_bad_indexes_and_states():
+    coord, storage, child = _setup()
+    a, b = _at()
+    with a, b:
+        with pytest.raises(ValueError) as err:
+            run(coord.async_show_pet(child.id, None))
+        assert err.value.translation_key == "pet_adopt_first"
+        run(coord.async_adopt_pet(child.id, "cat", "Mimi"))
+        for bad in (0, -1, "0", True, 1.0):
+            with pytest.raises(ValueError) as err:
+                run(coord.async_show_pet(child.id, bad))
+            assert err.value.translation_key == "pet_not_in_family", bad
+        with pytest.raises(ValueError) as err:
+            run(coord.async_show_pet("nobody", None))
+        assert err.value.translation_key == "child_not_found"
+        storage.set_setting("pets_enabled", False)
+        with pytest.raises(ValueError) as err:
+            run(coord.async_show_pet(child.id, None))
+        assert err.value.translation_key == "pets_switched_off"
+
+
+def test_show_pet_index_past_the_family_is_refused():
+    coord, storage, child = _setup()
+    child = _family_of_two(coord, storage, child)
+    a, b = _at()
+    with a, b:
+        with pytest.raises(ValueError) as err:
+            run(coord.async_show_pet(child.id, 2))
+        assert err.value.translation_key == "pet_not_in_family"
+        assert "shown" not in coord.pet_state(child)
+
+
+def test_a_stale_shown_index_is_left_out_of_the_state():
+    coord, storage, child = _setup()
+    child = _family_of_two(coord, storage, child)
+    storage.get_section("pets", dict)[child.id]["shown"] = 7
+    a, b = _at()
+    with a, b:
+        assert "shown" not in coord.pet_state(child)
+
+
+def test_hatching_clears_the_choice_and_renaming_keeps_it():
+    coord, storage, child = _setup()
+    child = _family_of_two(coord, storage, child)
+    a, b = _at()
+    with a, b:
+        run(coord.async_show_pet(child.id, 0))
+        run(coord.async_adopt_pet(child.id, "cat", "Beany"))
+        state = coord.pet_state(storage.get_child(child.id))
+        assert state["shown"] == 0 and state["name"] == "Beany"
+        child = _grow(coord, storage, child, 100, 3500)
+        run(coord.async_check_pet_growth())
+        run(coord.async_adopt_pet(child.id, "dino", "Rex", hatch_egg=True))
+        state = coord.pet_state(storage.get_child(child.id))
+    assert "shown" not in state and state["name"] == "Rex" and len(state["family"]) == 3
+
+
+def test_a_shown_family_pet_leaves_growth_with_the_growing_pet():
+    coord, storage, child = _setup()
+    child = _family_of_two(coord, storage, child)
+    coord.notifications.fire.reset_mock()
+    a, b = _at()
+    with a, b:
+        run(coord.async_check_pet_growth())
+        run(coord.async_show_pet(child.id, 0))
+        child = _grow(coord, storage, child, 20, 20)
+        assert run(coord.async_check_pet_growth()) == 1
+        state = coord.pet_state(child)
+    assert state["stage"] == "kid" and state["name"] == "Bean" and state["shown"] == 0
+    news = coord.notifications.fire.call_args_list[0].args[1]
+    assert news["pet_name"] == "Bean" and news["kind"] == "stage"

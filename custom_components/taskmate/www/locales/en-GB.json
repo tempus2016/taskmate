@@ -4196,6 +4196,8 @@
   "pet.hatch": "Hatch the egg",
   "pet.hatch_question": "Which pet hatches for {name}?",
   "pet.family_title": "Pet family",
+  "pet.show_pet": "Show {name}",
+  "pet.growing_name": "{name} is growing",
   "pet.evolve_stage": "{name} grew up!",
   "pet.evolve_legendary": "{name} turned legendary! ✨",
   "pet.evolve_egg": "{name} laid an egg! 🥚",

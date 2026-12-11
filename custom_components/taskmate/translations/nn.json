@@ -1851,6 +1851,20 @@
         }
       }
     },
+    "show_pet": {
+      "name": "Vis eit kjæledyr",
+      "description": "Vel kva kjæledyr korta viser: eitt frå kjæledyrfamilien til barnet, eller utelat family_index for å vise kjæledyret som veks no. Veksten blir hjå kjæledyret som veks.",
+      "fields": {
+        "child_id": {
+          "name": "Barne-ID",
+          "description": "Barnet"
+        },
+        "family_index": {
+          "name": "Familiekjæledyr",
+          "description": "Plassen i kjæledyrfamilien, talt frå 0. Utelat for å vise kjæledyret som veks."
+        }
+      }
+    },
     "mark_reward_delivered": {
       "name": "Merk løning som gjeven",
       "description": "Ei innløyst løning er gjeven og forlèt lista over uteståande. Oppgje child_id når barnet sjølv stadfestar.",
@@ -2973,6 +2987,9 @@
     },
     "pet_no_egg": {
       "message": "Det er ikkje noko egg å klekkje enno."
+    },
+    "pet_not_in_family": {
+      "message": "Det kjæledyret er ikkje i kjæledyrfamilien."
     },
     "auction_not_found": {
       "message": "Den auksjonen finst ikkje lenger. Oppdater kortet."

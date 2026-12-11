@@ -1851,6 +1851,20 @@
         }
       }
     },
+    "show_pet": {
+      "name": "Evcil hayvan göster",
+      "description": "Kartların hangi evcil hayvanı göstereceğini seçer: çocuğun evcil hayvan ailesinden biri ya da family_index boş bırakılırsa şu an büyüyen hayvan. Büyüme, büyüyen hayvanda kalır.",
+      "fields": {
+        "child_id": {
+          "name": "Çocuk kimliği",
+          "description": "Çocuk"
+        },
+        "family_index": {
+          "name": "Aile hayvanı",
+          "description": "Evcil hayvan ailesindeki yeri, 0'dan sayılır. Boş bırakılırsa büyüyen hayvan gösterilir."
+        }
+      }
+    },
     "mark_reward_delivered": {
       "name": "Ödülü teslim edildi olarak işaretle",
       "description": "Kullanılan bir ödül teslim edildi, bu yüzden verilecekler listesinden çıkar. Çocuk kendisininkini onaylıyorsa child_id ver.",
@@ -2973,6 +2987,9 @@
     },
     "pet_no_egg": {
       "message": "Henüz çatlatılacak yumurta yok."
+    },
+    "pet_not_in_family": {
+      "message": "Bu evcil hayvan evcil hayvan ailesinde değil."
     },
     "auction_not_found": {
       "message": "Bu açık artırma artık yok. Kartı yenile."

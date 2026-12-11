@@ -4196,6 +4196,8 @@
   "pet.hatch": "孵蛋",
   "pet.hatch_question": "{name} 要孵出哪种宠物？",
   "pet.family_title": "宠物家族",
+  "pet.show_pet": "显示{name}",
+  "pet.growing_name": "{name}正在成长",
   "pet.evolve_stage": "{name} 长大啦！",
   "pet.evolve_legendary": "{name} 变成传说级了！✨",
   "pet.evolve_egg": "{name} 下了一个蛋！🥚",

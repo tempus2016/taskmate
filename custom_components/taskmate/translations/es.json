@@ -1851,6 +1851,20 @@
         }
       }
     },
+    "show_pet": {
+      "name": "Mostrar una mascota",
+      "description": "Elige qué mascota muestran las tarjetas: una de la familia de mascotas del niño, o deja family_index vacío para mostrar la mascota que está creciendo. El crecimiento sigue con la mascota que crece.",
+      "fields": {
+        "child_id": {
+          "name": "ID del niño",
+          "description": "El niño"
+        },
+        "family_index": {
+          "name": "Mascota de la familia",
+          "description": "Su lugar en la familia de mascotas, contando desde 0. Déjalo vacío para mostrar la mascota que crece."
+        }
+      }
+    },
     "mark_reward_delivered": {
       "name": "Marcar premio como entregado",
       "description": "Un premio canjeado se ha entregado, así que sale de la lista de pendientes. Indica child_id cuando sea el niño quien confirma el suyo.",
@@ -2973,6 +2987,9 @@
     },
     "pet_no_egg": {
       "message": "Todavía no hay ningún huevo que abrir."
+    },
+    "pet_not_in_family": {
+      "message": "Esa mascota no está en la familia de mascotas."
     },
     "auction_not_found": {
       "message": "Esa subasta ya no existe. Actualiza la tarjeta."

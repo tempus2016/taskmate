@@ -4190,6 +4190,8 @@
   "pet.hatch": "Ei ausbrüten",
   "pet.hatch_question": "Welches Haustier schlüpft für {name}?",
   "pet.family_title": "Haustierfamilie",
+  "pet.show_pet": "{name} zeigen",
+  "pet.growing_name": "{name} wächst",
   "pet.evolve_stage": "{name} ist gewachsen!",
   "pet.evolve_legendary": "{name} ist legendär geworden! ✨",
   "pet.evolve_egg": "{name} hat ein Ei gelegt! 🥚",

@@ -4196,6 +4196,8 @@
   "pet.hatch": "Высидеть яйцо",
   "pet.hatch_question": "Какой питомец вылупится у {name}?",
   "pet.family_title": "Семья питомцев",
+  "pet.show_pet": "Показать: {name}",
+  "pet.growing_name": "{name} растёт",
   "pet.evolve_stage": "{name} подрос!",
   "pet.evolve_legendary": "{name} стал легендарным! ✨",
   "pet.evolve_egg": "{name} снёс яйцо! 🥚",

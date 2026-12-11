@@ -4196,6 +4196,8 @@
   "pet.hatch": "たまごをかえす",
   "pet.hatch_question": "{name}のたまごからどのペットが生まれる？",
   "pet.family_title": "ペットファミリー",
+  "pet.show_pet": "{name}を表示",
+  "pet.growing_name": "{name}は成長中",
   "pet.evolve_stage": "{name}が成長したよ！",
   "pet.evolve_legendary": "{name}が伝説になった！✨",
   "pet.evolve_egg": "{name}がたまごを産んだよ！🥚",

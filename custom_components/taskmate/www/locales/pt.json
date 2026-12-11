@@ -4196,6 +4196,8 @@
   "pet.hatch": "Chocar o ovo",
   "pet.hatch_question": "Que animal nasce para {name}?",
   "pet.family_title": "Família de animais",
+  "pet.show_pet": "Mostrar {name}",
+  "pet.growing_name": "{name} está a crescer",
   "pet.evolve_stage": "{name} cresceu!",
   "pet.evolve_legendary": "{name} tornou-se lendário! ✨",
   "pet.evolve_egg": "{name} pôs um ovo! 🥚",

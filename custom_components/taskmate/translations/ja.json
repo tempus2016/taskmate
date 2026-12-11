@@ -1851,6 +1851,20 @@
         }
       }
     },
+    "show_pet": {
+      "name": "ペットを表示",
+      "description": "カードに表示するペットを選びます：子どものペットファミリーから1匹、または family_index を省くと今育っているペットを表示します。成長は育っているペットに残ります。",
+      "fields": {
+        "child_id": {
+          "name": "子どもID",
+          "description": "子ども"
+        },
+        "family_index": {
+          "name": "ファミリーのペット",
+          "description": "ペットファミリー内の位置（0から数える）。省くと育っているペットを表示します。"
+        }
+      }
+    },
     "mark_reward_delivered": {
       "name": "ごほうびを渡し済みにする",
       "description": "交換済みのごほうびを渡したので、未渡しリストから外します。子ども自身が確認する場合は child_id を指定します。",
@@ -2973,6 +2987,9 @@
     },
     "pet_no_egg": {
       "message": "まだかえせるたまごはないよ。"
+    },
+    "pet_not_in_family": {
+      "message": "そのペットはペットファミリーにいないよ。"
     },
     "auction_not_found": {
       "message": "そのオークションはもうありません。カードを更新してください。"

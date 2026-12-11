@@ -1851,6 +1851,20 @@
         }
       }
     },
+    "show_pet": {
+      "name": "Mostrar um animal",
+      "description": "Escolhe que animal os cartões mostram: um da família de animais da criança, ou omite family_index para mostrar o animal que está a crescer. O crescimento fica com o animal que cresce.",
+      "fields": {
+        "child_id": {
+          "name": "ID da criança",
+          "description": "A criança"
+        },
+        "family_index": {
+          "name": "Animal da família",
+          "description": "O lugar na família de animais, a contar de 0. Omite para mostrar o animal que cresce."
+        }
+      }
+    },
     "mark_reward_delivered": {
       "name": "Marcar recompensa como entregue",
       "description": "Uma recompensa resgatada foi entregue e sai da lista de pendentes. Indica child_id quando é a criança a confirmar.",
@@ -2973,6 +2987,9 @@
     },
     "pet_no_egg": {
       "message": "Ainda não há nenhum ovo para chocar."
+    },
+    "pet_not_in_family": {
+      "message": "Esse animal não está na família de animais."
     },
     "auction_not_found": {
       "message": "Esse leilão já não existe. Atualiza o cartão."

@@ -1851,6 +1851,20 @@
         }
       }
     },
+    "show_pet": {
+      "name": "Montrer un animal",
+      "description": "Choisir quel animal les cartes montrent : un de la famille d’animaux de l’enfant, ou omettre family_index pour montrer l’animal qui grandit. La croissance reste à l’animal qui grandit.",
+      "fields": {
+        "child_id": {
+          "name": "ID de l’enfant",
+          "description": "L’enfant"
+        },
+        "family_index": {
+          "name": "Animal de la famille",
+          "description": "Sa place dans la famille d’animaux, en comptant depuis 0. Omettre pour montrer l’animal qui grandit."
+        }
+      }
+    },
     "mark_reward_delivered": {
       "name": "Marquer la récompense comme remise",
       "description": "Une récompense échangée a été remise : elle quitte la liste des récompenses dues. Indiquez child_id quand c’est l’enfant qui confirme.",
@@ -2973,6 +2987,9 @@
     },
     "pet_no_egg": {
       "message": "Il n’y a pas encore d’œuf à faire éclore."
+    },
+    "pet_not_in_family": {
+      "message": "Cet animal n’est pas dans la famille d’animaux."
     },
     "auction_not_found": {
       "message": "Cette enchère n’existe plus. Actualise la carte."
