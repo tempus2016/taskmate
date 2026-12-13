@@ -218,7 +218,7 @@ data:
   confirm: true
 ```
 
-`add_chore`, `update_chore` and `delete_chore` need an administrator when a signed-in user calls them; automations and scripts with no user behind them run as before. Every call is recorded in the [audit log](Admin-Audit-Log.md).
+`add_chore`, `update_chore` and `delete_chore` need an administrator when a signed-in user calls them, or a [TaskMate parent](Parent-Access.md) once **Parents can manage chores** is on; automations and scripts with no user behind them run as before. Every call is recorded in the [audit log](Admin-Audit-Log.md).
 
 ### `taskmate.skip_chore`
 Skip today's assigned child in a rotation-mode chore and reassign to the next child in the pool.

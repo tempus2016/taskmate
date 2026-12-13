@@ -5,9 +5,10 @@ The panel edits chores over its WebSocket API, which some clients can't use
 services give them the same reach: ``update_chore`` and ``delete_chore`` by
 chore id, plus the scheduling and assignment fields ``add_chore`` was missing.
 
-Both go through the caller's ``_admin`` wrapper, so they follow the same rule
-as ``add_chore``: a signed-in user needs to be an administrator, an automation
-or script with no user behind it runs, and every call lands in the audit log.
+Both go through the caller's chore wrapper, so they follow the same rule as
+``add_chore``: a signed-in user needs to be an administrator (or a listed
+parent once Settings lets parents manage chores, #1324), an automation or
+script with no user behind it runs, and every call lands in the audit log.
 
 ``assigned_to`` takes child names as well as ids, because a name is what a
 person (or an assistant) actually has. A name that matches nobody, or more

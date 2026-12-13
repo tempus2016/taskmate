@@ -65,6 +65,16 @@ async def async_user_is_parent(hass: HomeAssistant, coordinator: Any, user_id: s
     return user_id in (parent_ids or [])
 
 
+async def async_context_manages_chores(hass: HomeAssistant, coordinator: Any, context: Any) -> bool:
+    """True if the context is trusted, an admin, or a parent allowed to manage chores (#1324)."""
+    user_id = _context_user_id(context)
+    if not user_id:
+        return True
+    if await async_user_is_admin(hass, user_id):
+        return True
+    return bool(coordinator) and coordinator.storage.user_manages_chores(user_id) is True
+
+
 async def async_context_allows_child(hass: HomeAssistant, coordinator: Any, context: Any, child_id: str) -> bool:
     """True if the context user may act *as* ``child_id`` (linked-child rule).
 

@@ -30,7 +30,9 @@ The first section, **Family style**, switches several options in one go: Game (t
 
 ### Parents — no admin rights (v4.5.0)
 
-In the Settings tab, the **Parents (no admin rights)** section lists your non-admin Home Assistant users with a checkbox each. Ticking a user grants them the day-to-day TaskMate parent controls (approve/reject chores and rewards, adjust points, confirm allowance, complete-on-behalf, undo) from the cards — **without** Home Assistant admin rights, and without access to this admin panel or any configuration. Stored under `parent_user_ids`; only an admin can change it. See [Parent Access](Parent-Access.md).
+In the Settings tab, the **Parents (no admin rights)** section lists your non-admin Home Assistant users with a checkbox each. Ticking a user grants them the day-to-day TaskMate parent controls (approve/reject chores and rewards, adjust points, confirm allowance, complete-on-behalf, undo) from the cards — **without** Home Assistant admin rights, and without access to this admin panel or any configuration. Stored under `parent_user_ids`; only an admin can change it.
+
+Below the list, **Parents can manage chores** (off by default) lets those parents open this panel's **Chores** page to add, edit, assign, schedule and delete chores. Every other page stays admin-only. While it is on, the TaskMate sidebar entry shows for every Home Assistant user, and anyone who is neither an admin nor a listed parent sees a "No access" message. Stored under `parents_manage_chores`. See [Parent Access](Parent-Access.md#letting-parents-manage-chores).
 
 ### Difficulty Multipliers (v4.0.0)
 
