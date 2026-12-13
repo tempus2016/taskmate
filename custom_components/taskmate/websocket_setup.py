@@ -16,10 +16,17 @@ from homeassistant.components import websocket_api
 
 from .const import AGE_GROUPS, SCHEDULE_MODES
 from .coord_birthdays import normalize_birthday, parse_birthday
-from .errors import TaskMateError, error_translation
+from .errors import TaskMateError, error_translation, send_translated_error
 from .family_style import FAMILY_STYLES, apply_family_style
 from .setup_catalogue import setup_catalogue
-from .websocket import WS_LIBRARY_ADD, WS_SETUP_APPLY, WS_SETUP_CATALOGUE, _admin_only, validate_child_color
+from .websocket import (
+    WS_LIBRARY_ADD,
+    WS_SETUP_APPLY,
+    WS_SETUP_CATALOGUE,
+    _admin_only,
+    _chore_manager,
+    validate_child_color,
+)
 
 # Generous ceilings: a wizard run is a handful of children and a few dozen
 # chores; these only stop a runaway payload.
@@ -96,7 +103,8 @@ def _birthday_error(msg) -> tuple[str, TaskMateError] | None:
 
 @websocket_api.websocket_command({vol.Required("type"): WS_SETUP_CATALOGUE})
 @websocket_api.async_response
-@_admin_only
+# Read-only; the chore library reads it too, so chore managers may (#1324).
+@_chore_manager
 async def ws_setup_catalogue(hass, connection, msg, coordinator):
     connection.send_result(msg["id"], setup_catalogue())
 
@@ -141,8 +149,13 @@ async def ws_setup_apply(hass, connection, msg, coordinator):
     }
 )
 @websocket_api.async_response
-@_admin_only
+@_chore_manager
 async def ws_library_add(hass, connection, msg, coordinator):
+    # A parent who may manage chores (#1324) adds chores only: rewards stay
+    # admin config.
+    if msg.get("rewards") and not connection.user.is_admin:
+        send_translated_error(connection, msg["id"], websocket_api.const.ERR_UNAUTHORIZED, "admin_only")
+        return
     # The wizard's create: add-only, one refresh, already-there items skipped.
     result = await coordinator.async_apply_setup_wizard(chores=msg.get("chores"), rewards=msg.get("rewards"))
     connection.send_result(msg["id"], result)

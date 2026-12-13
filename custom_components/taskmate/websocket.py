@@ -379,15 +379,42 @@ def _get_coordinator(hass: HomeAssistant) -> TaskMateCoordinator | None:
     return None
 
 
+def _guarded(allow_non_admin):
+    """Build a gate: admins always pass, others only if ``allow_non_admin`` says so.
+
+    ``allow_non_admin(user, coordinator)`` must return exactly ``True`` to let a
+    non-admin through, so a stray truthy value never opens a command.
+    """
+
+    def decorator(handler):
+        return _gate(handler, allow_non_admin)
+
+    return decorator
+
+
 def _admin_only(handler):
     """Enforce admin + coordinator availability + uniform error reporting."""
+    return _gate(handler, None)
 
+
+def _parent_manages_chores(user, coordinator) -> bool:
+    """A listed parent, when Settings lets parents manage chores (#1324)."""
+    return coordinator.storage.user_manages_chores(getattr(user, "id", "") or "") is True
+
+
+# Chore editing (#1324): admins, plus listed parents once an admin allows it.
+_chore_manager = _guarded(_parent_manages_chores)
+
+
+def _gate(handler, allow_non_admin):
     @wraps(handler)
     async def wrapper(hass, connection, msg):
-        if not connection.user.is_admin:
+        coordinator = _get_coordinator(hass)
+        if not connection.user.is_admin and not (
+            allow_non_admin is not None and coordinator and allow_non_admin(connection.user, coordinator) is True
+        ):
             send_translated_error(connection, msg["id"], websocket_api.const.ERR_UNAUTHORIZED, "admin_only")
             return
-        coordinator = _get_coordinator(hass)
         if not coordinator:
             send_translated_error(connection, msg["id"], "no_coordinator", "taskmate_not_initialised")
             return
@@ -628,9 +655,31 @@ def _today_state(coordinator) -> dict | None:
 
 @websocket_api.websocket_command({vol.Required("type"): WS_GET_STATE})
 @websocket_api.async_response
-@_admin_only
+@_chore_manager
 async def _ws_get_state(hass, connection, msg, coordinator):
-    connection.send_result(msg["id"], _build_state_snapshot(coordinator))
+    snapshot = _build_state_snapshot(coordinator)
+    if connection.user.is_admin:
+        connection.send_result(msg["id"], {**snapshot, "access": "admin"})
+        return
+    # A parent who may manage chores (#1324) gets the Chores page only: just
+    # what that page and the chore editor read, never points, history, the
+    # audit log or anything else on the admin pages.
+    connection.send_result(
+        msg["id"], {k: snapshot[k] for k in _CHORE_MANAGER_STATE_KEYS if k in snapshot} | {"access": "chores"}
+    )
+
+
+# What get_state sends a parent who may manage chores (#1324).
+_CHORE_MANAGER_STATE_KEYS = (
+    "version",
+    "children",
+    "chores",
+    "chore_display_order",
+    "task_groups",
+    "choice_sets",
+    "custom_sounds",
+    "settings",
+)
 
 
 # ---------------------------------------------------------------------------
@@ -1142,7 +1191,7 @@ async def _maybe_apply_manual_start(coordinator, chore_id: str, child_id: str | 
     }
 )
 @websocket_api.async_response
-@_admin_only
+@_chore_manager
 async def _ws_add_chore(hass, connection, msg, coordinator):
     # The chore is created and then updated with the remaining fields, so a bad
     # teamwork combination (#928) has to be refused before the create — the
@@ -1216,7 +1265,7 @@ async def _ws_add_chore(hass, connection, msg, coordinator):
     }
 )
 @websocket_api.async_response
-@_admin_only
+@_chore_manager
 async def _ws_update_chore(hass, connection, msg, coordinator):
     existing = coordinator.storage.get_chore(msg["chore_id"])
     if not existing:
@@ -1281,7 +1330,7 @@ async def _ws_update_chore(hass, connection, msg, coordinator):
     }
 )
 @websocket_api.async_response
-@_admin_only
+@_chore_manager
 async def _ws_remove_chore(hass, connection, msg, coordinator):
     if not coordinator.storage.get_chore(msg["chore_id"]):
         send_translated_error(connection, msg["id"], "not_found", "chore_not_found", chore_id=msg["chore_id"])
@@ -2315,6 +2364,7 @@ _ALLOWED_CARD_DESIGNS = {"classic", "playroom", "console", "cleanpro", "accessib
 # Settings stored under storage._data["settings"][key]
 _SUBKEY_SETTINGS = {
     CHORE_SORT_SETTING,
+    "parents_manage_chores",
     "require_linked_child",
     "chore_undo_seconds",
     "auto_approve_hours",
@@ -2880,6 +2930,8 @@ _UPDATE_SETTINGS_SCHEMA = {
     vol.Optional("time_periods"): list,
     vol.Optional("vacation_periods"): list,
     vol.Optional("parent_user_ids"): [str],
+    # Listed parents may add and edit chores in the panel (#1324).
+    vol.Optional("parents_manage_chores"): bool,
 }
 
 
@@ -2942,6 +2994,12 @@ async def _ws_update_settings(hass, connection, msg, coordinator):
         # Period boundaries moved → re-arm the mandatory-chore end-of-period checks (#532)
         if "time_periods" in changed:
             await coordinator.async_rearm_mandatory_schedules()
+        # Who sees the panel in the sidebar follows the chore-manager switch
+        # and the parent list (#1324).
+        if "parents_manage_chores" in changed or "parent_user_ids" in changed:
+            from .panel import async_update_panel_access
+
+            await async_update_panel_access(hass, coordinator.storage)
         # Recaps (#929): note when a frequency was switched on, re-arm the send time.
         if any(k.startswith("recap_") for k in changed):
             await coordinator.async_recap_settings_changed()
@@ -3106,7 +3164,7 @@ async def _ws_day_completions(hass, connection, msg, coordinator):
     }
 )
 @websocket_api.async_response
-@_admin_only
+@_chore_manager
 async def _ws_set_chore_order(hass, connection, msg, coordinator):
     await coordinator.async_set_chore_order(msg["child_id"], list(msg["chore_order"]))
     connection.send_result(msg["id"], {"child_id": msg["child_id"]})
@@ -3120,7 +3178,7 @@ async def _ws_set_chore_order(hass, connection, msg, coordinator):
     }
 )
 @websocket_api.async_response
-@_admin_only
+@_chore_manager
 async def _ws_sort_chore_orders(hass, connection, msg, coordinator):
     count = await coordinator.async_sort_chore_orders(msg["sort_by"], msg.get("child_ids"))
     connection.send_result(msg["id"], {"count": count})
@@ -3133,7 +3191,7 @@ async def _ws_sort_chore_orders(hass, connection, msg, coordinator):
     }
 )
 @websocket_api.async_response
-@_admin_only
+@_chore_manager
 async def _ws_set_global_chore_order(hass, connection, msg, coordinator):
     await coordinator.async_set_global_chore_order(list(msg["chore_order"]))
     connection.send_result(msg["id"], {"ok": True})
@@ -3154,7 +3212,7 @@ async def _ws_set_global_chore_order(hass, connection, msg, coordinator):
     }
 )
 @websocket_api.async_response
-@_admin_only
+@_chore_manager
 async def _ws_add_chores_bulk(hass, connection, msg, coordinator):
     chore_names = [n.strip() for n in msg.get("chore_names", []) if n and n.strip()]
     if not chore_names:
@@ -3713,7 +3771,7 @@ async def _ws_undo_transaction(hass, connection, msg, coordinator):
     }
 )
 @websocket_api.async_response
-@_admin_only
+@_chore_manager
 async def _ws_clone_chore(hass, connection, msg, coordinator):
     clone = await coordinator.async_clone_chore(msg["chore_id"])
     connection.send_result(msg["id"], {"id": clone.id})
@@ -3728,7 +3786,7 @@ async def _ws_clone_chore(hass, connection, msg, coordinator):
     }
 )
 @websocket_api.async_response
-@_admin_only
+@_chore_manager
 async def _ws_bulk_chore_action(hass, connection, msg, coordinator):
     count = await coordinator.async_bulk_chore_action(
         msg["action"],
@@ -3764,7 +3822,7 @@ _BULK_EDIT_CHANGES_SCHEMA = vol.Schema(
     }
 )
 @websocket_api.async_response
-@_admin_only
+@_chore_manager
 async def _ws_bulk_edit_chores(hass, connection, msg, coordinator):
     try:
         result = await coordinator.async_bulk_edit_chores(msg["chore_ids"], dict(msg["changes"]))

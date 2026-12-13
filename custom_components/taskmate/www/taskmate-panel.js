@@ -882,7 +882,18 @@ class TaskMatePanel extends HTMLElement {
     try {
       this._state = await this._hass.callWS({ type: "taskmate/get_state" });
       this._error = null;
+      this._noAccess = false;
     } catch (err) {
+      // Not an admin, and not a parent allowed to manage chores (#1324): say
+      // so plainly instead of offering a retry that can never work.
+      if (err && err.code === "unauthorized") {
+        this._noAccess = true;
+        this._error = null;
+        this._state = null;
+        this._loading = false;
+        this._render();
+        return;
+      }
       // Retry once after a short delay — covers the race where the WS is
       // still mid-reconnect when we make the call.
       if (_attempt < 1) {
@@ -894,7 +905,13 @@ class TaskMatePanel extends HTMLElement {
       this._state = null;
     }
     // Fetch notifications state separately — failure here must not abort
-    // the main state load or its retry logic.
+    // the main state load or its retry logic. A parent managing chores
+    // (#1324) has no Notifications page, so skip it.
+    if (this._choresOnly()) {
+      this._loading = false;
+      this._render();
+      return;
+    }
     try {
       this._notifState = await this._hass.callWS({ type: "taskmate/notifications/get_state" });
       this._notifyServices = await this._hass.callWS({ type: "taskmate/notifications/list_notify_services" });
@@ -4829,9 +4846,20 @@ class TaskMatePanel extends HTMLElement {
   }
 
   // ---- rendering -------------------------------------------------------
+  // A non-admin parent allowed to manage chores (#1324) gets the Chores page
+  // (and the manual) only. The backend refuses everything else anyway.
+  _choresOnly() {
+    return !!(this._state && this._state.access === "chores");
+  }
+
   _render() {
     // A planner drag holds on to the cards it moves: redraw once it's dropped.
     if (this._plDrag && this._plDrag.started) { this._plRenderPending = true; return; }
+    if (this._choresOnly() && !["chores", "manual"].includes(this._activeTab)) {
+      this._activeTab = "chores";
+      this._palette = null;
+      this._newMenuOpen = false;
+    }
     this._rendered = true;
     this._guardSettingsLeave();
     // A re-render rebuilds the rows the floating row menu is anchored to, so
@@ -5021,6 +5049,18 @@ class TaskMatePanel extends HTMLElement {
   }
 
   _sidebarGroups() {
+    // Nothing to navigate to without access (#1324).
+    if (this._noAccess) return [];
+    if (this._choresOnly()) {
+      return [
+        { key: "earn", head: this._t("panel.tab_chores"), icon: "mdi:check-circle-outline", items: [
+          { id: "chores", label: this._t("panel.tab_chores"), icon: "mdi:check-circle-outline", count: (this._state.chores || []).length },
+        ]},
+        { key: "manual", head: this._t("panel.manual"), icon: "mdi:book-open-variant", items: [
+          { id: "manual", label: this._t("panel.manual"), icon: "mdi:book-open-variant" },
+        ]},
+      ];
+    }
     const counts = this._state ? {
       today:     this._needsYouCount(),
       children:  (this._state.children || []).length,
@@ -5179,7 +5219,7 @@ class TaskMatePanel extends HTMLElement {
         <div class="tm-crumbs">
           <strong>${this._esc(hubLabel || crumbLabel)}</strong>
         </div>
-        ${this._state ? `
+        ${this._state && !this._choresOnly() ? `
           <button type="button" class="tm-search-btn" data-act="palette-open" aria-label="${this._esc(searchLabel)}" title="${this._esc(searchLabel)}">
             <ha-icon icon="mdi:magnify"></ha-icon>
             <span class="tm-search-btn-text">${this._esc(searchLabel)}</span>
@@ -5194,7 +5234,7 @@ class TaskMatePanel extends HTMLElement {
           </button>
         ` : ""}
         ${this._manualTopbarBtn()}
-        ${this._state ? this._newMenu() : ""}
+        ${this._state && !this._choresOnly() ? this._newMenu() : ""}
       </div>
     `;
   }
@@ -5202,6 +5242,7 @@ class TaskMatePanel extends HTMLElement {
   // The Manual page links out to the same page on the website; every other
   // page gets a "?" that opens its own manual page beside it.
   _manualTopbarBtn() {
+    if (this._noAccess) return "";
     if (this._activeTab === "manual") {
       const label = this._esc(this._t("panel.manual_open_web"));
       return `
@@ -5409,6 +5450,12 @@ class TaskMatePanel extends HTMLElement {
     // The manual needs nothing from TaskMate's state, so it still opens when
     // the state cannot load: that is when someone most wants it.
     if (this._activeTab === "manual") return this._renderManualTab();
+    if (this._noAccess) return `
+      <div class="tm-card tm-empty">
+        <div class="tm-empty-icon">🔒</div>
+        <h3>${this._t("panel.no_access_title")}</h3>
+        <p>${this._t("panel.no_access_copy")}</p>
+      </div>`;
     if (this._loading && !this._state) return `<div class="tm-card tm-loading">${this._t("panel.loading")}</div>`;
     if (this._error) return `
       <div class="tm-card tm-card-error">
@@ -7538,6 +7585,12 @@ class TaskMatePanel extends HTMLElement {
 
   _onDocKeyDown(e) {
     if (!this.isConnected || !this._state) return;
+    // No command search for a parent managing chores (#1324); Esc still
+    // closes an open editor.
+    if (this._choresOnly()) {
+      if (e.key === "Escape" && this._dialog && !(e.composedPath && e.composedPath().includes(this))) this._closeDialog();
+      return;
+    }
     const key = (e.key || "").toLowerCase();
     if ((e.ctrlKey || e.metaKey) && key === "k") {
       e.preventDefault();
@@ -7704,7 +7757,7 @@ class TaskMatePanel extends HTMLElement {
   // Opens by itself once, when the panel first loads a family with no
   // children — unless it was skipped before in this browser.
   _wizardMaybeAutoOpen() {
-    if (this._wzAutoChecked || !this._state) return;
+    if (this._wzAutoChecked || !this._state || this._choresOnly()) return;
     this._wzAutoChecked = true;
     if ((this._state.children || []).length) return;
     if (localStorage.getItem(WZ_SKIP_KEY) === "true") return;
@@ -9753,7 +9806,7 @@ class TaskMatePanel extends HTMLElement {
           <header class="tm-dialog-head tm-lib-head">
             <h2><ha-icon icon="mdi:bookshelf"></ha-icon>${this._esc(title)}</h2>
             <div class="tm-lib-kinds" role="tablist">
-              ${["chores", "rewards"].map(k => `<button type="button" role="tab" class="${lib.kind === k ? "tm-lib-kind-on" : ""}" aria-selected="${lib.kind === k}" data-act="lib-kind" data-v="${k}">${this._t(`library.tab_${k}`)}</button>`).join("")}
+              ${(this._choresOnly() ? ["chores"] : ["chores", "rewards"]).map(k => `<button type="button" role="tab" class="${lib.kind === k ? "tm-lib-kind-on" : ""}" aria-selected="${lib.kind === k}" data-act="lib-kind" data-v="${k}">${this._t(`library.tab_${k}`)}</button>`).join("")}
             </div>
             <button type="button" class="tm-icon-btn" data-act="close-dialog" title="${this._t("panel.tooltip_close")}">&times;</button>
           </header>
@@ -9783,7 +9836,7 @@ class TaskMatePanel extends HTMLElement {
     const v = t.dataset.v;
     const top = () => { const g = this.querySelector(".tm-lib-grid"); if (g) g.scrollTop = 0; };
     switch (act) {
-      case "lib-kind": lib.kind = v === "rewards" ? "rewards" : "chores"; lib.cat = "top"; lib.edit = null; break;
+      case "lib-kind": lib.kind = v === "rewards" && !this._choresOnly() ? "rewards" : "chores"; lib.cat = "top"; lib.edit = null; break;
       case "lib-cat": lib.cat = v; lib.q = ""; break;
       case "lib-kid": {
         const k = t.dataset.k;
@@ -10346,8 +10399,8 @@ class TaskMatePanel extends HTMLElement {
         <button type="button" class="tm-btn" data-act="reorder-chores-global">${this._t("panel.btn_reorder_chores")}</button>
         <button type="button" class="tm-btn" data-act="bulk-add-chore">${this._t("panel.btn_bulk_add")}</button>
         <button type="button" class="tm-btn" data-act="lib-open" data-v="chores"><ha-icon icon="mdi:bookshelf"></ha-icon>${this._t("library.btn")}</button>
-        <button type="button" class="tm-btn" data-act="tpl-add-from">${this._t("panel.btn_from_template")}</button>
-        <button type="button" class="tm-btn" data-act="tpl-save-from">${this._t("panel.btn_save_as_template")}</button>
+        ${this._choresOnly() ? "" : `<button type="button" class="tm-btn" data-act="tpl-add-from">${this._t("panel.btn_from_template")}</button>
+        <button type="button" class="tm-btn" data-act="tpl-save-from">${this._t("panel.btn_save_as_template")}</button>`}
         ${all.length > 0 ? `<button type="button" class="tm-btn ${this._bulkMode ? "tm-btn-on" : ""}" data-act="bulk-toggle">${this._bulkMode ? this._t("panel.bulk_done") : this._t("panel.bulk_select")}</button>` : ""}
         <button type="button" class="tm-btn tm-btn-raised" data-act="add-chore">${this._t("panel.btn_add_chore")}</button>
       </div>
@@ -15364,6 +15417,10 @@ class TaskMatePanel extends HTMLElement {
               </div>`).join("")
               || `<div class="tm-section-pad"><p class="tm-meta">${this._t("panel.settings_parents_empty")}</p></div>`}
             <div class="tm-setting-row">
+              <div class="tm-setting-label">${this._t("panel.settings_parents_manage_chores_label")}<small>${this._t("panel.settings_parents_manage_chores_hint")}</small></div>
+              <ha-switch data-setting="parents_manage_chores" aria-label="${this._esc(this._t("panel.settings_parents_manage_chores_label"))}" ${s.parents_manage_chores === true ? "checked" : ""}></ha-switch>
+            </div>
+            <div class="tm-setting-row">
               <div class="tm-setting-label">${this._t("panel.settings_require_linked_child_label")}<small>${this._t("panel.settings_require_linked_child_hint")}</small></div>
               <ha-switch data-setting="require_linked_child" ${s.require_linked_child ? "checked" : ""}></ha-switch>
             </div>
@@ -17384,7 +17441,7 @@ class TaskMatePanel extends HTMLElement {
               ${this._switch(this._t("panel.chore_enabled_label"), "enabled", d.enabled !== false)}
             </div>
           </details>`,
-          this._dialog.mode === "edit" ? this._renderScheduledChanges(d) : "",
+          this._dialog.mode === "edit" && !this._choresOnly() ? this._renderScheduledChanges(d) : "",
           `<details class="tm-advanced" data-section="weather"${this._dialog._openAdvanced?.has("weather") ? " open" : ""}>
             <summary>${this._t("panel.chore_advanced_weather")}</summary>
             <div>
@@ -18476,7 +18533,10 @@ class TaskMatePanel extends HTMLElement {
     if (!c) return;
     const esc = this._esc.bind(this);
     const items = [];
-    if (this._state.parent_completable && this._state.parent_completable[id]) {
+    // A parent managing chores (#1324) edits definitions here; doing,
+    // skipping, swapping and auctioning stay on the cards.
+    const defsOnly = this._choresOnly();
+    if (!defsOnly && this._state.parent_completable && this._state.parent_completable[id]) {
       // An everyone-mode chore shared by several children can be done for
       // just one of them (#1096); rotations have a single shared slot.
       const kids = this._state.children || [];
@@ -18488,11 +18548,11 @@ class TaskMatePanel extends HTMLElement {
       if (perChild) pool.forEach(k => items.push({ act: "parent-complete-chore", icon: "👤✓", child: k.id,
         label: this._t("panel.parent_complete_for_child", {name: k.name}) }));
     }
-    if (["alternating", "random", "balanced"].includes(c.assignment_mode))
+    if (!defsOnly && ["alternating", "random", "balanced"].includes(c.assignment_mode))
       items.push({ act: "skip-chore", icon: "⏭", label: this._t("panel.btn_skip_chore") });
-    if (["alternating", "random", "balanced", "first_come"].includes(c.assignment_mode))
+    if (!defsOnly && ["alternating", "random", "balanced", "first_come"].includes(c.assignment_mode))
       items.push({ act: "request-swap", icon: "⇄", label: this._t("panel.swap_btn") });
-    if (this._auctionable(c))
+    if (!defsOnly && this._auctionable(c))
       items.push({ act: "auction-chore-next", icon: "🔨", label: this._t("panel.auction_row_menu") });
     items.push({ act: "toggle-chore-active", icon: c.enabled === false ? "▶" : "⏸", label: c.enabled === false ? this._t("panel.btn_activate_chore") : this._t("panel.btn_deactivate_chore") });
     items.push({ act: "clone-chore", icon: "⧉", label: this._t("panel.btn_clone_chore") });

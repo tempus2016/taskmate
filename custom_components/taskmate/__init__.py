@@ -143,7 +143,7 @@ from .coordinator import TaskMateCoordinator
 from .errors import TaskMateError
 from .frontend import async_register_cards, async_register_frontend
 from .models import PRAISE_NOTE_MAX, REJECT_REASON_MAX, Badge, BadgeCriterion, validate_chore_times
-from .panel import async_register_panel
+from .panel import async_register_panel, panel_requires_admin
 from .websocket import async_register_websocket_commands
 
 _LOGGER = logging.getLogger(__name__)
@@ -201,7 +201,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
     # Register the standalone admin panel (sidebar entry at /taskmate)
     # and the WebSocket commands it talks to.
-    await async_register_panel(hass)
+    await async_register_panel(hass, require_admin=panel_requires_admin(coordinator.storage))
     async_register_websocket_commands(hass)
 
     # Conversation/voice intents (FEAT-12). Lazy import so a missing conversation
@@ -579,6 +579,25 @@ async def _async_register_services(hass: HomeAssistant) -> None:
         async def wrapped(call: ServiceCall) -> None:
             try:
                 await _async_require_parent(hass, call)
+                await handler(call)
+            except Unauthorized:
+                await _async_record_service_audit(hass, call, denied=True)
+                raise
+            await _async_record_service_audit(hass, call)
+
+        return _safe(wrapped)
+
+    def _chore_admin(handler):
+        """Like _admin, but also allows listed parents when Settings lets
+        parents manage chores (#1324). Used for adding, editing and deleting
+        chores; every other definition keeps _admin.
+        """
+
+        @wraps(handler)
+        async def wrapped(call: ServiceCall) -> None:
+            try:
+                if not await authz.async_context_manages_chores(hass, _get_coordinator(hass), call.context):
+                    raise Unauthorized(context=call.context)
                 await handler(call)
             except Unauthorized:
                 await _async_record_service_audit(hass, call, denied=True)
@@ -2002,7 +2021,7 @@ async def _async_register_services(hass: HomeAssistant) -> None:
     hass.services.async_register(
         DOMAIN,
         SERVICE_ADD_CHORE,
-        _admin(handle_add_chore),
+        _chore_admin(handle_add_chore),
         schema=vol.Schema(
             {
                 vol.Required(ATTR_CHORE_NAME): cv.string,
@@ -2177,10 +2196,11 @@ async def _async_register_services(hass: HomeAssistant) -> None:
         get_coordinator=lambda: _get_coordinator(hass),
     )
 
-    # Editing and deleting chores (#1156): admin actions, like add_chore.
+    # Editing and deleting chores (#1156): admin actions, like add_chore, and
+    # listed parents' too once an admin allows it (#1324).
     async_register_chore_services(
         hass,
-        admin_action=_admin,
+        admin_action=_chore_admin,
         get_coordinator=lambda: _get_coordinator(hass),
     )
 

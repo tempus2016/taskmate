@@ -1,10 +1,11 @@
 """aiohttp views for chore images (#750).
 
 Mirrors ``http_photos.py``. The one deliberate difference is that **upload is
-admin-only**: chore editing is already ``@_admin_only`` in websocket.py, and
-only the admin panel uploads, so allowing any authenticated household member to
-write files to disk would weaken the existing posture for no benefit. Serving
-stays plain-authenticated, matching photos.
+limited to whoever may edit chores**: admins, plus listed parents once Settings
+lets parents manage chores (#1324), the same rule as the chore commands in
+websocket.py. Only the panel uploads, so allowing any authenticated household
+member to write files to disk would weaken the existing posture for no
+benefit. Serving stays plain-authenticated, matching photos.
 """
 
 from __future__ import annotations
@@ -18,11 +19,21 @@ from homeassistant.components.http import HomeAssistantView
 from homeassistant.core import HomeAssistant
 
 from . import images
+from .const import DOMAIN
 from .errors import error_body
 
 _LOGGER = logging.getLogger(__name__)
 
 IMAGE_HTTP_VIEWS_REGISTERED = "image_http_registered"
+
+
+def _manages_chores(hass: HomeAssistant, user_id: str) -> bool:
+    """True if a non-admin user is a parent allowed to manage chores (#1324)."""
+    for value in hass.data.get(DOMAIN, {}).values():
+        storage = getattr(value, "storage", None)
+        if storage is not None and hasattr(storage, "user_manages_chores"):
+            return storage.user_manages_chores(user_id) is True
+    return False
 
 
 class TaskMateImageUploadView(HomeAssistantView):
@@ -35,9 +46,10 @@ class TaskMateImageUploadView(HomeAssistantView):
         self.hass = hass
 
     async def post(self, request: web.Request) -> web.Response:
-        # Admin-only: this writes files and is only ever called by the panel.
+        # This writes files and is only ever called by the panel: admins, or a
+        # parent allowed to manage chores (#1324).
         user = request.get("hass_user")
-        if user is None or not user.is_admin:
+        if user is None or not (user.is_admin or _manages_chores(self.hass, user.id)):
             return self.json(error_body("upload_admin_required"), HTTPStatus.FORBIDDEN)
 
         # Cheap pre-check on the declared length before reading the body.

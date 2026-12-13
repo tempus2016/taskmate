@@ -1103,6 +1103,21 @@ class TaskMateStorage:
             return []
         return [x for x in raw if isinstance(x, str) and x]
 
+    def get_parents_manage_chores(self) -> bool:
+        """True when listed non-admin parents may add and edit chores (#1324).
+
+        Off by default: chore definitions stay admin-only unless an admin
+        switches this on in Settings.
+        """
+        return (self._data.get("settings", {}) or {}).get("parents_manage_chores", False) is True
+
+    def user_manages_chores(self, user_id: str) -> bool:
+        """True if a non-admin ``user_id`` may manage chores (#1324).
+
+        Callers check admin rights first; this only covers the parent route.
+        """
+        return bool(user_id) and self.get_parents_manage_chores() and user_id in self.get_parent_user_ids()
+
     def get_chore_undo_seconds(self) -> int:
         """Seconds a child has to undo their own auto-approved chore (#918).
 
