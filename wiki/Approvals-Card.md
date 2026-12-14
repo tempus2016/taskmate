@@ -33,7 +33,7 @@ The card works with either:
 - Combined **pending count** badge on the right (chores, reward claims, missed mandatory chores and chore swaps)
 
 ### Mandatory — needs review (v4.1+)
-If any mandatory chores were missed, they appear at the very top of the content — above pending completions — under a header labelled **"Mandatory — needs review"**. A mandatory chore is missed when it isn't completed before its time-of-day period ends; **points are never auto-deducted**, the parent decides what to do. Each row offers three actions:
+If any mandatory chores were missed, they appear at the very top of the content — above pending completions — under a header labelled **"Mandatory — needs review"**. A mandatory chore is missed when it isn't completed by the time its time-of-day period and its claim allowance have both passed (completing it within the allowance clears the miss); **points are never auto-deducted**, the parent decides what to do. Each row offers three actions:
 
 - **Apply Penalty** — calls `taskmate.apply_mandatory_penalty`, deducting the chore's configured penalty points. The Apply-penalty button only appears when those points are greater than 0.
 - **Postpone** — calls `taskmate.postpone_mandatory_chore`, giving the chore the next period today (rolling to tomorrow after the last period). Repeatable, no penalty.
