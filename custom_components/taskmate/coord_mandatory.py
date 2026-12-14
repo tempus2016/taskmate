@@ -20,7 +20,7 @@ from .const import (
 )
 from .coord_choice_sets import choice_set_miss_key
 from .coord_set_times import mandatory_miss_key, set_time_label
-from .models import MandatoryMiss, parse_datetime
+from .models import MandatoryMiss, _hhmm_minutes, parse_datetime
 
 # How often the escalation ladder is re-evaluated (FEAT-6).
 _ESCALATION_INTERVAL = timedelta(minutes=5)
@@ -124,6 +124,61 @@ class MandatoryMixin:
         # midnight sweep already handles.
         return False
 
+    def mandatory_deadline(self, chore, period_id: str, day: date) -> datetime:
+        """Local time on ``day`` after which ``chore`` in ``period_id`` is missed.
+
+        The period's end plus the chore's claim allowance (#1326), capped at
+        midnight like set times. "anytime" and unknown periods run to midnight.
+        """
+        tz = dt_util.get_default_time_zone() if hasattr(dt_util, "get_default_time_zone") else dt_util.DEFAULT_TIME_ZONE
+        midnight = datetime(day.year, day.month, day.day, tzinfo=tz)
+        end = None
+        for p in self.get_time_periods():
+            if p.get("id") == period_id:
+                end = _hhmm_minutes(p.get("end"))
+                break
+        if end is None:
+            return midnight + timedelta(days=1)
+        grace = max(0, int(getattr(chore, "claim_allowance_minutes", 0) or 0))
+        return midnight + timedelta(minutes=min(end + grace, 24 * 60))
+
+    @staticmethod
+    def _period_chore_with_allowance(chore) -> bool:
+        """An enabled mandatory period chore (no set times) with a claim allowance."""
+        if not getattr(chore, "mandatory", False) or not getattr(chore, "enabled", True):
+            return False
+        if isinstance(getattr(chore, "times", None), list) and chore.times:
+            return False
+        return int(getattr(chore, "claim_allowance_minutes", 0) or 0) > 0
+
+    def clear_mandatory_miss_on_completion(self, chore, completion) -> None:
+        """A completion before the deadline clears the child's open miss (#1326).
+
+        The miss may have been raised before the claim allowance ran out (or
+        before this rule existed). It is removed, not marked handled, so a
+        rejection can still raise it again via async_recheck_mandatory_miss.
+        The caller saves and refreshes.
+        """
+        if getattr(completion, "backdated", False) or getattr(completion, "bonus_subtask_id", ""):
+            return
+        if getattr(completion, "time_id", ""):
+            return
+        if not getattr(chore, "mandatory", False):
+            return
+        if isinstance(getattr(chore, "times", None), list) and chore.times:
+            return
+        done_at = dt_util.as_local(completion.completed_at)
+        day = done_at.date()
+        for miss in self.storage.get_mandatory_misses():
+            if miss.chore_id != chore.id or miss.child_id != completion.child_id:
+                continue
+            if miss.due_date != day.isoformat():
+                continue
+            if getattr(miss, "time_id", "") or getattr(miss, "set_id", ""):
+                continue
+            if done_at < self.mandatory_deadline(chore, miss.period_id, day):
+                self.storage.remove_mandatory_miss(miss.id)
+
     async def async_recheck_mandatory_miss(self, chore_id: str, child_id: str, day: date) -> int:
         """Re-run miss detection after a completion stops counting.
 
@@ -146,18 +201,37 @@ class MandatoryMixin:
             return 0
         return await self.async_detect_mandatory_misses(period_id, day)
 
-    async def async_detect_mandatory_misses(self, period_id: str, day: date) -> int:
-        """Create misses for due+incomplete mandatory chores in `period_id`."""
+    async def async_detect_mandatory_misses(
+        self,
+        period_id: str,
+        day: date,
+        now: datetime | None = None,
+        *,
+        only_chores: set[str] | None = None,
+    ) -> int:
+        """Create misses for due+incomplete mandatory chores in `period_id`.
+
+        Today, a chore whose claim allowance is still running is skipped: it
+        is checked again once the allowance runs out (#1326). ``only_chores``
+        limits detection to those chore ids.
+        """
+        local_now = dt_util.as_local(now or dt_util.now())
+        is_today = day == local_now.date()
         existing = {(m.chore_id, m.child_id, m.due_date) for m in self.storage.get_mandatory_misses()}
         handled = self.storage.get_handled_mandatory_keys()
         created = 0
         for chore in self.storage.get_chores():
+            if only_chores is not None and chore.id not in only_chores:
+                continue
             if not getattr(chore, "mandatory", False):
                 continue
             if not getattr(chore, "enabled", True):
                 continue
             # Set times have a miss per time (async_detect_set_time_misses).
             if isinstance(getattr(chore, "times", None), list) and chore.times:
+                continue
+            # Still inside the claim allowance (#1326): the child can still do it.
+            if is_today and local_now < self.mandatory_deadline(chore, period_id, day):
                 continue
             # Weekly target (#883, #1270): owed by the end of the Monday-anchored
             # week, so it is judged once, on the week's last day, against that
@@ -453,7 +527,36 @@ class MandatoryMixin:
 
     async def _async_set_time_then_escalate(self, now: datetime) -> None:
         await self.async_detect_set_time_misses(now)
+        await self.async_detect_allowance_misses(now)
         await self.async_escalate_mandatory_misses(now)
+
+    async def async_detect_allowance_misses(self, now: datetime) -> None:
+        """Check chores whose claim allowance ran out since the last tick (#1326).
+
+        The period-end callback skips a chore still inside its allowance, so
+        this tick asks again once the allowance is over. Each chore and period
+        is checked once a day, like a period end: a miss a parent postponed
+        with no later period left is not raised again.
+        """
+        chores = [c for c in self.storage.get_chores() if self._period_chore_with_allowance(c)]
+        if not chores:
+            return
+        local = dt_util.as_local(now)
+        today = local.date()
+        checked = getattr(self, "_mandatory_allowance_checked", None)
+        if checked is None:
+            checked = self._mandatory_allowance_checked = set()
+        due: dict[str, set[str]] = {}
+        for p in self.get_time_periods():
+            for chore in chores:
+                key = f"{chore.id}:{p['id']}:{today.isoformat()}"
+                if key in checked:
+                    continue
+                if self.mandatory_deadline(chore, p["id"], today) <= local:
+                    checked.add(key)
+                    due.setdefault(p["id"], set()).add(chore.id)
+        for period_id, ids in due.items():
+            await self.async_detect_mandatory_misses(period_id, today, now, only_chores=ids)
 
     def _make_mandatory_period_cb(self, period_id: str):
         @callback
@@ -495,11 +598,21 @@ class MandatoryMixin:
         self._ensure_mandatory_state()
         yesterday = (dt_util.now() - timedelta(days=1)).date()
         await self.async_detect_mandatory_misses("anytime", yesterday)
+        # A claim allowance that ran to midnight (#1326): today's tick never
+        # saw it end. Only those chores — a full re-run would raise again a
+        # miss a parent postponed with no later period left.
+        end_of_day = dt_util.as_local(dt_util.now()).replace(hour=0, minute=0, second=0, microsecond=0)
+        grace = [c for c in self.storage.get_chores() if self._period_chore_with_allowance(c)]
+        for p in self.get_time_periods() if grace else []:
+            ids = {c.id for c in grace if self.mandatory_deadline(c, p["id"], yesterday) >= end_of_day}
+            if ids:
+                await self.async_detect_mandatory_misses(p["id"], yesterday, only_chores=ids)
         # A set time that closed in the last minutes of yesterday.
         await self.async_detect_set_time_misses(day=yesterday)
         # Choice sets (#1259) are owed by the end of the day, like "anytime".
         await self.async_detect_choice_set_misses(yesterday)
         self.mandatory_postpone = {}
+        self._mandatory_allowance_checked = set()
 
     # ---- maintenance -------------------------------------------------------
 

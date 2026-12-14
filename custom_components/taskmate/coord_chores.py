@@ -1313,6 +1313,9 @@ class ChoresMixin:
         # last, two calls that arrive together could both pass the check and
         # both be paid. Writing the marker first closes that window.
         self.storage.add_completion(completion)
+        # Done inside the claim allowance: an open mandatory miss no longer
+        # stands (#1326). Saved and refreshed by _async_after_completions.
+        self.clear_mandatory_miss_on_completion(chore, completion)
 
         if auto_approve:
             if backdated:
