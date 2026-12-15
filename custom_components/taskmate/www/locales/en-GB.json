@@ -1945,7 +1945,7 @@
   "panel.settings_currency_hint": "How points are named and shown across the app.",
   "panel.settings_currency_title": "Currency",
   "panel.settings_parents_title": "Parents (no admin rights)",
-  "panel.settings_parents_hint": "Give a non-admin household member day-to-day control — approve chores, adjust points, confirm rewards — without Home Assistant admin rights. They still can't open this admin panel or change configuration.",
+  "panel.settings_parents_hint": "Give a non-admin household member day-to-day control — approve chores, adjust points, confirm rewards — without Home Assistant admin rights. They can't change configuration, and only open this admin panel if you let them manage chores below.",
   "panel.settings_parents_manage_chores_label": "Parents can manage chores",
   "panel.settings_parents_manage_chores_hint": "Lets the parents switched on above open the Chores page here to add, edit, assign, schedule and delete chores. Every other page stays admin-only. While this is on, the TaskMate sidebar entry shows for every user; anyone else sees a no-access message.",
   "panel.no_access_title": "No access",

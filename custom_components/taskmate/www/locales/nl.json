@@ -1945,7 +1945,7 @@
   "panel.settings_currency_hint": "Hoe punten in de hele app heten en eruitzien.",
   "panel.settings_currency_title": "Munteenheid",
   "panel.settings_parents_title": "Ouders (zonder beheerdersrechten)",
-  "panel.settings_parents_hint": "Geef een huisgenoot zonder beheerder dagelijks beheer — taken goedkeuren, punten bijstellen, beloningen bevestigen — zonder Home Assistant-beheerdersrechten. Dit beheerpaneel en de inrichting blijven dicht.",
+  "panel.settings_parents_hint": "Geef een huisgenoot zonder beheerder dagelijks beheer — taken goedkeuren, punten bijstellen, beloningen bevestigen — zonder Home Assistant-beheerdersrechten. De inrichting blijft dicht, en dit beheerpaneel gaat alleen open als je ze hieronder taken laat beheren.",
   "panel.settings_parents_manage_chores_label": "Ouders mogen taken beheren",
   "panel.settings_parents_manage_chores_hint": "Laat de hierboven ingeschakelde ouders hier de pagina Taken openen om taken toe te voegen, te bewerken, toe te wijzen, in te plannen en te verwijderen. Alle andere pagina's blijven alleen voor beheerders. Zolang dit aan staat, staat TaskMate in de zijbalk van elke gebruiker; anderen zien een melding dat ze geen toegang hebben.",
   "panel.no_access_title": "Geen toegang",

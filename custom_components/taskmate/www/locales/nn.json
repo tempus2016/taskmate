@@ -1892,7 +1892,7 @@
   "panel.settings_currency_hint": "Korleis poeng vert namngjeve og viste i appen.",
   "panel.settings_currency_title": "Valuta",
   "panel.settings_parents_title": "Foreldre (utan adminrettar)",
-  "panel.settings_parents_hint": "Gi eit husstandsmedlem utan adminrettar dagleg kontroll — godkjenne oppgåver, justere poeng, stadfeste løningar — utan Home Assistant-adminrettar. Dei kan framleis ikkje opne dette adminpanelet eller endre konfigurasjonen.",
+  "panel.settings_parents_hint": "Gi eit husstandsmedlem utan adminrettar dagleg kontroll — godkjenne oppgåver, justere poeng, stadfeste løningar — utan Home Assistant-adminrettar. Dei kan ikkje endre konfigurasjonen, og opnar berre dette adminpanelet om du lèt dei administrere oppgåver nedanfor.",
   "panel.settings_parents_manage_chores_label": "Foreldre kan administrere oppgåver",
   "panel.settings_parents_manage_chores_hint": "Lèt foreldra som er slått på over, opne Oppgåver-sida her for å leggje til, redigere, tildele, planleggje og slette oppgåver. Alle andre sider er framleis berre for admin. Medan dette er på, vert TaskMate vist i sidepanelet for alle brukarar; alle andre ser ei melding om manglande tilgang.",
   "panel.no_access_title": "Ingen tilgang",

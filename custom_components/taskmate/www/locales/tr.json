@@ -1945,7 +1945,7 @@
   "panel.settings_currency_hint": "Puanların uygulama genelinde nasıl adlandırılıp gösterileceği.",
   "panel.settings_currency_title": "Para birimi",
   "panel.settings_parents_title": "Ebeveynler (yönetici hakkı olmadan)",
-  "panel.settings_parents_hint": "Yönetici olmayan bir hane üyesine Home Assistant yönetici hakları vermeden günlük kontrol ver — görevleri onaylama, puan düzeltme, ödülleri onaylama. Yine de bu yönetim panelini açamaz veya yapılandırmayı değiştiremezler.",
+  "panel.settings_parents_hint": "Yönetici olmayan bir hane üyesine Home Assistant yönetici hakları vermeden günlük kontrol ver — görevleri onaylama, puan düzeltme, ödülleri onaylama. Yapılandırmayı değiştiremezler; bu yönetim panelini yalnızca aşağıda görevleri yönetmelerine izin verirsen açabilirler.",
   "panel.settings_parents_manage_chores_label": "Ebeveynler görevleri yönetebilir",
   "panel.settings_parents_manage_chores_hint": "Yukarıda açılan ebeveynlerin buradaki Görevler sayfasını açıp görev eklemesine, düzenlemesine, atamasına, planlamasına ve silmesine izin verir. Diğer tüm sayfalar yalnızca yöneticiler için kalır. Bu açıkken TaskMate her kullanıcının kenar çubuğunda görünür; diğerleri erişimleri olmadığını söyleyen bir mesaj görür.",
   "panel.no_access_title": "Erişim yok",

@@ -1945,7 +1945,7 @@
   "panel.settings_currency_hint": "Jak punkty są nazywane i wyświetlane w aplikacji.",
   "panel.settings_currency_title": "Waluta",
   "panel.settings_parents_title": "Rodzice (bez uprawnień administratora)",
-  "panel.settings_parents_hint": "Daj domownikowi bez uprawnień administratora codzienną kontrolę — zatwierdzanie obowiązków, zmianę punktów, potwierdzanie nagród — bez praw administratora Home Assistant. Nadal nie może otworzyć tego panelu administracyjnego ani zmieniać konfiguracji.",
+  "panel.settings_parents_hint": "Daj domownikowi bez uprawnień administratora codzienną kontrolę — zatwierdzanie obowiązków, zmianę punktów, potwierdzanie nagród — bez praw administratora Home Assistant. Nie może zmieniać konfiguracji, a ten panel administracyjny otworzy tylko wtedy, gdy poniżej pozwolisz mu zarządzać obowiązkami.",
   "panel.settings_parents_manage_chores_label": "Rodzice mogą zarządzać obowiązkami",
   "panel.settings_parents_manage_chores_hint": "Pozwala włączonym powyżej rodzicom otworzyć tu stronę Obowiązki, aby dodawać, edytować, przydzielać, planować i usuwać obowiązki. Pozostałe strony nadal są tylko dla administratorów. Gdy to jest włączone, TaskMate widać na pasku bocznym każdego użytkownika; pozostali zobaczą informację o braku dostępu.",
   "panel.no_access_title": "Brak dostępu",

@@ -1886,7 +1886,7 @@
   "panel.settings_currency_hint": "Wie Punkte benannt und in der App angezeigt werden.",
   "panel.settings_currency_title": "Währung",
   "panel.settings_parents_title": "Eltern (ohne Admin-Rechte)",
-  "panel.settings_parents_hint": "Gib einem Haushaltsmitglied ohne Admin-Rechte die tägliche Kontrolle — Aufgaben bestätigen, Punkte anpassen, Belohnungen freigeben — ohne Home-Assistant-Administratorrechte. Dieses Admin-Panel kann es weiterhin nicht öffnen und die Konfiguration nicht ändern.",
+  "panel.settings_parents_hint": "Gib einem Haushaltsmitglied ohne Admin-Rechte die tägliche Kontrolle — Aufgaben bestätigen, Punkte anpassen, Belohnungen freigeben — ohne Home-Assistant-Administratorrechte. Die Konfiguration kann es nicht ändern, und dieses Admin-Panel öffnet sich nur, wenn du unten erlaubst, dass Eltern Aufgaben verwalten dürfen.",
   "panel.settings_parents_manage_chores_label": "Eltern dürfen Aufgaben verwalten",
   "panel.settings_parents_manage_chores_hint": "Die oben eingeschalteten Eltern können hier die Seite Aufgaben öffnen, um Aufgaben anzulegen, zu bearbeiten, zuzuweisen, zu planen und zu löschen. Alle anderen Seiten bleiben Admins vorbehalten. Solange dies an ist, erscheint TaskMate für alle Benutzer in der Seitenleiste; alle anderen sehen einen Hinweis, dass sie keinen Zugriff haben.",
   "panel.no_access_title": "Kein Zugriff",

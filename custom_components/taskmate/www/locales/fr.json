@@ -1892,7 +1892,7 @@
   "panel.settings_currency_hint": "Comment les points sont nommés et affichés dans l'application.",
   "panel.settings_currency_title": "Monnaie",
   "panel.settings_parents_title": "Parents (sans droits admin)",
-  "panel.settings_parents_hint": "Donnez à un membre du foyer non-administrateur le contrôle quotidien — valider les tâches, ajuster les points, confirmer les récompenses — sans droits d’administrateur Home Assistant. Il ne pourra toujours pas ouvrir ce panneau d’administration ni modifier la configuration.",
+  "panel.settings_parents_hint": "Donnez à un membre du foyer non-administrateur le contrôle quotidien — valider les tâches, ajuster les points, confirmer les récompenses — sans droits d’administrateur Home Assistant. Il ne pourra pas modifier la configuration et n’ouvrira ce panneau d’administration que si vous l’autorisez ci-dessous à gérer les tâches.",
   "panel.settings_parents_manage_chores_label": "Les parents peuvent gérer les tâches",
   "panel.settings_parents_manage_chores_hint": "Permet aux parents activés ci-dessus d’ouvrir ici la page Tâches pour ajouter, modifier, attribuer, planifier et supprimer des tâches. Toutes les autres pages restent réservées aux administrateurs. Tant que c’est activé, TaskMate apparaît dans la barre latérale de tous les utilisateurs ; les autres voient un message d’accès refusé.",
   "panel.no_access_title": "Accès refusé",
