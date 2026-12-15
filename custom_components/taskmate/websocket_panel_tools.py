@@ -11,7 +11,8 @@ from homeassistant.components import websocket_api
 
 from .const import SEASON_ORDER
 from .coord_trash import TRASH_KINDS
-from .websocket import _admin_only
+from .errors import send_translated_error
+from .websocket import _admin_only, _chore_manager
 
 WS_TRASH_LIST = "taskmate/recently_deleted/list"
 WS_TRASH_RESTORE = "taskmate/recently_deleted/restore"
@@ -35,8 +36,12 @@ async def ws_trash_list(hass, connection, msg, coordinator):
     }
 )
 @websocket_api.async_response
-@_admin_only
+@_chore_manager
 async def ws_trash_restore(hass, connection, msg, coordinator):
+    # A parent who may manage chores (#1324) can undo a chore delete, nothing else.
+    if msg["kind"] != "chore" and not connection.user.is_admin:
+        send_translated_error(connection, msg["id"], websocket_api.const.ERR_UNAUTHORIZED, "admin_only")
+        return
     restored = await coordinator.async_restore_deleted(msg["kind"], msg["item_id"])
     connection.send_result(msg["id"], restored)
 

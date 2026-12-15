@@ -2854,6 +2854,26 @@ equip_pet_item:
       selector:
         boolean:
 
+show_pet:
+  name: Show a pet
+  description: "Choose which pet the cards show: one from the child's pet family, or leave family_index out to show the pet growing now. Growth stays with the growing pet."
+  fields:
+    child_id:
+      name: Child ID
+      description: The child
+      required: true
+      selector:
+        text:
+    family_index:
+      name: Family pet
+      description: Its place in the pet family, counting from 0. Leave it out to show the growing pet.
+      required: false
+      selector:
+        number:
+          min: 0
+          max: 11
+          mode: box
+
 rate_reward:
   name: Rate a reward
   description: The child gives a reward they have had 1 to 3 stars. Once the reward is handed over (or approved, when fulfilment tracking is off), for 3 days.

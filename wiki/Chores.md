@@ -381,6 +381,8 @@ For chores using `alternating`, `random`, or `balanced` modes with **Require Ava
 
 The claim allowance is a grace period (in minutes) after the chore's time window ends. For example, if a chore is set to `morning` and the claim allowance is `15`, the child has 15 extra minutes past the morning window to complete it.
 
+A [mandatory chore](Mandatory-Chores.md) is only recorded as missed once its claim allowance has run out too.
+
 Default: `0` (no grace period).
 
 > **Note:** This field is stored in the chore configuration but is not yet enforced by the backend. It is reserved for a future update.

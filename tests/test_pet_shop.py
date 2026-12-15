@@ -453,6 +453,7 @@ class TestServices:
         coord = MagicMock()
         coord.async_buy_pet_item = AsyncMock()
         coord.async_equip_pet_item = AsyncMock()
+        coord.async_show_pet = AsyncMock()
         gate = AsyncMock()
         async_register_family_services(
             hass,
@@ -484,6 +485,34 @@ class TestServices:
         run(handler(MagicMock(data={"child_id": "malia", "item_id": "bow", "wear": False})))
         assert gate.await_args.args[3] == "malia"
         coord.async_equip_pet_item.assert_awaited_once_with("malia", "bow", False)
+
+    def test_show_pet_goes_through_the_gate(self):
+        registered, coord, gate = self._register()
+        handler, _schema = registered["show_pet"]
+        run(handler(MagicMock(data={"child_id": "malia", "family_index": 1})))
+        assert gate.await_args.args[3] == "malia"
+        coord.async_show_pet.assert_awaited_once_with("malia", 1)
+        run(handler(MagicMock(data={"child_id": "malia"})))
+        assert coord.async_show_pet.await_args.args == ("malia", None)
+
+    def test_show_pet_refused_gate_changes_nothing(self):
+        registered, coord, gate = self._register()
+        gate.side_effect = PermissionError("nope")
+        handler, _schema = registered["show_pet"]
+        with pytest.raises(PermissionError):
+            run(handler(MagicMock(data={"child_id": "malia", "family_index": 0})))
+        coord.async_show_pet.assert_not_awaited()
+
+    def test_show_pet_schema_takes_a_child_and_an_optional_index(self):
+        import voluptuous as vol
+
+        from custom_components.taskmate.family_services import FAMILY_SERVICES
+
+        registered, _coord, _gate = self._register()
+        _handler, schema = registered["show_pet"]
+        assert "show_pet" in FAMILY_SERVICES
+        keys = {str(k): type(k) for k in schema.schema}
+        assert keys == {"child_id": vol.Required, "family_index": vol.Optional}
 
 
 def _ws_setup(linked=""):

@@ -1851,6 +1851,20 @@
         }
       }
     },
+    "show_pet": {
+      "name": "Haustier zeigen",
+      "description": "Wählt, welches Haustier die Karten zeigen: eines aus der Haustierfamilie des Kindes, oder family_index weglassen, um das Haustier zu zeigen, das gerade wächst. Das Wachstum bleibt beim wachsenden Haustier.",
+      "fields": {
+        "child_id": {
+          "name": "Kind-ID",
+          "description": "Das Kind"
+        },
+        "family_index": {
+          "name": "Familienhaustier",
+          "description": "Sein Platz in der Haustierfamilie, ab 0 gezählt. Weglassen zeigt das wachsende Haustier."
+        }
+      }
+    },
     "mark_reward_delivered": {
       "name": "Belohnung als übergeben markieren",
       "description": "Eine eingelöste Belohnung wurde übergeben und verlässt die Liste der ausstehenden. child_id angeben, wenn das Kind selbst bestätigt.",
@@ -2973,6 +2987,9 @@
     },
     "pet_no_egg": {
       "message": "Es gibt noch kein Ei zum Ausbrüten."
+    },
+    "pet_not_in_family": {
+      "message": "Dieses Haustier ist nicht in der Haustierfamilie."
     },
     "auction_not_found": {
       "message": "Diese Auktion gibt es nicht mehr. Lade die Karte neu."

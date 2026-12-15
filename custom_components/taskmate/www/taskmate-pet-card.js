@@ -657,6 +657,7 @@ class TaskMatePetCard extends LitElement {
     this._shopBusy = false;
     this._shopMsg = "";
     this._confirm = null;
+    this._familyErr = "";
   }
 
   setConfig(config) {
@@ -807,7 +808,9 @@ class TaskMatePetCard extends LitElement {
     if (!this.hass || !this.config) return html``;
     this._applyDesign();
     const child = this._child();
-    const title = this.config.title || (child && child.pet && child.pet.adopted ? child.pet.name : this._t("pet.title"));
+    // A family pet the child chose to show (#1323) is drawn instead; growth stays with the growing one.
+    const shown = child && child.pet && child.pet.adopted ? this._shownPet(child.pet) : null;
+    const title = this.config.title || (child && child.pet && child.pet.adopted ? (shown || child.pet).name : this._t("pet.title"));
     if (!child) return html`<ha-card>${this._header(title)}<div class="pt-empty">${this._t("pet.no_child")}</div></ha-card>`;
     const pet = child.pet;
     if (!pet) return html`<ha-card>${this._header(title)}<div class="pt-empty">${this._t("pet.off")}</div></ha-card>`;
@@ -815,7 +818,7 @@ class TaskMatePetCard extends LitElement {
     // banner, no accessories or family row, just the pet, its mood and growth.
     if (this.config.compact) {
       return html`<ha-card class="pt-compact">
-        ${pet.adopted ? html`<div class="pt-compact-name">🐾 ${pet.name}${pet.pet_level ? html` <small>💖 ${this._t("pet.level", { level: pet.pet_level })}</small>` : ""}</div>` : ""}
+        ${pet.adopted ? html`<div class="pt-compact-name">🐾 ${(shown || pet).name}${pet.pet_level && !shown ? html` <small>💖 ${this._t("pet.level", { level: pet.pet_level })}</small>` : ""}</div>` : ""}
         ${pet.adopted ? this._renderPet(child, pet) : this._renderAdopt(child)}
       </ha-card>`;
     }
@@ -1021,8 +1024,20 @@ class TaskMatePetCard extends LitElement {
 
   _speciesName(id) { return this._t(`pet.species_${id}`); }
 
+  /** The family pet chosen to be shown (#1323), or null for the growing one. */
+  _shownPet(pet) {
+    const family = (pet && pet.family) || [];
+    const i = pet && pet.shown;
+    if (!Number.isInteger(i) || i < 0 || i >= family.length) return null;
+    const m = family[i];
+    return { ...m, species: SPECIES_IDS.includes(m.species) ? m.species : "dragon", legendary: !!m.legendary };
+  }
+
   _header(title, pet) {
-    const sub = pet && pet.adopted
+    const shown = pet && pet.adopted ? this._shownPet(pet) : null;
+    const sub = shown
+      ? this._t(shown.legendary ? "pet.stage_legendary" : "pet.stage_grown", { species: this._speciesName(shown.species) })
+      : pet && pet.adopted
       ? (pet.legendary
         ? this._t("pet.stage_legendary", { species: this._speciesName(pet.species) })
         : this._t(`pet.stage_${pet.stage}`, { species: this._speciesName(pet.species) }))
@@ -1034,7 +1049,7 @@ class TaskMatePetCard extends LitElement {
           <div class="pt-hd-title">${title}</div>
           ${sub ? html`<div class="pt-hd-sub">${sub}</div>` : ""}
         </div>
-        ${pet && pet.pet_level ? html`<span class="pt-level">💖 ${this._t("pet.level", { level: pet.pet_level })}</span>` : ""}
+        ${pet && pet.pet_level && !shown ? html`<span class="pt-level">💖 ${this._t("pet.level", { level: pet.pet_level })}</span>` : ""}
       </div>`;
   }
 
@@ -1064,18 +1079,23 @@ class TaskMatePetCard extends LitElement {
       if (!wornIds) return "on";
       return wornIds.has(a) ? "on" : "earned";
     };
-    const scene = petScene(pet.species, pet.stage, {
-      legendary: !!pet.legendary,
+    // The stage draws the shown pet: a family pet fully grown, never with the new egg.
+    const shown = this._shownPet(pet);
+    const look = shown ? { name: shown.name, species: shown.species, stage: "grown", legendary: shown.legendary } : pet;
+    const scene = petScene(look.species, look.stage, {
+      legendary: !!look.legendary,
       home: pet.home || 0,
-      egg: !!pet.egg_ready,
+      egg: !shown && !!pet.egg_ready,
       accessories: acc,
       worn,
     });
     const homeClass = pet.home || worn.home ? "has-home" : "";
+    // The bar's colour follows the growing pet, whatever is on the stage.
+    const growClass = shown ? (pet.legendary ? " gold" : " plain") : "";
     return html`
       <div class="pt-body">
-        <button type="button" class="pt-stage ${homeClass} mood-${pet.mood} stage-${pet.stage} ${pet.legendary ? "legendary" : ""} ${this._petting ? "petting" : ""} ${this._evolving ? "evolving" : ""}"
-                aria-label="${this._t("pet.cuddle", { name: pet.name })}" @click=${() => this._pet()}>
+        <button type="button" class="pt-stage ${homeClass} mood-${pet.mood} stage-${look.stage} ${look.legendary ? "legendary" : ""} ${this._petting ? "petting" : ""} ${this._evolving ? "evolving" : ""}"
+                aria-label="${this._t("pet.cuddle", { name: look.name })}" @click=${() => this._pet()}>
           <img class="pt-art" src=${_artSrc(scene.back)} alt="" draggable="false">
           <div class="pt-layer tm-pet"><img class="pt-art" src=${_artSrc(scene.pet)} alt="" draggable="false"></div>
           <img class="pt-art pt-layer" src=${_artSrc(scene.front)} alt="" draggable="false">
@@ -1087,8 +1107,9 @@ class TaskMatePetCard extends LitElement {
         </button>
         ${this._evolving
           ? html`<div class="pt-evolve" role="status">${this._t(`pet.evolve_${this._evolving}`, { name: pet.name, level: pet.pet_level || "" })}</div>`
-          : html`<div class="pt-mood">${this._t(`pet.mood_${pet.mood}`, { name: pet.name })}</div>`}
-        <div class="pt-grow">
+          : html`<div class="pt-mood">${this._t(`pet.mood_${pet.mood}`, { name: look.name })}</div>`}
+        <div class="pt-grow${growClass}">
+          ${shown ? html`<div class="pt-grow-who">${this._t("pet.growing_name", { name: pet.name })}</div>` : ""}
           <div class="pt-grow-text">${this._goalText(pet, pct)}</div>
           ${g ? html`<span class="pt-bar" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pct}%"></i></span>` : ""}
         </div>
@@ -1100,7 +1121,7 @@ class TaskMatePetCard extends LitElement {
               <small>${acc.includes(a) ? this._t(`pet.acc_${a}`) : this._t("pet.acc_locked", { level: { bow: 3, top_hat: 8, scarf: 15, crown: 25 }[a] })}</small>
             </span>`)}
         </div>`}
-        ${pet.family && pet.family.length && !this.config.compact ? this._renderFamily(pet.family) : ""}
+        ${pet.family && pet.family.length && !this.config.compact ? this._renderFamily(pet, shown) : ""}
       </div>`;
   }
 
@@ -1115,18 +1136,46 @@ class TaskMatePetCard extends LitElement {
     return html`<div class="pt-hatch">${this._renderPicker(child, true)}</div>`;
   }
 
-  _renderFamily(family) {
+  _renderFamily(pet, shown) {
+    // Each pet is a button that shows it on the card and kiosk (#1323). While a
+    // family pet is shown, the growing pet comes first so the child can go back.
+    const chosen = shown ? pet.shown : null;
+    const entry = (m, index, stage) => {
+      const on = index === chosen;
+      return html`
+        <button type="button" class="pt-family-pet ${m.legendary ? "legendary" : ""} ${on ? "on" : ""}" aria-pressed="${on}"
+                aria-label="${this._t("pet.show_pet", { name: m.name })}" ?disabled=${this._familyBusy}
+                @click=${() => this._showPet(index, on)}>
+          ${_artNode(petArt(SPECIES_IDS.includes(m.species) ? m.species : "dragon", stage, !!m.legendary))}
+          <small>${m.name}</small>
+        </button>`;
+    };
     return html`
       <div class="pt-family">
         <div class="pt-family-title">${this._t("pet.family_title")}</div>
         <div class="pt-family-row">
-          ${family.map(m => html`
-            <div class="pt-family-pet ${m.legendary ? "legendary" : ""}">
-              ${_artNode(petArt(SPECIES_IDS.includes(m.species) ? m.species : "dragon", "grown", !!m.legendary))}
-              <small>${m.name}</small>
-            </div>`)}
+          ${shown ? entry(pet, null, pet.stage) : ""}
+          ${pet.family.map((m, i) => entry(m, i, "grown"))}
         </div>
+        ${this._familyErr ? html`<div class="pt-err" role="alert">${this._familyErr}</div>` : ""}
       </div>`;
+  }
+
+  async _showPet(index, already) {
+    if (already || this._familyBusy) return;
+    this._familyBusy = true;
+    this._familyErr = "";
+    this.requestUpdate();
+    try {
+      const data = { child_id: this.config.child_id };
+      if (index !== null) data.family_index = index;
+      await this.hass.callService("taskmate", "show_pet", data);
+    } catch (err) {
+      this._familyErr = this._errText(err) || String(err);
+    } finally {
+      this._familyBusy = false;
+      this.requestUpdate();
+    }
   }
 
   _renderPicker(child, hatching) {
@@ -1198,6 +1247,9 @@ class TaskMatePetCard extends LitElement {
       .pt-bar { display: block; height: 10px; border-radius: 6px; background: var(--tmd-surface-2, rgba(127,127,127,.15)); overflow: hidden; }
       .pt-bar i { display: block; height: 100%; background: var(--pt-accent); border-radius: 6px; }
       .legendary ~ .pt-grow .pt-bar i { background: linear-gradient(90deg, #f6c445, #ff9f1c); }
+      .pt-grow.plain .pt-bar i { background: var(--pt-accent); }
+      .pt-grow.gold .pt-bar i { background: linear-gradient(90deg, #f6c445, #ff9f1c); }
+      .pt-grow-who { font-size: .85rem; font-weight: 700; }
       .pt-egg-note { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 12px 14px; border-radius: 16px; width: 100%; max-width: 340px; box-sizing: border-box;
         background: color-mix(in srgb, #ffd23f 18%, transparent); font-weight: 700; }
       .pt-hatch { display: flex; flex-direction: column; align-items: center; gap: 10px; width: 100%; }
@@ -1212,7 +1264,9 @@ class TaskMatePetCard extends LitElement {
       .pt-family-title { font-weight: 700; font-size: .95rem; margin-bottom: 6px; }
       .pt-family-row { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
       .pt-family-pet { width: 72px; display: flex; flex-direction: column; align-items: center; padding: 4px 2px 6px; border-radius: 14px;
-        background: var(--tmd-surface-2, rgba(127,127,127,.1)); }
+        background: var(--tmd-surface-2, rgba(127,127,127,.1)); border: 2px solid transparent; font: inherit; color: inherit; cursor: pointer; }
+      .pt-family-pet.on { border-color: var(--pt-accent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--pt-accent) 30%, transparent); }
+      .pt-family-pet:disabled { cursor: default; }
       .pt-family-pet.legendary { background: color-mix(in srgb, #ffd23f 22%, transparent); }
       .pt-family-pet svg { width: 64px; height: 64px; }
       .pt-family-pet small { font-size: .72rem; max-width: 68px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

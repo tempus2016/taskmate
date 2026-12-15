@@ -239,9 +239,12 @@ def test_list_is_newest_first_without_payloads():
     assert set(listed[0]) == {"kind", "id", "name", "deleted_at"}
 
 
-def test_restore_command_is_admin_only_and_registered():
+def test_restore_command_is_gated_and_registered():
     from custom_components.taskmate import websocket_panel_tools as tools
 
     assert tools.ws_trash_restore in tools.PANEL_TOOL_COMMANDS
     src = __import__("inspect").getsource(tools)
-    assert src.count("@_admin_only") == len(tools.PANEL_TOOL_COMMANDS)
+    # Restore also lets a chore-managing parent undo a chore delete (#1324);
+    # every other panel tool stays admin-only.
+    assert src.count("@_admin_only") == len(tools.PANEL_TOOL_COMMANDS) - 1
+    assert src.count("@_chore_manager") == 1

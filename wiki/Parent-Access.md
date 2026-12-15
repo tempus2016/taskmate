@@ -17,7 +17,7 @@ By default, every "parent" action in TaskMate — approving chores, adjusting po
 | Tier | Who | Can do |
 |------|-----|--------|
 | **Admin** | Home Assistant admins | Everything, including the admin panel and all configuration. |
-| **Parent** *(new)* | Non-admin HA users you designate | Day-to-day actions only (see below). |
+| **Parent** *(new)* | Non-admin HA users you designate | Day-to-day actions (see below), plus the chore list if you [let them manage chores](#letting-parents-manage-chores). |
 | **Linked child** | An HA user linked to a child | That child's own self-service. |
 | **Kiosk** | Unlinked / shared tablet | Open child self-service. |
 
@@ -35,9 +35,9 @@ Straight from the TaskMate cards, a designated parent can:
 
 ## What a parent cannot do
 
-- Open the TaskMate **admin panel** (`/taskmate-admin`) — it stays admin-only
+- Open the TaskMate **admin panel** (`/taskmate-admin`) — it stays admin-only, unless you [let parents manage chores](#letting-parents-manage-chores), which opens its **Chores** page and nothing else
 - Create or delete children
-- Edit chore, reward, badge, bonus or penalty **definitions** — applying an existing bonus or penalty is a daily action, but *defining* one is configuration
+- Edit reward, badge, bonus or penalty **definitions** — applying an existing bonus or penalty is a daily action, but *defining* one is configuration. Chore definitions are the same unless you [let parents manage chores](#letting-parents-manage-chores)
 - Change any settings, designs, or Home Assistant user links
 - Grant the parent role to anyone (only an admin can)
 
@@ -51,6 +51,23 @@ Every parent action is recorded in the [Admin Audit Log](Admin-Audit-Log.md) aga
 4. Add the TaskMate cards to a dashboard the parent can reach. They will now see the parent controls (approve, reject, complete-on-behalf, adjust points) unlocked.
 
 To revoke, untick the user in the same place and Save.
+
+## Letting parents manage chores
+
+If the other parent should look after the chore list too, switch on **Parents can manage chores** under **Settings → Parents (no admin rights)**, below the list of users. It is off until you turn it on.
+
+With it on, every parent ticked in that list can open TaskMate from the sidebar and gets the **Chores** page (plus the manual), where they can:
+
+- Add chores, one at a time, in bulk or from the [Chore Library](Chore-Library.md)
+- Edit chores: name, points, description, schedule, time of day, approval and the rest of the chore editor
+- Change who a chore is assigned to and how it rotates
+- Reorder, clone, switch on and off, and delete chores (and undo a delete)
+
+Nothing else opens for them: no Today page, children, rewards, points, history, templates, settings or audit log, and the backend refuses those commands too. Rewards in the library stay admin-only. The `add_chore`, `update_chore` and `delete_chore` [services](Services.md) follow the same rule.
+
+Home Assistant can only show a sidebar panel to admins or to everyone. So while the switch is on (and at least one parent is ticked), the TaskMate entry appears in every user's sidebar. Anyone who is neither an admin nor a ticked parent, such as a child's account, just sees a "No access" message. If that is in the way, hide the entry for that user from their Home Assistant profile (long-press the sidebar to edit it).
+
+Every change a parent makes is in the [Admin Audit Log](Admin-Audit-Log.md) under their name.
 
 ## How it works
 

@@ -1851,6 +1851,20 @@
         }
       }
     },
+    "show_pet": {
+      "name": "Visa ett husdjur",
+      "description": "Välj vilket husdjur korten visar: ett från barnets husdjursfamilj, eller utelämna family_index för att visa husdjuret som växer nu. Växandet stannar hos husdjuret som växer.",
+      "fields": {
+        "child_id": {
+          "name": "Barn-ID",
+          "description": "Barnet"
+        },
+        "family_index": {
+          "name": "Familjehusdjur",
+          "description": "Dess plats i husdjursfamiljen, räknat från 0. Utelämna för att visa husdjuret som växer."
+        }
+      }
+    },
     "mark_reward_delivered": {
       "name": "Markera belöning som utlämnad",
       "description": "En inlöst belöning har lämnats ut, så den försvinner från listan över skulder. Ange child_id när barnet själv bekräftar.",
@@ -2973,6 +2987,9 @@
     },
     "pet_no_egg": {
       "message": "Det finns inget ägg att kläcka än."
+    },
+    "pet_not_in_family": {
+      "message": "Det husdjuret finns inte i husdjursfamiljen."
     },
     "auction_not_found": {
       "message": "Den auktionen finns inte längre. Uppdatera kortet."

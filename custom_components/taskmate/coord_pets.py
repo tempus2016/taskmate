@@ -169,6 +169,31 @@ class PetsMixin:
         await self.async_refresh()
         return pets[child_id]
 
+    async def async_show_pet(self, child_id: str, family_index: int | None = None) -> dict[str, Any]:
+        """Choose which pet the cards draw: one from the family, or ``None`` for the growing one.
+
+        Display only: growth, eggs, the shop and every announcement stay with
+        the growing pet. Hatching starts a fresh record, so the newborn shows.
+        """
+        child = self.get_child(child_id)
+        if child is None:
+            raise TaskMateError("child_not_found", child_id=child_id)
+        if not self.pets_enabled():
+            raise TaskMateError("pets_switched_off")
+        pet = self._pets().get(child_id)
+        if not pet:
+            raise TaskMateError("pet_adopt_first")
+        if family_index is None:
+            pet.pop("shown", None)
+        else:
+            family = pet.get("family") or []
+            if type(family_index) is not int or not 0 <= family_index < len(family):
+                raise TaskMateError("pet_not_in_family")
+            pet["shown"] = family_index
+        await self.storage.async_save()
+        await self.async_refresh()
+        return pet
+
     # ── growth ─────────────────────────────────────────────────────────
 
     def _pet_growth(self, child, pet: dict[str, Any]) -> tuple[int, int]:
@@ -291,6 +316,10 @@ class PetsMixin:
                 }
                 for f in view["family"]
             ]
+            # Which family pet the child chose to show (#1323); absent means the growing one.
+            shown = pet.get("shown")
+            if type(shown) is int and 0 <= shown < len(view["family"]):
+                state["shown"] = shown
         return state
 
     def _pet_mood(self, child) -> str:
