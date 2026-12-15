@@ -1851,6 +1851,20 @@
         }
       }
     },
+    "show_pet": {
+      "name": "Vis et kæledyr",
+      "description": "Vælg hvilket kæledyr kortene viser: et fra barnets kæledyrsfamilie, eller udelad family_index for at vise det kæledyr, der vokser nu. Væksten følger det voksende kæledyr.",
+      "fields": {
+        "child_id": {
+          "name": "Barn-ID",
+          "description": "Barnet"
+        },
+        "family_index": {
+          "name": "Familiekæledyr",
+          "description": "Dets plads i kæledyrsfamilien, talt fra 0. Udelad for at vise det voksende kæledyr."
+        }
+      }
+    },
     "mark_reward_delivered": {
       "name": "Markér belønning som givet",
       "description": "En indløst belønning er givet og forlader listen over udeståender. Angiv child_id, når barnet selv bekræfter.",
@@ -2973,6 +2987,9 @@
     },
     "pet_no_egg": {
       "message": "Der er ikke noget æg at udklække endnu."
+    },
+    "pet_not_in_family": {
+      "message": "Det kæledyr er ikke i kæledyrsfamilien."
     },
     "auction_not_found": {
       "message": "Den auktion findes ikke længere. Opdater kortet."

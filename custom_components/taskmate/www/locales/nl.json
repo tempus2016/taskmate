@@ -4196,6 +4196,8 @@
   "pet.hatch": "Ei uitbroeden",
   "pet.hatch_question": "Welk huisdier komt er voor {name} uit het ei?",
   "pet.family_title": "Huisdierenfamilie",
+  "pet.show_pet": "{name} tonen",
+  "pet.growing_name": "{name} groeit",
   "pet.evolve_stage": "{name} is gegroeid!",
   "pet.evolve_legendary": "{name} is legendarisch geworden! ✨",
   "pet.evolve_egg": "{name} legde een ei! 🥚",

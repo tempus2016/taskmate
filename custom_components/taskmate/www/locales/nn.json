@@ -4196,6 +4196,8 @@
   "pet.hatch": "Klekk egget",
   "pet.hatch_question": "Kva kjæledyr klekkjer for {name}?",
   "pet.family_title": "Kjæledyrfamilie",
+  "pet.show_pet": "Vis {name}",
+  "pet.growing_name": "{name} veks",
   "pet.evolve_stage": "{name} har vakse!",
   "pet.evolve_legendary": "{name} har vorte legendarisk! ✨",
   "pet.evolve_egg": "{name} har lagt eit egg! 🥚",

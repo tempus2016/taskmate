@@ -4196,6 +4196,8 @@
   "pet.hatch": "Schiudi l'uovo",
   "pet.hatch_question": "Quale animaletto nasce per {name}?",
   "pet.family_title": "Famiglia di animaletti",
+  "pet.show_pet": "Mostra {name}",
+  "pet.growing_name": "{name} sta crescendo",
   "pet.evolve_stage": "{name} è cresciuto!",
   "pet.evolve_legendary": "{name} è diventato leggendario! ✨",
   "pet.evolve_egg": "{name} ha deposto un uovo! 🥚",

@@ -1851,6 +1851,20 @@
         }
       }
     },
+    "show_pet": {
+      "name": "Mostrar um bichinho",
+      "description": "Escolhe qual bichinho os cards mostram: um da família de bichinhos da criança, ou deixe family_index de fora para mostrar o bichinho que está crescendo. O crescimento fica com o bichinho que cresce.",
+      "fields": {
+        "child_id": {
+          "name": "ID da criança",
+          "description": "A criança"
+        },
+        "family_index": {
+          "name": "Bichinho da família",
+          "description": "A posição na família de bichinhos, contando a partir de 0. Deixe de fora para mostrar o bichinho que cresce."
+        }
+      }
+    },
     "mark_reward_delivered": {
       "name": "Marcar recompensa como entregue",
       "description": "Uma recompensa resgatada foi entregue e sai da lista de pendentes. Informe child_id quando for a criança confirmando.",
@@ -2973,6 +2987,9 @@
     },
     "pet_no_egg": {
       "message": "Ainda não há nenhum ovo para chocar."
+    },
+    "pet_not_in_family": {
+      "message": "Esse bichinho não está na família de bichinhos."
     },
     "auction_not_found": {
       "message": "Esse leilão não existe mais. Atualize o cartão."

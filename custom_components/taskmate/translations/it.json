@@ -1851,6 +1851,20 @@
         }
       }
     },
+    "show_pet": {
+      "name": "Mostra un cucciolo",
+      "description": "Scegli quale cucciolo mostrano le schede: uno della famiglia di cuccioli del bambino, oppure ometti family_index per mostrare quello che sta crescendo. La crescita resta al cucciolo che cresce.",
+      "fields": {
+        "child_id": {
+          "name": "ID bambino",
+          "description": "Il bambino"
+        },
+        "family_index": {
+          "name": "Cucciolo della famiglia",
+          "description": "La sua posizione nella famiglia di cuccioli, contando da 0. Omettilo per mostrare il cucciolo che cresce."
+        }
+      }
+    },
     "mark_reward_delivered": {
       "name": "Segna premio come consegnato",
       "description": "Un premio riscattato è stato consegnato, quindi esce dall'elenco da consegnare. Indica child_id quando è il bambino a confermare il proprio.",
@@ -2973,6 +2987,9 @@
     },
     "pet_no_egg": {
       "message": "Non c'è ancora nessun uovo da schiudere."
+    },
+    "pet_not_in_family": {
+      "message": "Quel cucciolo non è nella famiglia dei cuccioli."
     },
     "auction_not_found": {
       "message": "Quell'asta non esiste più. Aggiorna la scheda."

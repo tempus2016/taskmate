@@ -1851,6 +1851,20 @@
         }
       }
     },
+    "show_pet": {
+      "name": "Pokaż zwierzaka",
+      "description": "Wybierz, którego zwierzaka pokazują karty: jednego z rodziny zwierzaków dziecka albo pomiń family_index, aby pokazać zwierzaka, który teraz rośnie. Wzrost zostaje przy rosnącym zwierzaku.",
+      "fields": {
+        "child_id": {
+          "name": "ID dziecka",
+          "description": "Dziecko"
+        },
+        "family_index": {
+          "name": "Zwierzak z rodziny",
+          "description": "Jego miejsce w rodzinie zwierzaków, licząc od 0. Pomiń, aby pokazać rosnącego zwierzaka."
+        }
+      }
+    },
     "mark_reward_delivered": {
       "name": "Oznacz nagrodę jako wręczoną",
       "description": "Odebrana nagroda została wręczona i znika z listy należnych. Podaj child_id, gdy potwierdza samo dziecko.",
@@ -2973,6 +2987,9 @@
     },
     "pet_no_egg": {
       "message": "Nie ma jeszcze jajka do wyklucia."
+    },
+    "pet_not_in_family": {
+      "message": "Tego zwierzaka nie ma w rodzinie zwierzaków."
     },
     "auction_not_found": {
       "message": "Ta licytacja już nie istnieje. Odśwież kartę."

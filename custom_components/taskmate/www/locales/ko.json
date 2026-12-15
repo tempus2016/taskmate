@@ -4196,6 +4196,8 @@
   "pet.hatch": "알 부화시키기",
   "pet.hatch_question": "{name}에게 어떤 펫이 태어날까요?",
   "pet.family_title": "펫 가족",
+  "pet.show_pet": "{name} 보여주기",
+  "pet.growing_name": "{name}이(가) 자라는 중",
   "pet.evolve_stage": "{name} 자랐어요!",
   "pet.evolve_legendary": "{name} 전설이 됐어요! ✨",
   "pet.evolve_egg": "{name} 알을 낳았어요! 🥚",

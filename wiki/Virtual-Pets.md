@@ -110,6 +110,8 @@ Once the pet is fully grown, four things can keep it going. Each one can be swit
 
 When the pet lays an egg, the card shows **Hatch the egg**. The child picks a creature and a name, and the new pet starts again from an egg. The previous pet joins the **Pet family** row at the bottom of the card, legendary ones still in gold.
 
+A child who misses an older pet can tap it in the **Pet family** row to show it again: it takes the big stage, fully grown, on the pet card and the kiosk tablet, with the child's mood, accessories and home as usual. Growth stays with the newest pet: the growth bar says whose it is, and stages, eggs, levels and announcements carry on for it. Tap the newest pet (first in the row while another is shown) to go back. Hatching a new egg always shows the newborn.
+
 **Largest pet family** (6 by default, 2–12) caps how many pets a child can have, counting the current one. Once the family is full, no more eggs are laid.
 
 ---
@@ -242,7 +244,7 @@ The first time a device sees the pet reach something new (a stage, legendary, an
 
 ### On the kiosk tablet
 
-*(v7.1.0)* The [kiosk card](Kiosk-Mode.md) shows each child's pet beside their chores, so a family that lives on the wall tablet sees it without another dashboard. It is the same pet card in a compact form: the pet, its mood and the growth bar, without the banner, accessories or pet family. Turn it off with `show_pet: false` on the kiosk card.
+*(v7.1.0)* The [kiosk card](Kiosk-Mode.md) shows each child's pet beside their chores, so a family that lives on the wall tablet sees it without another dashboard. It is the same pet card in a compact form: the pet, its mood and the growth bar, without the banner, accessories or pet family. It shows whichever pet the child chose on the pet card's **Pet family** row. Turn it off with `show_pet: false` on the kiosk card.
 
 ---
 
@@ -268,8 +270,9 @@ Growth is checked once a minute, so a pet grows up within a minute of the chore 
 | `taskmate.adopt_pet` | `child_id`, `species` (`dragon`, `cat`, `dog`, `bunny`, `dino`, `unicorn`), `name` (up to 24 characters), `hatch_egg` (optional) | Adopt a pet, or rename/re-choose the current one (growth is kept). With `hatch_egg: true`, hatch the egg the grown pet laid; the old pet joins the pet family |
 | `taskmate.buy_pet_item` | `child_id`, `item_id` | *(v7.7.0)* Buy a pet shop item, or ask a parent when it costs over the approval limit |
 | `taskmate.equip_pet_item` | `child_id`, `item_id`, `wear` (optional, default `true`) | *(v7.7.0)* Put an owned item, or an unlocked `bow` / `top_hat` / `scarf` / `crown`, on the pet (replacing what's in that slot), or take it off with `wear: false` |
+| `taskmate.show_pet` | `child_id`, `family_index` (optional) | Show a pet from the pet family on the cards (`0` is the oldest). Leave `family_index` out to show the growing pet again. Display only: growth stays with the growing pet |
 
-While pets are on, each child's entry in `sensor.taskmate_overview`'s `children` attribute carries a `pet` object (stage, mood, growth, accessories, the next goal, and anything reached after fully grown). With the shop open (or once a child has changed what their pet wears) it also carries `worn`, what is in each slot, and `shop` with the child's `owned` item ids (while 40 or fewer), `pending` requests and `approve_over`. The catalogue itself is not on the sensor: the card fetches it when the Shop tab opens.
+While pets are on, each child's entry in `sensor.taskmate_overview`'s `children` attribute carries a `pet` object (stage, mood, growth, accessories, the next goal, and anything reached after fully grown, plus `family` and, while a family pet is shown, `shown`, its place in `family`). With the shop open (or once a child has changed what their pet wears) it also carries `worn`, what is in each slot, and `shop` with the child's `owned` item ids (while 40 or fewer), `pending` requests and `approve_over`. The catalogue itself is not on the sensor: the card fetches it when the Shop tab opens.
 
 ---
 

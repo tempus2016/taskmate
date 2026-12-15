@@ -4196,6 +4196,8 @@
   "pet.hatch": "Висидіти яйце",
   "pet.hatch_question": "Хто вилупиться для {name}?",
   "pet.family_title": "Родина улюбленців",
+  "pet.show_pet": "Показати: {name}",
+  "pet.growing_name": "{name} росте",
   "pet.evolve_stage": "{name} підріс!",
   "pet.evolve_legendary": "{name} став легендарним! ✨",
   "pet.evolve_egg": "{name} зніс яйце! 🥚",

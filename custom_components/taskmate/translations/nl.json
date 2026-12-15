@@ -1851,6 +1851,20 @@
         }
       }
     },
+    "show_pet": {
+      "name": "Huisdier tonen",
+      "description": "Kies welk huisdier de kaarten tonen: een uit de huisdierfamilie van het kind, of laat family_index weg om het huisdier te tonen dat nu groeit. De groei blijft bij het groeiende huisdier.",
+      "fields": {
+        "child_id": {
+          "name": "Kind-ID",
+          "description": "Het kind"
+        },
+        "family_index": {
+          "name": "Familiehuisdier",
+          "description": "Zijn plek in de huisdierfamilie, geteld vanaf 0. Weglaten toont het groeiende huisdier."
+        }
+      }
+    },
     "mark_reward_delivered": {
       "name": "Beloning als gegeven markeren",
       "description": "Een ingewisselde beloning is overhandigd en verdwijnt van de lijst met nog te geven beloningen. Geef child_id op als het kind het zelf bevestigt.",
@@ -2973,6 +2987,9 @@
     },
     "pet_no_egg": {
       "message": "Er is nog geen ei om uit te broeden."
+    },
+    "pet_not_in_family": {
+      "message": "Dat huisdier zit niet in de huisdierfamilie."
     },
     "auction_not_found": {
       "message": "Die veiling bestaat niet meer. Vernieuw de kaart."
