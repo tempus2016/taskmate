@@ -1945,7 +1945,7 @@
   "panel.settings_currency_hint": "Come vengono chiamati e mostrati i punti nell'app.",
   "panel.settings_currency_title": "Valuta",
   "panel.settings_parents_title": "Genitori (senza diritti di amministratore)",
-  "panel.settings_parents_hint": "Dai a un membro della famiglia non amministratore il controllo quotidiano (approvare faccende, rettificare punti, confermare premi) senza diritti di amministratore di Home Assistant. Non potrà comunque aprire questo pannello di amministrazione né cambiare la configurazione.",
+  "panel.settings_parents_hint": "Dai a un membro della famiglia non amministratore il controllo quotidiano (approvare faccende, rettificare punti, confermare premi) senza diritti di amministratore di Home Assistant. Non potrà cambiare la configurazione e aprirà questo pannello di amministrazione solo se qui sotto gli permetti di gestire le faccende.",
   "panel.settings_parents_manage_chores_label": "I genitori possono gestire le faccende",
   "panel.settings_parents_manage_chores_hint": "Permette ai genitori attivati qui sopra di aprire la pagina Faccende per aggiungere, modificare, assegnare, pianificare ed eliminare faccende. Tutte le altre pagine restano solo per gli amministratori. Finché è attivo, TaskMate compare nella barra laterale di tutti gli utenti; gli altri vedono un messaggio di accesso negato.",
   "panel.no_access_title": "Nessun accesso",

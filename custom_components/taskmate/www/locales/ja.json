@@ -1945,7 +1945,7 @@
   "panel.settings_currency_hint": "アプリ全体でのポイントの呼び名と表示方法。",
   "panel.settings_currency_title": "通貨",
   "panel.settings_parents_title": "保護者（管理者権限なし）",
-  "panel.settings_parents_hint": "管理者ではない家族に、Home Assistant の管理者権限なしで日々の操作（お手伝いの承認、ポイントの調整、ごほうびの確認）を任せます。この管理パネルを開いたり、設定を変更したりはできません。",
+  "panel.settings_parents_hint": "管理者ではない家族に、Home Assistant の管理者権限なしで日々の操作（お手伝いの承認、ポイントの調整、ごほうびの確認）を任せます。設定は変更できません。この管理パネルは、下で保護者がお手伝いを管理できるようにした場合だけ開けます。",
   "panel.settings_parents_manage_chores_label": "保護者がお手伝いを管理できる",
   "panel.settings_parents_manage_chores_hint": "上でオンにした保護者が、ここで「お手伝い」ページを開いて、お手伝いの追加・編集・割り当て・予定・削除をできるようにします。ほかのページは管理者専用のままです。オンの間は、TaskMate がすべてのユーザーのサイドバーに表示され、それ以外の人にはアクセスできないことが表示されます。",
   "panel.no_access_title": "アクセスできません",

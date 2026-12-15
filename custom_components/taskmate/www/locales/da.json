@@ -1945,7 +1945,7 @@
   "panel.settings_currency_hint": "Hvad point hedder, og hvordan de vises i hele appen.",
   "panel.settings_currency_title": "Valuta",
   "panel.settings_parents_title": "Forældre (uden admin-rettigheder)",
-  "panel.settings_parents_hint": "Giv et husstandsmedlem uden admin-rettigheder kontrol i hverdagen — godkend pligter, juster point, bekræft belønninger — uden admin-rettigheder i Home Assistant. De kan stadig ikke åbne dette admin-panel eller ændre opsætningen.",
+  "panel.settings_parents_hint": "Giv et husstandsmedlem uden admin-rettigheder kontrol i hverdagen — godkend pligter, juster point, bekræft belønninger — uden admin-rettigheder i Home Assistant. De kan ikke ændre opsætningen og åbner kun dette admin-panel, hvis du lader dem styre pligter nedenfor.",
   "panel.settings_parents_manage_chores_label": "Forældre kan styre pligter",
   "panel.settings_parents_manage_chores_hint": "Lader forældrene slået til ovenfor åbne siden Pligter her for at tilføje, redigere, tildele, planlægge og slette pligter. Alle andre sider forbliver kun for admins. Mens dette er slået til, vises TaskMate i sidebjælken for alle brugere; alle andre ser en besked om manglende adgang.",
   "panel.no_access_title": "Ingen adgang",
