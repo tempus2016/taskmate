@@ -25,6 +25,8 @@ Detection runs at the end of each period. A midnight pass handles **Anytime** ch
 
 A chore with a claim allowance is checked once the allowance runs out (within about 5 minutes), not at the period end. If the allowance runs past midnight, the midnight pass checks it. Completing the chore within the allowance clears a miss that was already recorded for that day.
 
+A [first-come](Chore-Scheduling.md#first-come-first-served) chore is owed by the group, not by each child: one completion by anyone in the group (or a parent's "done for everyone") covers the whole group, so nobody is recorded as missing it. If nobody does it, each child in the group gets a miss.
+
 A chore that is hidden by its [visibility entity](Dynamic-Chore-Visibility.md) or weather setting is never recorded as missed while it's hidden, because it isn't on the child's list *(v7.5.0)*.
 
 The same goes for a child who is away *(v7.6.0)*: on a family vacation, while the vacation calendar has an event, on a sick day, or while their own availability sensor says they're away with **Pause streak while away** turned on. Their chores are hidden then, so nothing is recorded as missed.

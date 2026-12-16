@@ -421,6 +421,43 @@ def test_a_hidden_set_time_chore_owes_no_miss():
     assert storage.get_mandatory_misses() == []
 
 
+def _first_come_setup(**kw):
+    """Three kids in a first_come pool on a one-time mandatory chore (#1332)."""
+    coord, storage, mod, kid, chore = _setup(mandatory=True, **kw)
+    with patch.object(mod.dt_util, "now", return_value=at(6)):
+        kids = [kid] + [run(coord.async_add_child(n)) for n in ("Ben", "Cal")]
+        chore.times = [dict(MEALS[1])]
+        chore.assignment_mode = "first_come"
+        chore.assigned_to = [k.id for k in kids]
+        run(coord.async_update_chore(chore))
+    return coord, storage, mod, kids, storage.get_chore(chore.id)
+
+
+def test_a_first_come_time_ticked_by_one_kid_covers_the_pool():
+    coord, storage, mod, kids, chore = _first_come_setup()
+    _complete(coord, mod, chore, kids[1], at(12, 30), time_id="l")
+    with patch.object(mod.dt_util, "now", return_value=at(14)):
+        assert run(coord.async_detect_set_time_misses()) == 0
+    assert storage.get_mandatory_misses() == []
+
+
+def test_a_first_come_time_nobody_ticked_misses_every_pool_kid():
+    coord, storage, mod, kids, chore = _first_come_setup()
+    with patch.object(mod.dt_util, "now", return_value=at(14)):
+        assert run(coord.async_detect_set_time_misses()) == 3
+    assert sorted(m.child_id for m in storage.get_mandatory_misses()) == sorted(k.id for k in kids)
+
+
+def test_a_first_come_set_time_miss_is_done_once_anyone_ticks_it():
+    coord, storage, mod, kids, chore = _first_come_setup(grace=120)
+    miss = MandatoryMiss(
+        chore_id=chore.id, child_id=kids[0].id, due_date=DAY.isoformat(), period_id="set_time", time_id="l"
+    )
+    assert not coord.set_time_miss_done(miss, DAY)
+    _complete(coord, mod, chore, kids[2], at(14), time_id="l")
+    assert coord.set_time_miss_done(miss, DAY)
+
+
 # ── labels and the sensor ────────────────────────────────────────────────────
 
 

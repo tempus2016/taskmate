@@ -162,3 +162,46 @@ async def test_reminder_targets_only_the_owing_child(coord, hass):
 def test_miss_round_trips_escalation_stage():
     m = MandatoryMiss(chore_id="c", child_id="k", due_date=DAY, period_id="morning", escalation_stage=2)
     assert MandatoryMiss.from_dict(m.to_dict()).escalation_stage == 2
+
+
+@pytest.mark.asyncio
+async def test_first_come_done_by_another_pool_child_is_not_escalated(coord, hass):
+    """#1332: on a first_come chore, anyone in the pool doing it covers the miss."""
+    from unittest.mock import AsyncMock
+
+    from custom_components.taskmate.models import ChoreCompletion
+
+    hass.services.async_call = AsyncMock()
+    child, chore, miss, parent = _setup(coord)
+    other = Child(name="Sam", notify_service="notify.sam")
+    coord.storage.add_child(other)
+    chore.assignment_mode = "first_come"
+    chore.assigned_to = [child.id, other.id]
+    coord.storage.update_chore(chore)
+    coord.storage.add_completion(
+        ChoreCompletion(chore_id=chore.id, child_id=other.id, completed_at=_now(9, 30), approved=True)
+    )
+
+    n = await coord.async_escalate_mandatory_misses(_now(12, 0))
+    assert n == 0
+    assert _notify_services(hass.services.async_call.call_args_list) == []
+
+
+@pytest.mark.asyncio
+async def test_everyone_done_by_another_child_still_escalates(coord, hass):
+    from unittest.mock import AsyncMock
+
+    from custom_components.taskmate.models import ChoreCompletion
+
+    hass.services.async_call = AsyncMock()
+    child, chore, miss, parent = _setup(coord)
+    other = Child(name="Sam", notify_service="notify.sam")
+    coord.storage.add_child(other)
+    chore.assigned_to = [child.id, other.id]
+    coord.storage.update_chore(chore)
+    coord.storage.add_completion(
+        ChoreCompletion(chore_id=chore.id, child_id=other.id, completed_at=_now(9, 30), approved=True)
+    )
+
+    n = await coord.async_escalate_mandatory_misses(_now(12, 0))
+    assert n == 1
