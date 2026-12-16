@@ -104,6 +104,36 @@ class MandatoryMixin:
                 return True
         return False
 
+    def _first_come_done_by_pool(self, chore, day: date) -> bool:
+        """Whether anyone in a first_come chore's pool did it on ``day`` (#1332).
+
+        The first completion hides a first_come chore for the whole pool, so
+        nobody in the pool owes it after that. A parent's "done for everyone"
+        (no ``for_child_id``) counts too. A pending completion counts, as it
+        does for one child; a rejection re-runs detection.
+        """
+        pool = set(self._mandatory_owers(chore, day))
+        redo = self.inspection_redo_completion_ids() if hasattr(self, "inspection_redo_completion_ids") else set()
+        for comp in self.storage.get_completions():
+            if comp.chore_id != chore.id or comp.bonus_subtask_id or comp.id in redo:
+                continue
+            if comp.child_id not in pool and not (
+                comp.child_id == "__parent__" and not getattr(comp, "for_child_id", "")
+            ):
+                continue
+            if dt_util.as_local(comp.completed_at).date() == day:
+                return True
+        return False
+
+    def _mandatory_done(self, chore, child_id: str, day: date) -> bool:
+        """Whether ``child_id`` no longer owes ``chore`` on ``day``.
+
+        A first_come chore is owed by the pool as a whole (#1332).
+        """
+        if getattr(chore, "assignment_mode", "everyone") == "first_come":
+            return self._first_come_done_by_pool(chore, day)
+        return self._child_completed_today(chore.id, child_id, day)
+
     def _period_has_ended(self, period_id: str, day: date, now: datetime | None = None) -> bool:
         """True once ``period_id`` on ``day`` is over and a miss could be owed."""
         now = now or dt_util.now()
@@ -154,6 +184,8 @@ class MandatoryMixin:
     def clear_mandatory_miss_on_completion(self, chore, completion) -> None:
         """A completion before the deadline clears the child's open miss (#1326).
 
+        On a first_come chore it clears every pool child's open miss (#1332).
+
         The miss may have been raised before the claim allowance ran out (or
         before this rule existed). It is removed, not marked handled, so a
         rejection can still raise it again via async_recheck_mandatory_miss.
@@ -169,8 +201,16 @@ class MandatoryMixin:
             return
         done_at = dt_util.as_local(completion.completed_at)
         day = done_at.date()
-        for miss in self.storage.get_mandatory_misses():
-            if miss.chore_id != chore.id or miss.child_id != completion.child_id:
+        children = {completion.child_id}
+        # First come (#1332): one completion covers the whole pool.
+        if getattr(chore, "assignment_mode", "everyone") == "first_come":
+            pool = set(self._mandatory_owers(chore, day))
+            if completion.child_id in pool or (
+                completion.child_id == "__parent__" and not getattr(completion, "for_child_id", "")
+            ):
+                children = pool
+        for miss in list(self.storage.get_mandatory_misses()):
+            if miss.chore_id != chore.id or miss.child_id not in children:
                 continue
             if miss.due_date != day.isoformat():
                 continue
@@ -260,7 +300,7 @@ class MandatoryMixin:
                     # 00:00 sweep checks Sunday after the new week has begun.
                     if self.weekly_target_met(chore, child_id, on=day):
                         continue
-                elif self._child_completed_today(chore.id, child_id, day):
+                elif self._mandatory_done(chore, child_id, day):
                     continue
                 if (chore.id, child_id, day.isoformat()) in existing:
                     continue
@@ -413,7 +453,8 @@ class MandatoryMixin:
           stage 2 (reminder)     after reminder_minutes -> mandatory_reminder
           stage 3 (parent alert) after parent_minutes  -> mandatory_parent_alert
 
-        A miss whose chore has since been completed by that child is skipped (it
+        A miss whose chore has since been completed by that child (or, for a
+        first_come chore, by anyone in its pool) is skipped (it
         will be resolved by the parent / next-day prune). Each notification is
         still gated by its own master switch + routes inside ``fire()``; stages
         advance regardless so a disabled type is not retro-fired when re-enabled.
@@ -436,6 +477,9 @@ class MandatoryMixin:
                 continue  # a choice set is reviewed after its day, never chased
             if getattr(miss, "time_id", ""):
                 if self.set_time_miss_done(miss, now.date()):
+                    continue
+            elif miss.chore_id in chores:
+                if self._mandatory_done(chores[miss.chore_id], miss.child_id, now.date()):
                     continue
             elif self._child_completed_today(miss.chore_id, miss.child_id, now.date()):
                 continue

@@ -126,6 +126,48 @@ class SetTimesMixin:
                     out.setdefault(t.id, comp)
         return out
 
+    def _set_time_pool_completions(self, chore, day: date) -> dict:
+        """{time_id: completion} ticked by anyone in a first_come chore's pool (#1332).
+
+        The mandatory view only: one tick by any pool child, or a parent's
+        "done for everyone", covers that time for the whole pool. The cards
+        and the daily quota keep using ``set_time_completions``.
+        """
+        pool = set(self._set_time_owers(chore, day))
+        redo = self.inspection_redo_completion_ids() if hasattr(self, "inspection_redo_completion_ids") else set()
+        out: dict = {}
+        for comp in self.storage.get_completions():
+            if comp.chore_id != chore.id or comp.id in redo:
+                continue
+            if getattr(comp, "bonus_subtask_id", ""):
+                continue
+            is_parent = comp.child_id == "__parent__"
+            if is_parent and getattr(comp, "for_child_id", ""):
+                continue
+            if not is_parent and comp.child_id not in pool:
+                continue
+            time_id = getattr(comp, "time_id", "")
+            # A parent's "done for today" (no time) covers every time.
+            if not time_id and not is_parent:
+                continue
+            try:
+                if dt_util.as_local(comp.completed_at).date() != day:
+                    continue
+            except (AttributeError, TypeError, ValueError):
+                continue
+            if time_id:
+                out.setdefault(time_id, comp)
+            else:
+                for t in chore.times:
+                    out.setdefault(t.id, comp)
+        return out
+
+    def _set_time_mandatory_done(self, chore, child_id: str, day: date) -> dict:
+        """The set times ``child_id`` no longer owes on ``day``."""
+        if getattr(chore, "assignment_mode", "everyone") == "first_come":
+            return self._set_time_pool_completions(chore, day)
+        return self.set_time_completions(chore, child_id, day)
+
     def set_times_full_day(
         self, chore, child_id: str, day: date, *, approved_only: bool = False, exclude_id: str = ""
     ) -> bool:
@@ -346,7 +388,7 @@ class SetTimesMixin:
                     continue
                 if self.weekly_target_met(chore, child_id, day):
                     continue
-                done = self.set_time_completions(chore, child_id, day)
+                done = self._set_time_mandatory_done(chore, child_id, day)
                 for t in chore.times:
                     if t.id in done:
                         continue
@@ -389,7 +431,7 @@ class SetTimesMixin:
         chore = self.get_chore(miss.chore_id)
         if chore is None:
             return False
-        return miss.time_id in self.set_time_completions(chore, miss.child_id, day)
+        return miss.time_id in self._set_time_mandatory_done(chore, miss.child_id, day)
 
     # ── the card view ────────────────────────────────────────────────────
 
