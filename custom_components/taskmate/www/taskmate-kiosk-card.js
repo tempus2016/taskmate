@@ -2090,6 +2090,10 @@ class TaskMateKioskCard extends LitElement {
     const needsCheck = state === "todo" && !dimMissed && chore.requires_approval !== false;
     const upForGrabs = this._upForGrabs(row);
     const grabsLeft = upForGrabs ? this._grabsLeft(chore, child.id) : null;
+    // As on the child card: a set time is flagged only while it is owed now
+    // or already missed; a done or waiting time, or one to come, is not.
+    const stState = row.setTime ? row.setTime.entry.state : null;
+    const mandatory = chore.mandatory === true && (!row.setTime || stState === "now" || stState === "missed");
     let action;
     if (dimMissed) {
       action = html`<div class="km-done is-elsewhere"><ha-icon icon="mdi:clock-alert-outline"></ha-icon><span>${this._t("kiosk.missed")}</span></div>`;
@@ -2118,7 +2122,7 @@ class TaskMateKioskCard extends LitElement {
       action = html`<div class="km-done is-elsewhere"><ha-icon icon="mdi:cellphone"></ha-icon><span>${this._t("kiosk.do_on_phone")}</span></div>`;
     }
     return html`
-      <div class="km-row ${dimMissed ? "missed" : state}${upForGrabs ? " grab" : ""}">
+      <div class="km-row ${dimMissed ? "missed" : state}${upForGrabs ? " grab" : ""}${mandatory ? " mandatory" : ""}">
         <div class="km-row-icon">
           ${visual.kind === "image"
             ? html`<img src="${visual.url}" alt="" loading="lazy">`
@@ -2131,6 +2135,7 @@ class TaskMateKioskCard extends LitElement {
             <span>${_ltrNums(this._t("child.set_time_of", { n: row.setTime.all.indexOf(row.setTime.entry) + 1, total: __tmNum(this.hass, row.setTime.all.length) }))}</span></div>` : ""}
           ${row.setTime && this._setTimeLayout() === "pills" ? this._renderSetTimePills(child, row) : ""}
           <div class="km-row-meta">
+            ${mandatory ? html`<span class="km-tag km-mandatory-tag"><ha-icon icon="mdi:alert"></ha-icon>${this._t("child.mandatory")}</span>` : ""}
             <span class="km-row-pts"><ha-icon icon="${icon}"></ha-icon> ${__tmNum(this.hass, this._pointsFor(chore, child.id))}</span>
             ${this._boostMult(chore, child.id) ? html`<span class="km-boost-x">×${this._fmtMult(this._boostMult(chore, child.id))}</span>` : ""}
             ${upForGrabs ? html`<span class="km-tag km-grab-tag"><ha-icon icon="mdi:hand-back-right"></ha-icon>${this._t("kiosk.up_for_grabs")}${grabsLeft !== null
@@ -2735,6 +2740,20 @@ class TaskMateKioskCard extends LitElement {
         background: color-mix(in srgb, var(--tmd-warn, #e67e22) 28%, transparent);
         color: var(--tmd-text, var(--primary-text-color));
         border: 1.5px dashed var(--tmd-warn, #e67e22);
+        padding: 1px 8px;
+      }
+      /* A mandatory chore (#1335): a red inline-start edge on the row. After
+         .km-row.grab so, on a mandatory first-come chore, this edge wins and
+         the grab dashes stay on the other three sides. */
+      .km-row.mandatory {
+        border-inline-start: 4px solid var(--tmd-bad, #c0392b);
+      }
+      /* Tinted like the grab tag, so the design's own text colour on it
+         passes 4.5:1 in every design. */
+      .km-tag.km-mandatory-tag {
+        background: color-mix(in srgb, var(--tmd-bad, #c0392b) 22%, transparent);
+        color: var(--tmd-text, var(--primary-text-color));
+        border: 1.5px solid var(--tmd-bad, #c0392b);
         padding: 1px 8px;
       }
       /* "2 left today" on a race with a shared daily limit: the same tag,

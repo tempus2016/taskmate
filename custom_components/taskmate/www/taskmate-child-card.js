@@ -1651,6 +1651,15 @@ class TaskMateChildCard extends LitElement {
         font-weight: 900;
       }
 
+      /* Mandatory and won-at-auction badges (#1335): on their own line under
+         the name, like .deadline-badge. Inline in .chore-name they were cut off
+         by its two-line clamp (one line in compact) on a phone. */
+      .chore-badges {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px 6px;
+        align-items: center;
+      }
       /* Won at auction (#982): same shape as the mandatory badge, auction purple. */
       .auction-badge {
         display: inline-flex;
@@ -1664,9 +1673,9 @@ class TaskMateChildCard extends LitElement {
         text-transform: uppercase;
         border-radius: 8px;
         padding: 2px 7px;
-        margin-inline-start: 8px;
-        vertical-align: middle;
         white-space: nowrap;
+        align-self: flex-start;
+        width: fit-content;
       }
       .mandatory-badge {
         display: inline-flex;
@@ -1680,9 +1689,9 @@ class TaskMateChildCard extends LitElement {
         text-transform: uppercase;
         border-radius: 8px;
         padding: 2px 7px;
-        margin-inline-start: 8px;
-        vertical-align: middle;
         white-space: nowrap;
+        align-self: flex-start;
+        width: fit-content;
       }
 
       /* Reset countdown — inline beside section title */
@@ -6036,7 +6045,8 @@ class TaskMateChildCard extends LitElement {
             ${this._choreNumberBadge(chore, colorClass, choreNumber)}
           </div>
           <div class="chore-details">
-            <div class="chore-name">${chore.name}${chore.mandatory ? html`<span class="mandatory-badge">⚠ ${this._t('child.mandatory')}</span>` : ''}${chore.auction && chore.auction.child_id ? html`<span class="auction-badge">🔨 ${this._t('child.won_at_auction')}</span>` : ''}</div>
+            <div class="chore-name">${chore.name}</div>
+            ${chore.mandatory || (chore.auction && chore.auction.child_id) ? html`<div class="chore-badges">${chore.mandatory ? html`<span class="mandatory-badge">⚠ ${this._t('child.mandatory')}</span>` : ''}${chore.auction && chore.auction.child_id ? html`<span class="auction-badge">🔨 ${this._t('child.won_at_auction')}</span>` : ''}</div>` : ''}
             ${isAwaiting ? html`
               <div class="awaiting-label">
                 <ha-icon icon="mdi:timer-sand"></ha-icon>
