@@ -2874,6 +2874,39 @@ show_pet:
           max: 11
           mode: box
 
+export_csv:
+  name: Export CSV
+  description: "Write points history, chore completions or allowance payouts to a CSV file in the taskmate_exports folder of your Home Assistant config folder, and return the file's path. Admin only."
+  fields:
+    kind:
+      name: What
+      description: "Which file: transactions (points history), completions (chore completions) or payouts (allowance payouts)."
+      required: true
+      selector:
+        select:
+          options:
+            - transactions
+            - completions
+            - payouts
+    start_date:
+      name: From
+      description: First day to include. Leave it out for no start limit.
+      required: false
+      selector:
+        date:
+    end_date:
+      name: To
+      description: Last day to include. Leave it out for no end limit.
+      required: false
+      selector:
+        date:
+    child_id:
+      name: Child ID
+      description: Only this child's rows. Leave it out for everyone.
+      required: false
+      selector:
+        text:
+
 rate_reward:
   name: Rate a reward
   description: The child gives a reward they have had 1 to 3 stars. Once the reward is handed over (or approved, when fulfilment tracking is off), for 3 days.
