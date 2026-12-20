@@ -1865,6 +1865,28 @@
         }
       }
     },
+    "export_csv": {
+      "name": "Exportar CSV",
+      "description": "Escribe el historial de puntos, las tareas completadas o los pagos de la paga en un archivo CSV dentro de la carpeta taskmate_exports de tu carpeta de configuración de Home Assistant y devuelve la ruta del archivo. Solo administradores.",
+      "fields": {
+        "kind": {
+          "name": "Qué",
+          "description": "Qué archivo: transactions (historial de puntos), completions (tareas completadas) o payouts (pagos de la paga)."
+        },
+        "start_date": {
+          "name": "Desde",
+          "description": "Primer día que se incluye. Déjalo vacío para no poner límite inicial."
+        },
+        "end_date": {
+          "name": "Hasta",
+          "description": "Último día que se incluye. Déjalo vacío para no poner límite final."
+        },
+        "child_id": {
+          "name": "ID del niño",
+          "description": "Solo las filas de este niño. Déjalo vacío para todos."
+        }
+      }
+    },
     "mark_reward_delivered": {
       "name": "Marcar premio como entregado",
       "description": "Un premio canjeado se ha entregado, así que sale de la lista de pendientes. Indica child_id cuando sea el niño quien confirma el suyo.",
@@ -2399,6 +2421,9 @@
     },
     "child_not_found": {
       "message": "No se encontró al niño {child_id}"
+    },
+    "export_range_invalid": {
+      "message": "La fecha Desde es posterior a la fecha Hasta."
     },
     "chore_not_found": {
       "message": "No se encontró la tarea {chore_id}"
