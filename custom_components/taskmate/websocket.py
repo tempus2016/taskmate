@@ -325,6 +325,8 @@ _AUDIT_EXCLUDE: Final = {
     # Panel tools: the read-only ones.
     "taskmate/recently_deleted/list",
     "taskmate/reports/economy",
+    # CSV export: builds a file for the browser, changes nothing.
+    "taskmate/export/csv",
     # Lookups the panel makes just by opening a page or dialog.
     WS_LIST_HA_USERS,
     WS_DAY_COMPLETIONS,

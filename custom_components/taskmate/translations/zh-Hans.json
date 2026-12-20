@@ -1865,6 +1865,28 @@
         }
       }
     },
+    "export_csv": {
+      "name": "导出 CSV",
+      "description": "把积分记录、家务完成记录或零花钱发放记录写入 Home Assistant 配置文件夹下 taskmate_exports 文件夹中的 CSV 文件，并返回文件路径。仅限管理员。",
+      "fields": {
+        "kind": {
+          "name": "内容",
+          "description": "导出哪个文件：transactions（积分记录）、completions（家务完成记录）或 payouts（零花钱发放记录）。"
+        },
+        "start_date": {
+          "name": "开始日期",
+          "description": "包含的第一天。留空则不限制开始。"
+        },
+        "end_date": {
+          "name": "结束日期",
+          "description": "包含的最后一天。留空则不限制结束。"
+        },
+        "child_id": {
+          "name": "孩子 ID",
+          "description": "只导出这个孩子的记录。留空则导出所有人。"
+        }
+      }
+    },
     "mark_reward_delivered": {
       "name": "标记奖励已兑现",
       "description": "已兑换的奖励已交给孩子，因此从待兑现列表中移除。孩子自己确认时请提供 child_id。",
@@ -2399,6 +2421,9 @@
     },
     "child_not_found": {
       "message": "未找到孩子 {child_id}"
+    },
+    "export_range_invalid": {
+      "message": "开始日期晚于结束日期。"
     },
     "chore_not_found": {
       "message": "未找到家务 {chore_id}"
