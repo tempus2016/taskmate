@@ -1144,6 +1144,7 @@ class TaskMatePanel extends HTMLElement {
     if (act === "adjust-points-custom") { this._openAdjustDialog(t.dataset.id); return; }
     if (act === "answer-help") { this._answerHelp(t.dataset.id); return; }
     if (act && act.startsWith("boost-") && this._boostClick(act, t)) return;
+    if (act && act.startsWith("qr-") && this._qrClick(act, t)) return;
     if (act && act.startsWith("petshop-") && this._petShopClick(act, t)) return;
     if (act && (act.startsWith("st-") || act.startsWith("bin-") || act.startsWith("shop-")) && this._householdClick(act, t)) return;
     if (act && act.startsWith("spack-") && this._seasonPackClick(act, t)) return;
@@ -1783,6 +1784,9 @@ class TaskMatePanel extends HTMLElement {
           if (out) out.textContent = this._payoutPreview(value);
         }
       }
+      // QR sheet: check the link as it is typed, without a re-render that
+      // would steal the input's focus.
+      if (this._dialog.kind === "qr-sheet" && (field === "base" || field === "path")) this._qrPaint();
       if (this._dialog.kind === "insp-pass" && field === "bonus") {
         const btn = this.querySelector('[data-act="insp-pass-save"]');
         if (btn) btn.textContent = this._inspPassLabel(value);
@@ -7135,6 +7139,190 @@ class TaskMatePanel extends HTMLElement {
     this._render();
   }
 
+  // ---- QR chore sheet ----------------------------------------------------
+  // A printable sheet of QR codes, one per chore, to stick where the chore
+  // happens. Each code is a plain link into this family's own Home Assistant:
+  // the dashboard page chosen here, plus ?taskmate_chore=<id>, which the Child
+  // card and the Kiosk read to point that chore out. A scan completes
+  // nothing; whoever scanned is logged in as themselves and still taps Done.
+  // Everything is built in this browser (taskmate-qr.js): no service is
+  // called and nothing is stored on the server. The address and page are
+  // remembered in this browser only.
+
+  _qrSaved() {
+    try {
+      const v = JSON.parse(localStorage.getItem("taskmate-qr-sheet") || "{}");
+      return v && typeof v === "object" ? v : {};
+    } catch (_) { return {}; }
+  }
+
+  _qrChores() {
+    return this._sortChoresByDisplayOrder(this._state.chores || []).filter(c => c.enabled !== false);
+  }
+
+  _qrOpen() {
+    const saved = this._qrSaved();
+    this._openDialog({ kind: "qr-sheet", data: {
+      base: typeof saved.base === "string" && saved.base ? saved.base : window.location.origin,
+      path: typeof saved.path === "string" ? saved.path : "",
+      per_page: Number(saved.per_page) === 12 ? 12 : 6,
+      ids: this._qrChores().map(c => c.id),
+    } });
+    // Nothing here is saved to the server, so closing never asks about unsaved changes.
+    this._dialogInitialHash = null;
+    // The code drawer loads on demand: nobody who never prints a sheet fetches it.
+    this._qrLoad().then(() => this._qrPaint());
+    // Offer this Home Assistant's dashboards as suggestions for the page.
+    if (!this._qrPages && this._hass && this._hass.callWS) {
+      this._hass.callWS({ type: "lovelace/dashboards/list" }).then((list) => {
+        this._qrPages = ["/lovelace", ...(list || []).map(d => d && d.url_path ? `/${d.url_path}` : "").filter(Boolean)];
+        const el = this.querySelector('[data-role="qr-pages"]');
+        if (el) el.innerHTML = this._qrPageOptions();
+      }).catch(() => { this._qrPages = []; });
+    }
+  }
+
+  _qrPageOptions() {
+    return (this._qrPages || []).map(p => `<option value="${this._esc(p)}"></option>`).join("");
+  }
+
+  async _qrLoad() {
+    if (!window.__taskmate_qr) {
+      try { await import(`/taskmate/taskmate-qr.js?v=${PANEL_VERSION}`); } catch (_) { /* reported when printing */ }
+    }
+    return window.__taskmate_qr || null;
+  }
+
+  /** What is wrong with the sheet as set up, as a message, or "" when it can print. */
+  _qrProblem(d) {
+    const qr = window.__taskmate_qr;
+    if (!qr) return "";
+    // The longest chore id decides whether every link fits.
+    const longest = d.ids.reduce((a, id) => (String(id).length > a.length ? String(id) : a), "0000000000000000");
+    const link = qr.choreLink(d.base, d.path, longest);
+    if (link.error) return this._t(`panel.qr_err_${link.error}`);
+    if (!d.ids.length) return this._t("panel.qr_err_none");
+    return "";
+  }
+
+  /** Refresh the example link, the warning and the Print button in place. */
+  _qrPaint() {
+    const d = this._dialog && this._dialog.kind === "qr-sheet" ? this._dialog.data : null;
+    if (!d) return;
+    const qr = window.__taskmate_qr;
+    const problem = this._qrProblem(d);
+    const out = this.querySelector('[data-role="qr-preview"]');
+    if (out) {
+      const link = qr ? qr.choreLink(d.base, d.path, d.ids[0] || "0000000000000000") : {};
+      out.textContent = problem || (link.url ? this._t("panel.qr_example", { url: link.url }) : "");
+      out.classList.toggle("tm-qr-bad", !!problem);
+    }
+    const btn = this.querySelector('[data-act="qr-print"]');
+    if (btn) btn.disabled = !!problem;
+  }
+
+  _renderQrSheetDialog() {
+    const d = this._dialog.data;
+    const chores = this._qrChores();
+    const chip = (act, id, on, label) =>
+      `<button type="button" class="tm-chip-btn ${on ? "tm-chip-on" : ""}" aria-pressed="${on}" data-act="${act}" data-id="${this._esc(id)}">${label}</button>`;
+    const qr = window.__taskmate_qr;
+    const problem = this._qrProblem(d);
+    const link = qr ? qr.choreLink(d.base, d.path, d.ids[0] || "0000000000000000") : {};
+    const body = `
+      <p class="tm-meta">${this._t("panel.qr_intro")}</p>
+      <div class="tm-field">
+        <span class="tm-field-label">${this._t("panel.qr_base")}</span>
+        <input class="tm-input" type="url" inputmode="url" dir="ltr" data-field="base" maxlength="120" value="${this._esc(d.base || "")}" placeholder="https://">
+        <span class="tm-field-hint">${this._t("panel.qr_base_hint")}</span>
+      </div>
+      <div class="tm-field">
+        <span class="tm-field-label">${this._t("panel.qr_path")}</span>
+        <input class="tm-input" type="text" dir="ltr" data-field="path" maxlength="120" list="tm-qr-pages" autocapitalize="off" autocomplete="off" spellcheck="false" value="${this._esc(d.path || "")}" placeholder="/dashboard-kids/chores">
+        <datalist id="tm-qr-pages" data-role="qr-pages">${this._qrPageOptions()}</datalist>
+        <span class="tm-field-hint">${this._t("panel.qr_path_hint")}</span>
+      </div>
+      <div class="tm-field">
+        <span class="tm-field-label">${this._t("panel.qr_per_page")}</span>
+        <div class="tm-chip-row">${[6, 12].map(n => chip("qr-per", n, d.per_page === n, this._fmtNum(n))).join("")}</div>
+      </div>
+      <div class="tm-field">
+        <span class="tm-field-label">${this._t("panel.qr_chores")} <span class="tm-toolbar-count">${this._fmtNum(d.ids.length)}</span></span>
+        <div class="tm-chip-row">
+          <button type="button" class="tm-btn tm-btn-sm" data-act="qr-all">${this._t("panel.qr_all")}</button>
+          <button type="button" class="tm-btn tm-btn-sm" data-act="qr-none">${this._t("panel.qr_none")}</button>
+        </div>
+        <div class="tm-chip-row tm-qr-chores">
+          ${chores.map(c => chip("qr-chore", c.id, d.ids.includes(c.id), this._esc(c.name))).join("")}
+        </div>
+      </div>
+      <div class="tm-qr-preview ${problem ? "tm-qr-bad" : ""}" data-role="qr-preview" role="status">${this._esc(problem || (link.url ? this._t("panel.qr_example", { url: link.url }) : ""))}</div>`;
+    return this._dialogShell(this._t("panel.qr_dialog_title"), body,
+      `<button type="button" class="tm-btn" data-act="close-dialog">${this._t("panel.btn_cancel")}</button>
+       <button type="button" class="tm-btn tm-btn-raised" data-act="qr-print" ${problem ? "disabled" : ""}><ha-icon icon="mdi:printer-outline"></ha-icon>${this._t("panel.qr_print")}</button>`);
+  }
+
+  _qrClick(act, t) {
+    if (act === "qr-open") { this._qrOpen(); return true; }
+    const d = this._dialog && this._dialog.kind === "qr-sheet" ? this._dialog.data : null;
+    if (!d) return false;
+    switch (act) {
+      case "qr-per": d.per_page = Number(t.dataset.id) === 12 ? 12 : 6; break;
+      case "qr-all": d.ids = this._qrChores().map(c => c.id); break;
+      case "qr-none": d.ids = []; break;
+      case "qr-chore": {
+        const id = t.dataset.id;
+        // Kept in the list's own order, so the sheet prints in the order shown.
+        const on = new Set(d.ids.includes(id) ? d.ids.filter(x => x !== id) : [...d.ids, id]);
+        d.ids = this._qrChores().map(c => c.id).filter(x => on.has(x));
+        break;
+      }
+      case "qr-print": this._qrPrint(); return true;
+      default: return false;
+    }
+    this._render();
+    return true;
+  }
+
+  /**
+   * Opens a tab first (so a popup blocker allows it), then fills it with the
+   * sheet. Built here in the browser: the page has no scripts and fetches
+   * nothing.
+   */
+  async _qrPrint() {
+    const d = this._dialog && this._dialog.kind === "qr-sheet" ? this._dialog.data : null;
+    if (!d) return;
+    const win = window.open("", "_blank");
+    if (!win) { this._showToast("err", this._t("panel.qr_popup_blocked")); return; }
+    const qr = await this._qrLoad();
+    const problem = qr ? this._qrProblem(d) : this._t("panel.qr_err_load");
+    if (problem) {
+      win.close();
+      this._showToast("err", problem);
+      return;
+    }
+    const byId = Object.fromEntries((this._state.chores || []).map(c => [c.id, c]));
+    const pointsName = this._pointsName();
+    const items = d.ids.map(id => byId[id]).filter(Boolean).map(c => ({
+      name: c.name,
+      sub: `${this._t("panel.qr_sheet_scan")} · ${this._fmtNum(Number(c.points) || 0)} ${pointsName}`,
+      url: qr.choreLink(d.base, d.path, c.id).url,
+    }));
+    try {
+      localStorage.setItem("taskmate-qr-sheet", JSON.stringify({ base: String(d.base || "").trim(), path: String(d.path || "").trim(), per_page: d.per_page }));
+    } catch (_) { /* storage blocked */ }
+    win.document.open();
+    win.document.write(qr.sheetHtml({
+      title: this._t("panel.qr_sheet_title"),
+      footer: this._t("panel.qr_sheet_foot"),
+      lang: (this._hass && this._hass.locale && this._hass.locale.language) || (this._hass && this._hass.language) || "en",
+      dir: this.getAttribute("dir") === "rtl" ? "rtl" : "ltr",
+      perPage: d.per_page,
+      items,
+    }));
+    win.document.close();
+  }
+
   _boostClick(act, t) {
     const d = this._dialog && (this._dialog.kind === "boost" || this._dialog.kind === "boost-rule") ? this._dialog.data : null;
     const toggleList = (list, id) => {
@@ -10399,6 +10587,7 @@ class TaskMatePanel extends HTMLElement {
         <button type="button" class="tm-btn" data-act="reorder-chores-global">${this._t("panel.btn_reorder_chores")}</button>
         <button type="button" class="tm-btn" data-act="bulk-add-chore">${this._t("panel.btn_bulk_add")}</button>
         <button type="button" class="tm-btn" data-act="lib-open" data-v="chores"><ha-icon icon="mdi:bookshelf"></ha-icon>${this._t("library.btn")}</button>
+        ${all.length > 0 ? `<button type="button" class="tm-btn" data-act="qr-open" title="${this._esc(this._t("panel.qr_btn_hint"))}"><ha-icon icon="mdi:qrcode"></ha-icon>${this._t("panel.qr_btn")}</button>` : ""}
         ${this._choresOnly() ? "" : `<button type="button" class="tm-btn" data-act="tpl-add-from">${this._t("panel.btn_from_template")}</button>
         <button type="button" class="tm-btn" data-act="tpl-save-from">${this._t("panel.btn_save_as_template")}</button>`}
         ${all.length > 0 ? `<button type="button" class="tm-btn ${this._bulkMode ? "tm-btn-on" : ""}" data-act="bulk-toggle">${this._bulkMode ? this._t("panel.bulk_done") : this._t("panel.bulk_select")}</button>` : ""}
@@ -16592,6 +16781,7 @@ class TaskMatePanel extends HTMLElement {
     if (this._dialog.kind === "choice_set")   return this._renderChoiceSetDialog();
     if (this._dialog.kind === "bounty")       return this._renderBountyDialog();
     if (this._dialog.kind === "boost")        return this._renderBoostDialog();
+    if (this._dialog.kind === "qr-sheet")     return this._renderQrSheetDialog();
     if (this._dialog.kind === "boost-rule")   return this._renderBoostRuleDialog();
     if (this._dialog.kind === "pet-item")     return this._renderPetItemDialog();
     if (this._dialog.kind === "auction")      return this._renderAuctionDialog();
@@ -21522,6 +21712,13 @@ class TaskMatePanel extends HTMLElement {
       .tm-boost-row .tm-help-text { flex: 1; }
       .tm-boost-ic { width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; font-size: 1.2rem; background: var(--secondary-background-color); flex: none; }
       .tm-boost-live .tm-boost-ic { background: #fff1e0; }
+      .tm-qr-chores { margin-top: 8px; max-height: 220px; overflow-y: auto; }
+      .tm-qr-preview {
+        background: var(--tm-surface-2); border-radius: 10px; padding: 10px 12px;
+        color: var(--tm-text-faint); font-size: .86rem; overflow-wrap: anywhere; min-height: 1.2em;
+      }
+      .tm-qr-preview:empty { display: none; }
+      .tm-qr-preview.tm-qr-bad { color: var(--error-color, #b3261e); }
       .tm-boost-preview { background: #fff8ef; border: 1px dashed #ffc778; border-radius: 10px; padding: 10px 12px; color: #6b3a00; font-size: .92rem; }
       .tm-setting-top { align-items: flex-start; }
       .tm-boost-radios, .tm-boost-cks, .tm-boost-rules { display: flex; flex-direction: column; gap: 8px; flex: 1; min-width: 0; }

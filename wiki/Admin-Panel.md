@@ -374,6 +374,7 @@ All management — children, chores, rewards, penalties/bonuses, task groups, se
 - [Raffles](Raffles.md), [Help Requests](Help-Requests.md), [Sick Days](Sick-Days.md), [Make-It-Right Penalties](Make-It-Right-Penalties.md) — v7.0.0 features run from the panel
 - [Repairs & Diagnostics](Repairs-and-Diagnostics.md) — setup problems raised in Home Assistant's Settings → Repairs
 - [Printable Weekly Chart](Printable-Weekly-Chart.md) — a fridge-ready A4 chore chart
+- [QR Chore Sheet](QR-Chore-Sheet.md) — a printed QR code for each chore
 - [Week Planner](Week-Planner.md) — drag chores between days and children for the week
 - [Chore & Reward Library](Chore-Library.md) — ready-made chores and rewards to add in one go
 - [Template Packs](Template-Packs.md) — export and import shareable chore-template packs
