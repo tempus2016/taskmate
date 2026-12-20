@@ -1513,6 +1513,7 @@ class TaskMatePanel extends HTMLElement {
     // Settings
     if (act === "save-settings") { this._doSaveSettings(); return; }
     if (act === "config-export") { this._doExportConfig(); return; }
+    if (act === "csv-export") { this._doExportCsv(); return; }
     if (act === "family-goal-reset") { this._doResetFamilyGoal(); return; }
     if (act === "config-import") { this.querySelector("[data-role='config-import-file']")?.click(); return; }
     if (act === "ics-show") { this._icsShow(); return; }
@@ -1802,6 +1803,10 @@ class TaskMatePanel extends HTMLElement {
     if ("viewAsDesign" in t.dataset) { this._setViewAs("design", t.value); return; }
     if (t.dataset.fbField) { this._fbInput(t); return; }
     if (t.dataset.libIn) { this._libInput(t, true); return; }
+    if (t.dataset.export) {
+      (this._exportDraft || (this._exportDraft = this._exportDefaults()))[t.dataset.export] = t.value || "";
+      return;
+    }
     // Phones hide the table headings, so the same sort is a select there.
     if (t.dataset.role === "chore-sort-select") {
       const [key, dir] = (t.value || "").split(":");
@@ -4474,6 +4479,78 @@ class TaskMatePanel extends HTMLElement {
       a.click();
       URL.revokeObjectURL(url);
       this._showToast("ok", this._t("panel.backup_exported"));
+    } catch (e) {
+      this._showToast("err", String(e));
+    }
+  }
+
+  // ---- Export data (CSV) -----------------------------------------------
+  // Defaults to this month so far. The draft keeps what was picked if the
+  // page re-renders; nothing here is a saved setting.
+  _exportDefaults() {
+    const now = new Date();
+    const pad = (n) => String(n).padStart(2, "0");
+    const ymd = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+    return { kind: "transactions", start: ymd(new Date(now.getFullYear(), now.getMonth(), 1)), end: ymd(now), child: "" };
+  }
+
+  _renderExportData() {
+    const d = this._exportDraft || (this._exportDraft = this._exportDefaults());
+    const kinds = ["transactions", "completions", "payouts"];
+    const children = this._state.children || [];
+    return `
+            <div class="tm-setting-row">
+              <div class="tm-setting-label">${this._t("panel.export_title")}<small>${this._t("panel.export_hint")}</small></div>
+            </div>
+            <div class="tm-setting-row">
+              <div class="tm-setting-label">${this._t("panel.export_what")}</div>
+              <select class="tm-select" data-export="kind">
+                ${kinds.map(k => `<option value="${k}" ${k === d.kind ? "selected" : ""}>${this._t(`panel.export_kind_${k}`)}</option>`).join("")}
+              </select>
+            </div>
+            <div class="tm-setting-row">
+              <div class="tm-setting-label">${this._t("panel.boost_from")}</div>
+              <input type="date" class="tm-input" data-export="start" value="${this._esc(d.start)}">
+            </div>
+            <div class="tm-setting-row">
+              <div class="tm-setting-label">${this._t("panel.boost_to")}</div>
+              <input type="date" class="tm-input" data-export="end" value="${this._esc(d.end)}">
+            </div>
+            <div class="tm-setting-row">
+              <div class="tm-setting-label">${this._t("panel.boost_who")}</div>
+              <select class="tm-select" data-export="child">
+                <option value="">${this._t("panel.boost_everyone")}</option>
+                ${children.map(c => `<option value="${this._esc(c.id)}" ${c.id === d.child ? "selected" : ""}>${this._esc(c.name)}</option>`).join("")}
+              </select>
+            </div>
+            <div class="tm-period-actions">
+              <button type="button" class="tm-btn" data-act="csv-export"><ha-icon icon="mdi:file-delimited-outline"></ha-icon> ${this._t("panel.export_download")}</button>
+            </div>`;
+  }
+
+  async _doExportCsv() {
+    const d = this._exportDraft || (this._exportDraft = this._exportDefaults());
+    for (const key of ["kind", "start", "end", "child"]) {
+      const el = this.querySelector(`[data-export='${key}']`);
+      if (el) d[key] = el.value || "";
+    }
+    const msg = { type: "taskmate/export/csv", kind: d.kind || "transactions" };
+    if (d.start) msg.start_date = d.start;
+    if (d.end) msg.end_date = d.end;
+    if (d.child) msg.child_id = d.child;
+    const { ok, err, res } = await this._callWS(msg);
+    if (!ok || !res) { this._showToast("err", err); return; }
+    if (!res.rows) { this._showToast("err", this._t("panel.export_empty")); return; }
+    try {
+      // The text already starts with the byte-order mark Excel looks for.
+      const blob = new Blob([res.content], { type: "text/csv;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = res.filename || `taskmate-${msg.kind}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+      this._showToast("ok", this._t("panel.export_done", { count: res.rows }));
     } catch (e) {
       this._showToast("err", String(e));
     }
@@ -15881,6 +15958,7 @@ class TaskMatePanel extends HTMLElement {
               <button type="button" class="tm-btn" data-act="config-import"><ha-icon icon="mdi:upload"></ha-icon> ${this._t("panel.backup_import")}</button>
               <input type="file" accept="application/json,.json" data-role="config-import-file" style="display:none">
             </div>
+            ${this._renderExportData()}
           </div>
         </div>
 

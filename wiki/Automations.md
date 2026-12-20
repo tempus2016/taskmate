@@ -340,6 +340,17 @@ TaskMate ships a set of ready-made Home Assistant **automation blueprints** so y
 
 The first three accept an optional **Only this child** name: leave it blank to react to every child, or enter a child's exact name to restrict the automation to them. `mandatory_missed` has no child filter — it runs for any missed mandatory chore. (For more control, you can still build your own automation off these events directly — see [Bus Events Reference](#bus-events-reference) above.)
 
+### Device-finished chores
+
+Four more blueprints work the other way round: they watch a device and make a chore appear in TaskMate when it finishes. Setup and import buttons are on the [Reactive Chores](Reactive-Chores.md#ready-made-when-a-device-finishes) page. These four need Home Assistant 2024.10 or newer.
+
+| Blueprint | When | Chore that appears |
+|-----------|------|--------------------|
+| `washer_finished.yaml` | The washing machine finishes | Hang the washing |
+| `dishwasher_finished.yaml` | The dishwasher finishes | Unload the dishwasher |
+| `dryer_finished.yaml` | The tumble dryer finishes | Fold the laundry |
+| `bin_full.yaml` | A bin sensor says the bin is full | Empty the bin |
+
 ### Importing a blueprint
 
 In Home Assistant, go to **Settings → Automations & scenes → Blueprints → Import blueprint**, then paste the raw URL of the blueprint you want, for example:
