@@ -1350,12 +1350,17 @@ async def _ws_remove_chore(hass, connection, msg, coordinator):
     {
         vol.Required("type"): WS_REPORT_FAIRNESS,
         vol.Optional("days"): vol.All(int, vol.Range(min=1, max=90)),
+        # Adds the week-ahead load and its suggested moves; off unless asked.
+        vol.Optional("suggestions"): bool,
     }
 )
 @websocket_api.async_response
 @_admin_only
 async def _ws_report_fairness(hass, connection, msg, coordinator):
-    connection.send_result(msg["id"], coordinator.fairness_report(msg.get("days")))
+    connection.send_result(
+        msg["id"],
+        coordinator.fairness_report(msg.get("days"), suggestions=bool(msg.get("suggestions", False))),
+    )
 
 
 @websocket_api.websocket_command(
