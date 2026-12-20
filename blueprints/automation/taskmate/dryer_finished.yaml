@@ -1,0 +1,210 @@
+blueprint:
+  name: TaskMate — Dryer finished → chore
+  description: >
+    When the tumble dryer finishes, the "Fold the laundry" chore appears in TaskMate.
+    Point it at a power sensor (finished when the power stays below a level for a few
+    minutes) or at a status sensor (finished when it shows a state you name). The chore
+    is a one-off with an optional deadline and speed bonus, and no second copy is raised
+    while one with the same name is still open. Needs the TaskMate integration.
+  domain: automation
+  source_url: https://github.com/tempus2016/taskmate/blob/main/blueprints/automation/taskmate/dryer_finished.yaml
+  homeassistant:
+    min_version: 2024.10.0
+  input:
+    power_sensor:
+      name: Tumble dryer power sensor (optional)
+      description: >
+        A sensor that reports its power in watts, such as a smart plug. Leave
+        empty if you use a status sensor instead.
+      default: []
+      selector:
+        entity:
+          filter:
+            - domain: sensor
+              device_class: power
+    power_below:
+      name: Finished when below
+      description: It counts as finished once its power drops below this.
+      default: 10
+      selector:
+        number:
+          min: 0
+          max: 500
+          step: 0.5
+          unit_of_measurement: W
+          mode: box
+    power_for:
+      name: For
+      description: >
+        How long the power must stay below that level. Make it longer if the
+        chore appears during a pause in the middle of a cycle.
+      default: 5
+      selector:
+        number:
+          min: 1
+          max: 60
+          unit_of_measurement: min
+          mode: box
+    state_sensor:
+      name: Tumble dryer status sensor (optional)
+      description: >
+        A sensor that says what it is doing. Leave empty if you use a power
+        sensor instead.
+      default: []
+      selector:
+        entity:
+          filter:
+            - domain:
+                - sensor
+                - binary_sensor
+    finished_state:
+      name: Finished state
+      description: >
+        The state the status sensor shows when it has finished, exactly as
+        Developer tools → States shows it. For an on/off sensor use on or off.
+      default: "finished"
+      selector:
+        text: {}
+    chore_name:
+      name: Chore to show
+      description: The name of the chore that appears on the children's cards.
+      default: Fold the laundry
+      selector:
+        text: {}
+    assigned_to:
+      name: Who
+      description: >
+        The children who can do it, by name exactly as in TaskMate. Leave empty
+        for every child.
+      default: []
+      selector:
+        text:
+          multiple: true
+    assignment_mode:
+      name: How it is shared
+      description: >
+        First come means the first child to take the chore does it and it
+        disappears for the others. Everyone means each child does it.
+      default: first_come
+      selector:
+        select:
+          options:
+            - label: First come
+              value: first_come
+            - label: Everyone
+              value: everyone
+    points:
+      name: Points
+      description: Points for doing the chore.
+      default: 10
+      selector:
+        number:
+          min: 1
+          max: 10000
+          mode: box
+    requires_approval:
+      name: Needs approval
+      description: A parent must approve the chore before the points are given.
+      default: true
+      selector:
+        boolean: {}
+    expires_in_minutes:
+      name: Time allowed
+      description: >
+        The chore disappears if nobody has done it after this many minutes.
+        0 keeps it until the end of the day.
+      default: 120
+      selector:
+        number:
+          min: 0
+          max: 10080
+          unit_of_measurement: min
+          mode: box
+    speed_bonus_points:
+      name: Speed bonus
+      description: Extra points for finishing inside the time allowed. 0 for none.
+      default: 0
+      selector:
+        number:
+          min: 0
+          max: 10000
+          mode: box
+    tell_action:
+      name: Tell them (optional)
+      description: >
+        Anything to run straight after the chore appears, such as a phone
+        notification or a speaker announcement. The chore name is available to
+        it as `{{ chore_name }}`.
+      default: []
+      selector:
+        action: {}
+
+mode: single
+max_exceeded: silent
+
+triggers:
+  - trigger: numeric_state
+    id: reading
+    entity_id: !input power_sensor
+    below: !input power_below
+    for:
+      minutes: !input power_for
+  - trigger: state
+    id: status
+    entity_id: !input state_sensor
+    to: !input finished_state
+    not_from:
+      - unavailable
+      - unknown
+
+variables:
+  chore_name: !input chore_name
+  reading_limit: !input power_below
+  points: !input points
+  expires_in_minutes: !input expires_in_minutes
+  speed_bonus_points: !input speed_bonus_points
+  # True while a chore with this name is switched on and nobody has done it
+  # yet today. Read from TaskMate's chores sensor, whatever its entity id.
+  open_copy: >-
+    {% set wanted = chore_name | string | trim | lower %}
+    {% set found = namespace(open=false) %}
+    {% for entity_id in integration_entities('taskmate') %}
+      {% set chores = state_attr(entity_id, 'chores') %}
+      {% set done = state_attr(entity_id, 'todays_completions') %}
+      {% if chores is iterable and chores is not string and chores is not mapping
+            and done is iterable and done is not string and done is not mapping %}
+        {% set done_ids = done | selectattr('chore_id', 'defined') | map(attribute='chore_id') | list %}
+        {% for chore in chores if chore is mapping %}
+          {% if chore.get('enabled', true) and chore.get('name', '') | string | trim | lower == wanted
+                and chore.get('id') not in done_ids %}
+            {% set found.open = true %}
+          {% endif %}
+        {% endfor %}
+      {% endif %}
+    {% endfor %}
+    {{ found.open }}
+
+conditions:
+  # A reading only counts when it came from at or above the limit: a
+  # sensor coming back from unavailable below it is not a finished cycle.
+  - condition: template
+    value_template: >-
+      {{ trigger.id != 'reading'
+         or (trigger.from_state is not none
+             and trigger.from_state.state | float(-1) >= reading_limit | float(0)) }}
+  - condition: template
+    value_template: "{{ not open_copy }}"
+
+actions:
+  - action: taskmate.add_chore
+    data:
+      name: "{{ chore_name }}"
+      points: "{{ points | int(10) }}"
+      assigned_to: !input assigned_to
+      assignment_mode: !input assignment_mode
+      one_shot: true
+      requires_approval: !input requires_approval
+      expires_in_minutes: "{{ expires_in_minutes | int(0) }}"
+      speed_bonus_points: "{{ speed_bonus_points | int(0) if expires_in_minutes | int(0) > 0 else 0 }}"
+  - choose: []
+    default: !input tell_action
