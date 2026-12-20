@@ -22,6 +22,7 @@ from . import images
 from .chore_sort import chore_sort_mode, effective_chore_order
 from .chore_undo import child_undo_metadata, undo_window_seconds
 from .const import BOUNTY_RECENT_HOURS, DOMAIN, WISH_MAX_OPEN_PER_CHILD
+from .coord_early_bird import early_bird_config
 from .coord_rewards import reward_is_time_locked
 from .coord_set_times import set_time_label, set_time_of
 from .coordinator import TaskMateCoordinator
@@ -565,6 +566,12 @@ def _build_chores_list(coordinator: TaskMateCoordinator, common: dict) -> list[d
             penalty = getattr(c, "mandatory_penalty_points", 0) or 0
             if penalty:
                 record["mandatory_penalty_points"] = penalty
+        # Early-bird bonus: only on chores that have one switched on. The
+        # cards drop the tag themselves once the time has passed.
+        early_bird = early_bird_config(c)
+        if early_bird is not None:
+            record["early_bird_time"] = c.early_bird_time
+            record["early_bird_points"] = early_bird[1]
         if getattr(c, "require_photo", False):
             record["require_photo"] = True
         # Open-ended chores (#832): the child card asks for a description and a

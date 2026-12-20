@@ -32,6 +32,8 @@ You can add chores one at a time or in bulk (multiple chores with the same setti
 | **Due Time** | none | Optional `HH:MM` deadline for the early-bonus / late-penalty incentive — see [Early Bonus & Late Penalty](#early-bonus--late-penalty). |
 | **Early Bonus** | `0` | Extra points added when completed at/before the due time |
 | **Late Penalty** | `0` | Points subtracted when completed after the due time |
+| **Early-bird bonus: done before** | none | Optional `HH:MM` time (`early_bird_time`). Marked done before it, the chore earns the early-bird bonus. See [Early-Bird Bonus](Early-Bird-Bonus.md). |
+| **Early-bird bonus points** | `0` | The fixed bonus (`early_bird_points`), paid on approval as its own line and shown to the child as a tag until the time passes |
 | **Daily Limit** | `1` | How many times per day this chore can be completed |
 | **Weekly Target** | `0` | How many times a *week* this must be done, on any of its days. `0` = off — see [Weekly Targets](Weekly-Targets.md) |
 | **Weekly Target Bonus** | `0` | *(v6.2.0)* Extra points paid once a week when the weekly target is reached. `0` = no bonus — see [Weekly Target Bonus](Weekly-Targets.md#weekly-target-bonus) |
@@ -241,6 +243,8 @@ A chore can reward promptness with a time-of-day incentive. Set an optional **Du
 - Timed chores earn by rate window, so the incentive applies the same way to their computed award.
 
 **Example:** A "Make bed" chore worth 10 points with a due time of `08:00`, early bonus `5`, late penalty `3` — awards 15 if done by 08:00, or 7 if done later.
+
+The child is not shown this incentive, and it is folded into the chore's points. For a bonus the child can see coming, paid as its own line, use the [Early-Bird Bonus](Early-Bird-Bonus.md) instead.
 
 ---
 

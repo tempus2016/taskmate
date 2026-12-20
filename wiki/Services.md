@@ -173,7 +173,7 @@ data:
   due_time: "11:00"
 ```
 
-> **Note:** Some advanced chore fields — `expires_on`, photo proof (`require_photo`), the early bonus / late penalty amounts (`early_bonus` / `late_penalty`) and weather conditions — are not exposed on the `add_chore` service. Configure them in the [Admin Panel](Admin-Panel.md) chore editor. See [Difficulty Tiers](Difficulty-Tiers.md), [Photo Proof](Photo-Proof.md), and [Chores](Chores.md).
+> **Note:** Some advanced chore fields — `expires_on`, photo proof (`require_photo`), the early bonus / late penalty amounts (`early_bonus` / `late_penalty`), the [early-bird bonus](Early-Bird-Bonus.md) (`early_bird_time` / `early_bird_points`) and weather conditions — are not exposed on the `add_chore` service. Configure them in the [Admin Panel](Admin-Panel.md) chore editor. See [Difficulty Tiers](Difficulty-Tiers.md), [Photo Proof](Photo-Proof.md), and [Chores](Chores.md).
 
 ### `taskmate.update_chore` (v7.6.0)
 Change an existing chore by its ID. Only the fields you set change; everything else stays as it is.
@@ -1343,6 +1343,7 @@ Several services trigger additional actions beyond their primary purpose:
 - Applies the **difficulty multiplier** to the base points (`easy` ×0.5, `medium` ×1.0, `hard` ×2.0 by default — see [Difficulty Tiers](Difficulty-Tiers.md))
 - Applies the **weekend multiplier** if the current day is Saturday or Sunday (see [Bonus Points](Bonus-Points.md))
 - Applies **time incentives** when the chore sets `due_time` — `+early_bonus` if completed at/before it, `−late_penalty` if after
+- Pays the chore's [early-bird bonus](Early-Bird-Bonus.md) as its own transaction when the completion was marked done before the chore's early-bird time
 - Checks and awards **streak milestone bonuses** if the child hits a configured milestone
 - Records the child as a **perfect week candidate** (checked Monday at midnight)
 - Updates the child's **current streak** and **best streak**
