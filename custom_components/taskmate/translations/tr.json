@@ -266,6 +266,10 @@
         "completed_date": {
           "name": "Yapıldığı gün",
           "description": "Yapılmış ama işaretlenmemiş bir işi önceki bir güne kaydet (en fazla 7 gün geriye, bugün değil). Yalnızca ebeveynler; hemen onaylanır. O günün günlük limiti yine geçerlidir."
+        },
+        "handover_note": {
+          "name": "Devir notu",
+          "description": "Çocuğun, görevi bir sonraki yapacak kişiye bıraktığı kısa not; en fazla 140 karakter düz metin. Yalnızca devir notları açık olan dönüşümlü veya ilk gelen alır görevlerinde kullanılır."
         }
       }
     },
@@ -1356,6 +1360,16 @@
         "miss_id": {
           "name": "Kaçırma kimliği",
           "description": "Zorunlu kaçırma inceleme öğesinin kimliği"
+        }
+      }
+    },
+    "clear_handover_note": {
+      "name": "Devir notunu kaldır",
+      "description": "Bir çocuğun, görevi bir sonraki yapacak kişi için bıraktığı notu kaldırır. Yalnızca ebeveynler.",
+      "fields": {
+        "chore_id": {
+          "name": "Görev kimliği",
+          "description": "Notu kaldırılacak görevin kimliği"
         }
       }
     },

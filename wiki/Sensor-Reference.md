@@ -178,6 +178,8 @@ Each entry in the `chores` array (from `sensor.taskmate_chores`):
 | `mandatory` | bool | `true` for a [mandatory chore](Mandatory-Chores.md) — only emitted when set (so cards can show the mandatory badge/styling) |
 | `mandatory_penalty_points` | int | Penalty deducted if the chore is missed — only emitted when `mandatory` is set **and** the penalty is non-zero. See [Mandatory Chores](Mandatory-Chores.md) |
 | `require_photo` | bool | `true` when the chore requires a [photo proof](Photo-Proof.md) — only emitted when set |
+| `handover` | bool | `true` when the chore has [handover notes](Handover-Notes.md) switched on and is a rotating or first-come chore — only emitted then |
+| `handover_note` | object | The note waiting on the chore: `{text, from}`, where `from` is the id of the child who wrote it — only emitted while a note is waiting |
 | `time_category` | string | morning / afternoon / evening / night / anytime |
 | `schedule_mode` | string | `specific_days` / `recurring` / `one_shot` |
 | `daily_limit` | int | Max completions per day (omitted when 1) |

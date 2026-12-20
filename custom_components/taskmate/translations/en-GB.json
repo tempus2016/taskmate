@@ -266,6 +266,10 @@
         "completed_date": {
           "name": "Done on",
           "description": "Log the job for an earlier day (up to 7 days back, not today) that was done but not ticked. Parents only; approved straight away. The day's daily limit still applies."
+        },
+        "handover_note": {
+          "name": "Handover note",
+          "description": "A short note from the child for whoever has the chore next, up to 140 characters of plain text. Only used on a rotating or first-come chore with handover notes switched on."
         }
       }
     },
@@ -1356,6 +1360,16 @@
         "miss_id": {
           "name": "Miss ID",
           "description": "The ID of the mandatory-miss review item"
+        }
+      }
+    },
+    "clear_handover_note": {
+      "name": "Clear Handover Note",
+      "description": "Remove the note a child left on a chore for whoever has it next. Parents only.",
+      "fields": {
+        "chore_id": {
+          "name": "Chore ID",
+          "description": "The ID of the chore whose note to remove"
         }
       }
     },

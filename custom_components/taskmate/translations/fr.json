@@ -266,6 +266,10 @@
         "completed_date": {
           "name": "Faite le",
           "description": "Enregistre la tâche pour un jour précédent (jusqu'à 7 jours avant, pas aujourd'hui) où elle a été faite mais pas cochée. Parents uniquement ; approuvée directement. La limite quotidienne de ce jour s'applique."
+        },
+        "handover_note": {
+          "name": "Mot de passage",
+          "description": "Un petit mot de l'enfant pour celui qui aura la corvée ensuite, jusqu'à 140 caractères de texte brut. Utilisé seulement sur une corvée en rotation ou au premier arrivé dont les mots de passage sont activés."
         }
       }
     },
@@ -1356,6 +1360,16 @@
         "miss_id": {
           "name": "ID d'oubli",
           "description": "L'ID de l'élément à vérifier pour la tâche obligatoire manquée"
+        }
+      }
+    },
+    "clear_handover_note": {
+      "name": "Retirer le mot de passage",
+      "description": "Retire le mot qu'un enfant a laissé sur une corvée pour celui qui l'aura ensuite. Parents uniquement.",
+      "fields": {
+        "chore_id": {
+          "name": "ID de la corvée",
+          "description": "L'identifiant de la corvée dont le mot doit être retiré"
         }
       }
     },

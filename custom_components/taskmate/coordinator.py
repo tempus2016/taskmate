@@ -38,6 +38,7 @@ from .coord_chores import ChoresMixin
 from .coord_fulfilment import FulfilmentMixin
 from .coord_goals import WeeklyGoalsMixin
 from .coord_guests import GuestsMixin
+from .coord_handover import HandoverMixin
 from .coord_inspections import InspectionsMixin
 from .coord_mandatory import MandatoryMixin
 from .coord_notifications import NotificationCoordinator
@@ -134,6 +135,7 @@ class TaskMateCoordinator(
     TagsMixin,
     TeamworkMixin,
     StepsMixin,
+    HandoverMixin,
     WishlistMixin,
     FulfilmentMixin,
     PersonalBestsMixin,
@@ -1202,6 +1204,8 @@ class TaskMateCoordinator(
         self.storage.remove_team_joins_for_child(child_id)
         # And their ticked steps on multipart chores (#1253).
         self.storage.remove_step_progress_for_child(child_id)
+        # And any handover note they left on a shared chore.
+        self.storage.remove_handover_notes_from_child(child_id)
         # Their wishes (#932) go too — and the pictures stored for them.
         await self._async_remove_wishes_for_child(child_id)
         # Free any bounty they had claimed and take them off eligibility (#931).

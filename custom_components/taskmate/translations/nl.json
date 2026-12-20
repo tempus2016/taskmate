@@ -266,6 +266,10 @@
         "completed_date": {
           "name": "Gedaan op",
           "description": "Registreer de taak voor een eerdere dag (tot 7 dagen terug, niet vandaag) waarop hij gedaan maar niet afgevinkt is. Alleen ouders; meteen goedgekeurd. De daglimiet van die dag blijft gelden."
+        },
+        "handover_note": {
+          "name": "Overdrachtsbriefje",
+          "description": "Een kort briefje van het kind voor wie de taak hierna heeft, maximaal 140 tekens platte tekst. Wordt alleen gebruikt bij een roulerende taak of een taak voor wie het eerst komt, waarbij overdrachtsbriefjes aanstaan."
         }
       }
     },
@@ -1356,6 +1360,16 @@
         "miss_id": {
           "name": "Misser-ID",
           "description": "Het ID van de gemiste verplichte taak"
+        }
+      }
+    },
+    "clear_handover_note": {
+      "name": "Overdrachtsbriefje verwijderen",
+      "description": "Verwijder het briefje dat een kind bij een taak heeft achtergelaten voor wie hem hierna heeft. Alleen voor ouders.",
+      "fields": {
+        "chore_id": {
+          "name": "Taak-ID",
+          "description": "Het ID van de taak waarvan het briefje wordt verwijderd"
         }
       }
     },

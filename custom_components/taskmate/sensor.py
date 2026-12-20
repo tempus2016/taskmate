@@ -22,6 +22,7 @@ from . import images
 from .chore_sort import chore_sort_mode, effective_chore_order
 from .chore_undo import child_undo_metadata, undo_window_seconds
 from .const import BOUNTY_RECENT_HOURS, DOMAIN, WISH_MAX_OPEN_PER_CHILD
+from .coord_handover import chore_hands_over
 from .coord_rewards import reward_is_time_locked
 from .coord_set_times import set_time_label, set_time_of
 from .coordinator import TaskMateCoordinator
@@ -567,6 +568,13 @@ def _build_chores_list(coordinator: TaskMateCoordinator, common: dict) -> list[d
                 record["mandatory_penalty_points"] = penalty
         if getattr(c, "require_photo", False):
             record["require_photo"] = True
+        # Handover notes: only chores with the switch on carry the flag, and
+        # the note itself ({text, from: child id}) only while one is waiting.
+        if chore_hands_over(c):
+            record["handover"] = True
+            handover_note = coordinator.handover_note_for(c)
+            if handover_note:
+                record["handover_note"] = {"text": handover_note["text"], "from": handover_note["from"]}
         # Open-ended chores (#832): the child card asks for a description and a
         # suggested point value instead of completing on a single tap.
         if getattr(c, "open_ended", False):

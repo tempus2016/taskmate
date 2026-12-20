@@ -124,6 +124,9 @@ const STAGE_CARD_DEFAULTS = {
   "13_plus": { pre_reader: false, show_roulette: false, show_confetti: false },
 };
 
+// Handover notes: the server cuts a note to this length; the box stops there too.
+const HANDOVER_NOTE_MAX = 140;
+
 const _safeColor = (c, d) => (typeof c === "string" && /^#[0-9a-fA-F]{3,8}$/.test(c) ? c : d);
 // Keeps number runs like "3 / 1" reading left to right in RTL text (#995);
 // identity until the design layer has loaded (it is also what stamps dir).
@@ -144,6 +147,7 @@ class TaskMateChildCard extends LitElement {
       _photoCapture: { type: Object },
       _extraCapture: { type: Object },
       _quantityCapture: { type: Object },
+      _handoverCapture: { type: Object },
       _stepsSheet: { type: Object },
       _goalSheet: { type: Object },
       _helpSent: { type: Object },
@@ -1247,6 +1251,23 @@ class TaskMateChildCard extends LitElement {
       }
 
       /* Reject reason (#976): a parent's "why" on a chore they sent back. */
+      /* Handover note: what the last child left for whoever has the chore now. */
+      .tm-handover-note {
+        margin: 3px 0 2px;
+        padding: 4px 8px;
+        border-radius: 8px;
+        font-size: 0.75rem;
+        font-weight: 600;
+        line-height: 1.3;
+        white-space: normal;
+        overflow-wrap: anywhere;
+        background: rgba(33, 150, 243, 0.12);
+        color: var(--tmd-ink, var(--primary-text-color, #33373d));
+      }
+      .tm-handover-note.pre { margin: 8px 0 0; font-size: 0.85rem; }
+      .pre-tile-handover { font-size: 1rem; line-height: 1; }
+      .tm-handover-count { text-align: end; font-size: 0.75rem; font-weight: 600; margin-top: 4px;
+        color: var(--secondary-text-color, #6b6f76); font-variant-numeric: tabular-nums; }
       .tm-reject-note {
         margin: 3px 0 2px;
         padding: 4px 8px;
@@ -3646,7 +3667,7 @@ class TaskMateChildCard extends LitElement {
                   <div class="pre-reader-grid">
                     ${list.map((chore) =>
                       this._renderPreReaderTile(chore, child, pointsIcon, todaysCompletions))}
-                  </div>
+                  </div>${this._renderPreReaderHandover(list, child, todaysCompletions)}
                 `) : this._renderChoiceSetGroups(child, classicRest, (list) => list.map((chore) => classicRow(chore, classicOrder.indexOf(chore))))}
               `}
         </div>
@@ -3661,6 +3682,7 @@ class TaskMateChildCard extends LitElement {
         ${this._confetti.length > 0 ? this._renderConfetti() : ""}
         ${this._renderPhotoCapture()}
         ${this._renderExtraCapture()}
+        ${this._renderHandoverCapture()}
         ${this._renderQuantityCapture()}
         ${this._renderStepsSheet()}
         <input type="file" id="tm-photo-input" accept="image/*" capture="environment"
@@ -4184,7 +4206,7 @@ class TaskMateChildCard extends LitElement {
         <div class="pre-reader-grid">
           ${list.map((chore) =>
             this._renderPreReaderTile(chore, child, pointsIcon, todaysCompletions))}
-        </div>`)
+        </div>${this._renderPreReaderHandover(list, child, todaysCompletions)}`)
       : allDone.collapsed && listRows.length === 0 ? ""
       : html`${pracRows.length ? html`${this._renderPractisingHead("tmd")}${renderList(pracRows)}` : ""}${restRows.length || !pracRows.length ? this._renderChoiceSetGroups(child, restRows, renderList, (r) => r.chore) : ""}${foldFinished ? html`
         <button type="button" class="tmd-finished-toggle" aria-expanded="${this._showFinished ? "true" : "false"}"
@@ -4263,6 +4285,7 @@ class TaskMateChildCard extends LitElement {
       ${this._confetti.length > 0 ? this._renderConfetti() : ""}
       ${this._renderPhotoCapture()}
       ${this._renderExtraCapture()}
+      ${this._renderHandoverCapture()}
       ${this._renderQuantityCapture()}
       ${this._renderStepsSheet()}
       <input type="file" id="tm-photo-input" accept="image/*" capture="environment"
@@ -4400,6 +4423,7 @@ class TaskMateChildCard extends LitElement {
       ${this._renderSetTimeInfo(r.chore, r.child, "designed")}
       ${showDesc ? html`<div class="tmd-desc">${r.chore.description}</div>` : ""}
       ${r.done ? "" : this._renderRejectNote(r.chore, r.child, "tmd-reject")}
+      ${r.done ? "" : this._renderHandoverNote(r.chore, r.child)}
       ${this._renderInspectionTag(r.chore, r.child)}
       ${r.done ? "" : this._renderInspectionNote(r.chore, r.child, "tm-insp-note designed")}`;
   }
@@ -5694,6 +5718,7 @@ class TaskMateChildCard extends LitElement {
         ${!isDone && this._teamState(chore, child)
           ? this._renderTeamProgress(this._teamState(chore, child), 'pre-tile-team') : ''}
         ${this._renderStepsTag(chore, child, isDone, 'pre-tile-steps')}
+        ${!isDone && this._handoverNote(chore, child) ? html`<div class="pre-tile-handover" aria-hidden="true">📝</div>` : ''}
       </button>
     `;
   }
@@ -6056,6 +6081,7 @@ class TaskMateChildCard extends LitElement {
             ${this._renderDeadlineBadge(chore, isCompletedForToday)}
             ${this._renderSetTimeInfo(chore, child, 'classic')}
             ${isCompletedForToday ? '' : this._renderRejectNote(chore, child, 'tm-reject-note')}
+            ${isCompletedForToday ? '' : this._renderHandoverNote(chore, child)}
             ${this._renderInspectionTag(chore, child)}
             ${isCompletedForToday ? '' : this._renderInspectionNote(chore, child, 'tm-insp-note')}
             ${chore.difficulty ? html`<span class="difficulty-badge difficulty-${chore.difficulty}">${this._t('child.difficulty_' + chore.difficulty) || chore.difficulty}</span>` : ''}
@@ -6313,6 +6339,7 @@ class TaskMateChildCard extends LitElement {
           <div class="chore-details">
             <div class="chore-name">${chore.name}</div>
             ${state === 'idle' ? this._renderRejectNote(chore, child, 'tm-reject-note') : ''}
+            ${state === 'idle' ? this._renderHandoverNote(chore, child) : ''}
             ${lockReason ? html`<div class="tm-timed-lock-reason">
               <ha-icon icon="${timedLocks.isLockedPreview || timedLocks.setTimeLocked ? 'mdi:lock-clock' : 'mdi:lock-outline'}"></ha-icon>
               ${lockReason}</div>` : ''}
@@ -6686,6 +6713,15 @@ class TaskMateChildCard extends LitElement {
       return;
     }
 
+    // Handover notes: on a chore that passes between children, offer the
+    // optional note for whoever has it next before the chore is sent. Gated
+    // here so every design asks the same way. A pre-reader card never asks:
+    // its child can't type one, and the tap completes as it always did.
+    if (chore.handover === true && !team && this.config.pre_reader !== true && !(extra && extra.handover_asked)) {
+      this._openHandoverCapture(chore, child, photoUrl, extra);
+      return;
+    }
+
     if (chore.require_photo && !photoUrl) {
       this._openPhotoCapture(chore, child, extra);
       return;
@@ -6763,7 +6799,10 @@ class TaskMateChildCard extends LitElement {
       // A photo or an open-ended note can only travel on the service call, so
       // either one rules out the button-entity shortcut.
       // A set time names its time on the call, which a button press can't.
-      const buttonEntityId = (photoUrl || extra || chore._setTime) ? null : (window.__taskmate_find_button
+      // "No note" on the handover sheet leaves nothing to carry, so that tap
+      // still goes through the button.
+      const carries = extra && (extra.note || extra.suggested_points || extra.quantity || extra.handover_note);
+      const buttonEntityId = (photoUrl || carries || chore._setTime) ? null : (window.__taskmate_find_button
         && window.__taskmate_find_button(this.hass, child.id, "complete", chore.id));
       if (buttonEntityId) {
         await this.hass.callService("button", "press", { entity_id: buttonEntityId });
@@ -6776,6 +6815,7 @@ class TaskMateChildCard extends LitElement {
           ...(extra && extra.note ? { note: extra.note } : {}),
           ...(extra && extra.suggested_points ? { suggested_points: extra.suggested_points } : {}),
           ...(extra && extra.quantity ? { quantity: extra.quantity } : {}),
+          ...(extra && extra.handover_note ? { handover_note: extra.handover_note } : {}),
         });
       }
 
@@ -7051,6 +7091,110 @@ class TaskMateChildCard extends LitElement {
             </button>
             <button class="photo-btn primary" @click="${() => this._submitExtraCapture()}">
               ✓ ${this._t("child.extra_submit")}
+            </button>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  // ── Handover note ───────────────────────────────────────────────────────
+  //
+  // A chore that passes between children (rotation or first-come) can carry
+  // one short note from the child who finished it to whoever has it next.
+  // The server owns the rules (140 characters, plain text, one per chore);
+  // the card only shows the note and offers the box. Everything is drawn
+  // through Lit text bindings, so a note can never be read as markup.
+
+  /** The note waiting on `chore` for `child`, or null. Never the child's own. */
+  _handoverNote(chore, child) {
+    const note = chore && chore.handover === true ? chore.handover_note : null;
+    if (!note || typeof note.text !== "string" || !note.text.trim()) return null;
+    if (!child || String(note.from) === String(child.id)) return null;
+    const author = (this._attrsNow().children || []).find(c => String(c.id) === String(note.from));
+    if (!author) return null;
+    return { text: note.text.slice(0, HANDOVER_NOTE_MAX), from: author.name || "" };
+  }
+
+  _renderHandoverNote(chore, child, cls = "tm-handover-note") {
+    const note = this._handoverNote(chore, child);
+    if (!note) return "";
+    return html`<div class="${cls}" role="note">📝 ${this._t("child.handover_from", { name: note.from, note: note.text })}</div>`;
+  }
+
+  /** Picture-only cards: the notes sit under the tiles, named by chore, for
+   *  whoever is helping the child. */
+  _renderPreReaderHandover(chores, child, todaysCompletions = []) {
+    return (chores || []).map((chore) => {
+      if (this._preReaderDone(chore, child, todaysCompletions).isDone) return "";
+      const note = this._handoverNote(chore, child);
+      if (!note) return "";
+      return html`<div class="tm-handover-note pre" role="note">📝 <b>${chore.name}</b> · ${this._t("child.handover_from", { name: note.from, note: note.text })}</div>`;
+    });
+  }
+
+  /** Who gets the chore after `child` when that is known: only a plain
+   *  alternating rotation has a fixed order. "" otherwise. */
+  _handoverNextName(chore, child) {
+    if (!chore || chore.assignment_mode !== "alternating") return "";
+    const kids = this._attrsNow().children || [];
+    const ids = kids.map(k => String(k.id));
+    let pool = (Array.isArray(chore.assigned_to) ? chore.assigned_to : []).map(String).filter(id => ids.includes(id));
+    if (!pool.length) pool = ids;
+    const at = pool.indexOf(String(child.id));
+    if (at < 0 || pool.length < 2) return "";
+    const next = kids.find(k => String(k.id) === pool[(at + 1) % pool.length]);
+    return (next && next.name) || "";
+  }
+
+  _openHandoverCapture(chore, child, photoUrl = null, extra = null) {
+    this._handoverCapture = { chore, child, photoUrl, extra, count: 0 };
+    this.requestUpdate();
+  }
+
+  _closeHandoverCapture() {
+    this._handoverCapture = null;
+    this.requestUpdate();
+  }
+
+  async _submitHandoverCapture() {
+    const cap = this._handoverCapture;
+    if (!cap) return;
+    const root = this.renderRoot;
+    const typed = (root && root.querySelector("#tm-handover-note")?.value) || "";
+    const text = typed.replace(/\s+/g, " ").trim().slice(0, HANDOVER_NOTE_MAX);
+    const { chore, child, photoUrl, extra } = cap;
+    this._closeHandoverCapture();
+    await this._handleComplete(chore, child, photoUrl, {
+      ...(extra || {}), handover_asked: true, ...(text ? { handover_note: text } : {}),
+    });
+  }
+
+  _renderHandoverCapture() {
+    const cap = this._handoverCapture;
+    if (!cap) return "";
+    const chore = cap.chore || {};
+    const next = this._handoverNextName(chore, cap.child);
+    const label = next ? this._t("child.handover_label_named", { name: next }) : this._t("child.handover_label");
+    const stop = (e) => e.stopPropagation();
+    // Uncontrolled like the open-ended sheet: only the counter re-renders.
+    const onInput = (e) => { this._handoverCapture = { ...cap, count: e.target.value.length }; };
+    return html`
+      <div class="photo-overlay" @click="${() => this._closeHandoverCapture()}">
+        <div class="photo-sheet" role="dialog" aria-modal="true" aria-label="${this._t("child.handover_title")}" @click="${stop}">
+          <div class="photo-title">📝 ${this._t("child.handover_title")}</div>
+          <div class="photo-for">${chore.name || ""}</div>
+          <label class="extra-points-label" for="tm-handover-note">${label}</label>
+          <textarea id="tm-handover-note" class="extra-note" rows="2"
+                    maxlength="${HANDOVER_NOTE_MAX}" @input="${onInput}"
+                    placeholder="${this._t("child.handover_placeholder")}"></textarea>
+          <div class="tm-handover-count" aria-hidden="true">${__tmNum(this.hass, cap.count || 0)}/${__tmNum(this.hass, HANDOVER_NOTE_MAX)}</div>
+          <div class="photo-btn-row">
+            <button class="photo-btn ghost" @click="${() => this._closeHandoverCapture()}">
+              ${this._t("child.photo_cancel")}
+            </button>
+            <button class="photo-btn primary" @click="${() => this._submitHandoverCapture()}">
+              ✓ ${this._t("child.done")}
             </button>
           </div>
         </div>

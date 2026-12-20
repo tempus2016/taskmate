@@ -124,6 +124,7 @@ const FIRST_OCCURRENCE = [
   { v: "wait_for_first_occurrence", lk: "panel.first_occ_wait" },
 ];
 
+const HANDOVER_MODES = ["alternating", "random", "balanced", "first_come"];
 const ASSIGNMENT_MODES = [
   { v: "everyone",    lk: "panel.assign_everyone" },
   { v: "alternating", lk: "panel.assign_alternating" },
@@ -1353,6 +1354,7 @@ class TaskMatePanel extends HTMLElement {
     if (act === "miss-penalty")  { this._doResolveMiss("apply_mandatory_penalty", t.dataset.id); return; }
     if (act === "miss-postpone") { this._doResolveMiss("postpone_mandatory_chore", t.dataset.id); return; }
     if (act === "miss-dismiss")  { this._doResolveMiss("dismiss_mandatory_chore", t.dataset.id); return; }
+    if (act === "handover-remove") { this._doRemoveHandoverNote(t.dataset.id); return; }
 
     // Bounty board (#931)
     if (act === "bounty-subtab")    { this._bountySubTab = t.dataset.id; this._render(); return; }
@@ -3109,6 +3111,7 @@ class TaskMatePanel extends HTMLElement {
       assignment_rotation_weekday: "monday", assignment_rotation_month_day: 1,
       manual_start_child_id: "",
       require_availability: false,
+      handover_notes: false,
       icon: "",
       visibility_entity: "", visibility_state: "on", visibility_operator: "none",
       weather_entity: "", weather_block_conditions: [],
@@ -3438,6 +3441,8 @@ class TaskMatePanel extends HTMLElement {
       assignment_rotation_weekday: DAYS.some(x => x.v === d.assignment_rotation_weekday) ? d.assignment_rotation_weekday : "monday",
       assignment_rotation_month_day: Math.min(31, Math.max(1, Math.round(Number(d.assignment_rotation_month_day) || 1))),
       require_availability: !!d.require_availability,
+      // Handover notes only mean something on a chore that passes between children.
+      handover_notes: !!d.handover_notes && HANDOVER_MODES.includes(d.assignment_mode || "everyone") && !(Number(d.team_size) >= 2),
       visibility_entity: d.visibility_entity || "",
       visibility_state: d.visibility_state || "on",
       visibility_operator: d.visibility_operator || "none",
@@ -3969,6 +3974,46 @@ class TaskMatePanel extends HTMLElement {
           ${penalty > 0 ? `<button type="button" class="tm-btn tm-btn-sm tm-btn-danger" data-act="miss-penalty" data-id="${this._esc(m.id)}">${this._t("panel.miss_apply_penalty")}</button>` : ""}
         </div>
       </div>`;
+  }
+
+  // ---- Handover notes ----------------------------------------------------
+  // The note a child left on a shared chore for whoever has it next. Listed
+  // on the Activity page while it is waiting; a parent can take it down.
+
+  _handoverNotesCard() {
+    const notes = this._state.handover_notes || [];
+    if (!notes.length) return "";
+    const { childById, choreById } = this._activityMaps();
+    return `
+      <div class="tm-card">
+        <h3 class="tm-section-title">📝 ${this._esc(this._t("panel.handover_title"))} <span class="tm-pill">${notes.length}</span></h3>
+        <div class="tm-handover-list">
+          ${notes.map(n => `
+            <div class="tm-handover-row">
+              <div class="tm-handover-body">
+                <div><strong>${this._esc((choreById[n.chore_id] || {}).name || this._t("panel.activity_deleted_chore"))}</strong>
+                  <span class="tm-meta">· ${this._esc(this._t("panel.handover_from", { name: (childById[n.from] || {}).name || "?" }))}${n.at ? ` · ${this._esc(this._timeAgo(n.at))}` : ""}</span></div>
+                <div class="tm-child-note">“${this._esc(n.text)}”</div>
+              </div>
+              <button type="button" class="tm-btn tm-btn-sm" data-act="handover-remove" data-id="${this._esc(n.chore_id)}">${this._esc(this._t("panel.handover_remove"))}</button>
+            </div>`).join("")}
+        </div>
+      </div>`;
+  }
+
+  // The note a completion carried for the next child, on its activity row.
+  _handoverNoteLine(text) {
+    const note = String(text || "");
+    if (!note) return "";
+    return `<div class="tm-child-note" title="${this._esc(note)}"><span class="tm-child-note-lbl">📝 ${this._esc(this._t("panel.handover_left"))}</span> “${this._esc(note)}”</div>`;
+  }
+
+  async _doRemoveHandoverNote(choreId) {
+    if (!choreId) return;
+    const { ok, err } = await this._callService("clear_handover_note", { chore_id: choreId });
+    if (!ok) { this._showToast("err", this._t("panel.toast_save_failed", { error: err })); return; }
+    await this._fetchState();
+    this._showToast("ok", this._t("panel.handover_removed"));
   }
 
   async _doResolveMiss(service, missId) {
@@ -6158,6 +6203,7 @@ class TaskMatePanel extends HTMLElement {
       points: c.points_awarded,
       // What the child wrote when they submitted it (#1283).
       child_note: c.note || "", suggested_points: c.suggested_points || 0,
+      handover_note: c.handover_note || "",
     }));
     claims.filter(c => c.approved && this._childInScope(c.child_id)).forEach(c => events.push({
       ts: c.approved_at || c.claimed_at, kind: "claim", child_id: c.child_id, claim_id: c.wish_id ? "" : c.id,
@@ -6190,6 +6236,7 @@ class TaskMatePanel extends HTMLElement {
               <div><strong>${this._esc(ev.child)}</strong> · ${this._esc(ev.label)}${ev.kind === "completion" && ev.completion_id ? ` ${this._inspSlot(ev.completion_id)}` : ""}${ev.kind === "claim" && ev.claim_id ? ` <button type="button" class="tm-btn tm-btn-sm tm-voucher-btn" data-act="print-voucher" data-id="${this._esc(ev.claim_id)}" title="${this._t("panel.voucher_print")}" aria-label="${this._t("panel.voucher_print")}">🖨️</button>` : ""}</div>
               ${ev.note ? `<div class="tm-meta tm-insp-note">“${this._esc(ev.note)}”</div>` : ""}
               ${ev.kind === "completion" ? this._childNoteLines({ note: ev.child_note, suggested_points: ev.suggested_points }) : ""}
+              ${ev.kind === "completion" ? this._handoverNoteLine(ev.handover_note) : ""}
             </div>
             <div class="tm-timeline-points ${ev.points >= 0 ? 'tm-pos' : 'tm-neg'} tm-numeric">${ev.points == null ? "" : `${ev.points >= 0 ? '+' : ''}${this._fmtNum(this._num(ev.points))}`}</div>
           </div>
@@ -6251,6 +6298,7 @@ class TaskMatePanel extends HTMLElement {
             <div class="tm-approval-line">${this._t("panel.activity_completed_text", {child: this._esc((child && child.name) || "?"), chore: this._esc(choreName)})}</div>
             <div class="tm-meta">${this._timeAgo(c.completed_at)} · ${this._fmtNum(chorePoints)} ${this._t("panel.activity_points")}${redoIds.has(c.id) ? ` · ${this._esc(this._t("panel.insp_redo_queue"))}` : ""}</div>
             ${this._childNoteLines(c)}
+            ${this._handoverNoteLine(c.handover_note)}
             ${this._siblingNoteLine(c, childById)}
             ${this._praiseRow(c.id)}
           </div>
@@ -6377,6 +6425,8 @@ class TaskMatePanel extends HTMLElement {
           <div class="tm-approval-list">${queue.html}</div>
         `}
       </div>
+
+      ${this._handoverNotesCard()}
 
       <!-- Recent activity feed -->
       <div class="tm-card">
@@ -17314,6 +17364,9 @@ class TaskMatePanel extends HTMLElement {
             this._t("panel.chore_rotation_hint")
           ) : "",
           d.assignment_mode === "alternating" ? this._choreRotationPeriodFields(d) : "",
+          HANDOVER_MODES.includes(d.assignment_mode || "everyone") && !(Number(d.team_size) >= 2)
+            ? this._switch(this._t("panel.chore_handover_label"), "handover_notes", d.handover_notes,
+              this._t("panel.chore_handover_hint")) : "",
         ]),
         section("when", [
           isTimedTask ? "" : this._choreFreqField(d),
@@ -20360,6 +20413,9 @@ class TaskMatePanel extends HTMLElement {
         display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden;
       }
       .tm-child-note-lbl { font-weight: 600; }
+      .tm-handover-list { display: flex; flex-direction: column; gap: 10px; }
+      .tm-handover-row { display: flex; align-items: flex-start; gap: 12px; }
+      .tm-handover-body { flex: 1; min-width: 0; }
       .tm-heat-wrap { display: flex; flex-wrap: wrap; gap: 18px 28px; margin-top: 12px; align-items: flex-start; }
       .tm-heat-name { font-weight: 600; margin-bottom: 6px; display: flex; flex-direction: column; gap: 2px; }
       .tm-heat-grid { display: grid; grid-template-columns: repeat(7, 16px); gap: 3px; }

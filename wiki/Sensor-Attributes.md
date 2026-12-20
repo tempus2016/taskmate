@@ -154,6 +154,8 @@ This is the main sensor. Its `extra_state_attributes` contain everything most ca
 | `timed_max_daily_minutes` | int | Daily cap in minutes; 0 = unlimited (timed chores) |
 | `bonus_subtasks` | list[dict] | Embedded subtasks — each has `id`, `name`, `points`, `description` |
 | `require_availability` | bool | Skip unavailable children in rotation |
+| `handover` | bool | `true` on a rotating or first-come chore with [handover notes](Handover-Notes.md) on; left out otherwise |
+| `handover_note` | object | The note waiting on the chore, `{text, from}` (`from` is the writer's child ID); only while a note is waiting |
 | `manual_start_child_id` | string | Forced rotation start child ID (if set) |
 | `publish_calendar_entities` | list[string] | HA calendar entity IDs for publishing |
 | `team` | object | (v6.0.0) [Teamwork chores](Teamwork-Chores.md) only: `size`, `joined` (child IDs), `split` |

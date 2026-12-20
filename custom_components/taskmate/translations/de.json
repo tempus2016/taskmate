@@ -266,6 +266,10 @@
         "completed_date": {
           "name": "Erledigt am",
           "description": "Trägt die Aufgabe für einen früheren Tag ein (bis zu 7 Tage zurück, nicht heute), an dem sie erledigt, aber nicht abgehakt wurde. Nur Eltern; wird sofort genehmigt. Das Tageslimit gilt weiterhin."
+        },
+        "handover_note": {
+          "name": "Übergabenotiz",
+          "description": "Eine kurze Notiz des Kindes für das Kind, das die Aufgabe als Nächstes hat, bis zu 140 Zeichen reiner Text. Wird nur bei einer rotierenden oder „Wer zuerst kommt“-Aufgabe mit eingeschalteten Übergabenotizen verwendet."
         }
       }
     },
@@ -1356,6 +1360,16 @@
         "miss_id": {
           "name": "Versäumnis-ID",
           "description": "Die ID des Prüfeintrags für die verpasste Pflichtaufgabe"
+        }
+      }
+    },
+    "clear_handover_note": {
+      "name": "Übergabenotiz entfernen",
+      "description": "Entfernt die Notiz, die ein Kind bei einer Aufgabe für das nächste Kind hinterlassen hat. Nur für Eltern.",
+      "fields": {
+        "chore_id": {
+          "name": "Aufgaben-ID",
+          "description": "Die ID der Aufgabe, deren Notiz entfernt werden soll"
         }
       }
     },

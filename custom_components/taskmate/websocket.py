@@ -578,6 +578,8 @@ def _build_state_snapshot(coordinator: TaskMateCoordinator) -> dict[str, Any]:
         "reward_claims": reward_claims,
         "pending_reward_claims": [c for c in reward_claims if not c.get("approved")],
         "mandatory_misses": coordinator.mandatory_misses_state(),  # missed mandatory chores awaiting review (#532)
+        # Handover notes waiting on shared chores; a parent can remove one.
+        "handover_notes": coordinator.handover_notes_state(),
         "points_transactions": transactions[-100:],  # most recent 100 for audit log
         "badges": list(data.get("badges", [])),
         "awarded_badges": list(data.get("awarded_badges", [])),
@@ -982,6 +984,7 @@ _CHORE_EDITABLE_FIELDS = {
     "assignment_rotation_weekday",
     "assignment_rotation_month_day",
     "require_availability",
+    "handover_notes",
     "publish_calendar_entities",
     "bonus_subtasks",
     "task_type",
@@ -1126,6 +1129,8 @@ def _chore_payload_schema(*, require_name: bool):
         ),
         vol.Optional("assignment_rotation_month_day"): vol.All(int, vol.Range(min=1, max=31)),
         vol.Optional("require_availability"): bool,
+        # Handover notes: the child finishing may leave a note for the next.
+        vol.Optional("handover_notes"): bool,
         vol.Optional("publish_calendar_entities"): [str],
         vol.Optional("bonus_subtasks"): [
             {

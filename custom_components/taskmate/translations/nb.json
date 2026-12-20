@@ -266,6 +266,10 @@
         "completed_date": {
           "name": "Utført den",
           "description": "Registrer oppgaven på en tidligere dag (opptil 7 dager tilbake, ikke i dag) da den ble gjort, men ikke krysset av. Bare foreldre; godkjennes med en gang. Dagens grense gjelder fortsatt."
+        },
+        "handover_note": {
+          "name": "Overleveringsbeskjed",
+          "description": "En kort beskjed fra barnet til den som har oppgaven neste gang, opptil 140 tegn ren tekst. Brukes bare på en oppgave som går på omgang eller er førstemann til mølla, der overleveringsbeskjeder er slått på."
         }
       }
     },
@@ -1356,6 +1360,16 @@
         "miss_id": {
           "name": "Forsømmelse-ID",
           "description": "ID-en til gjennomgangselementet for den glemte obligatoriske oppgaven"
+        }
+      }
+    },
+    "clear_handover_note": {
+      "name": "Fjern overleveringsbeskjed",
+      "description": "Fjern beskjeden et barn har lagt igjen på en oppgave til den som har den neste gang. Bare foreldre.",
+      "fields": {
+        "chore_id": {
+          "name": "Oppgave-ID",
+          "description": "ID-en til oppgaven som beskjeden skal fjernes fra"
         }
       }
     },

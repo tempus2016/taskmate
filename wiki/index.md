@@ -66,6 +66,7 @@ Welcome to the TaskMate documentation. TaskMate is a Home Assistant integration 
 | [Tomorrow Preview](Tomorrow-Preview.md) | A Today / Tomorrow switch on the child card to see what's coming |
 | [Sibling Checks](Sibling-Checks.md) | An older child checks a younger one's chore, for a small bonus |
 | [Praise Notes](Praise-Notes.md) | Approve with a short message the child sees on their card |
+| [Handover Notes](Handover-Notes.md) | On a shared chore, the child finishing leaves a short note for whoever has it next |
 | [Child-Chosen Reminders](Child-Chosen-Reminders.md) | A child picks when to be reminded about a chore |
 
 ## Points, Rewards & Economy

@@ -15,6 +15,7 @@ from .const import (
     BOUNTY_STATUSES,
     CELEBRATION_STYLES,
     CHORE_STAGES,
+    HANDOVER_NOTE_MAX_LENGTH,
     MAX_CHORE_TAGS,
     TAG_ID_MAX_LENGTH,
 )
@@ -758,6 +759,10 @@ class Chore:
         ""  # cached active child ID for today (computed at midnight and on create/update)
     )
     require_availability: bool = False  # When True, skip children whose availability entity says they're unavailable
+    # Handover notes: on a chore that passes between children (rotation or
+    # first-come), the one finishing may leave a short note for whoever has
+    # it next. The note itself is runtime state in storage["handover_notes"].
+    handover_notes: bool = False
     # Skip state (ephemeral: cleared at midnight when skip_date != today)
     skip_date: str = ""  # ISO date the skip applies to ("" = no active skip)
     skip_count: int = 0  # number of times skipped today; added to rotation index
@@ -881,6 +886,7 @@ class Chore:
             assignment_rotation_month_day=int(data.get("assignment_rotation_month_day", 1) or 1),
             assignment_current_child_id=data.get("assignment_current_child_id", ""),
             require_availability=data.get("require_availability", False),
+            handover_notes=data.get("handover_notes") is True,
             skip_date=data.get("skip_date", ""),
             skip_count=int(data.get("skip_count", 0) or 0),
             assignment_swap_child_id=data.get("assignment_swap_child_id", ""),
@@ -968,6 +974,7 @@ class Chore:
             "assignment_rotation_month_day": self.assignment_rotation_month_day,
             "assignment_current_child_id": self.assignment_current_child_id,
             "require_availability": self.require_availability,
+            "handover_notes": self.handover_notes,
             "skip_date": self.skip_date,
             "skip_count": self.skip_count,
             "assignment_swap_child_id": self.assignment_swap_child_id,
@@ -1629,6 +1636,9 @@ class ChoreCompletion:
     # said "Looks done"; still pending = "Not yet", with their note.
     checked_by: str = ""
     check_note: str = ""
+    # The note this child left for whoever has the chore next; "" on every
+    # completion of a chore without handover notes.
+    handover_note: str = ""
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> ChoreCompletion:
@@ -1664,6 +1674,7 @@ class ChoreCompletion:
             praise_by=clean_label(data.get("praise_by", ""), 60),
             checked_by=str(data.get("checked_by", "") or ""),
             check_note=clean_label(data.get("check_note", ""), PRAISE_NOTE_MAX),
+            handover_note=clean_handover_note(data.get("handover_note", "")),
         )
 
     def child_note_fields(self) -> dict[str, Any]:
@@ -1677,6 +1688,8 @@ class ChoreCompletion:
             out["note"] = self.note
         if self.suggested_points:
             out["suggested_points"] = self.suggested_points
+        if self.handover_note:
+            out["handover_note"] = self.handover_note
         return out
 
     def to_dict(self) -> dict[str, Any]:
@@ -1725,6 +1738,8 @@ class ChoreCompletion:
             data["checked_by"] = self.checked_by
             if self.check_note:
                 data["check_note"] = self.check_note
+        if self.handover_note:
+            data["handover_note"] = self.handover_note
         return data
 
 
@@ -2444,6 +2459,31 @@ def clean_label(value: Any, limit: int) -> str:
     """Single-line, trimmed, length-capped text for a user-supplied label."""
     text = " ".join(str(value or "").split())
     return text[:limit]
+
+
+# Characters that reorder or hide the text around them. A handover note is
+# typed by one child and read by another, so they are dropped with the control
+# characters; joiners that emoji and some scripts need are kept.
+_BIDI_CONTROLS = frozenset("\u200e\u200f\u202a\u202b\u202c\u202d\u202e\u2066\u2067\u2068\u2069")
+
+
+def clean_handover_note(value: Any) -> str:
+    """A handover note as one plain line, at most HANDOVER_NOTE_MAX_LENGTH long.
+
+    Line breaks and runs of spaces become one space; control characters and
+    text-direction overrides are removed. Over-long text is cut, not refused.
+    """
+    if not isinstance(value, str):
+        return ""
+    kept = []
+    for ch in value:
+        if ch.isspace():
+            kept.append(" ")
+        elif ch < " " or "\x7f" <= ch <= "\x9f" or ch in _BIDI_CONTROLS:
+            continue
+        else:
+            kept.append(ch)
+    return " ".join("".join(kept).split())[:HANDOVER_NOTE_MAX_LENGTH].rstrip()
 
 
 def clean_wish_link(value: Any) -> str:

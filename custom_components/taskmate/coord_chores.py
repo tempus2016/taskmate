@@ -19,6 +19,7 @@ from .const import (
     QUALITY_RATINGS,
     recurrence_interval_days,
 )
+from .coord_handover import chore_hands_over
 from .coord_rejections import clean_reject_reason
 from .coord_set_times import chore_has_times, set_time_label
 from .coord_teamwork import teamwork_config_error
@@ -31,6 +32,7 @@ from .models import (
     ChoreStep,
     ChoreTime,
     PointsTransaction,
+    clean_handover_note,
     clean_label,
     parse_datetime,
     validate_chore_steps,
@@ -756,6 +758,8 @@ class ChoresMixin:
         self.storage.remove_team_joins_for_chore(chore_id)
         # So are the steps ticked on it today (#1253).
         self.storage.remove_step_progress_for_chore(chore_id)
+        # And the handover note waiting on it.
+        self.storage.remove_handover_note(chore_id)
         # A running or paused timer on it goes now, not at the midnight sweep.
         # Not snapshotted, so a restore never brings a stale timer back (#771).
         self.storage.remove_timed_sessions_for_chore(chore_id)
@@ -904,8 +908,12 @@ class ChoresMixin:
         suggested_points: int = 0,
         quantity: int = 0,
         time_id: str = "",
+        handover_note: str = "",
     ) -> ChoreCompletion | None:
         """Mark a chore as completed by a child.
+
+        ``handover_note`` is the child's optional note for whoever has the
+        chore next. It only counts on a chore with handover notes on.
 
         A chore with set times is ticked off one time at a time: ``time_id``
         names the time, or it's whichever one is open now. A child can only
@@ -956,6 +964,9 @@ class ChoresMixin:
         except (TypeError, ValueError):
             suggested_points = 0
         suggested_points = min(max(0, suggested_points), CHORE_SUGGESTED_POINTS_MAX)
+        # The handover note is a child's text for another child to read: one
+        # plain line, cut to length. Dropped on a chore that doesn't hand over.
+        handover_note = clean_handover_note(handover_note) if chore_hands_over(chore) else ""
 
         now = dt_util.now()
         today = dt_util.as_local(now).date()
@@ -1178,9 +1189,13 @@ class ChoresMixin:
             # A won auction pays exactly the bid.
             boostable=auction_price is None,
             time_id=set_time.id if set_time is not None else "",
+            handover_note=handover_note,
         )
         if redo is not None:
             self._inspection_on_redo_recorded(redo, completion.id)
+        # Handover notes: keep, replace or clear the chore's note. Saved and
+        # refreshed by _async_after_completions below.
+        self._handover_on_completion(chore, completion)
         if auction_price is None and hasattr(self, "_roulette_mark_used"):
             self._roulette_mark_used(chore, child_id, completion.id)
         await self._async_after_completions(
@@ -1268,6 +1283,7 @@ class ChoresMixin:
         quantity: int = 0,
         boostable: bool = True,
         time_id: str = "",
+        handover_note: str = "",
     ) -> ChoreCompletion:
         """Store one completion and, when auto-approved, pay it.
 
@@ -1305,6 +1321,7 @@ class ChoresMixin:
             boost_multiplier=boost_mult,
             boost_stacked=boost_stacked,
             time_id=time_id,
+            handover_note=handover_note,
         )
 
         # Record the completion before awarding anything. Awarding can suspend
@@ -2245,6 +2262,8 @@ class ChoresMixin:
                 self.storage.remove_completion(bc.id)
 
         self.storage.remove_completion(completion_id)
+        # A handover note written with it goes too.
+        self.storage.remove_handover_note_of_completion(completion_id)
         if target_completion and getattr(target_completion, "bounty_id", ""):
             # A bounty goes back to the same child rather than to the board
             # (#931): renewed on a rejection, as it was on their own undo.
