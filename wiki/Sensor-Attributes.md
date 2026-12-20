@@ -85,6 +85,7 @@ This is the main sensor. Its `extra_state_attributes` contain everything most ca
 | `help` | list | (v7.0.0) Chore IDs with an open [help request](Help-Requests.md). Present only when there is one |
 | `mood_today` | string | (v7.0.0) Today's [mood](Mood-Check-In.md) (`great` / `good` / `ok` / `sad` / `upset`), once the child has said |
 | `sick_today` | bool | (v7.0.0) `true` on a [sick day](Sick-Days.md). Present only then |
+| `away_today` | string / bool | On a scheduled [away day](Home-and-Away.md): the date the child is next home (`"2026-12-25"`), or `true` when that is more than two months off. Present only then |
 | `pet` | object | (v7.0.0) The child's [virtual pet](Virtual-Pets.md) (`adopted`, `name`, `species`, `stage`, `mood`, `xp`, `accessories`, …). Present only while pets are on |
 | `weekly_goal` | object | (v7.0.0) The child's [weekly goal](Weekly-Goals.md) (`target`, `bonus`, `earned`, `reached`). Present only while weekly goals are on |
 | `redemptions` | list | (v7.0.0) Open [make-it-right](Make-It-Right-Penalties.md) offers (`id`, `chore_id`, `chore_name`, `penalty_name`, `points`, `expires`). Present only when there is one |

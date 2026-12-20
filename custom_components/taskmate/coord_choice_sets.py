@@ -285,7 +285,7 @@ class ChoiceSetsMixin:
             for child in self.storage.get_children():
                 if not self._choice_set_applies_to(cs, child):
                     continue
-                if self.is_sick_day(child.id, day) or self._child_away(child.id, day):
+                if self.is_child_day_off(child.id, day) or self._child_away(child.id, day):
                     continue
                 # A birthday day off (#924) owes only mandatory chores.
                 if self.is_birthday_day_off(child, day):

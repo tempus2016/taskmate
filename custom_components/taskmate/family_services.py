@@ -36,6 +36,7 @@ SERVICE_REQUEST_HELP = "request_help"
 SERVICE_ANSWER_HELP = "answer_help"
 SERVICE_LOG_MOOD = "log_mood"
 SERVICE_SET_SICK_DAY = "set_sick_day"
+SERVICE_SET_AWAY_DAY = "set_away_day"
 SERVICE_SET_WEEKLY_GOAL = "set_weekly_goal"
 SERVICE_BUY_RAFFLE_TICKETS = "buy_raffle_tickets"
 SERVICE_DRAW_RAFFLE = "draw_raffle"
@@ -70,6 +71,7 @@ FAMILY_SERVICES: tuple[str, ...] = (
     SERVICE_ANSWER_HELP,
     SERVICE_LOG_MOOD,
     SERVICE_SET_SICK_DAY,
+    SERVICE_SET_AWAY_DAY,
     SERVICE_SET_WEEKLY_GOAL,
     SERVICE_BUY_RAFFLE_TICKETS,
     SERVICE_DRAW_RAFFLE,
@@ -118,6 +120,11 @@ def async_register_family_services(
 
     async def set_sick_day(coordinator, call):
         await coordinator.async_set_sick_day(call.data["child_id"], call.data.get("date"), call.data.get("sick", True))
+
+    async def set_away_day(coordinator, call):
+        # ``clear`` puts the day back to what the repeating pattern says.
+        away = None if call.data.get("clear") else call.data.get("away", True)
+        await coordinator.async_set_away_day(call.data["child_id"], call.data.get("date"), away)
 
     async def set_weekly_goal(coordinator, call):
         # A child's own goal is held to the self-pay rules; a parent's isn't.
@@ -242,6 +249,17 @@ def async_register_family_services(
                 vol.Required("child_id"): cv.string,
                 vol.Optional("date"): cv.date,
                 vol.Optional("sick", default=True): cv.boolean,
+            },
+        ),
+        (
+            SERVICE_SET_AWAY_DAY,
+            set_away_day,
+            False,
+            {
+                vol.Required("child_id"): cv.string,
+                vol.Optional("date"): cv.date,
+                vol.Optional("away", default=True): cv.boolean,
+                vol.Optional("clear", default=False): cv.boolean,
             },
         ),
         (

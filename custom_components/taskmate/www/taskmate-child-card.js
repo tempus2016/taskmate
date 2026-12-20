@@ -2029,6 +2029,7 @@ class TaskMateChildCard extends LitElement {
         background: var(--secondary-background-color, #f3f3f3); color: var(--primary-text-color, #33373d); font: inherit; font-size: .9rem; line-height: 1.3; border: 0; }
       .tm-care .ic { font-size: 1.6rem; line-height: 1; }
       .tm-care-sick { background: #e8f1ff; color: #1e3a6e; }
+      .tm-care-away { background: #f1e9fb; color: #46246e; }
       .tm-care-redeem { background: #fff4e0; color: #6b4200; }
       .tm-care-goal { background: #ecf8ef; color: #1d5b2c; }
       .tm-care-owed { background: #f3e9fb; color: #4a2070; }
@@ -3220,6 +3221,7 @@ class TaskMateChildCard extends LitElement {
          The first rule catches a strip with no dark variant of its own. */
       .tm-care-wrap.dark .tm-care { background: #232831; color: #e6eaf1; border: 1px solid #3a414d; }
       .tm-care-wrap.dark .tm-care-sick { background: #1d2b44; color: #bcd3ff; border-color: #2f4570; }
+      .tm-care-wrap.dark .tm-care-away { background: #2d2140; color: #dcc8f7; border-color: #4a3568; }
       .tm-care-wrap.dark .tm-care-redeem,
       .tm-care-wrap.dark .tm-care-screen.low { background: #3a2a12; color: #ffd699; border-color: #5c4220; }
       .tm-care-wrap.dark .tm-care-goal,
@@ -4769,9 +4771,9 @@ class TaskMateChildCard extends LitElement {
       // Penalty amends: an open offer to earn a penalty back makes its chore
       // this child's job today, whatever its rota says (the backend agrees).
       const redeemOffer = (child.redemptions || []).some(o => o.chore_id === chore.id);
-      // Sick day: nothing is owed today. What was already ticked stays listed,
-      // so it can still be undone.
-      if (child.sick_today && !allCompletionsToday.some(c => c.chore_id === chore.id
+      // Sick day or a scheduled away day (home and away): nothing is owed
+      // today. What was already ticked stays listed, so it can still be undone.
+      if ((child.sick_today || child.away_today) && !allCompletionsToday.some(c => c.chore_id === chore.id
           && String(c.child_id) === childId && !c.bonus_subtask_id)) return false;
       // Check if chore is disabled (one-shot chores that are completed or expired)
       if (chore.enabled === false) return false;
@@ -7642,6 +7644,12 @@ class TaskMateChildCard extends LitElement {
       parts.push(html`<div class="tm-care tm-care-sick" role="status">
         <span class="ic">🤒</span><span><b>${this._t("child.sick_title")}</b><br>${this._t("child.sick_body")}</span></div>`);
     }
+    // Home and away: away today, with the day they are back.
+    if (child.away_today) {
+      const back = this._awayBackText(typeof child.away_today === "string" ? child.away_today : "");
+      parts.push(html`<div class="tm-care tm-care-away" role="status">
+        <span class="ic">🧳</span><span><b>${this._t("child.away_title")}</b>${back ? html`<br>${back}` : ""}</span></div>`);
+    }
     for (const offer of child.redemptions || []) {
       parts.push(html`<div class="tm-care tm-care-redeem" role="note">
         <span class="ic">🤝</span><span><b>${this._t("child.redeem_title")}</b><br>${this._t("child.redeem_body", {
@@ -8168,6 +8176,19 @@ class TaskMateChildCard extends LitElement {
     this._spawnConfetti();
   }
 
+  // "Back tomorrow", "Back on Friday" within the week, else "Back on 3 Jan".
+  _awayBackText(iso) {
+    const d = iso ? new Date(`${iso}T12:00:00`) : null;
+    if (!d || isNaN(d)) return "";
+    const now = new Date();
+    const noon = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 12);
+    const days = Math.round((d - noon) / 86400000);
+    if (days <= 0) return "";
+    if (days === 1) return this._t("child.away_back_tomorrow");
+    const opts = days < 7 ? { weekday: "long" } : { day: "numeric", month: "short" };
+    return this._t("child.away_back_on", { day: d.toLocaleDateString(...__tmDateArgs(this.hass, opts)) });
+  }
+
   _shortDate(iso) {
     const d = iso ? new Date(`${iso}T12:00:00`) : null;
     if (!d || isNaN(d)) return iso || "";
@@ -8244,7 +8265,7 @@ class TaskMateChildCard extends LitElement {
      open yet still counts, so the banner never shows with more to come.
      A sick day hides the open chores, so it never reads as all done. */
   _allDoneToday(chores, child, todaysCompletions) {
-    if (child?.sick_today) return false;
+    if (child?.sick_today || child?.away_today) return false;
     const owed = (chores || []).filter(c => !c.open_ended
       && !(c._hasDueDays && !c._isDueToday) && !c._isRecurrenceLocked
       && !c._isFirstComeLocked && !c._weeklyTargetMet);

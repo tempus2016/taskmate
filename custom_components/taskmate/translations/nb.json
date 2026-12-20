@@ -1751,6 +1751,28 @@
         }
       }
     },
+    "set_away_day": {
+      "name": "Sett bortedag",
+      "description": "Bytt én dag i et barns plan for hjemme og borte. På en bortedag skjules oppgavene, ingenting regnes som glemt og rekken holdes.",
+      "fields": {
+        "child_id": {
+          "name": "Barne-ID",
+          "description": "Barnet dagen gjelder for"
+        },
+        "date": {
+          "name": "Dato",
+          "description": "Dagen (standard i dag). Fra en uke tilbake til et år frem."
+        },
+        "away": {
+          "name": "Borte",
+          "description": "På for borte, av for her."
+        },
+        "clear": {
+          "name": "Tilbake til mønsteret",
+          "description": "Slå på for å fjerne byttet, så dagen følger mønsteret igjen."
+        }
+      }
+    },
     "set_weekly_goal": {
       "name": "Sett ukesmål",
       "description": "Sett et barns eget poengmål for uka. Når det nås, betales familiens ukesmålbonus én gang per uke. 0 fjerner det.",
@@ -2535,6 +2557,9 @@
     "backdate_sick_day": {
       "message": "{child} var syk {weekday, select, Monday {på mandag} Tuesday {på tirsdag} Wednesday {på onsdag} Thursday {på torsdag} Friday {på fredag} Saturday {på lørdag} Sunday {på søndag} other {på {weekday}}}, så ingen oppgaver skulle gjøres."
     },
+    "backdate_away_day": {
+      "message": "{child} var borte den dagen, så ingen oppgaver skulle gjøres."
+    },
     "backdate_birthday": {
       "message": "{child} hadde bursdag {weekday, select, Monday {på mandag} Tuesday {på tirsdag} Wednesday {på onsdag} Thursday {på torsdag} Friday {på fredag} Saturday {på lørdag} Sunday {på søndag} other {på {weekday}}}, en fridag fra oppgaver."
     },
@@ -2816,6 +2841,15 @@
     },
     "sick_day_range": {
       "message": "Velg en dag fra en uke siden til en måned fram."
+    },
+    "home_away_invalid": {
+      "message": "Planen for hjemme og borte er ikke gyldig."
+    },
+    "home_away_too_many_swaps": {
+      "message": "Et barn kan ha opptil {max} enkeltbytter."
+    },
+    "home_away_swap_range": {
+      "message": "Velg en dag fra en uke siden til et år fram."
     },
     "trash_nothing_to_restore": {
       "message": "Ingenting å gjenopprette: det ble aldri slettet eller er fjernet for godt"

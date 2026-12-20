@@ -1751,6 +1751,28 @@
         }
       }
     },
+    "set_away_day": {
+      "name": "Ställ in bortadag",
+      "description": "Byter en dag i ett barns schema för hemma och borta. En bortadag döljs sysslorna, inget missas och sviten behålls.",
+      "fields": {
+        "child_id": {
+          "name": "Barn-ID",
+          "description": "Barnet som dagen gäller"
+        },
+        "date": {
+          "name": "Datum",
+          "description": "Dagen (standard idag). Från en vecka bakåt till ett år framåt."
+        },
+        "away": {
+          "name": "Borta",
+          "description": "På för borta, av för här."
+        },
+        "clear": {
+          "name": "Tillbaka till mönstret",
+          "description": "Slå på för att ta bort bytet, så följer dagen mönstret igen."
+        }
+      }
+    },
     "set_weekly_goal": {
       "name": "Ange veckomål",
       "description": "Ange ett barns eget poängmål för veckan. Att nå det betalar familjens veckomålsbonus en gång i veckan. 0 rensar det.",
@@ -2535,6 +2557,9 @@
     "backdate_sick_day": {
       "message": "{weekday} var {child}s sjukdag, så inga jobb skulle göras."
     },
+    "backdate_away_day": {
+      "message": "{child} var borta den dagen, så inga sysslor skulle göras."
+    },
     "backdate_birthday": {
       "message": "{weekday} var {child}s födelsedag, en ledig dag från jobb."
     },
@@ -2816,6 +2841,15 @@
     },
     "sick_day_range": {
       "message": "Välj en dag från en vecka bakåt till en månad framåt."
+    },
+    "home_away_invalid": {
+      "message": "Schemat för hemma och borta är inte giltigt."
+    },
+    "home_away_too_many_swaps": {
+      "message": "Ett barn kan ha upp till {max} enstaka byten."
+    },
+    "home_away_swap_range": {
+      "message": "Välj en dag från en vecka bakåt till ett år framåt."
     },
     "trash_nothing_to_restore": {
       "message": "Inget att återställa: den togs aldrig bort eller har rensats"

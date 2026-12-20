@@ -44,7 +44,7 @@ TaskMate refuses a past job, with a message saying why, when:
 - the day is more than 7 days ago, or is today or later
 - the chore isn't one of that child's jobs, or is switched off
 - it wasn't due that day (a weekly-target chore can be logged on any day, until that week's target is reached)
-- the day was a [vacation](Vacation-Mode.md) day, or the child's [birthday day off](Birthday-Mode.md) (mandatory chores can still be logged)
+- the day was a [vacation](Vacation-Mode.md) day, the child's sick day or scheduled [away day](Home-and-Away.md), or the child's [birthday day off](Birthday-Mode.md) (mandatory chores can still be logged)
 - it was already done as many times as its daily limit allows that day
 - it's a **rotation** or **[teamwork](Teamwork-Chores.md)** chore — whose turn it was, or who made up the team, can't be worked out afterwards
 - it was won at [auction](Chore-Auctions.md) that day

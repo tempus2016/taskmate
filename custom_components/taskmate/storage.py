@@ -2566,6 +2566,7 @@ class TaskMateStorage:
         for key in (
             "moods",
             "sick_days",
+            "home_away",
             "weekly_goals",
             "pets",
             "pet_wardrobe",

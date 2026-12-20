@@ -28,6 +28,8 @@ A child is flagged as **doing more** or **doing less** when they are more than *
 
 **Minutes too (v7.0.0).** When chores have [estimated minutes](Estimated-Minutes.md), each child's row also shows the time their approved chores took and their share of it, e.g. "85 min (40% of the time)". A 30-minute job and a 2-minute one are each "one chore", so time is a third view of effort. Only chores with an estimate count towards it, and the line is hidden when none have one.
 
+**Days away count.** For a child on a [home and away](Home-and-Away.md) schedule, an even share follows the days they were home in the window: a child who was away half the time is expected to do half as much, and their marker moves to match.
+
 **Only approved, non-bonus completions count.** Unapproved work isn't yet work you've agreed happened, and bonus sub-tasks hang off a chore that is already counted.
 
 ---

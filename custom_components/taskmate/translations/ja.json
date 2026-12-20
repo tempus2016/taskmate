@@ -1751,6 +1751,28 @@
         }
       }
     },
+    "set_away_day": {
+      "name": "いない日を設定",
+      "description": "子どもの「いる日・いない日」の1日を入れ替えます。いない日はお手伝いが非表示になり、未実施にならず、連続記録もキープされます。",
+      "fields": {
+        "child_id": {
+          "name": "子どもID",
+          "description": "対象の子ども"
+        },
+        "date": {
+          "name": "日付",
+          "description": "日付（既定は今日）。1週間前から1年先まで。"
+        },
+        "away": {
+          "name": "いない",
+          "description": "オンでいない日、オフでいる日。"
+        },
+        "clear": {
+          "name": "パターンに戻す",
+          "description": "オンにすると入れ替えを取り消し、その日はパターンどおりに戻ります。"
+        }
+      }
+    },
     "set_weekly_goal": {
       "name": "今週の目標を設定",
       "description": "子ども自身の今週のポイント目標を設定します。達成すると家族の週間目標ボーナスが週1回支払われます。0 で消去します。",
@@ -2535,6 +2557,9 @@
     "backdate_sick_day": {
       "message": "{weekday}は{child}のお休みの日だったため、お手伝いの予定はありませんでした。"
     },
+    "backdate_away_day": {
+      "message": "その日は{child}がいない日だったため、お手伝いの予定はありませんでした。"
+    },
     "backdate_birthday": {
       "message": "{weekday}は{child}の誕生日で、お手伝いはお休みでした。"
     },
@@ -2816,6 +2841,15 @@
     },
     "sick_day_range": {
       "message": "1週間前から1か月先までの日を選んでください。"
+    },
+    "home_away_invalid": {
+      "message": "このいる日・いない日の設定は正しくありません。"
+    },
+    "home_away_too_many_swaps": {
+      "message": "1日だけの入れ替えは{max}件までです。"
+    },
+    "home_away_swap_range": {
+      "message": "1週間前から1年先までの日を選んでください。"
     },
     "trash_nothing_to_restore": {
       "message": "復元するものがありません: 削除されていないか、すでに完全に消去されています"

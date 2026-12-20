@@ -315,6 +315,9 @@ def _build_children_summary(coordinator: TaskMateCoordinator, common: dict) -> l
                 # Today's mood, once the child has said.
                 **({"mood_today": mood} if (mood := coordinator.mood_on(c.id)) else {}),
                 **({"sick_today": True} if coordinator.is_sick_day(c.id) else {}),
+                # Home and away: only on a scheduled away day. The value is the
+                # day they are back (ISO), or true when that is too far off to say.
+                **({"away_today": back or True} if (back := coordinator.away_back_on(c.id)) is not None else {}),
                 # Virtual pet, while pets are on.
                 **({"pet": pet} if (pet := coordinator.pet_state(c)) is not None else {}),
                 # Personal weekly goal, while the feature is on.

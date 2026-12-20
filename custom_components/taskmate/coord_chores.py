@@ -1530,6 +1530,8 @@ class ChoresMixin:
             return TaskMateError("backdate_holiday", weekday=day.strftime("%A"))
         if self.is_sick_day(child.id, day):
             return TaskMateError("backdate_sick_day", weekday=day.strftime("%A"), child=child.name)
+        if self.is_scheduled_away(child.id, day):
+            return TaskMateError("backdate_away_day", child=child.name)
         # A birthday with "chores off" is a day off for everything but mandatory
         # chores, the same rule today's chore list follows.
         if not getattr(chore, "mandatory", False) and self.is_birthday_day_off(child, day):

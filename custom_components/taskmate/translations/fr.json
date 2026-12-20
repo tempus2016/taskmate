@@ -1751,6 +1751,28 @@
         }
       }
     },
+    "set_away_day": {
+      "name": "Définir un jour ailleurs",
+      "description": "Échange un jour du planning ici et ailleurs d’un enfant. Un jour ailleurs, ses tâches sont masquées, rien n’est manqué et sa série est conservée.",
+      "fields": {
+        "child_id": {
+          "name": "ID de l’enfant",
+          "description": "L’enfant concerné"
+        },
+        "date": {
+          "name": "Date",
+          "description": "Le jour (aujourd’hui par défaut). D’une semaine en arrière à un an en avant."
+        },
+        "away": {
+          "name": "Ailleurs",
+          "description": "Activé pour ailleurs, désactivé pour ici."
+        },
+        "clear": {
+          "name": "Retour au motif",
+          "description": "Active pour supprimer l’échange : le jour suit de nouveau le motif."
+        }
+      }
+    },
     "set_weekly_goal": {
       "name": "Fixer l’objectif de la semaine",
       "description": "Fixe l’objectif de points personnel d’un enfant pour la semaine. L’atteindre verse le bonus d’objectif une fois par semaine. 0 l’efface.",
@@ -2535,6 +2557,9 @@
     "backdate_sick_day": {
       "message": "{child} était malade {weekday, select, Monday {ce lundi-là} Tuesday {ce mardi-là} Wednesday {ce mercredi-là} Thursday {ce jeudi-là} Friday {ce vendredi-là} Saturday {ce samedi-là} Sunday {ce dimanche-là} other {ce jour-là ({weekday})}}, donc aucune tâche n’était prévue."
     },
+    "backdate_away_day": {
+      "message": "{child} était ailleurs ce jour-là, donc aucune tâche n’était prévue."
+    },
     "backdate_birthday": {
       "message": "C’était l’anniversaire de {child} {weekday, select, Monday {ce lundi-là} Tuesday {ce mardi-là} Wednesday {ce mercredi-là} Thursday {ce jeudi-là} Friday {ce vendredi-là} Saturday {ce samedi-là} Sunday {ce dimanche-là} other {ce jour-là ({weekday})}}, un jour sans tâches."
     },
@@ -2816,6 +2841,15 @@
     },
     "sick_day_range": {
       "message": "Choisis un jour entre il y a une semaine et dans un mois."
+    },
+    "home_away_invalid": {
+      "message": "Ce planning ici et ailleurs n’est pas valide."
+    },
+    "home_away_too_many_swaps": {
+      "message": "Un enfant peut avoir jusqu’à {max} échanges ponctuels."
+    },
+    "home_away_swap_range": {
+      "message": "Choisis un jour entre il y a une semaine et dans un an."
     },
     "trash_nothing_to_restore": {
       "message": "Rien à restaurer : l’élément n’a jamais été supprimé ou a été purgé"

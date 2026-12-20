@@ -1751,6 +1751,28 @@
         }
       }
     },
+    "set_away_day": {
+      "name": "Imposta giorno via",
+      "description": "Scambia un giorno del calendario a casa e via di un bambino. In un giorno via, le sue faccende sono nascoste, niente risulta saltato e la serie è mantenuta.",
+      "fields": {
+        "child_id": {
+          "name": "ID bambino",
+          "description": "Il bambino a cui si applica il giorno"
+        },
+        "date": {
+          "name": "Data",
+          "description": "Il giorno (predefinito oggi). Da una settimana fa a un anno avanti."
+        },
+        "away": {
+          "name": "Via",
+          "description": "Attivo per via, disattivo per qui."
+        },
+        "clear": {
+          "name": "Torna allo schema",
+          "description": "Attiva per togliere lo scambio, così il giorno segue di nuovo lo schema."
+        }
+      }
+    },
     "set_weekly_goal": {
       "name": "Imposta obiettivo settimanale",
       "description": "Imposta l'obiettivo personale di punti settimanali di un bambino. Raggiungerlo paga il bonus obiettivo settimanale della famiglia una volta a settimana. 0 lo cancella.",
@@ -2535,6 +2557,9 @@
     "backdate_sick_day": {
       "message": "{weekday} era il giorno di malattia di {child}, quindi non c'erano lavoretti previsti."
     },
+    "backdate_away_day": {
+      "message": "{child} era via quel giorno, quindi non c’erano faccende."
+    },
     "backdate_birthday": {
       "message": "{weekday} era il compleanno di {child}, un giorno libero dai lavoretti."
     },
@@ -2816,6 +2841,15 @@
     },
     "sick_day_range": {
       "message": "Scegli un giorno da una settimana fa a un mese avanti."
+    },
+    "home_away_invalid": {
+      "message": "Questo calendario a casa e via non è valido."
+    },
+    "home_away_too_many_swaps": {
+      "message": "Un bambino può avere fino a {max} scambi singoli."
+    },
+    "home_away_swap_range": {
+      "message": "Scegli un giorno da una settimana fa a un anno avanti."
     },
     "trash_nothing_to_restore": {
       "message": "Niente da ripristinare: non è mai stato eliminato o è stato cancellato definitivamente"
