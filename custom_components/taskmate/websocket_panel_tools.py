@@ -1,7 +1,8 @@
 """WebSocket commands for admin-panel tools (admin-only, like every panel command).
 
 Recently deleted (list + restore), the parent's reward order, the
-Economy insight, removing a season event pack, and the CSV export.
+Economy and Simulator insights, removing a season event pack, and the CSV
+export.
 """
 
 from __future__ import annotations
@@ -20,6 +21,7 @@ WS_TRASH_LIST = "taskmate/recently_deleted/list"
 WS_TRASH_RESTORE = "taskmate/recently_deleted/restore"
 WS_REWARD_ORDER = "taskmate/rewards/set_order"
 WS_REPORT_ECONOMY = "taskmate/reports/economy"
+WS_REPORT_SIMULATOR = "taskmate/reports/simulator"
 WS_SEASON_PACK_REMOVE = "taskmate/season_packs/remove"
 WS_EXPORT_CSV = "taskmate/export/csv"
 
@@ -69,6 +71,14 @@ async def ws_report_economy(hass, connection, msg, coordinator):
     connection.send_result(msg["id"], coordinator.economy_report())
 
 
+@websocket_api.websocket_command({vol.Required("type"): WS_REPORT_SIMULATOR})
+@websocket_api.async_response
+@_admin_only
+async def ws_report_simulator(hass, connection, msg, coordinator):
+    """Base figures for the what-if simulator. Reads only; the panel does the sums."""
+    connection.send_result(msg["id"], coordinator.simulator_report())
+
+
 @websocket_api.websocket_command(
     {
         vol.Required("type"): WS_SEASON_PACK_REMOVE,
@@ -112,6 +122,7 @@ PANEL_TOOL_COMMANDS = (
     ws_trash_restore,
     ws_reward_order,
     ws_report_economy,
+    ws_report_simulator,
     ws_season_pack_remove,
     ws_export_csv,
 )
