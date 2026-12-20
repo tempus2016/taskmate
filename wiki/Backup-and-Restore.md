@@ -17,6 +17,8 @@ Open the **Admin Panel → Settings** tab and scroll to the **Backup & restore**
 
 See [Admin Panel](Admin-Panel.md) for how to open the panel.
 
+The same section also has **Export data**, which downloads points history, chore completions or allowance payouts as a spreadsheet file. That is for reading, not restoring: see [CSV Export](CSV-Export.md).
+
 ---
 
 ## Exporting a Backup
@@ -76,4 +78,5 @@ The file is wrapped with an export version marker (`taskmate_export_version`) an
 
 - [Admin Panel](Admin-Panel.md) — where Backup & restore lives
 - [Admin Audit Log](Admin-Audit-Log.md) — included in the export
+- [CSV Export](CSV-Export.md) — history as a spreadsheet file
 - [Troubleshooting](Troubleshooting.md) — if entities don't refresh after a restore

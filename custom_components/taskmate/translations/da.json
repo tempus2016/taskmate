@@ -1865,6 +1865,28 @@
         }
       }
     },
+    "export_csv": {
+      "name": "Eksportér CSV",
+      "description": "Skriv pointhistorik, udførte pligter eller lommepengeudbetalinger til en CSV-fil i mappen taskmate_exports i din Home Assistant-konfigurationsmappe, og returnér filens sti. Kun for administratorer.",
+      "fields": {
+        "kind": {
+          "name": "Hvad",
+          "description": "Hvilken fil: transactions (pointhistorik), completions (udførte pligter) eller payouts (lommepengeudbetalinger)."
+        },
+        "start_date": {
+          "name": "Fra",
+          "description": "Første dag, der skal med. Udelad for ingen startgrænse."
+        },
+        "end_date": {
+          "name": "Til",
+          "description": "Sidste dag, der skal med. Udelad for ingen slutgrænse."
+        },
+        "child_id": {
+          "name": "Barn-ID",
+          "description": "Kun dette barns rækker. Udelad for alle."
+        }
+      }
+    },
     "mark_reward_delivered": {
       "name": "Markér belønning som givet",
       "description": "En indløst belønning er givet og forlader listen over udeståender. Angiv child_id, når barnet selv bekræfter.",
@@ -2399,6 +2421,9 @@
     },
     "child_not_found": {
       "message": "Barnet {child_id} blev ikke fundet"
+    },
+    "export_range_invalid": {
+      "message": "Fra-datoen ligger efter Til-datoen."
     },
     "chore_not_found": {
       "message": "Opgaven {chore_id} blev ikke fundet"

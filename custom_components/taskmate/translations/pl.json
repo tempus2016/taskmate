@@ -1865,6 +1865,28 @@
         }
       }
     },
+    "export_csv": {
+      "name": "Eksportuj CSV",
+      "description": "Zapisuje historię punktów, wykonane obowiązki lub wypłaty kieszonkowego do pliku CSV w folderze taskmate_exports w folderze konfiguracji Home Assistant i zwraca ścieżkę pliku. Tylko dla administratorów.",
+      "fields": {
+        "kind": {
+          "name": "Co",
+          "description": "Który plik: transactions (historia punktów), completions (wykonane obowiązki) lub payouts (wypłaty kieszonkowego)."
+        },
+        "start_date": {
+          "name": "Od",
+          "description": "Pierwszy dzień do uwzględnienia. Pomiń, aby nie ograniczać początku."
+        },
+        "end_date": {
+          "name": "Do",
+          "description": "Ostatni dzień do uwzględnienia. Pomiń, aby nie ograniczać końca."
+        },
+        "child_id": {
+          "name": "ID dziecka",
+          "description": "Tylko wiersze tego dziecka. Pomiń, aby objąć wszystkich."
+        }
+      }
+    },
     "mark_reward_delivered": {
       "name": "Oznacz nagrodę jako wręczoną",
       "description": "Odebrana nagroda została wręczona i znika z listy należnych. Podaj child_id, gdy potwierdza samo dziecko.",
@@ -2399,6 +2421,9 @@
     },
     "child_not_found": {
       "message": "Nie znaleziono dziecka {child_id}"
+    },
+    "export_range_invalid": {
+      "message": "Data „Od” jest późniejsza niż data „Do”."
     },
     "chore_not_found": {
       "message": "Nie znaleziono obowiązku {chore_id}"
