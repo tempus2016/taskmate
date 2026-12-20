@@ -12,6 +12,24 @@ run a scene…).
 | `reward_approved.yaml` | `taskmate_reward_approved` | Announce / unlock something when a reward is approved |
 | `mandatory_missed.yaml` | `taskmate_mandatory_missed` | React when a mandatory chore's window closes incomplete |
 
+## Device-finished chores
+
+These four work the other way round: they watch a device and make a chore
+appear in TaskMate (through `taskmate.add_chore`) when it finishes. Each takes a
+power sensor (below N watts for M minutes) or a status sensor, and will not
+raise a second copy while a chore with the same name is still open. They need
+Home Assistant 2024.10 or newer.
+
+| Blueprint | When | Chore that appears |
+|-----------|------|--------------------|
+| `washer_finished.yaml` | The washing machine finishes | "Hang the washing" |
+| `dishwasher_finished.yaml` | The dishwasher finishes | "Unload the dishwasher" |
+| `dryer_finished.yaml` | The tumble dryer finishes | "Fold the laundry" |
+| `bin_full.yaml` | A bin sensor says the bin is full | "Empty the bin" |
+
+Setup is described on the
+[Reactive Chores](https://tempus2016.github.io/taskmate/Reactive-Chores/) docs page.
+
 ## Importing
 
 In Home Assistant: **Settings → Automations & scenes → Blueprints → Import
