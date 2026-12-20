@@ -1865,6 +1865,28 @@
         }
       }
     },
+    "export_csv": {
+      "name": "Esporta CSV",
+      "description": "Scrive la cronologia dei punti, le faccende completate o i pagamenti della paghetta in un file CSV nella cartella taskmate_exports della cartella di configurazione di Home Assistant e restituisce il percorso del file. Solo amministratori.",
+      "fields": {
+        "kind": {
+          "name": "Cosa",
+          "description": "Quale file: transactions (cronologia dei punti), completions (faccende completate) o payouts (pagamenti della paghetta)."
+        },
+        "start_date": {
+          "name": "Dal",
+          "description": "Primo giorno da includere. Lascia vuoto per nessun limite iniziale."
+        },
+        "end_date": {
+          "name": "Al",
+          "description": "Ultimo giorno da includere. Lascia vuoto per nessun limite finale."
+        },
+        "child_id": {
+          "name": "ID bambino",
+          "description": "Solo le righe di questo bambino. Lascia vuoto per tutti."
+        }
+      }
+    },
     "mark_reward_delivered": {
       "name": "Segna premio come consegnato",
       "description": "Un premio riscattato è stato consegnato, quindi esce dall'elenco da consegnare. Indica child_id quando è il bambino a confermare il proprio.",
@@ -2399,6 +2421,9 @@
     },
     "child_not_found": {
       "message": "Bambino {child_id} non trovato"
+    },
+    "export_range_invalid": {
+      "message": "La data di inizio è successiva alla data di fine."
     },
     "chore_not_found": {
       "message": "Faccenda {chore_id} non trovata"

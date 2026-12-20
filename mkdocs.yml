@@ -159,6 +159,7 @@ nav:
       - "Mood Check-In": "Mood-Check-In.md"
       - "Parent Access": "Parent-Access.md"
       - "Backup & Restore": "Backup-and-Restore.md"
+      - "CSV Export": "CSV-Export.md"
       - "Repairs & Diagnostics": "Repairs-and-Diagnostics.md"
   - "Reference":
       - "Dashboard Cards": "Dashboard-Cards.md"

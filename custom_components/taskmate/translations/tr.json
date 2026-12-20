@@ -1865,6 +1865,28 @@
         }
       }
     },
+    "export_csv": {
+      "name": "CSV dışa aktar",
+      "description": "Puan geçmişini, tamamlanan görevleri veya harçlık ödemelerini Home Assistant yapılandırma klasöründeki taskmate_exports klasörüne CSV dosyası olarak yazar ve dosyanın yolunu döndürür. Yalnızca yöneticiler.",
+      "fields": {
+        "kind": {
+          "name": "Ne",
+          "description": "Hangi dosya: transactions (puan geçmişi), completions (tamamlanan görevler) veya payouts (harçlık ödemeleri)."
+        },
+        "start_date": {
+          "name": "Başlangıç tarihi",
+          "description": "Dahil edilecek ilk gün. Başlangıç sınırı olmaması için boş bırak."
+        },
+        "end_date": {
+          "name": "Bitiş tarihi",
+          "description": "Dahil edilecek son gün. Bitiş sınırı olmaması için boş bırak."
+        },
+        "child_id": {
+          "name": "Çocuk kimliği",
+          "description": "Yalnızca bu çocuğun satırları. Herkes için boş bırak."
+        }
+      }
+    },
     "mark_reward_delivered": {
       "name": "Ödülü teslim edildi olarak işaretle",
       "description": "Kullanılan bir ödül teslim edildi, bu yüzden verilecekler listesinden çıkar. Çocuk kendisininkini onaylıyorsa child_id ver.",
@@ -2399,6 +2421,9 @@
     },
     "child_not_found": {
       "message": "Çocuk bulunamadı: {child_id}"
+    },
+    "export_range_invalid": {
+      "message": "Başlangıç tarihi bitiş tarihinden sonra."
     },
     "chore_not_found": {
       "message": "Görev bulunamadı: {chore_id}"

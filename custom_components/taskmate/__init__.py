@@ -2225,6 +2225,16 @@ async def _async_register_services(hass: HomeAssistant) -> None:
         require_parent=lambda *args: _async_require_parent(*args),
     )
 
+    # CSV export: an admin action that hands back the file's path.
+    from .csv_export import async_register_export_service
+
+    async_register_export_service(
+        hass,
+        require_admin=lambda call: _async_require_admin(hass, call),
+        record_audit=lambda call, denied=False: _async_record_service_audit(hass, call, denied=denied),
+        get_coordinator=lambda: _get_coordinator(hass),
+    )
+
 
 def _async_unregister_services(hass: HomeAssistant) -> None:
     """Unregister TaskMate services."""
@@ -2292,6 +2302,7 @@ def _async_unregister_services(hass: HomeAssistant) -> None:
         "rebuild_badges",
     ]
     from .choice_set_services import CHOICE_SET_SERVICES
+    from .csv_export import SERVICE_EXPORT_CSV
     from .family_services import FAMILY_SERVICES
     from .inspection_services import INSPECTION_SERVICES
     from .wishlist_services import WISHLIST_SERVICES
@@ -2301,5 +2312,6 @@ def _async_unregister_services(hass: HomeAssistant) -> None:
     services.extend(INSPECTION_SERVICES)
     services.extend(FAMILY_SERVICES)
     services.extend(CHORE_SERVICES)
+    services.append(SERVICE_EXPORT_CSV)
     for service in services:
         hass.services.async_remove(DOMAIN, service)
