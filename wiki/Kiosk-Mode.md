@@ -251,6 +251,8 @@ These don't count against "all done", so a child with one of them still gets the
 
 Chores that need approval show **A grown-up will check** and change to **Waiting for a grown-up** once ticked. A [teamwork chore](Teamwork-Chores.md) shows **Waiting for your team** after the child joins. If the [child undo window](Child-Undo-Window.md) is switched on, a child can take back a mistaken tap from the kiosk too.
 
+A [mandatory chore](Mandatory-Chores.md) carries a red **⚠ Mandatory** tag, first in the line under its name, and a red edge on its row. For a chore with [set times](Set-Times.md), only a time that is due now or already missed carries it.
+
 A [first-come chore](Chore-Scheduling.md#first-come-first-served) sits on every child's list until one of them finishes it, so it's marked **Up for grabs — first one wins**, with a dashed border, a tinted row and a soft glow, to tell it apart from the child's own chores. The child who gets there first sees **You got it first!** (see [Celebrations](#celebrations)).
 
 When the chore has a [shared daily limit](Chore-Scheduling.md#first-come-first-served) above 1, the tag also says how many are still up for grabs today, for example **2 left today**. Every child in the pool uses up the same slots, and so does a **Parent did it** for the whole pool. The count drops as the slots go. Once the last one is taken, the count goes: the row shows done if the child took part, or who got it, as below. A chore with a limit of 1 shows no count.
