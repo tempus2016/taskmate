@@ -90,6 +90,8 @@ class ChoreInsightsMixin:
                     streak += 1
                 elif day == today or (rotating and day in anyone):
                     pass  # still time today / a sibling's turn
+                elif self.is_training_try_day(child.id, day, chore.id):
+                    pass  # had a go while still learning it (training mode)
                 elif not self._chore_streak_excused(child, day, mandatory):
                     break
             day -= timedelta(days=1)

@@ -131,6 +131,7 @@ from .models import (
     MAX_CHORE_TIME_POINTS,
     MAX_ESTIMATED_MINUTES,
     MAX_QUANTITY,
+    MAX_TRAINING_TIMES,
     PRAISE_NOTE_MAX,
     QUANTITY_UNIT_MAX_LENGTH,
     REJECT_REASON_MAX,
@@ -229,6 +230,7 @@ WS_REJECT_REWARD: Final = "taskmate/reject_reward"
 WS_SET_CHORE_ORDER: Final = "taskmate/set_chore_order"
 WS_SET_GLOBAL_CHORE_ORDER: Final = "taskmate/set_global_chore_order"
 WS_SORT_CHORE_ORDERS: Final = "taskmate/sort_chore_orders"
+WS_RESTART_CHORE_TRAINING: Final = "taskmate/restart_chore_training"
 WS_ADD_CHORES_BULK: Final = "taskmate/add_chores_bulk"
 WS_PARENT_COMPLETE_CHORE: Final = "taskmate/parent_complete_chore"
 WS_DAY_COMPLETIONS: Final = "taskmate/day_completions"
@@ -518,6 +520,20 @@ def _sign_chore_images(hass, chore: dict) -> dict:
     return out
 
 
+def _chore_for_panel(coordinator: TaskMateCoordinator, chore: dict) -> dict:
+    """A stored chore as the panel reads it: pictures signed, training progress added.
+
+    ``training_done`` ({child_id: approved goes}) is only on a chore with
+    training on that somebody has started.
+    """
+    out = _sign_chore_images(coordinator.hass, chore)
+    if chore.get("training_times"):
+        done = coordinator.training_progress(chore.get("id", ""))
+        if done:
+            out = {**out, "training_done": done}
+    return out
+
+
 def _build_state_snapshot(coordinator: TaskMateCoordinator) -> dict[str, Any]:
     data = coordinator.storage.data
     completions = list(data.get("completions", []))
@@ -546,7 +562,7 @@ def _build_state_snapshot(coordinator: TaskMateCoordinator) -> dict[str, Any]:
         "children": list(data.get("children", [])),
         # Sign picture URLs so the panel's <img> loads — browsers do not
         # send the bearer token on image requests, so a bare URL 401s.
-        "chores": [_sign_chore_images(coordinator.hass, c) for c in data.get("chores", [])],
+        "chores": [_chore_for_panel(coordinator, c) for c in data.get("chores", [])],
         "chore_display_order": list(data.get("chore_display_order", [])),
         "scheduled_changes": list(data.get("scheduled_changes", [])),
         "rewards": [
@@ -996,6 +1012,7 @@ _CHORE_EDITABLE_FIELDS = {
     "times",
     "times_bonus",
     "steps",
+    "training_times",
 }
 
 
@@ -1141,6 +1158,7 @@ def _chore_payload_schema(*, require_name: bool):
         vol.Optional("timed_max_daily_minutes"): vol.All(int, vol.Range(min=0)),
         vol.Optional("tag_ids"): _tag_id_list,
         vol.Optional("estimated_minutes"): vol.All(int, vol.Range(min=0, max=MAX_ESTIMATED_MINUTES)),
+        vol.Optional("training_times"): vol.All(int, vol.Range(min=0, max=MAX_TRAINING_TIMES)),
         vol.Optional("reference_image_url"): _image_url_or_blank,
         vol.Optional("quantity_unit"): vol.All(str, vol.Length(max=QUANTITY_UNIT_MAX_LENGTH)),
         vol.Optional("quantity_max"): vol.All(int, vol.Range(min=0, max=MAX_QUANTITY)),
@@ -3186,6 +3204,20 @@ async def _ws_sort_chore_orders(hass, connection, msg, coordinator):
 
 @websocket_api.websocket_command(
     {
+        vol.Required("type"): WS_RESTART_CHORE_TRAINING,
+        vol.Required("chore_id"): str,
+        vol.Optional("child_id", default=""): str,
+    }
+)
+@websocket_api.async_response
+@_chore_manager
+async def _ws_restart_chore_training(hass, connection, msg, coordinator):
+    count = await coordinator.async_restart_training(msg["chore_id"], msg["child_id"])
+    connection.send_result(msg["id"], {"count": count})
+
+
+@websocket_api.websocket_command(
+    {
         vol.Required("type"): WS_SET_GLOBAL_CHORE_ORDER,
         vol.Required("chore_order"): [str],
     }
@@ -3986,6 +4018,7 @@ _COMMANDS = (
     _ws_day_completions,
     _ws_set_chore_order,
     _ws_set_global_chore_order,
+    _ws_restart_chore_training,
     _ws_sort_chore_orders,
     _ws_add_chores_bulk,
     _ws_templates_list,

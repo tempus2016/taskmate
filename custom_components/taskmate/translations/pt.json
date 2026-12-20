@@ -2445,6 +2445,9 @@
     "chore_steps_none": {
       "message": "A tarefa “{name}” não tem passos."
     },
+    "chore_training_off": {
+      "message": "O modo de aprendizagem está desligado para a tarefa “{name}”."
+    },
     "chore_step_not_found": {
       "message": "Passo {step_id} não encontrado na tarefa “{name}”."
     },

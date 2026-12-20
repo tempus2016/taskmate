@@ -2445,6 +2445,9 @@
     "chore_steps_none": {
       "message": "“{name}” görevinin adımı yok."
     },
+    "chore_training_off": {
+      "message": "“{name}” görevi için öğrenme modu kapalı."
+    },
     "chore_step_not_found": {
       "message": "“{name}” görevinde {step_id} adımı bulunamadı."
     },

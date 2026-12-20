@@ -2445,6 +2445,9 @@
     "chore_steps_none": {
       "message": "Chore “{name}” has no steps."
     },
+    "chore_training_off": {
+      "message": "Training mode is off for chore “{name}”."
+    },
     "chore_step_not_found": {
       "message": "Step {step_id} not found on chore “{name}”."
     },

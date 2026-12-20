@@ -2445,6 +2445,9 @@
     "chore_steps_none": {
       "message": "Завдання «{name}» не має кроків."
     },
+    "chore_training_off": {
+      "message": "Режим навчання вимкнено для завдання «{name}»."
+    },
     "chore_step_not_found": {
       "message": "Крок {step_id} не знайдено в завданні «{name}»."
     },

@@ -2445,6 +2445,9 @@
     "chore_steps_none": {
       "message": "Zadanie „{name}” nie ma kroków."
     },
+    "chore_training_off": {
+      "message": "Tryb nauki jest wyłączony dla zadania „{name}”."
+    },
     "chore_step_not_found": {
       "message": "Nie znaleziono kroku {step_id} w zadaniu „{name}”."
     },

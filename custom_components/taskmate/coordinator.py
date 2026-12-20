@@ -72,6 +72,7 @@ from .coord_teamwork import TeamworkMixin
 from .coord_templates import TemplatesMixin
 from .coord_timed import TimedMixin
 from .coord_tour import KidTourMixin
+from .coord_training import TrainingMixin
 from .coord_trash import RecentlyDeletedMixin
 from .coord_tts import ReadAloudMixin
 from .coord_unlocks import UnlocksMixin
@@ -134,6 +135,7 @@ class TaskMateCoordinator(
     TagsMixin,
     TeamworkMixin,
     StepsMixin,
+    TrainingMixin,
     WishlistMixin,
     FulfilmentMixin,
     PersonalBestsMixin,
@@ -1202,6 +1204,8 @@ class TaskMateCoordinator(
         self.storage.remove_team_joins_for_child(child_id)
         # And their ticked steps on multipart chores (#1253).
         self.storage.remove_step_progress_for_child(child_id)
+        # And how far they had got with any chore they were learning.
+        self.storage.remove_training_for_child(child_id)
         # Their wishes (#932) go too — and the pictures stored for them.
         await self._async_remove_wishes_for_child(child_id)
         # Free any bounty they had claimed and take them off eligibility (#931).

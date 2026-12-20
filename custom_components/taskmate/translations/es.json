@@ -2445,6 +2445,9 @@
     "chore_steps_none": {
       "message": "La tarea «{name}» no tiene pasos."
     },
+    "chore_training_off": {
+      "message": "El modo aprendizaje está desactivado para la tarea «{name}»."
+    },
     "chore_step_not_found": {
       "message": "No se encontró el paso {step_id} en la tarea «{name}»."
     },

@@ -2445,6 +2445,9 @@
     "chore_steps_none": {
       "message": "Die Aufgabe „{name}“ hat keine Schritte."
     },
+    "chore_training_off": {
+      "message": "Der Übungsmodus ist für die Aufgabe „{name}“ ausgeschaltet."
+    },
     "chore_step_not_found": {
       "message": "Schritt {step_id} wurde in der Aufgabe „{name}“ nicht gefunden."
     },
