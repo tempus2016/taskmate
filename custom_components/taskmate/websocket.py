@@ -334,6 +334,8 @@ _AUDIT_EXCLUDE: Final = {
     "taskmate/reports/needs_attention",
     # CSV export: builds a file for the browser, changes nothing.
     "taskmate/export/csv",
+    # CSV import: the check before the import, which writes nothing.
+    "taskmate/import/csv_preview",
     # Lookups the panel makes just by opening a page or dialog.
     WS_LIST_HA_USERS,
     WS_DAY_COMPLETIONS,

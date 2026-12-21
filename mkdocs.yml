@@ -163,6 +163,7 @@ nav:
       - "Parent Access": "Parent-Access.md"
       - "Backup & Restore": "Backup-and-Restore.md"
       - "CSV Export": "CSV-Export.md"
+      - "CSV Import": "CSV-Import.md"
       - "Repairs & Diagnostics": "Repairs-and-Diagnostics.md"
   - "Reference":
       - "Dashboard Cards": "Dashboard-Cards.md"
