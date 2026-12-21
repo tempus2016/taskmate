@@ -393,7 +393,7 @@ class HouseCelebrationsMixin:
         # colour or colour temperature, effect. No snapshot, no flash.
         await self._house_call("scene", "create", {"scene_id": HOUSE_SCENE_ID, "snapshot_entities": live})
         try:
-            for flash in range(HOUSE_FLASHES):
+            for _flash in range(HOUSE_FLASHES):
                 if colour:
                     await self._house_call(
                         "light", "turn_on", {"entity_id": colour, "rgb_color": list(rgb), "brightness": 255}
