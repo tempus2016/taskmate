@@ -18784,7 +18784,7 @@ class TaskMatePanel extends HTMLElement {
     return `
         <div class="tm-section">
           <div class="tm-section-head"><div><h3>${this._t("panel.skills_title")}</h3><p class="tm-meta">${this._t("panel.skills_hint")}</p></div></div>
-          <div class="tm-section-body">
+          <div class="tm-section-body tm-skills-list">
             ${rows || `<p class="tm-meta">${this._t("panel.skills_empty")}</p>`}
             ${skills.length >= SKILL_MAX
               ? `<p class="tm-meta">${this._esc(this._t("panel.skills_limit", { max: this._fmtNum(SKILL_MAX) }))}</p>`
@@ -20681,6 +20681,8 @@ class TaskMatePanel extends HTMLElement {
         color: var(--tm-text-faint);
       }
       .tm-period-anytime ha-icon { margin: 0 auto; }
+      .tm-skills-list { display: grid; gap: 10px; padding: 4px 20px 16px; }
+      .tm-skills-list .tm-check-row { display: flex; align-items: center; gap: 12px; }
       .tm-period-actions {
         display: flex; gap: 10px;
         padding: 14px 20px;
