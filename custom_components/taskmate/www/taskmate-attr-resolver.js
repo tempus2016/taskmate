@@ -444,6 +444,27 @@
     nowMinutes,
   };
 
+  // QR chore sheet: a printed code opens the dashboard with
+  // ?taskmate_chore=<chore id>. The Child card and the Kiosk ask here which
+  // chore that is, to point it out; they complete nothing on their own. An
+  // empty string when the page was not opened from a code.
+  let _scanSearch = null;
+  let _scanId = "";
+  window.__taskmate_scanned_chore = function () {
+    let search;
+    try { search = String(window.location.search || ""); } catch (_e) { return ""; }
+    if (search === _scanSearch) return _scanId;
+    _scanSearch = search;
+    _scanId = "";
+    if (search.includes("taskmate_chore=")) {
+      try {
+        const id = new URLSearchParams(search).get("taskmate_chore") || "";
+        if (/^[A-Za-z0-9_-]{1,64}$/.test(id)) _scanId = id;
+      } catch (_e) { /* not a query string */ }
+    }
+    return _scanId;
+  };
+
   // Cold-cache fix: if any TaskMate cards already mounted before this module
   // finished loading, they fell back to entity.attributes (overview-only) and
   // rendered empty chore lists. Walk the DOM (crossing shadow roots, since HA

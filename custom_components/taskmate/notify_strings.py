@@ -153,6 +153,9 @@ DEFAULTS: dict[str, str] = {
     "recap_ready_many": "✨ {count} new recaps are ready, {child_name}! Tap to watch them.",
     "recap_parent_one": "✨ New {period} recaps are ready for {names}. Tap to see them.",
     "recap_parent_many": "✨ New recaps are ready for {names}. Tap to see them.",
+    # The year in review, sent in the first days of January.
+    "year_review_ready": "🎉 Your {year} year in review is ready, {child_name}! Tap to see it.",
+    "year_review_parent": "🎉 The family's {year} year in review is ready. Tap to see it.",
     "period_weekly": "weekly",
     "period_range": "{start}–{end}",
     # Lists, dates and month names used inside messages.

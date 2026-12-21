@@ -1459,6 +1459,36 @@
         }
       }
     },
+    "record_money_entry": {
+      "name": "Zapisz wpis pieniężny",
+      "description": "Rejestr prawdziwych pieniędzy: zapisuje pieniądze przekazane dziecku albo zwiększa lub zmniejsza należną mu kwotę. Tylko pieniądze: punkty się nie zmieniają. Tylko dla administratorów, a rejestr musi być włączony.",
+      "fields": {
+        "child_id": {
+          "name": "ID dziecka",
+          "description": "ID dziecka, którego dotyczą pieniądze"
+        },
+        "type": {
+          "name": "Typ",
+          "description": "paid (pieniądze przekazane), add (należy się więcej) lub subtract (należy się mniej)."
+        },
+        "amount": {
+          "name": "Kwota",
+          "description": "Ile, w twojej walucie, z najwyżej dwoma miejscami po przecinku. Zawsze więcej niż zero."
+        },
+        "method": {
+          "name": "Sposób",
+          "description": "Jak zapłacono: cash, bank lub other. Używane tylko z paid."
+        },
+        "note": {
+          "name": "Notatka",
+          "description": "Krótka notatka zapisana przy wpisie."
+        },
+        "date": {
+          "name": "Data",
+          "description": "Dzień, w którym to się stało. Pomiń, aby użyć dzisiejszego."
+        }
+      }
+    },
     "add_wish": {
       "name": "Dodaj marzenie",
       "description": "Dziecko dodaje coś, na co chce oszczędzać. Czeka to na zatwierdzenie przez rodzica.",
@@ -1610,6 +1640,24 @@
         "pledge_id": {
           "name": "ID wsparcia",
           "description": "ID wsparcia do usunięcia"
+        }
+      }
+    },
+    "set_wish_match": {
+      "name": "Ustaw dopłatę do marzenia",
+      "description": "Obiecaj jednorazową dopłatę do marzenia: gdy po raz pierwszy osiągnie próg, punkty trafiają do marzenia. Cel się nie zmienia.",
+      "fields": {
+        "wish_id": {
+          "name": "ID marzenia",
+          "description": "ID marzenia"
+        },
+        "match_percent": {
+          "name": "Próg (%)",
+          "description": "Część celu, którą marzenie musi osiągnąć, od 1 do 99. Wpisz 0 i 0 punktów, aby usunąć dopłatę."
+        },
+        "match_points": {
+          "name": "Punkty do dodania",
+          "description": "Punkty, które rodzice dokładają do marzenia, gdy osiągnie próg"
         }
       }
     },
@@ -1871,7 +1919,7 @@
       "fields": {
         "kind": {
           "name": "Co",
-          "description": "Który plik: transactions (historia punktów), completions (wykonane obowiązki) lub payouts (wypłaty kieszonkowego)."
+          "description": "Który plik: transactions (historia punktów), completions (wykonane obowiązki) lub payouts (wypłaty kieszonkowego). ledger to rejestr prawdziwych pieniędzy."
         },
         "start_date": {
           "name": "Od",
@@ -2359,6 +2407,9 @@
     "binary_sensor": {
       "has_pending_approvals": {
         "name": "Są oczekujące zatwierdzenia"
+      },
+      "school_holiday": {
+        "name": "TaskMate – przerwa szkolna"
       }
     },
     "button": {
@@ -2469,6 +2520,9 @@
     },
     "chore_steps_none": {
       "message": "Zadanie „{name}” nie ma kroków."
+    },
+    "chore_training_off": {
+      "message": "Tryb nauki jest wyłączony dla zadania „{name}”."
     },
     "chore_step_not_found": {
       "message": "Nie znaleziono kroku {step_id} w zadaniu „{name}”."
@@ -2926,6 +2980,27 @@
     "wish_pledge_not_found": {
       "message": "Nie znaleziono wkładu"
     },
+    "match_incomplete": {
+      "message": "Dopłata rodziców wymaga progu i liczby punktów"
+    },
+    "match_too_big": {
+      "message": "Dopłata {points} przy {mark} przekroczyłaby {target}, których potrzeba na „{name}”. Zmniejsz dopłatę albo próg"
+    },
+    "reward_match_not_jackpot": {
+      "message": "„{name}” to wspólna pula. Dopłata rodziców działa tylko w skarbonce jednego dziecka"
+    },
+    "reward_match_needs_pool": {
+      "message": "„{name}” nie jest skarbonką. Włącz tryb skarbonki, zanim dodasz dopłatę rodziców"
+    },
+    "wish_match_not_open": {
+      "message": "Na „{name}” nie można teraz oszczędzać, więc nie da się ustawić dopłaty"
+    },
+    "wish_match_already_paid": {
+      "message": "Dopłata do „{name}” została już wpłacona ({points}) i nie można jej zmienić"
+    },
+    "wish_match_mark_passed": {
+      "message": "„{name}” ma już {saved} i osiągnęło próg {mark}. Wybierz wyższy próg"
+    },
     "wish_claim_missing": {
       "message": "Nie znaleziono życzenia lub dziecka dla prośby {claim_id}"
     },
@@ -3343,6 +3418,18 @@
     "vacation_periods_bad_dates": {
       "message": "każdy okres wakacji wymaga prawidłowej daty początku i końca (RRRR-MM-DD)"
     },
+    "school_holidays_too_many": {
+      "message": "za dużo przerw szkolnych (maks. {max})"
+    },
+    "school_holidays_bad_dates": {
+      "message": "każda przerwa szkolna wymaga poprawnych dat początku i końca (RRRR-MM-DD)"
+    },
+    "chore_term_time_only": {
+      "message": "„{name}” jest tylko na czas nauki, a dziś jest przerwa szkolna"
+    },
+    "chore_holidays_only": {
+      "message": "„{name}” jest tylko na przerwy szkolne, a dziś jest czas nauki"
+    },
     "template_apply_empty": {
       "message": "Nie można zastosować szablonu bez obowiązków"
     },
@@ -3462,6 +3549,15 @@
     },
     "allowance_not_enough_points": {
       "message": "{name} ma tylko {points_name}: {points} do wypłaty."
+    },
+    "money_ledger_not_enabled": {
+      "message": "Rejestr pieniędzy jest wyłączony."
+    },
+    "money_amount_invalid": {
+      "message": "Wpisz kwotę większą od zera, z najwyżej dwoma miejscami po przecinku."
+    },
+    "money_date_future": {
+      "message": "Data nie może być w przyszłości."
     },
     "appeals_off": {
       "message": "Odwołania są wyłączone."

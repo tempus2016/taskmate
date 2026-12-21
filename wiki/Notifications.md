@@ -169,6 +169,8 @@ Tells the child a chore or reward claim was sent back, including the parent's [r
 
 Announces a new [recap](Recaps.md): one message per child, plus one grouped message for parents. Recaps are built at midnight, and this waits for the **Send at** time in **Settings → Recaps** (default 08:00). It is switched on for you the first time you turn recaps on; the per-audience switches live in **Settings → Recaps**.
 
+On 1 January the same notification also tells each child, and parents in one message, that last year's [year in review](Recaps.md#year-in-review) is ready. Nothing is sent to a family with recaps switched off.
+
 ### Bounty Posted / Bounty Claim Lapsing *(v6.0.0)*
 
 For the [Bounty Board](Bounty-Board.md). **Bounty Posted** goes to the children a new bounty is open to, when the parent leaves **Notify children** ticked. **Bounty Claim Lapsing** warns the child holding a claim 15 minutes before it runs out and the bounty goes back on the board.
@@ -236,6 +238,7 @@ Changing Home Assistant's language takes effect straight away, with no restart. 
 | Arrived Home | `"🏠 You're home, {child_name} — {count} chores left today."` |
 | Item Rejected | `"↩️ {child_name}, '{item_name}' was sent back{reason_text}"` |
 | Recap Ready | `"✨ Your {period} recap is ready, {child_name}! Tap to watch it."` |
+| Recap Ready (1 January) | `"🎉 Your {year} year in review is ready, {child_name}! Tap to see it."` |
 | Bounty Posted | `"🏁 New bounty: {bounty_name} — {points} {points_name}. First to claim it gets it!"` |
 | Bounty Claim Lapsing | `"⏳ {child_name}, {minutes} minutes left to finish '{bounty_name}' before it goes back on the board."` |
 | Wish Requested | `"{child_name} wished for '{wish_name}' ({target} {points_name}) — waiting for your approval."` |

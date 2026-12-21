@@ -15,6 +15,7 @@ Allowance is **opt-in** and configured in the **TaskMate** panel → **Settings*
 | **Enable allowance payouts** | `allowance_enabled` | `off` | Master toggle. While off, the payout service is rejected |
 | **Points per unit** | `allowance_rate` | `10` | How many points equal one unit of currency. With `10`, 50 points pays out 5 units (e.g. £5.00) |
 | **Currency symbol** | `allowance_currency` | *(blank)* | A short symbol shown against the cash amount, e.g. `£` or `$` (up to 8 characters) |
+| **Keep a real-money ledger** | `money_ledger_enabled` | `off` | Keeps count of money still owed to each child. See [Real-money ledger](#real-money-ledger) |
 
 The rate is a whole number from 1 to 100,000. Leave the toggle off and no payouts can be recorded.
 
@@ -117,7 +118,75 @@ actions:
 
 ## The payout ledger
 
-Every recorded payout is appended to a ledger stored as `allowance_payouts` (capped at the most recent 500 entries). The **Allowance** section of the Admin Panel lists the most recent payouts — child, cash amount, and date — so you have a running record of what has been paid out. There is no separate ledger sensor; the history is surfaced in the panel.
+Every recorded payout is appended to a ledger stored as `allowance_payouts` (capped at the most recent 500 entries). The **Allowance** section of the Admin Panel lists the most recent payouts — child, cash amount, and date — so you have a running record of what has been paid out. There is no separate ledger sensor; the history is surfaced in the panel. This list is a record of payouts only. To keep count of money still to hand over, switch on the [real-money ledger](#real-money-ledger) below.
+
+---
+
+## Real-money ledger
+
+A payout turns points into money, but the money is not always handed over that minute. The real-money ledger keeps count of what you still owe each child, and what you have given them.
+
+It is **off by default**. Switch on **Keep a real-money ledger** in the **Allowance** section of **Settings** and save.
+
+- **Each payout adds to "owed".** Record a payout when the points are cashed in, and its cash amount goes onto what that child is owed. You no longer need to hand the money over first.
+- **Record payment** takes it down when you hand the money over. Give the amount, the date, how it was paid (cash, bank transfer or other) and a note if you want one.
+- **Adjust what is owed** adds or takes off an amount by hand, for putting a mistake right or for money that did not come from a payout.
+
+Entries are never edited or deleted. To correct one, add another entry that puts it right, so the list always shows what happened.
+
+**Money only.** Nothing in the ledger changes points. Only a payout moves points, exactly as it did before.
+
+**It counts from when you switch it on.** Payouts recorded before that, or while the ledger is off, are not counted, so nobody suddenly owes for old payouts. Switching the ledger off hides it; what was owed is kept and carries on if you switch it on again.
+
+A child can be owed less than nothing. If you hand over more than is owed, the figure goes below zero, which means they have been paid ahead.
+
+Amounts use the **Currency symbol** from the settings above, always with two decimal places.
+
+### Who can do and see what
+
+| | Who |
+|---|---|
+| Record a payment or an adjustment | Home Assistant **admins** only (and automations) |
+| See the ledger in the panel | Home Assistant admins only |
+| See the **Owed** line on the [Parent Dashboard card](Dashboard-Cards.md) | Admins and TaskMate parents. Hide it on a card with `show_money_owed: false` |
+| Read the `money_owed` sensor attribute | Anyone signed in to Home Assistant, like all TaskMate sensor data |
+
+Children's cards never show it.
+
+### From an automation
+
+```yaml
+# Mia was given £5 in cash
+action: taskmate.record_money_entry
+data:
+  child_id: <child id>
+  type: paid
+  amount: "5.00"
+  method: cash
+  note: Saturday pocket money
+```
+
+`type` is `paid`, `add` (owe more) or `subtract` (owe less). See [Services](Services.md).
+
+### A reminder when money is owed
+
+While the ledger is on, each child's points sensor carries `money_owed` (a number, for example `12.5`) and `money_currency`:
+
+```yaml
+alias: Pocket money reminder
+triggers:
+  - trigger: time
+    at: "18:00:00"
+conditions:
+  - condition: template
+    value_template: "{{ state_attr('sensor.taskmate_mia_points', 'money_owed') | float(0) > 0 }}"
+actions:
+  - action: notify.notify
+    data:
+      message: "Mia is owed {{ state_attr('sensor.taskmate_mia_points', 'money_currency') }}{{ '%.2f' | format(state_attr('sensor.taskmate_mia_points', 'money_owed') | float(0)) }}"
+```
+
+The ledger keeps its newest 1,000 entries; what is owed stays right however many there have been. Download it as a spreadsheet file with [CSV Export](CSV-Export.md).
 
 ---
 

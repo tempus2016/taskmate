@@ -27,7 +27,7 @@ from unittest.mock import MagicMock
 import pytest
 
 from custom_components.taskmate import sensor as sensor_mod
-from custom_components.taskmate.binary_sensor import HasPendingApprovalsBinarySensor
+from custom_components.taskmate.binary_sensor import HasPendingApprovalsBinarySensor, SchoolHolidayBinarySensor
 from custom_components.taskmate.button import ClaimRewardButton, CompleteChoreButton
 from custom_components.taskmate.entity_names import ENGLISH_NAMES
 from custom_components.taskmate.models import Child, Chore, Reward
@@ -103,6 +103,12 @@ CASES = [
         "binary_sensor",
         "has_pending_approvals",
         "Has Pending Approvals",
+    ),
+    (
+        lambda: SchoolHolidayBinarySensor(_coord(), ENTRY),
+        "binary_sensor",
+        "school_holiday",
+        "TaskMate School Holiday",
     ),
     (
         lambda: CompleteChoreButton(_coord(), ENTRY, MALIA, DISHES),

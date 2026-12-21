@@ -1459,6 +1459,36 @@
         }
       }
     },
+    "record_money_entry": {
+      "name": "お金の記録を追加",
+      "description": "現金の台帳: 子どもに渡したお金を記録するか、未払い額を増減します。お金だけを扱い、ポイントは変わりません。管理者のみ。台帳がオンになっている必要があります。",
+      "fields": {
+        "child_id": {
+          "name": "子どもID",
+          "description": "お金の対象となる子どものID"
+        },
+        "type": {
+          "name": "種類",
+          "description": "paid（お金を渡した）、add（未払いを増やす）、subtract（未払いを減らす）。"
+        },
+        "amount": {
+          "name": "金額",
+          "description": "通貨での金額。小数点以下2桁まで、0より大きい値。"
+        },
+        "method": {
+          "name": "渡し方",
+          "description": "渡した方法: cash、bank、other。paid のときだけ使います。"
+        },
+        "note": {
+          "name": "メモ",
+          "description": "記録と一緒に残す短いメモ。"
+        },
+        "date": {
+          "name": "日付",
+          "description": "実際の日付。省略すると今日になります。"
+        }
+      }
+    },
     "add_wish": {
       "name": "ほしいものを追加",
       "description": "子どもが貯めて手に入れたいものを追加します。保護者の承認を待ちます。",
@@ -1610,6 +1640,24 @@
         "pledge_id": {
           "name": "寄付ID",
           "description": "削除する寄付のID"
+        }
+      }
+    },
+    "set_wish_match": {
+      "name": "ほしいものに上乗せを設定",
+      "description": "ほしいものへの一度きりの上乗せを約束します。はじめて目印に届いたときに、ポイントがほしいものに加わります。目標は変わりません。",
+      "fields": {
+        "wish_id": {
+          "name": "ほしいものID",
+          "description": "ほしいもののID"
+        },
+        "match_percent": {
+          "name": "目印（%）",
+          "description": "ほしいものが届く必要のある目標の割合（1〜99）。0と0ポイントにすると上乗せを取り消します。"
+        },
+        "match_points": {
+          "name": "加えるポイント",
+          "description": "目印に届いたときに、おうちの人がほしいものに加えるポイント"
         }
       }
     },
@@ -1871,7 +1919,7 @@
       "fields": {
         "kind": {
           "name": "書き出す内容",
-          "description": "書き出すファイル: transactions（ポイントの履歴）、completions（お手伝いの完了記録）、payouts（おこづかいの支払い）。"
+          "description": "書き出すファイル: transactions（ポイントの履歴）、completions（お手伝いの完了記録）、payouts（おこづかいの支払い）。ledger は現金の台帳です。"
         },
         "start_date": {
           "name": "開始日",
@@ -2359,6 +2407,9 @@
     "binary_sensor": {
       "has_pending_approvals": {
         "name": "承認待ちあり"
+      },
+      "school_holiday": {
+        "name": "TaskMate 学校の休み"
       }
     },
     "button": {
@@ -2469,6 +2520,9 @@
     },
     "chore_steps_none": {
       "message": "お手伝い「{name}」にはステップがありません。"
+    },
+    "chore_training_off": {
+      "message": "お手伝い「{name}」の練習モードはオフです。"
     },
     "chore_step_not_found": {
       "message": "お手伝い「{name}」にステップ {step_id} が見つかりません。"
@@ -2926,6 +2980,27 @@
     "wish_pledge_not_found": {
       "message": "寄付が見つかりません"
     },
+    "match_incomplete": {
+      "message": "おうちの人の上乗せには、目印とポイント数の両方が必要です"
+    },
+    "match_too_big": {
+      "message": "{mark}で{points}を上乗せすると、「{name}」に必要な{target}を超えてしまいます。上乗せか目印を下げてください"
+    },
+    "reward_match_not_jackpot": {
+      "message": "「{name}」はみんなのジャックポットです。おうちの人の上乗せは、子ども一人の貯金箱でしか使えません"
+    },
+    "reward_match_needs_pool": {
+      "message": "「{name}」は貯金箱ではありません。上乗せを追加する前に、共同貯金モードをオンにしてください"
+    },
+    "wish_match_not_open": {
+      "message": "「{name}」は貯金を受け付けていないため、上乗せを設定できません"
+    },
+    "wish_match_already_paid": {
+      "message": "「{name}」の上乗せはすでに入っていて（{points}）、変更できません"
+    },
+    "wish_match_mark_passed": {
+      "message": "「{name}」にはすでに{saved}あり、目印の{mark}に届いています。もっと高い目印を選んでください"
+    },
     "wish_claim_missing": {
       "message": "申請 {claim_id} のほしいものまたは子どもが見つかりません"
     },
@@ -3343,6 +3418,18 @@
     "vacation_periods_bad_dates": {
       "message": "各休暇期間には有効な開始日と終了日（YYYY-MM-DD）が必要です"
     },
+    "school_holidays_too_many": {
+      "message": "学校の休みが多すぎます（最大{max}）"
+    },
+    "school_holidays_bad_dates": {
+      "message": "学校の休みには有効な開始日と終了日（YYYY-MM-DD）が必要です"
+    },
+    "chore_term_time_only": {
+      "message": "「{name}」は登校期間だけのお手伝いで、今日は学校の休みです"
+    },
+    "chore_holidays_only": {
+      "message": "「{name}」は学校の休みだけのお手伝いで、今日は登校期間です"
+    },
     "template_apply_empty": {
       "message": "お手伝いのないテンプレートは適用できません"
     },
@@ -3462,6 +3549,15 @@
     },
     "allowance_not_enough_points": {
       "message": "{name}が支払いに使えるのは{points} {points_name}だけです。"
+    },
+    "money_ledger_not_enabled": {
+      "message": "現金の台帳はオフになっています。"
+    },
+    "money_amount_invalid": {
+      "message": "0より大きい金額を、小数点以下2桁までで入力してください。"
+    },
+    "money_date_future": {
+      "message": "未来の日付は指定できません。"
     },
     "appeals_off": {
       "message": "異議申し立てはオフになっています。"
