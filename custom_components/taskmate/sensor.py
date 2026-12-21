@@ -343,6 +343,10 @@ def _build_children_summary(coordinator: TaskMateCoordinator, common: dict) -> l
                 ),
                 **({"appeals": mine} if (mine := coordinator.appeals_for_child(c.id)) else {}),
                 **({"advent": doors} if (doors := advent_doors.get(c.id)) else {}),
+                # Points loans: what the child has asked for or still owes, only
+                # while loans are on and there is one.
+                # (`isinstance`: a stand-in coordinator answers with a non-dict.)
+                **({"loan": loan} if isinstance(loan := coordinator.loan_state(c.id), dict) else {}),
                 # Points expiry: the next points to fade, inside the warning window.
                 **({"points_expiry": exp} if (exp := coordinator.points_expiry_summary(c.id)) else {}),
                 # Savings forecast: average points earned a day, when there are any.
@@ -1684,7 +1688,16 @@ class TaskMateRewardsSensor(_CachedAttrsSensor):
             # A parent's own order (panel drag): the rewards card keeps the list
             # as it comes instead of sorting by price. Only sent once one is set.
             **({"rewards_ordered": True} if self.coordinator.storage.has_reward_order() else {}),
+            # Points loans: the largest loan and the repayment share, only
+            # while loans are on (it is what makes the card offer "Borrow").
+            **({"loans": loans} if (loans := self._loan_settings()) else {}),
         }
+
+    def _loan_settings(self) -> dict | None:
+        getter = getattr(self.coordinator, "loan_card_settings", None)
+        settings = getter() if callable(getter) else None
+        # A stand-in coordinator answers with a non-dict.
+        return settings if isinstance(settings, dict) else None
 
 
 class TaskMateActivitySensor(_CachedAttrsSensor):
@@ -2311,6 +2324,7 @@ class PendingApprovalsSensor(TaskMateBaseSensor):
             "inspectable_completions",
             "inspection_settings",
             "wish_requests",
+            "loan_requests",
         }
     )
 
@@ -2330,7 +2344,20 @@ class PendingApprovalsSensor(TaskMateBaseSensor):
         """Return the number of pending approvals."""
         pending_completions = self.coordinator.data.get("pending_completions", [])
         pending_rewards = self.coordinator.data.get("pending_reward_claims", [])
-        return len(pending_completions) + len(pending_rewards) + len(self._swap_details()) + len(self._wish_details())
+        return (
+            len(pending_completions)
+            + len(pending_rewards)
+            + len(self._swap_details())
+            + len(self._wish_details())
+            + len(self._loan_details())
+        )
+
+    def _loan_details(self) -> list[dict]:
+        """Points loans a child has asked for and a parent has not answered yet."""
+        getter = getattr(self.coordinator, "loan_requests", None)
+        rows = getter() if callable(getter) else None
+        # A stand-in coordinator answers with a non-list.
+        return rows if isinstance(rows, list) else []
 
     def _wish_details(self) -> list[dict]:
         """New wishes waiting for a parent's yes or no (#1284), oldest first.
@@ -2587,6 +2614,10 @@ class PendingApprovalsSensor(TaskMateBaseSensor):
         if wishes := self._wish_details():
             attrs["pending_wish_requests"] = len(wishes)
             attrs["wish_requests"] = wishes
+        # Points loans: requests waiting for a parent, only while there are any.
+        if loans := self._loan_details():
+            attrs["pending_loan_requests"] = len(loans)
+            attrs["loan_requests"] = loans
         # Missed chores and sets reviewed in the admin panel (#1259): tells the
         # approvals card to leave them out. Absent while it is the card.
         if (where := self.coordinator.miss_review_location()) != "card":

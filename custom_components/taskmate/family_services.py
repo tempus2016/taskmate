@@ -54,6 +54,10 @@ SERVICE_RATE_REWARD = "rate_reward"
 SERVICE_SIBLING_CHECK = "sibling_check"
 SERVICE_SET_CHORE_REMINDER = "set_chore_reminder"
 SERVICE_RESET_FAMILY_GOAL = "reset_family_goal"
+SERVICE_REQUEST_LOAN = "request_loan"
+SERVICE_APPROVE_LOAN = "approve_loan"
+SERVICE_DECLINE_LOAN = "decline_loan"
+SERVICE_FORGIVE_LOAN = "forgive_loan"
 
 FAMILY_SERVICES: tuple[str, ...] = (
     SERVICE_MARK_REWARD_DELIVERED,
@@ -78,6 +82,10 @@ FAMILY_SERVICES: tuple[str, ...] = (
     SERVICE_EQUIP_PET_ITEM,
     SERVICE_SHOW_PET,
     SERVICE_RESET_FAMILY_GOAL,
+    SERVICE_REQUEST_LOAN,
+    SERVICE_APPROVE_LOAN,
+    SERVICE_DECLINE_LOAN,
+    SERVICE_FORGIVE_LOAN,
 )
 
 Handler = Callable[[ServiceCall], Awaitable[None]]
@@ -146,6 +154,19 @@ def async_register_family_services(
 
     async def reset_family_goal(coordinator, call):
         await coordinator.async_reset_family_goal()
+
+    # Points loans: a child asks for themselves; the answer is a parent's.
+    async def request_loan(coordinator, call):
+        await coordinator.async_request_loan(call.data["child_id"], call.data["reward_id"])
+
+    async def approve_loan(coordinator, call):
+        await coordinator.async_approve_loan(call.data["child_id"])
+
+    async def decline_loan(coordinator, call):
+        await coordinator.async_decline_loan(call.data["child_id"])
+
+    async def forgive_loan(coordinator, call):
+        await coordinator.async_forgive_loan(call.data["child_id"])
 
     async def start_boost(coordinator, call):
         await coordinator.async_start_boost(
@@ -266,6 +287,15 @@ def async_register_family_services(
         (SERVICE_DRAW_RAFFLE, draw_raffle, False, {vol.Required("raffle_id"): cv.string}),
         # Starting the family goal again (#1282) is a parent action from the card.
         (SERVICE_RESET_FAMILY_GOAL, reset_family_goal, False, {}),
+        (
+            SERVICE_REQUEST_LOAN,
+            request_loan,
+            True,
+            {vol.Required("child_id"): cv.string, vol.Required("reward_id"): cv.string},
+        ),
+        (SERVICE_APPROVE_LOAN, approve_loan, False, {vol.Required("child_id"): cv.string}),
+        (SERVICE_DECLINE_LOAN, decline_loan, False, {vol.Required("child_id"): cv.string}),
+        (SERVICE_FORGIVE_LOAN, forgive_loan, False, {vol.Required("child_id"): cv.string}),
         (
             SERVICE_START_BOOST,
             start_boost,

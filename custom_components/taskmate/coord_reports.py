@@ -742,7 +742,12 @@ class ReportsMixin:
         for txn in self.storage.get_points_transactions():
             points = int(getattr(txn, "points", 0) or 0)
             reason = str(getattr(txn, "reason", "") or "")
-            if points <= 0 or txn.child_id not in kids or reason.startswith("Gift from") or "refund" in reason.lower():
+            if (
+                points <= 0
+                or txn.child_id not in kids
+                or reason.startswith(("Gift from", "Loan"))
+                or "refund" in reason.lower()
+            ):
                 continue
             week = week_of(txn.created_at)
             if week is not None:

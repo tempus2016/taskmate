@@ -285,7 +285,7 @@ class RecapsMixin:
             points = int(getattr(txn, "points", 0) or 0)
             reason = str(getattr(txn, "reason", "") or "")
             # Gifts and refunds move points around; they weren't earned.
-            if points <= 0 or reason.startswith("Gift from") or "refund" in reason.lower():
+            if points <= 0 or reason.startswith(("Gift from", "Loan")) or "refund" in reason.lower():
                 continue
             try:
                 day = dt_util.as_local(txn.created_at).date().isoformat()

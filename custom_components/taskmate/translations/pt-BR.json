@@ -1797,6 +1797,50 @@
       "name": "Redefinir meta da família",
       "description": "Recomeça a meta da família do 0. Só contam os pontos ganhos a partir de agora; os saldos de pontos das crianças não mudam."
     },
+    "request_loan": {
+      "name": "Pedir um empréstimo de pontos",
+      "description": "Uma criança pede emprestados os pontos que uma recompensa custa além do que ela pode gastar. Um adulto aprova ou recusa. Os empréstimos de pontos precisam estar ativados nas Configurações.",
+      "fields": {
+        "child_id": {
+          "name": "ID da criança",
+          "description": "A criança que pede"
+        },
+        "reward_id": {
+          "name": "ID da recompensa",
+          "description": "A recompensa que a criança ainda não consegue pagar"
+        }
+      }
+    },
+    "approve_loan": {
+      "name": "Aprovar um empréstimo de pontos",
+      "description": "Aceitar o pedido de empréstimo de uma criança. Os pontos entram no saldo, e uma parte dos pontos de cada tarefa paga o empréstimo.",
+      "fields": {
+        "child_id": {
+          "name": "ID da criança",
+          "description": "A criança que pediu"
+        }
+      }
+    },
+    "decline_loan": {
+      "name": "Recusar um empréstimo de pontos",
+      "description": "Recusar o pedido de empréstimo de uma criança. Nada muda.",
+      "fields": {
+        "child_id": {
+          "name": "ID da criança",
+          "description": "A criança que pediu"
+        }
+      }
+    },
+    "forgive_loan": {
+      "name": "Perdoar um empréstimo de pontos",
+      "description": "Apagar o que uma criança ainda deve do empréstimo. O saldo não muda.",
+      "fields": {
+        "child_id": {
+          "name": "ID da criança",
+          "description": "A criança com o empréstimo"
+        }
+      }
+    },
     "adopt_pet": {
       "name": "Adotar um bichinho",
       "description": "Uma criança adota (ou renomeia) seu bichinho virtual. Ele cresce com cada tarefa feita a partir de agora.",
@@ -2679,6 +2723,36 @@
     },
     "gift_not_enough_points": {
       "message": "Pontos insuficientes: {child} tem {points}, presente {gift}"
+    },
+    "loans_off": {
+      "message": "Os empréstimos de pontos estão desativados"
+    },
+    "loan_children_only": {
+      "message": "Só crianças podem pegar pontos emprestados"
+    },
+    "loan_already_asked": {
+      "message": "{child} já pediu um empréstimo"
+    },
+    "loan_already_open": {
+      "message": "{child} ainda deve {owed} de um empréstimo"
+    },
+    "loan_reward_not_borrowable": {
+      "message": "'{name}' é paga com um cofrinho, então não dá para pegar pontos emprestados para ela"
+    },
+    "loan_not_short": {
+      "message": "Já há pontos suficientes para '{name}'"
+    },
+    "loan_over_max": {
+      "message": "Faltam {short} pontos, e o máximo que dá para pegar emprestado é {max}"
+    },
+    "loan_none_waiting": {
+      "message": "{child} não tem pedido de empréstimo aguardando"
+    },
+    "loan_none_open": {
+      "message": "{child} não tem empréstimo para perdoar"
+    },
+    "gift_loan_open": {
+      "message": "{child} precisa pagar um empréstimo primeiro"
     },
     "reward_jackpot_pool_short": {
       "message": "“{name}” é um jackpot compartilhado e o cofrinho não está cheio. São necessários {cost}, há {saved} guardados"

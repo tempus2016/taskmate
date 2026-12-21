@@ -1797,6 +1797,50 @@
       "name": "Återställ familjemål",
       "description": "Börjar om familjemålet från 0. Bara poäng som tjänas från och med nu räknas; barnens poängsaldon ändras inte."
     },
+    "request_loan": {
+      "name": "Be om ett poänglån",
+      "description": "Ett barn ber om att få låna poängen som en belöning kostar utöver vad barnet kan spendera. En förälder godkänner eller avslår. Kräver att poänglån är påslagna i Inställningar.",
+      "fields": {
+        "child_id": {
+          "name": "Barn-ID",
+          "description": "Barnet som frågar"
+        },
+        "reward_id": {
+          "name": "Belönings-ID",
+          "description": "Belöningen som barnet inte har råd med än"
+        }
+      }
+    },
+    "approve_loan": {
+      "name": "Godkänn ett poänglån",
+      "description": "Säg ja till ett barns låneförfrågan. Poängen sätts in på saldot, och en del av poängen från varje syssla betalar tillbaka lånet.",
+      "fields": {
+        "child_id": {
+          "name": "Barn-ID",
+          "description": "Barnet som frågade"
+        }
+      }
+    },
+    "decline_loan": {
+      "name": "Avslå ett poänglån",
+      "description": "Säg nej till ett barns låneförfrågan. Inget ändras.",
+      "fields": {
+        "child_id": {
+          "name": "Barn-ID",
+          "description": "Barnet som frågade"
+        }
+      }
+    },
+    "forgive_loan": {
+      "name": "Efterskänk ett poänglån",
+      "description": "Stryk det ett barn fortfarande är skyldigt på sitt lån. Saldot ändras inte.",
+      "fields": {
+        "child_id": {
+          "name": "Barn-ID",
+          "description": "Barnet med lånet"
+        }
+      }
+    },
     "adopt_pet": {
       "name": "Adoptera ett husdjur",
       "description": "Ett barn adopterar (eller byter namn på) sitt virtuella husdjur. Det växer med varje syssla barnet gör från och med nu.",
@@ -2679,6 +2723,36 @@
     },
     "gift_not_enough_points": {
       "message": "Inte tillräckligt med poäng: {child} har {points}, gåva {gift}"
+    },
+    "loans_off": {
+      "message": "Poänglån är avstängda"
+    },
+    "loan_children_only": {
+      "message": "Bara barn kan låna poäng"
+    },
+    "loan_already_asked": {
+      "message": "{child} har redan bett om ett lån"
+    },
+    "loan_already_open": {
+      "message": "{child} är fortfarande skyldig {owed} på ett lån"
+    },
+    "loan_reward_not_borrowable": {
+      "message": "'{name}' betalas från en sparburk, så det går inte att låna poäng till den"
+    },
+    "loan_not_short": {
+      "message": "Det finns redan tillräckligt med poäng till '{name}'"
+    },
+    "loan_over_max": {
+      "message": "Det saknas {short} poäng, och det går att låna högst {max}"
+    },
+    "loan_none_waiting": {
+      "message": "{child} har ingen låneförfrågan som väntar"
+    },
+    "loan_none_open": {
+      "message": "{child} har inget lån att efterskänka"
+    },
+    "gift_loan_open": {
+      "message": "{child} har ett lån som ska betalas tillbaka först"
     },
     "reward_jackpot_pool_short": {
       "message": "”{name}” är en gemensam jackpott och potten är inte full. Behöver {cost}, har {saved} sparat"

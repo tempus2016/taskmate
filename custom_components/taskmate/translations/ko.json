@@ -1797,6 +1797,50 @@
       "name": "가족 목표 초기화",
       "description": "가족 목표를 0부터 다시 시작해요. 지금부터 얻은 포인트만 세고, 아이들의 포인트 잔액은 바뀌지 않아요."
     },
+    "request_loan": {
+      "name": "포인트 대출 요청",
+      "description": "아이가 쓸 수 있는 포인트로는 모자란 보상의 부족분을 빌려 달라고 요청합니다. 부모가 승인하거나 거절합니다. 설정에서 포인트 대출을 켜야 합니다.",
+      "fields": {
+        "child_id": {
+          "name": "아이 ID",
+          "description": "요청하는 아이"
+        },
+        "reward_id": {
+          "name": "보상 ID",
+          "description": "아이가 아직 살 수 없는 보상"
+        }
+      }
+    },
+    "approve_loan": {
+      "name": "포인트 대출 승인",
+      "description": "아이의 대출 요청을 승인합니다. 포인트가 잔액에 더해지고, 집안일 포인트의 일부가 대출을 갚는 데 쓰입니다.",
+      "fields": {
+        "child_id": {
+          "name": "아이 ID",
+          "description": "요청한 아이"
+        }
+      }
+    },
+    "decline_loan": {
+      "name": "포인트 대출 거절",
+      "description": "아이의 대출 요청을 거절합니다. 아무것도 바뀌지 않습니다.",
+      "fields": {
+        "child_id": {
+          "name": "아이 ID",
+          "description": "요청한 아이"
+        }
+      }
+    },
+    "forgive_loan": {
+      "name": "포인트 대출 탕감",
+      "description": "아이가 대출에서 아직 갚지 않은 부분을 없앱니다. 잔액은 바뀌지 않습니다.",
+      "fields": {
+        "child_id": {
+          "name": "아이 ID",
+          "description": "대출이 있는 아이"
+        }
+      }
+    },
     "adopt_pet": {
       "name": "펫 입양",
       "description": "아이가 가상 펫을 입양하거나 이름을 바꿔요. 이제부터 끝내는 집안일마다 펫이 자라요.",
@@ -2679,6 +2723,36 @@
     },
     "gift_not_enough_points": {
       "message": "포인트 부족: {child} 보유 {points}, 선물 {gift}"
+    },
+    "loans_off": {
+      "message": "포인트 대출이 꺼져 있습니다"
+    },
+    "loan_children_only": {
+      "message": "아이만 포인트를 빌릴 수 있습니다"
+    },
+    "loan_already_asked": {
+      "message": "{child}은(는) 이미 대출을 요청했습니다"
+    },
+    "loan_already_open": {
+      "message": "{child}은(는) 아직 대출 {owed}이(가) 남아 있습니다"
+    },
+    "loan_reward_not_borrowable": {
+      "message": "'{name}'은(는) 저금통으로 사는 보상이라 포인트를 빌릴 수 없습니다"
+    },
+    "loan_not_short": {
+      "message": "'{name}'에 필요한 포인트가 이미 충분합니다"
+    },
+    "loan_over_max": {
+      "message": "{short}포인트가 더 필요한데, 빌릴 수 있는 최대치는 {max}입니다"
+    },
+    "loan_none_waiting": {
+      "message": "{child}의 대기 중인 대출 요청이 없습니다"
+    },
+    "loan_none_open": {
+      "message": "{child}에게는 탕감할 대출이 없습니다"
+    },
+    "gift_loan_open": {
+      "message": "{child}은(는) 먼저 대출을 갚아야 합니다"
     },
     "reward_jackpot_pool_short": {
       "message": "“{name}”: 공동 잭팟인데 저금이 다 차지 않았어요. 필요 {cost}, 모은 양 {saved}"

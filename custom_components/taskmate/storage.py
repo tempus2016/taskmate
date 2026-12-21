@@ -1648,6 +1648,38 @@ class TaskMateStorage:
         if not kids:
             store.pop(chore_id, None)
 
+    # ── Points loans ────────────────────────────────────────────────────
+    # {child_id: {"id", "status", "amount", "owed", "reward_id", "reward_name",
+    # "requested_at", ...}}: one loan per child. ``status`` is "pending" (asked
+    # for), "open" (approved, being paid back), "repaid" or "forgiven"; a
+    # finished loan stays until the child's next one replaces it, so undoing
+    # a chore that paid part of it back still knows what happened to it. The
+    # key is absent altogether on an install that never used loans.
+    def get_loan(self, child_id: str) -> dict | None:
+        store = self._data.get("loans")
+        entry = store.get(child_id) if isinstance(store, dict) else None
+        return entry if isinstance(entry, dict) else None
+
+    def get_loans(self) -> dict[str, dict]:
+        store = self._data.get("loans")
+        if not isinstance(store, dict):
+            return {}
+        return {cid: entry for cid, entry in store.items() if isinstance(entry, dict)}
+
+    def set_loan(self, child_id: str, loan: dict) -> None:
+        store = self._data.get("loans")
+        if not isinstance(store, dict):
+            store = self._data["loans"] = {}
+        store[child_id] = loan
+
+    def remove_loan(self, child_id: str) -> None:
+        store = self._data.get("loans")
+        if not isinstance(store, dict):
+            return
+        store.pop(child_id, None)
+        if not store:
+            self._data.pop("loans", None)
+
     # ── Training mode ───────────────────────────────────────────────────
     # {chore_id: {child_id: {"done": n, "tries": ["YYYY-MM-DD", ...]}}}.
     # ``done`` is how many of the child's goes at the chore a parent has

@@ -91,6 +91,7 @@ TaskMate fires Home Assistant bus events for most state changes. Trigger your ow
 | `taskmate_bonus_applied` | `child_id`, `child_name`, `bonus_id`, `bonus_name`, `points`, `timestamp` |
 | `taskmate_points_gifted` | `from_child_id`, `from_child_name`, `to_child_id`, `to_child_name`, `points`, `timestamp` |
 | `taskmate_points_decay` | `child_id`, `child_name`, `points`, `timestamp` |
+| `taskmate_loan_requested` / `_approved` / `_declined` / `_repaid` / `_forgiven` | `child_id`, `child_name`, `amount`, `owed`, `reward_id`, `timestamp` (plus `reward_name` on a request, `forgiven` on a forgiven loan). See [Points Loans](Points-Loans.md) |
 | `taskmate_interest_paid` | `child_id`, `child_name`, `points`, `timestamp` |
 | `taskmate_surprise_bonus` | `child_id`, `child_name`, `points`, `timestamp` |
 | `taskmate_perfect_week` | `child_id`, `week_key`, `bonus`, `timestamp` |

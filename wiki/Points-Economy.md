@@ -142,6 +142,7 @@ See [Dashboard Cards](Dashboard-Cards.md) for the Activity card and [Services](S
 
 - [Bonus Points](Bonus-Points.md) — weekend multiplier, streak milestones, perfect week
 - [Gifting Points](Gifting-Points.md) — child-to-child point transfers
+- [Points Loans](Points-Loans.md) — borrow for a reward, pay back from chores
 - [Allowance](Allowance.md) — convert points into a real-money payout
 - [Rewards](Rewards.md) — spending caps and reward stock
 - [Settings](Settings.md) — full settings reference

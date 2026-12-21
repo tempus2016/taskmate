@@ -118,6 +118,7 @@ Each entry in the `children` array:
 | `advent` | string | The child's [advent calendar](Season-Event-Packs.md#the-advent-calendar-on-the-cards) doors, 24 letters, one per door: `o` opened, `p` waiting for approval, `m` missed, `t` today, `l` still to come, `-` not this child's door. Present only while the Christmas pack is in its window and the child has doors |
 | `appealable` | list | (v7.1.0) What the child may [appeal](Appeals.md): `kind`, `target_id`, `name`, `points`. Present only while appeals are on and there is something |
 | `appeals` | list | (v7.1.0) The child's open appeals and those decided in the last day: `id`, `kind`, `item_name`, `points`, `status`, `note` |
+| `loan` | object | The child's [points loan](Points-Loans.md), only while loans are on and the child has asked for one or owes points: `status` (`pending` / `open`), `amount`, `reward_id`, `reward_name`, and on an open loan `owed` plus `last_points` / `last_repaid` after a repayment |
 | `personal_bests` | object | (v7.1.0) The child's [personal bests](Personal-Bests.md), present once there is a record: for each of `longest_streak`, `best_day_points`, `best_day_chores`, `best_week_points`, `best_single_award` an object with `value` and `date` (ISO; empty for the seeded streak), plus `previous` when it was beaten today; and `new_today`, the list of record keys beaten today |
 
 **`quests` entry fields:**

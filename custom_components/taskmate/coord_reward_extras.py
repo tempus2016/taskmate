@@ -36,7 +36,7 @@ _LOGGER = logging.getLogger(__name__)
 REWARD_RATING_DAYS = 3
 EARN_RATE_DAYS = 14
 # Positive transactions that hand points back rather than earn new ones.
-_NOT_EARNINGS = ("Pool refund", "Wish", "Gift from", "Raffle called off")
+_NOT_EARNINGS = ("Pool refund", "Wish", "Gift from", "Raffle called off", "Loan")
 
 
 def reward_limit_window(period: str, today: date) -> tuple[date, date]:
@@ -64,6 +64,9 @@ class RewardExtrasMixin:
         """Check a gift may go to ``recipient_id``; returns the recipient."""
         if not self.reward_gifting_enabled():
             raise TaskMateError("reward_gift_off")
+        # Points loans: a child who still owes points pays those back first.
+        if buyer is not None and self.child_has_open_loan(buyer.id):
+            raise TaskMateError("gift_loan_open", child=buyer.name)
         recipient = self.get_child(recipient_id)
         if recipient is None:
             raise TaskMateError("child_not_found", child_id=recipient_id)

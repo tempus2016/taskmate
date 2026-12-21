@@ -1178,6 +1178,38 @@ Start the [family goal](Family-Goals.md) again at 0. Only points earned from now
 service: taskmate.reset_family_goal
 ```
 
+### Points loans
+
+For [Points Loans](Points-Loans.md). All four are refused with a plain reason when they don't apply (loans switched off, a loan already open, nothing waiting).
+
+#### `taskmate.request_loan`
+A child asks to borrow the points a reward costs beyond what they can spend. A child's own account can only ask for that child. The amount is worked out by TaskMate, never passed in.
+
+| Field | Required | Description |
+| --- | --- | --- |
+| `child_id` | ✅ | The child who is asking |
+| `reward_id` | ✅ | The reward the child cannot afford yet |
+
+```yaml
+service: taskmate.request_loan
+data:
+  child_id: ef19c56175c14bd9
+  reward_id: 7c1d0a52b3e94f10
+```
+
+#### `taskmate.approve_loan`, `taskmate.decline_loan`, `taskmate.forgive_loan`
+Parent actions (an HA admin or a [TaskMate parent](Parent-Access.md); automations are allowed). `approve_loan` credits the points and opens the loan. `decline_loan` removes the request. `forgive_loan` writes off what is still owed on an open loan and leaves the balance alone.
+
+| Field | Required | Description |
+| --- | --- | --- |
+| `child_id` | ✅ | The child whose request or loan it is |
+
+```yaml
+service: taskmate.forgive_loan
+data:
+  child_id: ef19c56175c14bd9
+```
+
 ### `taskmate.adopt_pet`
 A child adopts (or renames) their virtual pet. It grows with every chore they finish from now on. See [Virtual Pets](Virtual-Pets.md).
 

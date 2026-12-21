@@ -2775,6 +2775,56 @@ reset_family_goal:
   name: Reset family goal
   description: Start the family goal again at 0. Only points earned from now on count; the children's point balances don't change.
 
+request_loan:
+  name: Ask for a points loan
+  description: A child asks to borrow the points a reward costs beyond what they can spend. A parent approves or declines it. Needs points loans switched on in Settings.
+  fields:
+    child_id:
+      name: Child ID
+      description: The child who is asking
+      required: true
+      selector:
+        text:
+    reward_id:
+      name: Reward ID
+      description: The reward the child cannot afford yet
+      required: true
+      selector:
+        text:
+
+approve_loan:
+  name: Approve a points loan
+  description: Say yes to a child's loan request. The points go on their balance, and a share of every chore's points pays the loan back.
+  fields:
+    child_id:
+      name: Child ID
+      description: The child who asked
+      required: true
+      selector:
+        text:
+
+decline_loan:
+  name: Decline a points loan
+  description: Say no to a child's loan request. Nothing changes hands.
+  fields:
+    child_id:
+      name: Child ID
+      description: The child who asked
+      required: true
+      selector:
+        text:
+
+forgive_loan:
+  name: Forgive a points loan
+  description: Write off what a child still owes on their loan. Their balance does not change.
+  fields:
+    child_id:
+      name: Child ID
+      description: The child with the loan
+      required: true
+      selector:
+        text:
+
 adopt_pet:
   name: Adopt a pet
   description: A child adopts (or renames) their virtual pet. It grows with every chore they finish from now on.

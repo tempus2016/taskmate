@@ -1021,6 +1021,8 @@ MAX_QUANTITY = 10000
 QUANTITY_UNIT_MAX_LENGTH = 30
 # The most an early-bird bonus can be worth.
 MAX_EARLY_BIRD_POINTS = 1000
+# The largest points loan a family can allow.
+MAX_LOAN_POINTS = 100000
 
 
 def _clamp_int(value: Any, lo: int, hi: int) -> int:
@@ -1661,6 +1663,10 @@ class ChoreCompletion:
     # chore's early-bird time; 0 on every other completion. Paid as its own
     # line when the completion is approved, taken back when that is reversed.
     early_bird_points: int = 0
+    # Points loans: how many of this completion's points went to pay back the
+    # child's loan when it was approved; 0 on every other completion. Handed
+    # back when the approval is reversed.
+    loan_repaid: int = 0
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> ChoreCompletion:
@@ -1698,6 +1704,7 @@ class ChoreCompletion:
             checked_by=str(data.get("checked_by", "") or ""),
             check_note=clean_label(data.get("check_note", ""), PRAISE_NOTE_MAX),
             early_bird_points=_clamp_int(data.get("early_bird_points"), 0, MAX_EARLY_BIRD_POINTS),
+            loan_repaid=_clamp_int(data.get("loan_repaid"), 0, MAX_LOAN_POINTS),
         )
 
     def child_note_fields(self) -> dict[str, Any]:
@@ -1763,6 +1770,8 @@ class ChoreCompletion:
                 data["check_note"] = self.check_note
         if self.early_bird_points:
             data["early_bird_points"] = self.early_bird_points
+        if self.loan_repaid:
+            data["loan_repaid"] = self.loan_repaid
         return data
 
 

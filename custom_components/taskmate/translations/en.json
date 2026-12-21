@@ -1797,6 +1797,50 @@
       "name": "Reset family goal",
       "description": "Start the family goal again at 0. Only points earned from now on count; the children's point balances don't change."
     },
+    "request_loan": {
+      "name": "Ask for a points loan",
+      "description": "A child asks to borrow the points a reward costs beyond what they can spend. A parent approves or declines it. Needs points loans switched on in Settings.",
+      "fields": {
+        "child_id": {
+          "name": "Child ID",
+          "description": "The child who is asking"
+        },
+        "reward_id": {
+          "name": "Reward ID",
+          "description": "The reward the child cannot afford yet"
+        }
+      }
+    },
+    "approve_loan": {
+      "name": "Approve a points loan",
+      "description": "Say yes to a child's loan request. The points go on their balance, and a share of every chore's points pays the loan back.",
+      "fields": {
+        "child_id": {
+          "name": "Child ID",
+          "description": "The child who asked"
+        }
+      }
+    },
+    "decline_loan": {
+      "name": "Decline a points loan",
+      "description": "Say no to a child's loan request. Nothing changes hands.",
+      "fields": {
+        "child_id": {
+          "name": "Child ID",
+          "description": "The child who asked"
+        }
+      }
+    },
+    "forgive_loan": {
+      "name": "Forgive a points loan",
+      "description": "Write off what a child still owes on their loan. Their balance does not change.",
+      "fields": {
+        "child_id": {
+          "name": "Child ID",
+          "description": "The child with the loan"
+        }
+      }
+    },
     "adopt_pet": {
       "name": "Adopt a pet",
       "description": "A child adopts (or renames) their virtual pet. It grows with every chore they finish from now on.",
@@ -2679,6 +2723,36 @@
     },
     "gift_not_enough_points": {
       "message": "Not enough points: {child} has {points}, gift {gift}"
+    },
+    "loans_off": {
+      "message": "Points loans are switched off"
+    },
+    "loan_children_only": {
+      "message": "Only children can borrow points"
+    },
+    "loan_already_asked": {
+      "message": "{child} has already asked for a loan"
+    },
+    "loan_already_open": {
+      "message": "{child} still owes {owed} on a loan"
+    },
+    "loan_reward_not_borrowable": {
+      "message": "'{name}' is paid for from a savings jar, so points cannot be borrowed for it"
+    },
+    "loan_not_short": {
+      "message": "There are already enough points for '{name}'"
+    },
+    "loan_over_max": {
+      "message": "That needs {short} more points, and the most that can be borrowed is {max}"
+    },
+    "loan_none_waiting": {
+      "message": "{child} has no loan request waiting"
+    },
+    "loan_none_open": {
+      "message": "{child} has no loan to forgive"
+    },
+    "gift_loan_open": {
+      "message": "{child} has a loan to pay back first"
     },
     "reward_jackpot_pool_short": {
       "message": "“{name}” is a shared jackpot and its pool is not full. Need {cost}, have {saved} saved up"

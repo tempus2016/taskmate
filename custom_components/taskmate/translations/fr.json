@@ -1797,6 +1797,50 @@
       "name": "Réinitialiser l'objectif familial",
       "description": "Recommence l'objectif familial à 0. Seuls les points gagnés à partir de maintenant comptent ; les soldes de points des enfants ne changent pas."
     },
+    "request_loan": {
+      "name": "Demander un prêt de points",
+      "description": "Un enfant demande à emprunter les points qu'une récompense coûte au-delà de ce qu'il peut dépenser. Un parent approuve ou refuse. Les prêts de points doivent être activés dans les Paramètres.",
+      "fields": {
+        "child_id": {
+          "name": "ID de l’enfant",
+          "description": "L'enfant qui demande"
+        },
+        "reward_id": {
+          "name": "ID de la récompense",
+          "description": "La récompense que l'enfant ne peut pas encore s'offrir"
+        }
+      }
+    },
+    "approve_loan": {
+      "name": "Approuver un prêt de points",
+      "description": "Accepter la demande de prêt d'un enfant. Les points s'ajoutent à son solde, et une part des points de chaque tâche rembourse le prêt.",
+      "fields": {
+        "child_id": {
+          "name": "ID de l’enfant",
+          "description": "L'enfant qui a demandé"
+        }
+      }
+    },
+    "decline_loan": {
+      "name": "Refuser un prêt de points",
+      "description": "Refuser la demande de prêt d'un enfant. Rien ne change.",
+      "fields": {
+        "child_id": {
+          "name": "ID de l’enfant",
+          "description": "L'enfant qui a demandé"
+        }
+      }
+    },
+    "forgive_loan": {
+      "name": "Annuler un prêt de points",
+      "description": "Effacer ce qu'un enfant doit encore sur son prêt. Son solde ne change pas.",
+      "fields": {
+        "child_id": {
+          "name": "ID de l’enfant",
+          "description": "L'enfant qui a le prêt"
+        }
+      }
+    },
     "adopt_pet": {
       "name": "Adopter un animal",
       "description": "Un enfant adopte (ou renomme) son animal virtuel. Il grandit à chaque tâche terminée à partir de maintenant.",
@@ -2679,6 +2723,36 @@
     },
     "gift_not_enough_points": {
       "message": "Pas assez de points : {child} en a {points}, cadeau {gift}"
+    },
+    "loans_off": {
+      "message": "Les prêts de points sont désactivés"
+    },
+    "loan_children_only": {
+      "message": "Seuls les enfants peuvent emprunter des points"
+    },
+    "loan_already_asked": {
+      "message": "{child} a déjà demandé un prêt"
+    },
+    "loan_already_open": {
+      "message": "{child} doit encore {owed} sur un prêt"
+    },
+    "loan_reward_not_borrowable": {
+      "message": "« {name} » se paie avec une tirelire, on ne peut donc pas emprunter de points pour l'obtenir"
+    },
+    "loan_not_short": {
+      "message": "Il y a déjà assez de points pour « {name} »"
+    },
+    "loan_over_max": {
+      "message": "Il manque {short} points, et on peut emprunter {max} au maximum"
+    },
+    "loan_none_waiting": {
+      "message": "{child} n'a aucune demande de prêt en attente"
+    },
+    "loan_none_open": {
+      "message": "{child} n'a aucun prêt à annuler"
+    },
+    "gift_loan_open": {
+      "message": "{child} doit d'abord rembourser un prêt"
     },
     "reward_jackpot_pool_short": {
       "message": "« {name} » est un jackpot commun et sa cagnotte n’est pas pleine. Il faut {cost}, {saved} sont économisés"

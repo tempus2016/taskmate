@@ -40,6 +40,7 @@ from .coord_fulfilment import FulfilmentMixin
 from .coord_goals import WeeklyGoalsMixin
 from .coord_guests import GuestsMixin
 from .coord_inspections import InspectionsMixin
+from .coord_loans import LoansMixin
 from .coord_mandatory import MandatoryMixin
 from .coord_notifications import NotificationCoordinator
 from .coord_pet_shop import PetShopMixin
@@ -138,6 +139,7 @@ class TaskMateCoordinator(
     TeamworkMixin,
     StepsMixin,
     TrainingMixin,
+    LoansMixin,
     WishlistMixin,
     FulfilmentMixin,
     PersonalBestsMixin,
@@ -1208,6 +1210,8 @@ class TaskMateCoordinator(
         self.storage.remove_step_progress_for_child(child_id)
         # And how far they had got with any chore they were learning.
         self.storage.remove_training_for_child(child_id)
+        # And their loan: there is nobody left to pay it back.
+        self.storage.remove_loan(child_id)
         # Their wishes (#932) go too — and the pictures stored for them.
         await self._async_remove_wishes_for_child(child_id)
         # Free any bounty they had claimed and take them off eligibility (#931).
