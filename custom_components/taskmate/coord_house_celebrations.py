@@ -404,8 +404,9 @@ class HouseCelebrationsMixin:
                     await self._house_call("light", "turn_on", {"entity_id": plain})
                 await asyncio.sleep(HOUSE_FLASH_ON)
                 await self._house_call("light", "turn_off", {"entity_id": live})
-                if flash < HOUSE_FLASHES - 1:
-                    await asyncio.sleep(HOUSE_FLASH_OFF)
+                # Dark after the last flash too: a light that was on shows its
+                # second flash only if it stays off for a moment before the restore.
+                await asyncio.sleep(HOUSE_FLASH_OFF)
         except Exception as err:  # noqa: BLE001 - a flaky light must not skip the restore
             _LOGGER.warning("House celebration flash stopped early: %s", err)
         finally:
