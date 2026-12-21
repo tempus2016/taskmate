@@ -39,6 +39,7 @@ from .coord_early_bird import EarlyBirdMixin
 from .coord_fulfilment import FulfilmentMixin
 from .coord_goals import WeeklyGoalsMixin
 from .coord_guests import GuestsMixin
+from .coord_house_celebrations import HouseCelebrationsMixin
 from .coord_inspections import InspectionsMixin
 from .coord_mandatory import MandatoryMixin
 from .coord_notifications import NotificationCoordinator
@@ -167,6 +168,7 @@ class TaskMateCoordinator(
     ChoreInsightsMixin,
     SiblingChecksMixin,
     ChoreRemindersMixin,
+    HouseCelebrationsMixin,
     DataUpdateCoordinator,
 ):
     """Coordinator to manage TaskMate data."""
@@ -544,6 +546,9 @@ class TaskMateCoordinator(
         # Surprise inspections (#981): close / remind what came due while HA
         # was off, catch up on a missed daily pick, then arm the timers.
         await self.async_start_inspections()
+        # Around the house: flash chosen lights and speak on the events above.
+        # Listening costs nothing while the feature is switched off.
+        self.async_start_house_celebrations()
         self._unsub_minutely = async_track_time_interval(self.hass, self._async_minutely_tick, timedelta(seconds=60))
 
     @callback
@@ -980,6 +985,7 @@ class TaskMateCoordinator(
         self.disarm_mandatory_schedules()
         self.disarm_recap_schedules()
         self.disarm_inspection_schedules()
+        self.stop_house_celebrations()
         self.clear_repairs()
         # Flush any pending debounced save so an entry unload/reload can't drop
         # the last mutation (PERF-3).

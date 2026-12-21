@@ -100,6 +100,19 @@ Optional celebratory notifications for big moments (level-ups, streak milestones
 | **Celebration notifications** (`celebration_notify`) | `false` (off) | on / off | Send a notification on celebration moments |
 | **Minimum celebration tier** (`celebration_notify_min_tier`) | `2` | 1–3 | Only notify for moments at this tier or higher: 1 = small, 2 = medium, 3 = epic |
 
+### Around the House
+
+In **Settings → Around the house**. Chosen lights flash twice and a speaker says well done when a chore is approved, a badge is earned, a reward is approved or the family goal is reached. Everything is off until you switch it on, and each change saves at once. See [Around the House](Around-the-House.md).
+
+| Setting | Default | Description |
+|---------|---------|-------------|
+| **Light and speaker celebrations** | off | Master switch |
+| **Lights** | none | Up to 20 lights. Only `light` entities can be chosen |
+| **Speaker** | none | One `media_player`. Empty means lights only |
+| **When** (four rows) | all on | A switch and a flash colour for each moment |
+| **Use each child's own colour** | off | Flash in the child's colour when they have one |
+| **Not during quiet hours** | on | Skip while any child is inside their quiet hours |
+
 ### Time-of-Day Boundaries (v3.6.0+)
 
 These settings control the time windows used for morning, afternoon, evening, and night chores when publishing to HA calendar entities. Configurable via the [Admin Panel](Admin-Panel.md).
@@ -468,6 +481,7 @@ Set under **Children → Edit** for each child, not globally.
 - [Points Economy](Points-Economy.md) — surprise bonus, points decay, savings interest, and the spending cap
 - [Levels and XP](Levels-and-XP.md) — the XP-per-level setting
 - [Celebrations](Celebrations.md) — celebration notification tiers
+- [Around the House](Around-the-House.md) — light and speaker celebrations
 - [Vacation Mode](Vacation-Mode.md) — vacation periods and streak freezing
 - [Card Design Styles](Card-Design-Styles.md) — the global **Default card design** selector and per-card overrides
 - [Allowance](Allowance.md) — converting points into a real-money allowance

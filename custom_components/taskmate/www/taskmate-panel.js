@@ -1149,6 +1149,7 @@ class TaskMatePanel extends HTMLElement {
     if (act && act.startsWith("qr-") && this._qrClick(act, t)) return;
     if (act && act.startsWith("petshop-") && this._petShopClick(act, t)) return;
     if (act && (act.startsWith("st-") || act.startsWith("bin-") || act.startsWith("shop-")) && this._householdClick(act, t)) return;
+    if (act === "house-try") { this._houseTry(t); return; }
     if (act && act.startsWith("spack-") && this._seasonPackClick(act, t)) return;
     if (act === "appeal-overturn" || act === "appeal-uphold") { this._decideAppeal(t.dataset.id, act === "appeal-overturn"); return; }
     if (act === "reward-delivered") { this._markRewardDelivered(t.dataset.id); return; }
@@ -1806,6 +1807,7 @@ class TaskMatePanel extends HTMLElement {
     if (!t.dataset) return;
     if (this._activeTab === "settings") setTimeout(() => this._paintUnsavedBar(), 0);
     if ("viewAsDesign" in t.dataset) { this._setViewAs("design", t.value); return; }
+    if (t.dataset.houseSwitch || t.dataset.houseEvent || t.dataset.houseColor) { this._houseChanged(t); return; }
     if (t.dataset.fbField) { this._fbInput(t); return; }
     if (t.dataset.libIn) { this._libInput(t, true); return; }
     if (t.dataset.export) {
@@ -7143,6 +7145,130 @@ class TaskMatePanel extends HTMLElement {
         </div>`;
   }
 
+  // Around the house: chosen lights flash and a speaker says well done.
+  // Every change here saves at once (no Save button), so "Try it" always
+  // runs exactly what is on screen.
+  _houseEvents() { return ["approved", "badge", "reward", "family_goal"]; }
+
+  _houseConfig() {
+    const raw = (this._state && this._state.settings && this._state.settings.house_celebrations) || {};
+    const defaults = { approved: "#2ecc71", badge: "#f1c40f", reward: "#9b59b6", family_goal: "#3498db" };
+    const rawEvents = raw.events || {};
+    const events = {};
+    for (const k of this._houseEvents()) {
+      const row = rawEvents[k] || {};
+      events[k] = { on: row.on !== false, color: /^#[0-9a-f]{6}$/.test(row.color || "") ? row.color : defaults[k] };
+    }
+    return {
+      enabled: raw.enabled === true,
+      lights: Array.isArray(raw.lights) ? raw.lights.filter(e => typeof e === "string" && e.startsWith("light.")) : [],
+      speaker: typeof raw.speaker === "string" && raw.speaker.startsWith("media_player.") ? raw.speaker : "",
+      quiet_hours: raw.quiet_hours !== false,
+      child_colors: raw.child_colors === true,
+      events,
+    };
+  }
+
+  _renderHouseSettings() {
+    const c = this._houseConfig();
+    const colorLabel = this._esc(this._t("panel.house_color"));
+    const rows = this._houseEvents().map(k => `
+            <div class="tm-setting-row">
+              <div class="tm-setting-label">${this._t(`panel.house_event_${k}`)}<small>${this._t(`panel.house_event_${k}_hint`)}</small></div>
+              <span class="tm-house-ctl">
+                <input type="color" class="tm-house-color" data-house-color="${k}" value="${this._esc(c.events[k].color)}" aria-label="${colorLabel}" title="${colorLabel}">
+                <ha-switch data-house-event="${k}" ${c.events[k].on ? "checked" : ""}></ha-switch>
+              </span>
+            </div>`).join("");
+    return `
+        <div class="tm-section">
+          <div class="tm-section-head"><div><h3>${this._t("panel.house_title")}</h3><p class="tm-meta">${this._t("panel.house_hint")}</p></div></div>
+          <div class="tm-section-body">
+            <div class="tm-setting-row">
+              <div class="tm-setting-label">${this._t("panel.house_enabled")}</div>
+              <ha-switch data-house-switch="enabled" ${c.enabled ? "checked" : ""}></ha-switch>
+            </div>
+            <div class="tm-setting-row tm-setting-top">
+              <div class="tm-setting-label">${this._t("panel.house_lights")}<small>${this._t("panel.house_lights_hint")}</small></div>
+              <div class="tm-list-body">
+                <div class="tm-allowlist">${this._listChips("_list:house_lights", c.lights, "panel.house_no_lights")}</div>
+                ${this._entityPickerField("", "_list:house_lights", "", ["light"], this._t("panel.house_add_light"))}
+              </div>
+            </div>
+            <div class="tm-setting-row tm-setting-top">
+              <div class="tm-setting-label">${this._t("panel.house_speaker")}<small>${this._t("panel.house_speaker_hint")}</small></div>
+              <div class="tm-list-body">
+                ${c.speaker
+                  ? `<div class="tm-allowlist">${this._listChips("_list:house_speaker", [c.speaker], "panel.house_add_speaker")}</div>`
+                  : this._entityPickerField("", "_list:house_speaker", "", ["media_player"], this._t("panel.house_add_speaker"))}
+              </div>
+            </div>
+            <div class="tm-setting-row"><div class="tm-setting-label"><b>${this._t("panel.house_when")}</b></div></div>${rows}
+            <div class="tm-setting-row">
+              <div class="tm-setting-label">${this._t("panel.house_child_colors")}<small>${this._t("panel.house_child_colors_hint")}</small></div>
+              <ha-switch data-house-switch="child_colors" ${c.child_colors ? "checked" : ""}></ha-switch>
+            </div>
+            <div class="tm-setting-row">
+              <div class="tm-setting-label">${this._t("panel.house_quiet")}<small>${this._t("panel.house_quiet_hint")}</small></div>
+              <ha-switch data-house-switch="quiet_hours" ${c.quiet_hours ? "checked" : ""}></ha-switch>
+            </div>
+            <div class="tm-setting-row">
+              <div class="tm-setting-label"></div>
+              <button type="button" class="tm-btn" data-act="house-try">${this._t("panel.house_try")}</button>
+            </div>
+          </div>
+        </div>`;
+  }
+
+  async _houseSave(patch, rerender = false) {
+    const next = { ...this._houseConfig(), ...patch };
+    const { ok, err } = await this._callWS({ type: "taskmate/update_settings", house_celebrations: next });
+    if (!ok) {
+      // Put the switch or colour back to what is really saved.
+      this._showToast("err", this._t("panel.toast_save_failed", { error: err }));
+      this._render();
+      return false;
+    }
+    if (!this._state.settings) this._state.settings = {};
+    this._state.settings.house_celebrations = next;
+    if (rerender) this._render();
+    return true;
+  }
+
+  // A switch or a colour changed. Saved without a re-render, so unsaved
+  // edits elsewhere on the Settings page survive.
+  _houseChanged(t) {
+    const c = this._houseConfig();
+    if (t.dataset.houseSwitch) return this._houseSave({ [t.dataset.houseSwitch]: !!t.checked });
+    const kind = t.dataset.houseEvent || t.dataset.houseColor;
+    if (!c.events[kind]) return Promise.resolve(false);
+    const row = { ...c.events[kind] };
+    if (t.dataset.houseEvent) row.on = !!t.checked;
+    else if (/^#[0-9a-f]{6}$/i.test(t.value || "")) row.color = t.value.toLowerCase();
+    return this._houseSave({ events: { ...c.events, [kind]: row } });
+  }
+
+  _houseListEdit(which, value, add) {
+    const c = this._houseConfig();
+    if (which === "house_speaker") return this._houseSave({ speaker: add ? value : "" }, true);
+    const lights = c.lights.filter(e => e !== value);
+    if (add) lights.push(value);
+    return this._houseSave({ lights }, true);
+  }
+
+  async _houseTry(btn) {
+    if (btn) btn.disabled = true;
+    const { ok, res, err } = await this._callWS({ type: "taskmate/house_celebrations/try" });
+    if (btn) btn.disabled = false;
+    if (!ok) { this._showToast("err", this._t("panel.toast_save_failed", { error: err })); return; }
+    const r = res || {};
+    if (r.reason === "nothing_chosen") this._showToast("err", this._t("panel.house_try_nothing"));
+    else if (r.reason) this._showToast("err", this._t("panel.house_try_busy"));
+    else if (r.speech_error) this._showToast("err", this._t("panel.house_try_speech_failed", { error: r.speech_error }));
+    else if (!r.lights && !r.spoke) this._showToast("err", this._t("panel.house_try_none"));
+    else this._showToast("ok", this._t("panel.house_try_ok"));
+  }
+
   // Kid onboarding tour: the switches, the speaker the steps are read on,
   // and each child's status with a "Show again" that clears it.
   _renderTourSettings(s) {
@@ -7217,6 +7343,7 @@ class TaskMatePanel extends HTMLElement {
 
   async _editListSetting(field, value, add) {
     const parts = field.split(":");
+    if (parts[1] === "house_lights" || parts[1] === "house_speaker") { await this._houseListEdit(parts[1], value, add); return; }
     const settings = this._state.settings || {};
     let payload;
     if (parts[1] === "bin_day_calendars") {
@@ -16027,6 +16154,8 @@ class TaskMatePanel extends HTMLElement {
           </div>
         </div>
 
+        ${this._renderHouseSettings()}
+
         <div class="tm-section">
           <div class="tm-section-head"><div><h3>${this._t("panel.settings_avatars_title")}</h3></div></div>
           <div class="tm-section-body">
@@ -20083,6 +20212,8 @@ class TaskMatePanel extends HTMLElement {
       .tm-pill-timelock ha-icon { --mdc-icon-size: 13px; vertical-align: -2px; }
       .tm-pill-jackpot { background: var(--tm-gold-soft);     color: var(--tm-gold);        border-color: color-mix(in srgb, var(--tm-gold), transparent 75%); }
       .tm-pill-muted   { background: var(--tm-surface-2);     color: var(--tm-text-muted);  border-color: var(--tm-border); }
+      .tm-house-ctl { display: inline-flex; align-items: center; gap: 12px; flex-shrink: 0; }
+      .tm-house-color { width: 44px; height: 44px; padding: 4px; border: 1px solid var(--tm-border); border-radius: 10px; background: var(--tm-surface-0); cursor: pointer; }
       .tm-tour-speaker { padding: 12px 20px 4px; }
       .tm-tour-kids { padding: 8px 20px 0; }
       .tm-tour-kids h4 { margin: 8px 0 4px; font-size: 13px; font-weight: 600; }
