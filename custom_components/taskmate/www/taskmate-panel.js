@@ -4508,7 +4508,7 @@ class TaskMatePanel extends HTMLElement {
       this._schoolDraft = saved.map(p => ({ id: p.id || "", name: p.name || "", start: p.start || "", end: p.end || "" }));
     }
     const rows = this._schoolDraft.map((p, i) => `
-            <div class="tm-setting-row tm-vacation-row">
+            <div class="tm-setting-row tm-vacation-row tm-school-row">
               <input type="text" class="tm-input" data-sch-field="name" data-sch-idx="${i}" maxlength="60" value="${this._esc(p.name || "")}" placeholder="${this._esc(this._t("panel.school_name_placeholder"))}" aria-label="${this._esc(this._t("panel.school_name_placeholder"))}">
               <div class="tm-time-pair">
                 <input type="date" class="tm-input" data-sch-field="start" data-sch-idx="${i}" value="${this._esc(p.start || "")}">
@@ -20568,6 +20568,15 @@ class TaskMatePanel extends HTMLElement {
         gap: 12px;
       }
       .tm-vacation-row > .tm-input { max-width: none; }
+      /* School holiday rows carry a "when" pill between the dates and the bin. */
+      .tm-school-row { grid-template-columns: minmax(140px, 1fr) auto auto 36px; }
+      .tm-school-row .tm-pill { white-space: nowrap; justify-self: start; }
+      @media (max-width: 720px) {
+        .tm-school-row { grid-template-columns: minmax(0, 1fr) 36px; }
+        .tm-school-row > .tm-input { grid-column: 1 / -1; }
+        .tm-school-row .tm-time-pair { grid-column: 1 / -1; flex-wrap: wrap; }
+        .tm-school-row .tm-time-pair .tm-input { flex: 1 1 120px; min-width: 0; max-width: none; }
+      }
       .tm-bulk-bar {
         display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
         padding: 10px 16px; margin: 0 0 10px;
