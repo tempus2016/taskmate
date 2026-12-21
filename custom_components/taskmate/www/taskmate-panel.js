@@ -1313,6 +1313,14 @@ class TaskMatePanel extends HTMLElement {
       this._loadFairness(this._insightDays);
       return;
     }
+    if (act === "fairness-suggest") {
+      this._fairnessSuggest = true;
+      this._fairness = null;
+      this._loadFairness(this._insightDays || 7);
+      this._render();
+      return;
+    }
+    if (act === "fairness-apply") { this._applyLoadMove(Number(t.dataset.id)); return; }
     if (act === "remove-allowlist")         { this._removeFromAllowlist(t.dataset.id); return; }
     if (act === "add-scheduled")            { this._addScheduledChange(); return; }
     if (act === "remove-scheduled")         { this._removeScheduledChange(t.dataset.id); return; }
@@ -6126,8 +6134,87 @@ class TaskMatePanel extends HTMLElement {
           </div>
           <span class="tm-field-hint">${this._t("panel.insights_fairness_note", { tolerance: report.tolerance })}</span>
         `}
+        ${this._renderLoadBalance(report.load)}
       </div>
     `;
+  }
+
+  /**
+   * Load balancer: the next 7 days in estimated minutes against each child's
+   * stage-weighted fair share, with up to three single-chore moves. Only asked
+   * for once the parent presses the button; Apply goes through the ordinary
+   * chore update, so nothing moves on its own.
+   */
+  _renderLoadBalance(load) {
+    if (!load) {
+      return `
+        <div class="tm-load-ask">
+          <button type="button" class="tm-btn tm-btn-sm" data-act="fairness-suggest">${this._t("panel.insights_load_show")}</button>
+        </div>`;
+    }
+    const head = `
+      <h3 class="tm-section-title tm-load-title">${this._t("panel.insights_load_title")}</h3>
+      <span class="tm-field-hint">${this._t(load.weighted ? "panel.insights_load_intro_weighted" : "panel.insights_load_intro", {
+        start: this._fmtIsoDate(load.start), end: this._fmtIsoDate(load.end),
+      })}</span>`;
+    if (!load.total_minutes) {
+      return `${head}<div class="tm-empty">${this._t("panel.insights_load_none")}</div>`;
+    }
+    const scale = Math.max(1, ...load.children.map(c => Math.max(c.minutes, c.fair_minutes)));
+    const tag = (c) => c.status === "over"
+      ? this._t("panel.insights_load_over", { percent: Math.abs(c.gap) })
+      : c.status === "under"
+        ? this._t("panel.insights_load_under", { percent: Math.abs(c.gap) })
+        : this._t("panel.insights_status_balanced");
+    return `
+      ${head}
+      <div class="tm-fairness tm-load">
+        ${load.children.map(c => `
+          <div class="tm-fair-row">
+            <div class="tm-fair-name">${this._esc(c.name)}</div>
+            <div class="tm-fair-bar">
+              <i class="tm-fair-${c.status}" style="width:${Math.round(c.minutes / scale * 100)}%"></i>
+              <span class="tm-fair-target" style="inset-inline-start:${Math.round(c.fair_minutes / scale * 100)}%"></span>
+            </div>
+            <div class="tm-fair-figs">${this._t("panel.insights_load_minutes", { minutes: this._num(c.minutes), fair: this._num(c.fair_minutes) })}</div>
+            <div class="tm-fair-status tm-fair-${c.status}">${tag(c)}</div>
+          </div>
+        `).join("")}
+      </div>
+      <h3 class="tm-section-title tm-load-title">${this._t("panel.insights_load_suggestions")}</h3>
+      ${load.suggestions.length ? `
+        <div class="tm-load-moves">
+          ${load.suggestions.map((m, i) => `
+            <div class="tm-load-move">
+              <div class="tm-load-move-main">
+                <strong>${this._t("panel.insights_load_move", { chore: this._esc(m.chore_name), from: this._esc(m.from_name), to: this._esc(m.to_name) })}</strong>
+                <span class="tm-field-hint">${this._t("panel.insights_load_move_detail", {
+                  minutes: this._num(m.minutes), count: this._num(m.occurrences), before: m.gap_before, after: m.gap_after,
+                })}</span>
+              </div>
+              <button type="button" class="tm-btn tm-btn-raised tm-btn-sm" data-act="fairness-apply" data-id="${i}">${this._t("panel.insights_load_apply")}</button>
+            </div>
+          `).join("")}
+        </div>
+      ` : `
+        <div class="tm-empty">${this._t(load.flagged ? "panel.insights_load_no_move" : "panel.insights_load_ok", { threshold: load.threshold })}</div>
+      `}
+    `;
+  }
+
+  /** Apply one suggested move: an ordinary chore update of who it is assigned to. */
+  async _applyLoadMove(index) {
+    const move = this._fairness?.load?.suggestions?.[index];
+    if (!move || this._loadApplying) return;
+    this._loadApplying = true;
+    const { ok, err } = await this._callWS({ type: "taskmate/update_chore", chore_id: move.chore_id, assigned_to: move.assigned_to });
+    this._loadApplying = false;
+    if (!ok) { this._showToast("err", err); return; }
+    await this._fetchState();
+    this._showToast("ok", this._t("panel.insights_load_applied", { chore: move.chore_name, to: move.to_name }));
+    this._fairness = null;
+    this._loadFairness(this._insightDays || 7);
+    this._render();
   }
 
   /**
@@ -6212,7 +6299,10 @@ class TaskMatePanel extends HTMLElement {
   async _loadFairness(days) {
     if (this._fairnessLoading) return;
     this._fairnessLoading = true;
-    const { ok, res, err } = await this._callWS({ type: "taskmate/reports/fairness", days });
+    const msg = { type: "taskmate/reports/fairness", days };
+    // The week-ahead suggestions are only worked out once they're asked for.
+    if (this._fairnessSuggest) msg.suggestions = true;
+    const { ok, res, err } = await this._callWS(msg);
     this._fairnessLoading = false;
     if (!ok) { this._showToast("err", err); return; }
     this._fairness = res;
@@ -20973,6 +21063,16 @@ class TaskMatePanel extends HTMLElement {
         .tm-fair-row { grid-template-columns: 1fr auto; }
         .tm-fair-bar { grid-column: 1 / -1; }
       }
+      /* Load balancer: the week ahead and its suggested moves. */
+      .tm-load-ask { margin-top: 16px; }
+      .tm-load-title { margin-top: 20px; }
+      .tm-load { margin-top: 10px; }
+      .tm-load-moves { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+      .tm-load-move {
+        display: flex; align-items: center; gap: 12px; padding: 10px 12px;
+        border: 1px solid var(--tm-border); border-radius: 10px;
+      }
+      .tm-load-move-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; overflow-wrap: anywhere; }
 
       /* Health & diagnostics (#682) */
       .tm-health-issues { display: flex; flex-direction: column; gap: 8px; margin-bottom: 18px; }
