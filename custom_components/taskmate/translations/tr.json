@@ -1855,6 +1855,24 @@
         }
       }
     },
+    "give_points": {
+      "name": "Puan bağışla",
+      "description": "Bir çocuk kendi bakiyesinden ailenin bağış kavanozundaki amaçlardan birine puan aktarır. Bağışlanan puanlar geri gelmez.",
+      "fields": {
+        "child_id": {
+          "name": "Çocuk kimliği",
+          "description": "Bağış yapan çocuk"
+        },
+        "cause_id": {
+          "name": "Amaç kimliği",
+          "description": "Bağış yapılacak amaç"
+        },
+        "points": {
+          "name": "Puan",
+          "description": "Kaç puan bağışlanacağı"
+        }
+      }
+    },
     "reset_family_goal": {
       "name": "Aile hedefini sıfırla",
       "description": "Aile hedefini 0'dan yeniden başlatır. Yalnızca şu andan itibaren kazanılan puanlar sayılır; çocukların puan bakiyeleri değişmez."
@@ -2379,6 +2397,7 @@
               "chore_auto_approved": "Görev otomatik onaylandı",
               "penalty_redeemed": "Ceza geri kazanıldı",
               "raffle_won": "Çekiliş kazanıldı",
+              "points_given": "Puan bağışlandı",
               "pet_evolved": "Evcil hayvan büyüdü",
               "pet_item_bought": "Evcil hayvan eşyası alındı",
               "reward_delivered": "Ödül teslim edildi",
@@ -2744,6 +2763,36 @@
     },
     "gift_not_enough_points": {
       "message": "Yeterli puan yok: {child} için {points} var, hediye {gift}"
+    },
+    "give_jar_off": {
+      "message": "Bağış kavanozu kapalı."
+    },
+    "give_cause_not_found": {
+      "message": "Bu bağış amacı bulunamadı."
+    },
+    "give_amount_positive": {
+      "message": "En az 1 puan bağışla."
+    },
+    "give_amount_max": {
+      "message": "Bir seferde en fazla {max} puan bağışlayabilirsin."
+    },
+    "give_not_enough_points": {
+      "message": "Yeterli puan yok: {child} en fazla {points} bağışlayabilir, {give} değil."
+    },
+    "give_cause_name_required": {
+      "message": "Amaca bir ad ver."
+    },
+    "give_cause_limit": {
+      "message": "En fazla {max} amaç olabilir."
+    },
+    "give_cause_has_points": {
+      "message": "{name} içinde hâlâ puan var. Önce bağışlandı olarak işaretle."
+    },
+    "give_nothing_to_donate": {
+      "message": "{name} içinde henüz bağışlanacak puan yok."
+    },
+    "give_undo_donated": {
+      "message": "Bu bağış zaten teslim edildi, bu yüzden geri alınamaz."
     },
     "reward_jackpot_pool_short": {
       "message": "“{name}” ortak bir büyük ikramiye ve havuzu dolu değil. Gereken {cost}, biriken {saved}"

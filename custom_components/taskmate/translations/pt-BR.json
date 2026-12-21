@@ -1855,6 +1855,24 @@
         }
       }
     },
+    "give_points": {
+      "name": "Doar pontos",
+      "description": "Uma criança move pontos do seu saldo para uma das causas do pote de doações da família. Os pontos doados não voltam.",
+      "fields": {
+        "child_id": {
+          "name": "ID da criança",
+          "description": "A criança que doa"
+        },
+        "cause_id": {
+          "name": "ID da causa",
+          "description": "A causa que recebe"
+        },
+        "points": {
+          "name": "Pontos",
+          "description": "Quantos pontos doar"
+        }
+      }
+    },
     "reset_family_goal": {
       "name": "Redefinir meta da família",
       "description": "Recomeça a meta da família do 0. Só contam os pontos ganhos a partir de agora; os saldos de pontos das crianças não mudam."
@@ -2379,6 +2397,7 @@
               "chore_auto_approved": "Tarefa aprovada automaticamente",
               "penalty_redeemed": "Penalidade recuperada",
               "raffle_won": "Sorteio ganho",
+              "points_given": "Pontos doados",
               "pet_evolved": "O bichinho cresceu",
               "pet_item_bought": "Item do bichinho comprado",
               "reward_delivered": "Recompensa entregue",
@@ -2744,6 +2763,36 @@
     },
     "gift_not_enough_points": {
       "message": "Pontos insuficientes: {child} tem {points}, presente {gift}"
+    },
+    "give_jar_off": {
+      "message": "O pote de doações está desativado."
+    },
+    "give_cause_not_found": {
+      "message": "Essa causa não foi encontrada."
+    },
+    "give_amount_positive": {
+      "message": "Doe pelo menos 1 ponto."
+    },
+    "give_amount_max": {
+      "message": "Você pode doar no máximo {max} pontos por vez."
+    },
+    "give_not_enough_points": {
+      "message": "Pontos insuficientes: {child} pode doar {points}, não {give}."
+    },
+    "give_cause_name_required": {
+      "message": "Dê um nome à causa."
+    },
+    "give_cause_limit": {
+      "message": "Você pode ter no máximo {max} causas."
+    },
+    "give_cause_has_points": {
+      "message": "{name} ainda tem pontos. Marque-a primeiro como doada."
+    },
+    "give_nothing_to_donate": {
+      "message": "{name} ainda não tem pontos para doar."
+    },
+    "give_undo_donated": {
+      "message": "Esta doação já foi entregue, então não pode ser desfeita."
     },
     "reward_jackpot_pool_short": {
       "message": "“{name}” é um jackpot compartilhado e o cofrinho não está cheio. São necessários {cost}, há {saved} guardados"

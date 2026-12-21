@@ -1855,6 +1855,24 @@
         }
       }
     },
+    "give_points": {
+      "name": "Punten geven",
+      "description": "Een kind verplaatst punten van het eigen saldo naar een van de doelen in de geefpot van het gezin. Gegeven punten komen niet terug.",
+      "fields": {
+        "child_id": {
+          "name": "Kind-ID",
+          "description": "Het kind dat geeft"
+        },
+        "cause_id": {
+          "name": "Doel-ID",
+          "description": "Het doel waaraan wordt gegeven"
+        },
+        "points": {
+          "name": "Punten",
+          "description": "Hoeveel punten er worden gegeven"
+        }
+      }
+    },
     "reset_family_goal": {
       "name": "Gezinsdoel opnieuw beginnen",
       "description": "Begint het gezinsdoel opnieuw bij 0. Alleen punten die vanaf nu verdiend worden tellen; de puntensaldi van de kinderen veranderen niet."
@@ -2379,6 +2397,7 @@
               "chore_auto_approved": "Taak automatisch goedgekeurd",
               "penalty_redeemed": "Puntenaftrek goedgemaakt",
               "raffle_won": "Loterij gewonnen",
+              "points_given": "Punten gegeven",
               "pet_evolved": "Huisdier gegroeid",
               "pet_item_bought": "Huisdierspullen gekocht",
               "reward_delivered": "Beloning overhandigd",
@@ -2744,6 +2763,36 @@
     },
     "gift_not_enough_points": {
       "message": "Niet genoeg punten: {child} heeft {points}, cadeau {gift}"
+    },
+    "give_jar_off": {
+      "message": "De geefpot staat uit."
+    },
+    "give_cause_not_found": {
+      "message": "Dat doel is niet gevonden."
+    },
+    "give_amount_positive": {
+      "message": "Geef minstens 1 punt."
+    },
+    "give_amount_max": {
+      "message": "Je kunt hoogstens {max} punten per keer geven."
+    },
+    "give_not_enough_points": {
+      "message": "Niet genoeg punten: {child} kan {points} geven, niet {give}."
+    },
+    "give_cause_name_required": {
+      "message": "Geef het doel een naam."
+    },
+    "give_cause_limit": {
+      "message": "Je kunt hoogstens {max} doelen hebben."
+    },
+    "give_cause_has_points": {
+      "message": "{name} bevat nog punten. Markeer het eerst als gedoneerd."
+    },
+    "give_nothing_to_donate": {
+      "message": "{name} heeft nog geen punten om te doneren."
+    },
+    "give_undo_donated": {
+      "message": "Deze gift is al gedoneerd en kan dus niet ongedaan worden gemaakt."
     },
     "reward_jackpot_pool_short": {
       "message": "‘{name}’ is een gezamenlijke jackpot en de pot is niet vol. Nodig: {cost}, gespaard: {saved}"

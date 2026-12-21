@@ -1,6 +1,6 @@
 # Dashboard Cards
 
-TaskMate includes 33 Lovelace cards. They are automatically registered as resources when the integration loads.
+TaskMate includes 34 Lovelace cards. They are automatically registered as resources when the integration loads.
 
 All cards support a `header_color` config option — a hex colour for the card header background. Each card has its own vibrant default. The header text follows the colour you pick: white on darker colours, near-black on light ones (yellow, pastels, light green) so the title stays readable. The colour itself is never changed.
 
@@ -54,6 +54,7 @@ Everything else is optional and can be added later as you explore:
 | Sticker Chart Card | A young child's whole day as stickers to tap, with stars filling towards a reward |
 | Pet Card | A virtual pet that hatches and grows as the child does chores |
 | Raffle Card | Children buy raffle tickets with points, and watch the draw |
+| Give Jar Card | Children give points to the family's causes, and see what parents add |
 | Personal Bests Card | A child's own records — longest streak, best day, best week, biggest award — with today's new ones marked |
 | Heatmap Card | A calendar of the last six weeks for each child — darker green for busier days |
 | Trophy Cabinet Card | The whole family's season wins, personal bests, badges, quests and perfect weeks on shelves, newest marked New |
@@ -1061,6 +1062,31 @@ header_color: "#8e44ad"
 - A drawn raffle stays on the card for a day with its winner; a called-off one says the tickets were refunded
 - The draw animation plays once per browser, when a raffle is drawn while the card is on screen or within the last ten minutes
 - Raffles are set up by parents on the admin panel's **Raffles** tab. A raffle limited to some children is only shown on their cards
+
+---
+
+## Give Jar Card
+
+**Purpose:** The [give jar](Give-Jar.md): children move points from their balance into a cause the family picked, and parents can match each gift. With a `child_id` it is that child's card, for giving. Without one it is the family view for a wall tablet: totals and who gave, no giving.
+
+**Default header colour:** Teal `#16a085`
+
+```yaml
+type: custom:taskmate-give-jar-card
+entity: sensor.taskmate_overview
+child_id: a8c8376a            # optional — leave out for the family view (no giving)
+title: Give jar               # optional
+header_color: "#16a085"
+```
+
+**Behaviour:**
+- The header shows what the family has given in total and, on a child's card, that child's balance
+- Each cause shows its family total, the match rate when there is one, and a bar: progress towards the cause's target, or a comparison with the other causes when it has none
+- **Give** opens a confirm step with − / + and quick amounts. It spells out the gift before anything is sent: "You give 20 · parents add 10 · you keep 100"
+- Confirming calls `taskmate.give_points`. Given points don't come back; only a parent can undo a gift, from the activity log, until the cause is marked as donated
+- Points promised to a reward or pet item awaiting approval are not offered
+- The family view lists who gave to each cause. Grown-ups' profiles are left out unless `show_adults: true`
+- While the give jar is switched off the card shows a short note instead. It is switched on in **TaskMate panel → Settings → Give jar**
 
 ---
 

@@ -37,6 +37,7 @@ from .coord_chore_reminders import ChoreRemindersMixin
 from .coord_chores import ChoresMixin
 from .coord_early_bird import EarlyBirdMixin
 from .coord_fulfilment import FulfilmentMixin
+from .coord_give_jar import GiveJarMixin
 from .coord_goals import WeeklyGoalsMixin
 from .coord_green_bonus import GreenBonusMixin
 from .coord_guests import GuestsMixin
@@ -165,6 +166,7 @@ class TaskMateCoordinator(
     PlannerMixin,
     RedemptionsMixin,
     RafflesMixin,
+    GiveJarMixin,
     PetShopMixin,
     PetsMixin,
     ScreenTimeMixin,

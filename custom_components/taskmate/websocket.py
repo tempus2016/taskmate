@@ -372,7 +372,12 @@ def _audit_target(coordinator, msg: dict) -> str:
         if val:
             obj = getter(val)
             return getattr(obj, "name", None) or str(val)
+    # A give-jar cause is a stored dict, not a model with a ``name`` attribute.
+    cause = coordinator.get_give_cause(msg["cause_id"]) if msg.get("cause_id") else None
+    if cause and cause.get("name"):
+        return str(cause["name"])
     for key in (
+        "cause_id",
         "penalty_id",
         "bonus_id",
         "badge_id",
@@ -677,6 +682,8 @@ def _build_state_snapshot(coordinator: TaskMateCoordinator) -> dict[str, Any]:
         "sick_today": [c.id for c in coordinator.storage.get_children() if coordinator.is_sick_day(c.id)],
         "moods_today": {c.id: m for c in coordinator.storage.get_children() if (m := coordinator.mood_on(c.id))},
         "raffles": coordinator.all_raffles(),
+        # Give jar: causes with their totals, and the donations log.
+        "give_jar": coordinator.give_jar_admin_state(),
         # Pet shop: the catalogue and purchases waiting for a parent.
         "pet_shop": {"items": coordinator.pet_shop_items(), "pending": coordinator.pet_shop_pending_state()},
         # Settings → Seasons & events: each pack's state, window and contents.
@@ -2599,6 +2606,9 @@ _SUBKEY_SETTINGS = {
     "interest_enabled",
     "interest_period",
     "interest_percent",
+    # Give jar: off until a parent switches it on.
+    "give_jar_enabled",
+    "give_jar_match_percent",
     "celebration_notify",
     "celebration_notify_min_tier",
     "allow_negative_balance",
@@ -3052,6 +3062,8 @@ _UPDATE_SETTINGS_SCHEMA = {
     vol.Optional("interest_enabled"): bool,
     vol.Optional("interest_period"): vol.In(["weekly", "monthly"]),
     vol.Optional("interest_percent"): vol.All(vol.Coerce(float), vol.Range(min=0.0, max=100.0)),
+    vol.Optional("give_jar_enabled"): bool,
+    vol.Optional("give_jar_match_percent"): vol.All(vol.Coerce(int), vol.Range(min=0, max=200)),
     vol.Optional("celebration_notify"): bool,
     vol.Optional("celebration_notify_min_tier"): vol.All(vol.Coerce(int), vol.Range(min=1, max=3)),
     vol.Optional("skip_confirmation_enabled"): bool,
@@ -4234,6 +4246,7 @@ def async_register_websocket_commands(hass: HomeAssistant) -> None:
     from .websocket_choice_sets import CHOICE_SET_COMMANDS
     from .websocket_chore_extras import CHORE_EXTRA_COMMANDS
     from .websocket_family_style import FAMILY_STYLE_COMMANDS
+    from .websocket_give_jar import GIVE_JAR_COMMANDS
     from .websocket_house_celebrations import HOUSE_CELEBRATION_COMMANDS
     from .websocket_household import HOUSEHOLD_COMMANDS
     from .websocket_inspections import INSPECTION_COMMANDS
@@ -4253,6 +4266,7 @@ def async_register_websocket_commands(hass: HomeAssistant) -> None:
         *SETUP_COMMANDS,
         *AUCTION_COMMANDS,
         *RAFFLE_COMMANDS,
+        *GIVE_JAR_COMMANDS,
         *BOOST_COMMANDS,
         *HOUSEHOLD_COMMANDS,
         *PANEL_TOOL_COMMANDS,

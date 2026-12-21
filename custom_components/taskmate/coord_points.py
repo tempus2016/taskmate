@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING
 from homeassistant.util import dt as dt_util
 
 from . import notify_strings, photos
+from .coord_give_jar import GIVE_REASON_PREFIX
 from .errors import TaskMateError
 from .models import Bonus, Child, Penalty, PointsTransaction, generate_id
 
@@ -698,8 +699,8 @@ class PointsMixin:
     async def async_undo_transaction(self, transaction_id: str) -> None:
         """Reverse a discrete points transaction (the inverse of an admin action).
 
-        Reversible: penalties, bonuses, manual add/remove adjustments, and gifts
-        (both legs, via ``link_id``). Refused: derived/automatic transactions
+        Reversible: penalties, bonuses, manual add/remove adjustments, gifts
+        (both legs, via ``link_id``) and give-jar gifts not yet donated. Refused: derived/automatic transactions
         (see ``_UNDO_DENY_PREFIXES``) — reversing them alone would desync state.
         """
         txns = self.storage.get_points_transactions()
@@ -710,6 +711,12 @@ class PointsMixin:
 
         if reason.startswith(self._UNDO_DENY_PREFIXES):
             raise TaskMateError("undo_not_undoable")
+
+        # Give jar: the points go back to the child and come off the cause,
+        # unless the cause has since been marked as donated.
+        if reason.startswith(GIVE_REASON_PREFIX):
+            await self._async_undo_give(target)
+            return
 
         # Gifts move spendable balance between two children — reverse every leg
         # sharing the gift's link_id (neither child's earned/penalty totals

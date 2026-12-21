@@ -64,6 +64,7 @@ CHILD_EVENTS: dict[str, str] = {
     "chore_auto_approved": "taskmate_chore_auto_approved",
     "penalty_redeemed": notification_event_name(NOTIF_TYPE_PENALTY_REDEEMED),
     "raffle_won": "taskmate_raffle_won",
+    "points_given": "taskmate_points_given",
     "pet_evolved": notification_event_name(NOTIF_TYPE_PET_EVOLVED),
     "pet_item_bought": "taskmate_pet_item_bought",
     "reward_delivered": "taskmate_reward_delivered",

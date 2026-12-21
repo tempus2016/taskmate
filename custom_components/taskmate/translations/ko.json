@@ -1855,6 +1855,24 @@
         }
       }
     },
+    "give_points": {
+      "name": "포인트 나누기",
+      "description": "아이가 자기 잔액의 포인트를 가족 나눔 저금통의 나눔 대상으로 옮겨요. 나눈 포인트는 돌아오지 않아요.",
+      "fields": {
+        "child_id": {
+          "name": "아이 ID",
+          "description": "나눔을 하는 아이"
+        },
+        "cause_id": {
+          "name": "나눔 대상 ID",
+          "description": "포인트를 나눌 대상"
+        },
+        "points": {
+          "name": "포인트",
+          "description": "나눌 포인트 수"
+        }
+      }
+    },
     "reset_family_goal": {
       "name": "가족 목표 초기화",
       "description": "가족 목표를 0부터 다시 시작해요. 지금부터 얻은 포인트만 세고, 아이들의 포인트 잔액은 바뀌지 않아요."
@@ -2379,6 +2397,7 @@
               "chore_auto_approved": "집안일 자동 승인",
               "penalty_redeemed": "벌점 만회",
               "raffle_won": "추첨 당첨",
+              "points_given": "포인트 나눔",
               "pet_evolved": "펫 성장",
               "pet_item_bought": "펫 아이템 구매",
               "reward_delivered": "보상 전달",
@@ -2744,6 +2763,36 @@
     },
     "gift_not_enough_points": {
       "message": "포인트 부족: {child} 보유 {points}, 선물 {gift}"
+    },
+    "give_jar_off": {
+      "message": "나눔 저금통이 꺼져 있어요."
+    },
+    "give_cause_not_found": {
+      "message": "나눔 대상을 찾을 수 없어요."
+    },
+    "give_amount_positive": {
+      "message": "1포인트 이상 나눠 주세요."
+    },
+    "give_amount_max": {
+      "message": "한 번에 최대 {max}포인트까지 나눌 수 있어요."
+    },
+    "give_not_enough_points": {
+      "message": "포인트 부족: {child}이(가) 나눌 수 있는 포인트는 {points}이고, {give}는 나눌 수 없어요."
+    },
+    "give_cause_name_required": {
+      "message": "나눔 대상의 이름을 입력하세요."
+    },
+    "give_cause_limit": {
+      "message": "나눔 대상은 최대 {max}개까지 만들 수 있어요."
+    },
+    "give_cause_has_points": {
+      "message": "{name}에 아직 포인트가 있어요. 먼저 기부 완료로 표시하세요."
+    },
+    "give_nothing_to_donate": {
+      "message": "{name}에는 아직 기부할 포인트가 없어요."
+    },
+    "give_undo_donated": {
+      "message": "이 나눔은 이미 기부되어 취소할 수 없어요."
     },
     "reward_jackpot_pool_short": {
       "message": "“{name}”: 공동 잭팟인데 저금이 다 차지 않았어요. 필요 {cost}, 모은 양 {saved}"

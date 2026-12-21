@@ -1855,6 +1855,24 @@
         }
       }
     },
+    "give_points": {
+      "name": "Ge poäng",
+      "description": "Ett barn flyttar poäng från sitt saldo till ett av familjens ändamål i gåvoburken. Poäng som getts kommer inte tillbaka.",
+      "fields": {
+        "child_id": {
+          "name": "Barn-ID",
+          "description": "Barnet som ger"
+        },
+        "cause_id": {
+          "name": "Ändamåls-ID",
+          "description": "Ändamålet som får gåvan"
+        },
+        "points": {
+          "name": "Poäng",
+          "description": "Hur många poäng som ges"
+        }
+      }
+    },
     "reset_family_goal": {
       "name": "Återställ familjemål",
       "description": "Börjar om familjemålet från 0. Bara poäng som tjänas från och med nu räknas; barnens poängsaldon ändras inte."
@@ -2379,6 +2397,7 @@
               "chore_auto_approved": "Syssla automatiskt godkänd",
               "penalty_redeemed": "Avdrag tillbakatjänat",
               "raffle_won": "Lotteri vunnet",
+              "points_given": "Poäng givna",
               "pet_evolved": "Husdjuret växte",
               "pet_item_bought": "Husdjurssak köpt",
               "reward_delivered": "Belöning utlämnad",
@@ -2744,6 +2763,36 @@
     },
     "gift_not_enough_points": {
       "message": "Inte tillräckligt med poäng: {child} har {points}, gåva {gift}"
+    },
+    "give_jar_off": {
+      "message": "Gåvoburken är avstängd."
+    },
+    "give_cause_not_found": {
+      "message": "Ändamålet hittades inte."
+    },
+    "give_amount_positive": {
+      "message": "Ge minst 1 poäng."
+    },
+    "give_amount_max": {
+      "message": "Du kan ge högst {max} poäng åt gången."
+    },
+    "give_not_enough_points": {
+      "message": "Inte tillräckligt med poäng: {child} har {points} att ge, inte {give}."
+    },
+    "give_cause_name_required": {
+      "message": "Ge ändamålet ett namn."
+    },
+    "give_cause_limit": {
+      "message": "Du kan ha högst {max} ändamål."
+    },
+    "give_cause_has_points": {
+      "message": "{name} innehåller fortfarande poäng. Markera det som donerat först."
+    },
+    "give_nothing_to_donate": {
+      "message": "{name} har inga poäng att donera än."
+    },
+    "give_undo_donated": {
+      "message": "Den här gåvan är redan donerad och kan inte ångras."
     },
     "reward_jackpot_pool_short": {
       "message": "”{name}” är en gemensam jackpott och potten är inte full. Behöver {cost}, har {saved} sparat"

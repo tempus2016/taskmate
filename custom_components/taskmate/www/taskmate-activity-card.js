@@ -157,6 +157,7 @@ class TaskMateActivityCard extends LitElement {
       ['Weekly target bonus reversed:', 'activity.reason_weekly_target_bonus_reversed'],
       ['Weekly target bonus:', 'activity.reason_weekly_target_bonus'],
       ['Pet shop:', 'activity.reason_pet_shop'],
+      ['Give jar: ', 'activity.reason_give_jar'],
       ['Gift to ', 'activity.reason_gift_to'],
       ['Gift from ', 'activity.reason_gift_from'],
       ['Penalty:', 'activity.reason_penalty'],

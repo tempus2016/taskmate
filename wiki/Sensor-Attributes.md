@@ -25,6 +25,7 @@ This is the main sensor. Its `extra_state_attributes` contain everything most ca
 | `points_name` | string | Customisable points currency name |
 | `points_icon` | string | MDI icon string |
 | `card_design` | string | (v4.1.0) Global default [card design style](Card-Design-Styles.md) — `classic` / `playroom` / `console` / `cleanpro` / `accessible` (default `classic`); cards apply it when they have no per-card override |
+| `give_jar` | object | Only while the [give jar](Give-Jar.md) is switched on. `causes` (each `id`, `name`, `icon`, `total`, plus `matched`, `target` and `by` — a `{child_id: points}` map — when they apply), `match` (the match rate in %, when above 0) and `given` (everything the family has given so far, when above 0) |
 | `children` | list | Per-child objects (see below) |
 | `chores` | list | Per-chore objects |
 | `rewards` | list | Per-reward objects (see below) |

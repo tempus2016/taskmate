@@ -1855,6 +1855,24 @@
         }
       }
     },
+    "give_points": {
+      "name": "Віддати бали",
+      "description": "Дитина переказує бали зі свого балансу на одну з добрих справ родинної скарбнички. Віддані бали не повертаються.",
+      "fields": {
+        "child_id": {
+          "name": "ID дитини",
+          "description": "Дитина, яка віддає"
+        },
+        "cause_id": {
+          "name": "ID доброї справи",
+          "description": "Добра справа, на яку йдуть бали"
+        },
+        "points": {
+          "name": "Бали",
+          "description": "Скільки балів віддати"
+        }
+      }
+    },
     "reset_family_goal": {
       "name": "Скинути спільну ціль",
       "description": "Починає спільну ціль знову з 0. Рахуються лише бали, зароблені відтепер; баланси балів дітей не змінюються."
@@ -2379,6 +2397,7 @@
               "chore_auto_approved": "Завдання схвалено автоматично",
               "penalty_redeemed": "Штраф відпрацьовано",
               "raffle_won": "Виграно лотерею",
+              "points_given": "Бали віддано",
               "pet_evolved": "Улюбленець підріс",
               "pet_item_bought": "Куплено річ для улюбленця",
               "reward_delivered": "Винагороду віддано",
@@ -2744,6 +2763,36 @@
     },
     "gift_not_enough_points": {
       "message": "Недостатньо балів: у {child} є {points}, подарунок {gift}"
+    },
+    "give_jar_off": {
+      "message": "Скарбничку добрих справ вимкнено."
+    },
+    "give_cause_not_found": {
+      "message": "Цю добру справу не знайдено."
+    },
+    "give_amount_positive": {
+      "message": "Віддайте щонайменше 1 бал."
+    },
+    "give_amount_max": {
+      "message": "За один раз можна віддати щонайбільше {max} балів."
+    },
+    "give_not_enough_points": {
+      "message": "Недостатньо балів: {child} може віддати {points}, а не {give}."
+    },
+    "give_cause_name_required": {
+      "message": "Дайте добрій справі назву."
+    },
+    "give_cause_limit": {
+      "message": "Можна додати щонайбільше {max} добрих справ."
+    },
+    "give_cause_has_points": {
+      "message": "У «{name}» ще є бали. Спершу позначте її як передану."
+    },
+    "give_nothing_to_donate": {
+      "message": "У «{name}» ще немає балів для пожертви."
+    },
+    "give_undo_donated": {
+      "message": "Цю пожертву вже передано, тому її не можна скасувати."
     },
     "reward_jackpot_pool_short": {
       "message": "«{name}» — спільний джекпот, і його фонд ще не заповнено. Потрібно {cost}, відкладено {saved}"
