@@ -2470,6 +2470,9 @@
     "chore_steps_none": {
       "message": "Opgaven “{name}” har ingen trin."
     },
+    "chore_training_off": {
+      "message": "Øvetilstand er slået fra for opgaven “{name}”."
+    },
     "chore_step_not_found": {
       "message": "Trin {step_id} blev ikke fundet i opgaven “{name}”."
     },

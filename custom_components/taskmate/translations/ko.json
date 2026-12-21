@@ -2470,6 +2470,9 @@
     "chore_steps_none": {
       "message": "집안일 “{name}”에는 단계가 없습니다."
     },
+    "chore_training_off": {
+      "message": "집안일 “{name}”의 연습 모드가 꺼져 있습니다."
+    },
     "chore_step_not_found": {
       "message": "집안일 “{name}”에서 단계 {step_id}을(를) 찾을 수 없습니다."
     },

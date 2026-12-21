@@ -211,6 +211,7 @@ Each entry in the `chores` array (from `sensor.taskmate_chores`):
 | `auction_prices` | dict | (v6.0.0) What each won day pays, `{ISO date: points}` |
 | `auction` | object | (v6.0.0) Today's auction result, `{child_id, points}`. Only the winner does the chore today, and `effective_points` is the winning price |
 | `estimated_minutes` | int | (v7.0.0) Roughly how long the chore takes, in minutes. See [Estimated Minutes](Estimated-Minutes.md). Only emitted when set |
+| `training` | object | [Training mode](Training-Mode.md): `{times, done, reference_image_url}`. `times` is how many approved goes training lasts, `done` is `{child_id: approved goes so far}` for the children still learning, `reference_image_url` (signed) is there when the chore has a reference photo. Only emitted while at least one child is still learning the chore |
 | `quantity_unit` | string | (v7.0.0) The unit of a [quantity chore](Quantity-Chores.md) ("pages"); `points` is then per unit. Only emitted when set (and never on open-ended or timed chores) |
 | `quantity_max` | int | (v7.0.0) Most units one completion counts. Only emitted when the chore has a cap |
 | `unit_points` | float | (v7.0.0) Per-unit worth after the difficulty multiplier, unrounded. Only emitted on a quantity chore when it differs from `effective_points` |

@@ -819,6 +819,11 @@ class Chore:
     # chore. Which steps a child has ticked today is runtime state, kept in
     # storage["chore_steps"], not on the chore.
     steps: list[ChoreStep] = field(default_factory=list)
+    # Training mode: a child's first N approved goes at this chore are for
+    # learning (always checked by a parent, a rejection costs nothing).
+    # 0 = off. How many each child has had approved is runtime state, kept in
+    # storage["chore_training"], not on the chore.
+    training_times: int = 0
     id: str = field(default_factory=generate_id)
 
     @classmethod
@@ -915,6 +920,7 @@ class Chore:
             times=clean_chore_times(data.get("times")),
             times_bonus=_clamp_int(data.get("times_bonus"), 0, MAX_CHORE_TIME_POINTS),
             steps=clean_chore_steps(data.get("steps")),
+            training_times=_clamp_int(data.get("training_times"), 0, MAX_TRAINING_TIMES),
             id=data.get("id") or generate_id(),
         )
 
@@ -998,12 +1004,19 @@ class Chore:
             "times": [t.to_dict() for t in self.times],
             "times_bonus": self.times_bonus,
             "steps": [step.to_dict() for step in self.steps],
+            # Written only when training is on, so a chore that never used it
+            # is stored exactly as before.
+            **({"training_times": self.training_times} if self.training_times else {}),
             "id": self.id,
         }
 
 
 # Bounds for the per-chore estimate and quantity fields.
 MAX_ESTIMATED_MINUTES = 600
+# Training mode: the most "first N times" a chore can ask for, and the
+# number the editor starts from.
+MAX_TRAINING_TIMES = 10
+DEFAULT_TRAINING_TIMES = 3
 MAX_QUANTITY = 10000
 QUANTITY_UNIT_MAX_LENGTH = 30
 # The most an early-bird bonus can be worth.
@@ -1620,6 +1633,10 @@ class ChoreCompletion:
     # True when nobody reviewed it in time and the auto-approve timeout
     # approved it instead.
     auto_approved: bool = False
+    # True on a completion made while the child was still learning the chore
+    # (training mode): its approval counts towards the chore's training total,
+    # and rejecting it never raises a mandatory miss.
+    training: bool = False
     # Set on a parent completion (child_id "__parent__") that dismisses the
     # chore for this one child only (#1096). Empty = the whole pool.
     for_child_id: str = ""
@@ -1671,6 +1688,7 @@ class ChoreCompletion:
             backdated=data.get("backdated") is True,
             quantity=_clamp_int(data.get("quantity"), 0, MAX_QUANTITY),
             auto_approved=data.get("auto_approved") is True,
+            training=data.get("training") is True,
             for_child_id=str(data.get("for_child_id", "") or ""),
             boost_multiplier=float(data.get("boost_multiplier", 0) or 0),
             boost_stacked=bool(data.get("boost_stacked", False)),
@@ -1725,6 +1743,8 @@ class ChoreCompletion:
             data["quantity"] = self.quantity
         if self.auto_approved:
             data["auto_approved"] = True
+        if self.training:
+            data["training"] = True
         if self.for_child_id:
             data["for_child_id"] = self.for_child_id
         if self.boost_multiplier:

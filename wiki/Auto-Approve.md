@@ -66,6 +66,7 @@ You can still undo an auto-approved chore from the activity list, as with any ap
 ## Related
 
 - [Approvals Card](Approvals-Card.md) — approving chores yourself
+- [Training Mode](Training-Mode.md) — a chore a child is still learning always waits for a parent
 - [Multi-Parent Approval Routing](Multi-Parent-Approval-Routing.md) — sending approvals to the right parent
 - [Parent Access](Parent-Access.md) — letting other adults approve
 - [Automations](Automations.md) — every TaskMate event

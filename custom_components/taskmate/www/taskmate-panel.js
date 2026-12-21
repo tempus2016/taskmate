@@ -1190,6 +1190,7 @@ class TaskMatePanel extends HTMLElement {
     // Chores
     if (act === "add-chore")    { this._openChoreDialog(null); return; }
     if (act === "edit-chore")   { this._openChoreDialog(t.dataset.id); return; }
+    if (act === "chore-training-restart") { this._restartChoreTraining(t.dataset.id, t.dataset.child); return; }
     if (act === "toggle-row-menu") { this._toggleRowMenu(t); return; }
     if (act === "clone-chore")  { this._doCloneChore(t.dataset.id); return; }
     if (act === "request-swap") { this._openSwapDialog(t.dataset.id); return; }
@@ -3147,6 +3148,8 @@ class TaskMatePanel extends HTMLElement {
       tag_ids: [],
       // Set times (several times a day): "once" | "limit" (daily_limit) | "set".
       times: [], times_bonus: 0, _freq: "once",
+      // Training mode: off, and three goes when it is switched on.
+      training_times: 0, _training_on: false,
     };
     // NFC / QR tags (#923): the picker lists HA's tag registry. Load it once in
     // the background — the dialog opens straight away and repaints when it lands.
@@ -3165,6 +3168,7 @@ class TaskMatePanel extends HTMLElement {
         tag_ids: [...(c.tag_ids || [])],
         bonus_subtasks: (c.bonus_subtasks || []).map(b => ({...b})),
         steps: (c.steps || []).map(s => ({...s})),
+        _training_on: Number(c.training_times) > 0,
         visibility_operator: c.visibility_operator || "none",
         weather_block_conditions: [...(c.weather_block_conditions || [])],
         // null/undefined limits render as an empty input, not "null"
@@ -3421,6 +3425,7 @@ class TaskMatePanel extends HTMLElement {
         .filter(s => s && String(s.name || "").trim())
         .map(s => ({ ...(s.id ? { id: s.id } : {}), name: String(s.name).trim().slice(0, 100) })),
       estimated_minutes: Math.min(600, Math.max(0, Math.round(Number(d.estimated_minutes) || 0))),
+      training_times: this._choreTrainingTimes(d),
       quantity_unit: (d.task_type || "standard") === "timed" || d.open_ended ? "" : String(d.quantity_unit || "").trim().slice(0, 30),
       quantity_max: Math.min(10000, Math.max(0, Math.round(Number(d.quantity_max) || 0))),
       points: Number(d.points) || 0,
@@ -10986,13 +10991,17 @@ class TaskMatePanel extends HTMLElement {
     const teamPill = Number(c.team_size) >= 2
       ? ` <span class="tm-pill tm-pill-accent">${this._t("panel.chore_team_pill", { count: Number(c.team_size) })}</span>`
       : "";
+    // Training mode: on the row while the chore has it switched on.
+    const trainingPill = Number(c.training_times) > 0
+      ? ` <span class="tm-pill tm-pill-info" title="${this._esc(this._t("panel.chore_training_pill_title", { count: Number(c.training_times) }))}">🎓 ${this._t("panel.chore_training_pill")}</span>`
+      : "";
     const modeBadge = c.assignment_mode && c.assignment_mode !== "everyone"
       ? `<span class="tm-pill tm-pill-${this._esc(c.assignment_mode)}">${this._t(`panel.assign_${c.assignment_mode}_short`)}</span>` : "";
     const nameCell = renaming
       ? `<input class="tm-inline-input" type="text" data-field="_inlineRename" value="${this._esc(this._inlineRename.value)}" autofocus>
          <button type="button" class="tm-icon-btn" data-act="rename-chore-commit" title="${this._t("panel.tooltip_save")}">✓</button>
          <button type="button" class="tm-icon-btn" data-act="rename-chore-cancel" title="${this._t("panel.tooltip_cancel")}">✕</button>`
-      : `<strong data-rename="chore" data-id="${this._esc(c.id)}" title="${this._t("panel.tooltip_rename")}">${this._esc(c.name)}</strong>${this._idBadge(c.id)}`;
+      : `<strong data-rename="chore" data-id="${this._esc(c.id)}" title="${this._t("panel.tooltip_rename")}">${this._esc(c.name)}</strong>${this._idBadge(c.id)}${trainingPill}`;
     return `
       <tr class="tm-row ${c.enabled === false ? "tm-row-disabled" : ""}">
         ${this._bulkMode ? `<td><input type="checkbox" data-act="bulk-toggle-row" data-id="${this._esc(c.id)}" ${this._bulkSel.has(c.id) ? "checked" : ""}></td>` : ""}
@@ -17781,6 +17790,7 @@ class TaskMatePanel extends HTMLElement {
           this._switch(this._t("panel.chore_require_photo_label"), "require_photo", d.require_photo,
             this._t("panel.chore_require_photo_hint")),
           this._choreImageField(d.reference_image_url || "", "reference_image_url"),
+          this._renderChoreTraining(d),
           this._switch(this._t("panel.chore_open_ended_label"), "open_ended", d.open_ended,
             this._t("panel.chore_open_ended_hint")),
           this._switch(this._t("panel.chore_require_availability"), "require_availability", d.require_availability,
@@ -18705,6 +18715,70 @@ class TaskMatePanel extends HTMLElement {
           ${hintHtml ? `<span class="tm-field-hint">${hintHtml}</span>` : ""}
         </div>
       </div>`;
+  }
+
+  // ── Training mode ───────────────────────────────────────────────────────
+
+  /** What the editor saves: 0 while the switch is off, else 1 to 10 (3 when blank). */
+  _choreTrainingTimes(d) {
+    if (!d || !d._training_on) return 0;
+    return Math.min(10, Math.max(1, Math.round(Number(d.training_times) || 3)));
+  }
+
+  /**
+   * Each child's place in a chore's training, for the editor:
+   * [{ id, name, done, total, finished }]. Adults never train, and a chore
+   * given to some children lists only those. `saved` is the chore as the
+   * backend last sent it (its training_done counts approved goes).
+   */
+  _choreTrainingRows(saved, children) {
+    const total = Math.min(10, Math.max(0, Math.round(Number(saved && saved.training_times) || 0)));
+    if (!total) return [];
+    const assigned = (saved.assigned_to || []);
+    const done = saved.training_done || {};
+    return (children || [])
+      .filter(k => k && !k.is_adult && (!assigned.length || assigned.includes(k.id)))
+      .map(k => {
+        const n = Math.max(0, Math.round(Number(done[k.id]) || 0));
+        return { id: k.id, name: k.name, done: Math.min(n, total), total, finished: n >= total };
+      });
+  }
+
+  /** The Training switch, how many goes, and where each child is. */
+  _renderChoreTraining(d) {
+    const parts = [
+      this._switch(this._t("panel.chore_training_label"), "_training_on", d._training_on,
+        this._t("panel.chore_training_hint"), true),
+    ];
+    if (!d._training_on) return parts.join("");
+    parts.push(this._field(this._t("panel.chore_training_times_label"), "training_times",
+      Number(d.training_times) > 0 ? d.training_times : 3, "number", this._t("panel.chore_training_times_hint")));
+    const saved = d.id ? (this._state.chores || []).find(c => c.id === d.id) : null;
+    const rows = saved ? this._choreTrainingRows(saved, this._state.children || []) : [];
+    if (rows.length) {
+      parts.push(`
+        <div class="tm-field">
+          <span class="tm-field-label">${this._t("panel.chore_training_progress_label")}</span>
+          ${rows.map(r => `
+            <div class="tm-check-row">
+              <div style="flex:1;min-width:0">${this._esc(r.finished
+                ? this._t("panel.chore_training_finished", { name: r.name })
+                : this._t("panel.chore_training_progress", { name: r.name, done: r.done, total: r.total }))}</div>
+              ${r.done > 0 ? `<button type="button" class="tm-btn" data-act="chore-training-restart"
+                data-id="${this._esc(d.id)}" data-child="${this._esc(r.id)}">${this._t("panel.chore_training_restart")}</button>` : ""}
+            </div>`).join("")}
+        </div>`);
+    }
+    return parts.join("");
+  }
+
+  async _restartChoreTraining(choreId, childId) {
+    if (!choreId || !childId) return;
+    const { ok, err } = await this._callWS({ type: "taskmate/restart_chore_training", chore_id: choreId, child_id: childId });
+    if (!ok) { this._showToast("err", this._t("panel.toast_save_failed", { error: err })); return; }
+    await this._fetchState();
+    const kid = (this._state.children || []).find(k => k.id === childId);
+    this._showToast("ok", this._t("panel.toast_chore_training_restarted", { name: kid ? kid.name : "" }));
   }
 
   /** The chore picture well (#750): thumbnail or empty state, Upload, Remove. */

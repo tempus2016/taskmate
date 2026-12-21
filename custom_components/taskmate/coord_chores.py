@@ -640,6 +640,8 @@ class ChoresMixin:
             task_type=getattr(chore, "task_type", "standard") or "standard",
             has_times=bool(chore.times),
         )
+        # Training mode: 0 (off) to MAX_TRAINING_TIMES, whatever came in.
+        chore.training_times = self.training_times(chore)
         today = dt_util.as_local(dt_util.now()).date()
         # Capture pre-update state before storage is mutated below.
         existing = self.storage.get_chore(chore.id)
@@ -693,6 +695,8 @@ class ChoresMixin:
                 summary_prefixes=extra_prefixes,
             )
         self.storage.update_chore(chore)
+        # Training switched off drops the counts kept for it.
+        self.training_on_chore_updated(chore)
         # Replacing or clearing the picture orphans the old file; delete it —
         # unless a clone still shows it (#768).
         # The same goes for the reference picture of a job done well.
@@ -756,6 +760,8 @@ class ChoresMixin:
         self.storage.remove_team_joins_for_chore(chore_id)
         # So are the steps ticked on it today (#1253).
         self.storage.remove_step_progress_for_chore(chore_id)
+        # And how far each child had got with learning it.
+        self.storage.remove_training_for_chore(chore_id)
         # A running or paused timer on it goes now, not at the midnight sweep.
         # Not snapshotted, so a restore never brings a stale timer back (#771).
         self.storage.remove_timed_sessions_for_chore(chore_id)
@@ -1139,7 +1145,12 @@ class ChoresMixin:
         auto_approve = (
             as_parent
             or child.is_adult
-            or (not chore.requires_approval and not requires_photo and not is_open_ended and not uncapped_quantity)
+            or (
+                not self.chore_needs_approval(chore, child)
+                and not requires_photo
+                and not is_open_ended
+                and not uncapped_quantity
+            )
         )
         # Won at auction (#982): the winner is paid their winning bid for this
         # occurrence instead of the chore's own points — exactly what they bid.
@@ -1318,6 +1329,8 @@ class ChoresMixin:
                 else 0
             ),
         )
+        # Training mode: a go made while the child is still learning the chore.
+        self.training_on_submitted(chore, child, completion)
 
         # Record the completion before awarding anything. Awarding can suspend
         # (a level-up or streak milestone sends a notification), and the
@@ -1357,6 +1370,7 @@ class ChoresMixin:
             if completion.early_bird_points:
                 await self._async_pay_early_bird_bonus(chore, child, completion)
             await self._async_redeem_penalty(chore, child, completion)
+            self.training_on_approved(completion)
 
         self.hass.bus.async_fire(
             "taskmate_chore_completed",
@@ -1757,7 +1771,9 @@ class ChoresMixin:
         # whose main completion must be reviewed (approval, a photo, or an
         # open-ended value) holds its sub-tasks for the same review.
         main_reviewed = bool(
-            chore.requires_approval or getattr(chore, "require_photo", False) or getattr(chore, "open_ended", False)
+            self.chore_needs_approval(chore, child)
+            or getattr(chore, "require_photo", False)
+            or getattr(chore, "open_ended", False)
         )
         needs_approval = main_reviewed and not child.is_adult
         completion = ChoreCompletion(
@@ -1947,6 +1963,7 @@ class ChoresMixin:
                     if getattr(completion, "early_bird_points", 0):
                         await self._async_pay_early_bird_bonus(chore, child, completion)
                     await self._async_redeem_penalty(chore, child, completion)
+                    self.training_on_approved(completion)
 
                     # Dismiss the mobile approval push now this completion is
                     # reviewed (covers single approve AND "approve all", which
@@ -2135,6 +2152,8 @@ class ChoresMixin:
                     self._reverse_early_bird_bonus(completion, child)
                 # And a penalty it earned back (make it right).
                 self._reverse_penalty_redemption(completion, child)
+            # One fewer approved go towards the chore's training total.
+            self.training_on_reversed(completion)
 
         bonus_completions: list = []
         is_parent = not target_completion.bonus_subtask_id
@@ -2266,6 +2285,9 @@ class ChoresMixin:
                 self.storage.remove_completion(bc.id)
 
         self.storage.remove_completion(completion_id)
+        if target_completion and not rejected:
+            # The child took their own go back: it was never a learning try.
+            self.training_on_withdrawn(target_completion)
         if target_completion and getattr(target_completion, "bounty_id", ""):
             # A bounty goes back to the same child rather than to the board
             # (#931): renewed on a rejection, as it was on their own undo.
@@ -2348,11 +2370,14 @@ class ChoresMixin:
             # A rejected submission no longer counts as "done", so a mandatory
             # chore whose period has already closed may now owe a miss that
             # end-of-period detection skipped.
-            await self.async_recheck_mandatory_miss(
-                target_completion.chore_id,
-                target_completion.child_id,
-                dt_util.as_local(target_completion.completed_at).date(),
-            )
+            # Not while the child is still learning the chore: a "not quite"
+            # in training costs nothing.
+            if not (rejected and getattr(target_completion, "training", False)):
+                await self.async_recheck_mandatory_miss(
+                    target_completion.chore_id,
+                    target_completion.child_id,
+                    dt_util.as_local(target_completion.completed_at).date(),
+                )
 
     async def async_undo_chore_approval(self, completion_id: str) -> None:
         """Undo an accidental approval: reverse the awards and return the

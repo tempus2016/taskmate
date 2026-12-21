@@ -524,6 +524,17 @@ def _build_chores_list(coordinator: TaskMateCoordinator, common: dict) -> list[d
                     step_done[kid] = ticked
             if step_done:
                 record["step_done"] = step_done
+        # Training mode: only a chore somebody is still learning carries this.
+        # {"times": N, "done": {child_id: approved so far}} lists just the
+        # children still learning; the reference picture rides along so the
+        # child card can show what the job looks like done well.
+        if getattr(c, "training_times", 0):
+            training = coordinator.training_state(c, common.get("children") or [])
+            if training:
+                reference = getattr(c, "reference_image_url", "") or ""
+                if reference:
+                    training["reference_image_url"] = images.sign_image_url(common["hass"], reference)
+                record["training"] = training
         due_days = getattr(c, "due_days", []) or []
         if due_days:
             record["due_days"] = due_days
