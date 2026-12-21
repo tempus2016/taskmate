@@ -2488,6 +2488,9 @@
     "chore_steps_none": {
       "message": "Taak “{name}” heeft geen stappen."
     },
+    "chore_training_off": {
+      "message": "De oefenmodus staat uit voor taak “{name}”."
+    },
     "chore_step_not_found": {
       "message": "Stap {step_id} niet gevonden in taak “{name}”."
     },

@@ -2488,6 +2488,9 @@
     "chore_steps_none": {
       "message": "お手伝い「{name}」にはステップがありません。"
     },
+    "chore_training_off": {
+      "message": "お手伝い「{name}」の練習モードはオフです。"
+    },
     "chore_step_not_found": {
       "message": "お手伝い「{name}」にステップ {step_id} が見つかりません。"
     },

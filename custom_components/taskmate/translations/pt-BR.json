@@ -2488,6 +2488,9 @@
     "chore_steps_none": {
       "message": "A tarefa “{name}” não tem etapas."
     },
+    "chore_training_off": {
+      "message": "O modo de aprendizado está desligado para a tarefa “{name}”."
+    },
     "chore_step_not_found": {
       "message": "Etapa {step_id} não encontrada na tarefa “{name}”."
     },

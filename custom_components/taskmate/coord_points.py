@@ -317,6 +317,7 @@ class PointsMixin:
                 and d.isoformat() not in frozen
                 and not self.is_birthday_day_off(child, d)
                 and not (child is not None and self.is_sick_day(child.id, d))
+                and not (child is not None and self.is_training_try_day(child.id, d))
             ):
                 missed.append(d)
             d += timedelta(days=1)
@@ -342,6 +343,7 @@ class PointsMixin:
                 not self.is_vacation_day(d)
                 and not self.is_birthday_day_off(child, d)
                 and not self.is_sick_day(child.id, d)
+                and not self.is_training_try_day(child.id, d)
             ):
                 return False
             d += timedelta(days=1)
@@ -681,6 +683,8 @@ class PointsMixin:
         "Weekly goal reached",
         "Weekly goal reversed",
         "All times done",
+        # Its completion owns it: undo or reject that instead.
+        "Early-bird bonus",
         "Appeal:",
         "Sibling check:",
         "Surprise bonus",

@@ -2488,6 +2488,9 @@
     "chore_steps_none": {
       "message": "Il compito «{name}» non ha passaggi."
     },
+    "chore_training_off": {
+      "message": "La modalità apprendimento è disattivata per il compito «{name}»."
+    },
     "chore_step_not_found": {
       "message": "Passaggio {step_id} non trovato nel compito «{name}»."
     },

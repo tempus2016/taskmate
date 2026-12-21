@@ -2488,6 +2488,9 @@
     "chore_steps_none": {
       "message": "La tâche « {name} » n'a pas d'étapes."
     },
+    "chore_training_off": {
+      "message": "Le mode apprentissage est désactivé pour la tâche « {name} »."
+    },
     "chore_step_not_found": {
       "message": "Étape {step_id} introuvable dans la tâche « {name} »."
     },

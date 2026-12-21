@@ -716,7 +716,7 @@ class TaskMatePanel extends HTMLElement {
       "Wish match", "Pool match",
       "Raffle tickets", "Raffle called off", "Allowance payout", "Made it right",
       "Quest complete", "Quest reversed", "Challenge complete", "Challenge reversed",
-      "Weekly goal reached", "Weekly goal reversed", "All times done",
+      "Weekly goal reached", "Weekly goal reversed", "All times done", "Early-bird bonus",
       "Appeal:", "Sibling check:", "Surprise bonus",
       "Perfect week bonus reversed", "Streak milestone reversed", "Pet shop:",
     ];
@@ -770,6 +770,8 @@ class TaskMatePanel extends HTMLElement {
       ['Raffle called off:', 'activity.reason_raffle_called_off'],
       ['Made it right undone:', 'activity.reason_made_it_right_undone'],
       ['Made it right:', 'activity.reason_made_it_right'],
+      ['Early-bird bonus reversed:', 'activity.reason_early_bird_bonus_reversed'],
+      ['Early-bird bonus:', 'activity.reason_early_bird_bonus'],
       ['All times done reversed:', 'activity.reason_all_times_done_reversed'],
       ['All times done:', 'activity.reason_all_times_done'],
       ['Weekly target bonus reversed:', 'activity.reason_weekly_target_bonus_reversed'],
@@ -1145,6 +1147,7 @@ class TaskMatePanel extends HTMLElement {
     if (act === "adjust-points-custom") { this._openAdjustDialog(t.dataset.id); return; }
     if (act === "answer-help") { this._answerHelp(t.dataset.id); return; }
     if (act && act.startsWith("boost-") && this._boostClick(act, t)) return;
+    if (act && act.startsWith("qr-") && this._qrClick(act, t)) return;
     if (act && act.startsWith("petshop-") && this._petShopClick(act, t)) return;
     if (act && (act.startsWith("st-") || act.startsWith("bin-") || act.startsWith("shop-")) && this._householdClick(act, t)) return;
     if (act && act.startsWith("spack-") && this._seasonPackClick(act, t)) return;
@@ -1188,6 +1191,7 @@ class TaskMatePanel extends HTMLElement {
     // Chores
     if (act === "add-chore")    { this._openChoreDialog(null); return; }
     if (act === "edit-chore")   { this._openChoreDialog(t.dataset.id); return; }
+    if (act === "chore-training-restart") { this._restartChoreTraining(t.dataset.id, t.dataset.child); return; }
     if (act === "toggle-row-menu") { this._toggleRowMenu(t); return; }
     if (act === "clone-chore")  { this._doCloneChore(t.dataset.id); return; }
     if (act === "request-swap") { this._openSwapDialog(t.dataset.id); return; }
@@ -1265,9 +1269,12 @@ class TaskMatePanel extends HTMLElement {
     if (act === "insights-view") {
       this._insightView = t.dataset.id;
       if (this._insightView === "economy") this._economy = null;  // always fresh
+      if (this._insightView === "attention") this._attention = null;  // always fresh
       this._render();
       return;
     }
+    if (act === "attention-ignore")   { this._ignoreAttention(t.dataset.id, true); return; }
+    if (act === "attention-unignore") { this._ignoreAttention(t.dataset.id, false); return; }
     if (act === "health-refresh") { this._health = null; this._loadHealth(); return; }
     if (act === "health-goto") {
       // Jump straight to where the problem lives rather than describing it.
@@ -1788,6 +1795,9 @@ class TaskMatePanel extends HTMLElement {
           if (out) out.textContent = this._payoutPreview(value);
         }
       }
+      // QR sheet: check the link as it is typed, without a re-render that
+      // would steal the input's focus.
+      if (this._dialog.kind === "qr-sheet" && (field === "base" || field === "path")) this._qrPaint();
       if (this._dialog.kind === "insp-pass" && field === "bonus") {
         const btn = this.querySelector('[data-act="insp-pass-save"]');
         if (btn) btn.textContent = this._inspPassLabel(value);
@@ -3126,6 +3136,7 @@ class TaskMatePanel extends HTMLElement {
       expires_on: "",
       created_date: "",
       due_time: "", early_bonus: 0, late_penalty: 0,
+      early_bird_time: "", early_bird_points: 0,
       mandatory: false, mandatory_penalty_points: 0,
       require_photo: false,
       open_ended: false,
@@ -3141,6 +3152,8 @@ class TaskMatePanel extends HTMLElement {
       tag_ids: [],
       // Set times (several times a day): "once" | "limit" (daily_limit) | "set".
       times: [], times_bonus: 0, _freq: "once",
+      // Training mode: off, and three goes when it is switched on.
+      training_times: 0, _training_on: false,
     };
     // NFC / QR tags (#923): the picker lists HA's tag registry. Load it once in
     // the background — the dialog opens straight away and repaints when it lands.
@@ -3159,6 +3172,7 @@ class TaskMatePanel extends HTMLElement {
         tag_ids: [...(c.tag_ids || [])],
         bonus_subtasks: (c.bonus_subtasks || []).map(b => ({...b})),
         steps: (c.steps || []).map(s => ({...s})),
+        _training_on: Number(c.training_times) > 0,
         visibility_operator: c.visibility_operator || "none",
         weather_block_conditions: [...(c.weather_block_conditions || [])],
         // null/undefined limits render as an empty input, not "null"
@@ -3415,6 +3429,7 @@ class TaskMatePanel extends HTMLElement {
         .filter(s => s && String(s.name || "").trim())
         .map(s => ({ ...(s.id ? { id: s.id } : {}), name: String(s.name).trim().slice(0, 100) })),
       estimated_minutes: Math.min(600, Math.max(0, Math.round(Number(d.estimated_minutes) || 0))),
+      training_times: this._choreTrainingTimes(d),
       quantity_unit: (d.task_type || "standard") === "timed" || d.open_ended ? "" : String(d.quantity_unit || "").trim().slice(0, 30),
       quantity_max: Math.min(10000, Math.max(0, Math.round(Number(d.quantity_max) || 0))),
       points: Number(d.points) || 0,
@@ -3462,6 +3477,9 @@ class TaskMatePanel extends HTMLElement {
       due_time: (d.due_time || "").trim(),
       early_bonus: Math.max(0, Number(d.early_bonus) || 0),
       late_penalty: Math.max(0, Number(d.late_penalty) || 0),
+      // Early-bird bonus: not for set times or a timed chore; no time = off.
+      early_bird_time: setTimes || (d.task_type || "standard") === "timed" ? "" : (d.early_bird_time || "").trim(),
+      early_bird_points: Math.min(1000, Math.max(0, Math.round(Number(d.early_bird_points) || 0))),
       mandatory: !!d.mandatory,
       mandatory_penalty_points: Math.max(0, Number(d.mandatory_penalty_points) || 0),
       require_photo: !!d.require_photo,
@@ -5587,7 +5605,7 @@ class TaskMatePanel extends HTMLElement {
     const view = this._insightView || "fairness";
     const switcher = `
       <div class="tm-chip-row" style="margin-bottom:14px">
-        ${["fairness", "friction", "projection", ...(this._ratingOn() || view === "quality" ? ["quality"] : []), "moods", "economy", "calendar", "health"].map(v => `
+        ${["fairness", "friction", "attention", "projection", ...(this._ratingOn() || view === "quality" ? ["quality"] : []), "moods", "economy", "calendar", "health"].map(v => `
           <button type="button" class="tm-chip-btn ${v === view ? "tm-chip-on" : ""}"
                   data-act="insights-view" data-id="${v}">
             ${this._t("panel.insights_view_" + v)}
@@ -5595,6 +5613,7 @@ class TaskMatePanel extends HTMLElement {
         `).join("")}
       </div>`;
     if (view === "friction") return switcher + this._renderFrictionReport();
+    if (view === "attention") return switcher + this._renderAttentionReport();
     if (view === "projection") return switcher + this._renderProjectionReport();
     if (view === "health") return switcher + this._renderHealthReport();
     if (view === "quality") return switcher + this._renderQualityReport();
@@ -5927,6 +5946,117 @@ class TaskMatePanel extends HTMLElement {
     this._projectionLoading = false;
     if (!ok) { this._showToast("err", err); return; }
     this._projection = res;
+    this._render();
+  }
+
+  /**
+   * Needs attention: chores that are not working over the last 30 days
+   * (never done, mostly missed, mostly sent back), each with the chore's
+   * usual Edit, Pause and Delete. Worked out on request; nothing changes
+   * until a button is pressed.
+   */
+  _renderAttentionReport() {
+    const report = this._attention;
+    if (!report) {
+      this._loadAttention();
+      return `<div class="tm-card"><div class="tm-empty">${this._t("panel.insights_loading")}</div></div>`;
+    }
+    // A chore paused or deleted from here leaves the list at once, without
+    // asking for the report again.
+    const live = new Map((this._state.chores || []).map(c => [c.id, c]));
+    const active = (r) => live.has(r.id) && live.get(r.id).enabled !== false;
+    const rows = (report.chores || []).filter(active);
+    const ignored = (report.ignored || []).filter(active);
+    const pct = (n) => this._esc(window.__taskmate_numbers ? window.__taskmate_numbers.percent(this._hass, n) : n + "%");
+    const tag = (r, flag) => {
+      if (flag === "never") return `<span class="tm-pill tm-pill-danger">${this._t("panel.attention_tag_never")}</span>`;
+      if (flag === "missed") return `<span class="tm-pill tm-pill-warn">${this._t("panel.attention_tag_missed", { percent: pct(r.missed_percent) })}</span>`;
+      return `<span class="tm-pill tm-pill-sentback">${this._t("panel.attention_tag_rejected", { percent: pct(r.rejected_percent) })}</span>`;
+    };
+    const detail = (r) => {
+      const parts = [];
+      if (r.flags.includes("never")) parts.push(this._t("panel.attention_due", { count: r.due }));
+      if (r.flags.includes("missed")) parts.push(this._ltrNums(this._t("panel.attention_done_of", { done: r.done, due: r.due })));
+      if (r.flags.includes("rejected")) {
+        parts.push(this._ltrNums(this._t("panel.attention_rejected_of", { rejected: r.rejected, attempts: r.attempts })));
+        if (r.top_reason) parts.push(this._t("panel.attention_top_reason", { reason: this._esc(r.top_reason) }));
+      }
+      const names = (r.children || []).slice(0, 3).map(n => this._esc(n));
+      if ((r.children || []).length > 3) names.push(`+${this._fmtNum(r.children.length - 3)}`);
+      if (names.length) parts.push(names.join(", "));
+      return parts.join(" · ");
+    };
+    const icon = (r) => /^[a-z]+:/.test(r.icon || "")
+      ? `<ha-icon icon="${this._esc(r.icon)}"></ha-icon>`
+      : (r.icon ? this._esc(r.icon) : `<ha-icon icon="mdi:check-circle-outline"></ha-icon>`);
+    const id = (r) => this._esc(r.id);
+
+    return `
+      <div class="tm-card">
+        <div class="tm-card-head">
+          <h2>${this._t("panel.insights_view_attention")}</h2>
+          <span class="tm-meta">${this._t("panel.insights_last_days", { days: report.days })}</span>
+        </div>
+        <span class="tm-field-hint">${this._t("panel.attention_intro", { start: this._fmtIsoDate(report.start), end: this._fmtIsoDate(report.end), count: report.min_due })}</span>
+
+        ${rows.length === 0 ? `
+          <div class="tm-verdict tm-verdict-ok">${this._t("panel.attention_none")}</div>
+        ` : `
+          <div class="tm-verdict tm-verdict-warn">${this._tn("panel.attention_count", rows.length)}</div>
+          <div class="tm-att-list">
+            ${rows.map(r => `
+              <div class="tm-att-row">
+                <div class="tm-att-ico">${icon(r)}</div>
+                <div class="tm-att-main">
+                  <div class="tm-att-name"><strong>${this._esc(r.name)}</strong>${r.flags.map(f => tag(r, f)).join("")}</div>
+                  <div class="tm-meta">${detail(r)}</div>
+                </div>
+                <div class="tm-att-btns">
+                  <button type="button" class="tm-btn tm-btn-sm" data-act="edit-chore" data-id="${id(r)}">${this._t("panel.btn_edit")}</button>
+                  <button type="button" class="tm-btn tm-btn-sm" data-act="toggle-chore-active" data-id="${id(r)}">${this._t("panel.attention_pause")}</button>
+                  <button type="button" class="tm-btn tm-btn-sm" data-act="attention-ignore" data-id="${id(r)}" title="${this._t("panel.attention_ignore_hint", { days: report.ignore_days })}">${this._t("panel.attention_ignore")}</button>
+                  <button type="button" class="tm-btn tm-btn-sm tm-btn-danger" data-act="delete-chore" data-id="${id(r)}">${this._t("panel.btn_delete")}</button>
+                </div>
+              </div>
+            `).join("")}
+          </div>
+        `}
+        ${ignored.length ? `
+          <h3 class="tm-att-ignored-head">${this._t("panel.attention_ignored_title")}</h3>
+          <div class="tm-att-list">
+            ${ignored.map(r => `
+              <div class="tm-att-row tm-att-row-ignored">
+                <div class="tm-att-main">
+                  <div class="tm-att-name"><strong>${this._esc(r.name)}</strong></div>
+                  <div class="tm-meta">${this._t("panel.attention_ignored_until", { date: this._fmtIsoDate(r.until) })}</div>
+                </div>
+                <div class="tm-att-btns">
+                  <button type="button" class="tm-btn tm-btn-sm" data-act="attention-unignore" data-id="${id(r)}">${this._t("panel.attention_show_again")}</button>
+                </div>
+              </div>
+            `).join("")}
+          </div>
+        ` : ""}
+        <span class="tm-field-hint">${this._t("panel.attention_note", { days: report.days })}</span>
+      </div>
+    `;
+  }
+
+  async _loadAttention() {
+    if (this._attentionLoading) return;
+    this._attentionLoading = true;
+    const { ok, res, err } = await this._callWS({ type: "taskmate/reports/needs_attention" });
+    this._attentionLoading = false;
+    if (!ok) { this._showToast("err", err); return; }
+    this._attention = res;
+    this._render();
+  }
+
+  async _ignoreAttention(choreId, ignore) {
+    const { ok, res, err } = await this._callWS({ type: "taskmate/reports/needs_attention/ignore", chore_id: choreId, ignore });
+    if (!ok) { this._showToast("err", err); return; }
+    this._attention = res;
+    if (ignore) this._showToast("ok", this._t("panel.attention_ignored_toast", { days: res.ignore_days }));
     this._render();
   }
 
@@ -7217,6 +7347,190 @@ class TaskMatePanel extends HTMLElement {
     if (!ok) { this._showToast("err", err); return; }
     this._binPreview = (res && res.collections) || [];
     this._render();
+  }
+
+  // ---- QR chore sheet ----------------------------------------------------
+  // A printable sheet of QR codes, one per chore, to stick where the chore
+  // happens. Each code is a plain link into this family's own Home Assistant:
+  // the dashboard page chosen here, plus ?taskmate_chore=<id>, which the Child
+  // card and the Kiosk read to point that chore out. A scan completes
+  // nothing; whoever scanned is logged in as themselves and still taps Done.
+  // Everything is built in this browser (taskmate-qr.js): no service is
+  // called and nothing is stored on the server. The address and page are
+  // remembered in this browser only.
+
+  _qrSaved() {
+    try {
+      const v = JSON.parse(localStorage.getItem("taskmate-qr-sheet") || "{}");
+      return v && typeof v === "object" ? v : {};
+    } catch (_) { return {}; }
+  }
+
+  _qrChores() {
+    return this._sortChoresByDisplayOrder(this._state.chores || []).filter(c => c.enabled !== false);
+  }
+
+  _qrOpen() {
+    const saved = this._qrSaved();
+    this._openDialog({ kind: "qr-sheet", data: {
+      base: typeof saved.base === "string" && saved.base ? saved.base : window.location.origin,
+      path: typeof saved.path === "string" ? saved.path : "",
+      per_page: Number(saved.per_page) === 12 ? 12 : 6,
+      ids: this._qrChores().map(c => c.id),
+    } });
+    // Nothing here is saved to the server, so closing never asks about unsaved changes.
+    this._dialogInitialHash = null;
+    // The code drawer loads on demand: nobody who never prints a sheet fetches it.
+    this._qrLoad().then(() => this._qrPaint());
+    // Offer this Home Assistant's dashboards as suggestions for the page.
+    if (!this._qrPages && this._hass && this._hass.callWS) {
+      this._hass.callWS({ type: "lovelace/dashboards/list" }).then((list) => {
+        this._qrPages = ["/lovelace", ...(list || []).map(d => d && d.url_path ? `/${d.url_path}` : "").filter(Boolean)];
+        const el = this.querySelector('[data-role="qr-pages"]');
+        if (el) el.innerHTML = this._qrPageOptions();
+      }).catch(() => { this._qrPages = []; });
+    }
+  }
+
+  _qrPageOptions() {
+    return (this._qrPages || []).map(p => `<option value="${this._esc(p)}"></option>`).join("");
+  }
+
+  async _qrLoad() {
+    if (!window.__taskmate_qr) {
+      try { await import(`/taskmate/taskmate-qr.js?v=${PANEL_VERSION}`); } catch (_) { /* reported when printing */ }
+    }
+    return window.__taskmate_qr || null;
+  }
+
+  /** What is wrong with the sheet as set up, as a message, or "" when it can print. */
+  _qrProblem(d) {
+    const qr = window.__taskmate_qr;
+    if (!qr) return "";
+    // The longest chore id decides whether every link fits.
+    const longest = d.ids.reduce((a, id) => (String(id).length > a.length ? String(id) : a), "0000000000000000");
+    const link = qr.choreLink(d.base, d.path, longest);
+    if (link.error) return this._t(`panel.qr_err_${link.error}`);
+    if (!d.ids.length) return this._t("panel.qr_err_none");
+    return "";
+  }
+
+  /** Refresh the example link, the warning and the Print button in place. */
+  _qrPaint() {
+    const d = this._dialog && this._dialog.kind === "qr-sheet" ? this._dialog.data : null;
+    if (!d) return;
+    const qr = window.__taskmate_qr;
+    const problem = this._qrProblem(d);
+    const out = this.querySelector('[data-role="qr-preview"]');
+    if (out) {
+      const link = qr ? qr.choreLink(d.base, d.path, d.ids[0] || "0000000000000000") : {};
+      out.textContent = problem || (link.url ? this._t("panel.qr_example", { url: link.url }) : "");
+      out.classList.toggle("tm-qr-bad", !!problem);
+    }
+    const btn = this.querySelector('[data-act="qr-print"]');
+    if (btn) btn.disabled = !!problem;
+  }
+
+  _renderQrSheetDialog() {
+    const d = this._dialog.data;
+    const chores = this._qrChores();
+    const chip = (act, id, on, label) =>
+      `<button type="button" class="tm-chip-btn ${on ? "tm-chip-on" : ""}" aria-pressed="${on}" data-act="${act}" data-id="${this._esc(id)}">${label}</button>`;
+    const qr = window.__taskmate_qr;
+    const problem = this._qrProblem(d);
+    const link = qr ? qr.choreLink(d.base, d.path, d.ids[0] || "0000000000000000") : {};
+    const body = `
+      <p class="tm-meta">${this._t("panel.qr_intro")}</p>
+      <div class="tm-field">
+        <span class="tm-field-label">${this._t("panel.qr_base")}</span>
+        <input class="tm-input" type="url" inputmode="url" dir="ltr" data-field="base" maxlength="120" value="${this._esc(d.base || "")}" placeholder="https://">
+        <span class="tm-field-hint">${this._t("panel.qr_base_hint")}</span>
+      </div>
+      <div class="tm-field">
+        <span class="tm-field-label">${this._t("panel.qr_path")}</span>
+        <input class="tm-input" type="text" dir="ltr" data-field="path" maxlength="120" list="tm-qr-pages" autocapitalize="off" autocomplete="off" spellcheck="false" value="${this._esc(d.path || "")}" placeholder="/dashboard-kids/chores">
+        <datalist id="tm-qr-pages" data-role="qr-pages">${this._qrPageOptions()}</datalist>
+        <span class="tm-field-hint">${this._t("panel.qr_path_hint")}</span>
+      </div>
+      <div class="tm-field">
+        <span class="tm-field-label">${this._t("panel.qr_per_page")}</span>
+        <div class="tm-chip-row">${[6, 12].map(n => chip("qr-per", n, d.per_page === n, this._fmtNum(n))).join("")}</div>
+      </div>
+      <div class="tm-field">
+        <span class="tm-field-label">${this._t("panel.qr_chores")} <span class="tm-toolbar-count">${this._fmtNum(d.ids.length)}</span></span>
+        <div class="tm-chip-row">
+          <button type="button" class="tm-btn tm-btn-sm" data-act="qr-all">${this._t("panel.qr_all")}</button>
+          <button type="button" class="tm-btn tm-btn-sm" data-act="qr-none">${this._t("panel.qr_none")}</button>
+        </div>
+        <div class="tm-chip-row tm-qr-chores">
+          ${chores.map(c => chip("qr-chore", c.id, d.ids.includes(c.id), this._esc(c.name))).join("")}
+        </div>
+      </div>
+      <div class="tm-qr-preview ${problem ? "tm-qr-bad" : ""}" data-role="qr-preview" role="status">${this._esc(problem || (link.url ? this._t("panel.qr_example", { url: link.url }) : ""))}</div>`;
+    return this._dialogShell(this._t("panel.qr_dialog_title"), body,
+      `<button type="button" class="tm-btn" data-act="close-dialog">${this._t("panel.btn_cancel")}</button>
+       <button type="button" class="tm-btn tm-btn-raised" data-act="qr-print" ${problem ? "disabled" : ""}><ha-icon icon="mdi:printer-outline"></ha-icon>${this._t("panel.qr_print")}</button>`);
+  }
+
+  _qrClick(act, t) {
+    if (act === "qr-open") { this._qrOpen(); return true; }
+    const d = this._dialog && this._dialog.kind === "qr-sheet" ? this._dialog.data : null;
+    if (!d) return false;
+    switch (act) {
+      case "qr-per": d.per_page = Number(t.dataset.id) === 12 ? 12 : 6; break;
+      case "qr-all": d.ids = this._qrChores().map(c => c.id); break;
+      case "qr-none": d.ids = []; break;
+      case "qr-chore": {
+        const id = t.dataset.id;
+        // Kept in the list's own order, so the sheet prints in the order shown.
+        const on = new Set(d.ids.includes(id) ? d.ids.filter(x => x !== id) : [...d.ids, id]);
+        d.ids = this._qrChores().map(c => c.id).filter(x => on.has(x));
+        break;
+      }
+      case "qr-print": this._qrPrint(); return true;
+      default: return false;
+    }
+    this._render();
+    return true;
+  }
+
+  /**
+   * Opens a tab first (so a popup blocker allows it), then fills it with the
+   * sheet. Built here in the browser: the page has no scripts and fetches
+   * nothing.
+   */
+  async _qrPrint() {
+    const d = this._dialog && this._dialog.kind === "qr-sheet" ? this._dialog.data : null;
+    if (!d) return;
+    const win = window.open("", "_blank");
+    if (!win) { this._showToast("err", this._t("panel.qr_popup_blocked")); return; }
+    const qr = await this._qrLoad();
+    const problem = qr ? this._qrProblem(d) : this._t("panel.qr_err_load");
+    if (problem) {
+      win.close();
+      this._showToast("err", problem);
+      return;
+    }
+    const byId = Object.fromEntries((this._state.chores || []).map(c => [c.id, c]));
+    const pointsName = this._pointsName();
+    const items = d.ids.map(id => byId[id]).filter(Boolean).map(c => ({
+      name: c.name,
+      sub: `${this._t("panel.qr_sheet_scan")} · ${this._fmtNum(Number(c.points) || 0)} ${pointsName}`,
+      url: qr.choreLink(d.base, d.path, c.id).url,
+    }));
+    try {
+      localStorage.setItem("taskmate-qr-sheet", JSON.stringify({ base: String(d.base || "").trim(), path: String(d.path || "").trim(), per_page: d.per_page }));
+    } catch (_) { /* storage blocked */ }
+    win.document.open();
+    win.document.write(qr.sheetHtml({
+      title: this._t("panel.qr_sheet_title"),
+      footer: this._t("panel.qr_sheet_foot"),
+      lang: (this._hass && this._hass.locale && this._hass.locale.language) || (this._hass && this._hass.language) || "en",
+      dir: this.getAttribute("dir") === "rtl" ? "rtl" : "ltr",
+      perPage: d.per_page,
+      items,
+    }));
+    win.document.close();
   }
 
   _boostClick(act, t) {
@@ -10483,6 +10797,7 @@ class TaskMatePanel extends HTMLElement {
         <button type="button" class="tm-btn" data-act="reorder-chores-global">${this._t("panel.btn_reorder_chores")}</button>
         <button type="button" class="tm-btn" data-act="bulk-add-chore">${this._t("panel.btn_bulk_add")}</button>
         <button type="button" class="tm-btn" data-act="lib-open" data-v="chores"><ha-icon icon="mdi:bookshelf"></ha-icon>${this._t("library.btn")}</button>
+        ${all.length > 0 ? `<button type="button" class="tm-btn" data-act="qr-open" title="${this._esc(this._t("panel.qr_btn_hint"))}"><ha-icon icon="mdi:qrcode"></ha-icon>${this._t("panel.qr_btn")}</button>` : ""}
         ${this._choresOnly() ? "" : `<button type="button" class="tm-btn" data-act="tpl-add-from">${this._t("panel.btn_from_template")}</button>
         <button type="button" class="tm-btn" data-act="tpl-save-from">${this._t("panel.btn_save_as_template")}</button>`}
         ${all.length > 0 ? `<button type="button" class="tm-btn ${this._bulkMode ? "tm-btn-on" : ""}" data-act="bulk-toggle">${this._bulkMode ? this._t("panel.bulk_done") : this._t("panel.bulk_select")}</button>` : ""}
@@ -10683,13 +10998,17 @@ class TaskMatePanel extends HTMLElement {
     const teamPill = Number(c.team_size) >= 2
       ? ` <span class="tm-pill tm-pill-accent">${this._t("panel.chore_team_pill", { count: Number(c.team_size) })}</span>`
       : "";
+    // Training mode: on the row while the chore has it switched on.
+    const trainingPill = Number(c.training_times) > 0
+      ? ` <span class="tm-pill tm-pill-info" title="${this._esc(this._t("panel.chore_training_pill_title", { count: Number(c.training_times) }))}">🎓 ${this._t("panel.chore_training_pill")}</span>`
+      : "";
     const modeBadge = c.assignment_mode && c.assignment_mode !== "everyone"
       ? `<span class="tm-pill tm-pill-${this._esc(c.assignment_mode)}">${this._t(`panel.assign_${c.assignment_mode}_short`)}</span>` : "";
     const nameCell = renaming
       ? `<input class="tm-inline-input" type="text" data-field="_inlineRename" value="${this._esc(this._inlineRename.value)}" autofocus>
          <button type="button" class="tm-icon-btn" data-act="rename-chore-commit" title="${this._t("panel.tooltip_save")}">✓</button>
          <button type="button" class="tm-icon-btn" data-act="rename-chore-cancel" title="${this._t("panel.tooltip_cancel")}">✕</button>`
-      : `<strong data-rename="chore" data-id="${this._esc(c.id)}" title="${this._t("panel.tooltip_rename")}">${this._esc(c.name)}</strong>${this._idBadge(c.id)}`;
+      : `<strong data-rename="chore" data-id="${this._esc(c.id)}" title="${this._t("panel.tooltip_rename")}">${this._esc(c.name)}</strong>${this._idBadge(c.id)}${trainingPill}`;
     return `
       <tr class="tm-row ${c.enabled === false ? "tm-row-disabled" : ""}">
         ${this._bulkMode ? `<td><input type="checkbox" data-act="bulk-toggle-row" data-id="${this._esc(c.id)}" ${this._bulkSel.has(c.id) ? "checked" : ""}></td>` : ""}
@@ -16725,6 +17044,7 @@ class TaskMatePanel extends HTMLElement {
     if (this._dialog.kind === "choice_set")   return this._renderChoiceSetDialog();
     if (this._dialog.kind === "bounty")       return this._renderBountyDialog();
     if (this._dialog.kind === "boost")        return this._renderBoostDialog();
+    if (this._dialog.kind === "qr-sheet")     return this._renderQrSheetDialog();
     if (this._dialog.kind === "boost-rule")   return this._renderBoostRuleDialog();
     if (this._dialog.kind === "pet-item")     return this._renderPetItemDialog();
     if (this._dialog.kind === "auction")      return this._renderAuctionDialog();
@@ -17409,6 +17729,14 @@ class TaskMatePanel extends HTMLElement {
             ${d._freq !== "limit" ? "" : this._field(this._t("panel.chore_daily_limit_label"), "daily_limit", d.daily_limit, "number",
               d.assignment_mode === "first_come" ? this._esc(this._t("panel.chore_daily_limit_shared_hint")) : "")}
           </div>`,
+          // Early-bird bonus: extra points for marking it done before a time
+          // of day. A chore with set times has a window per time instead.
+          isTimedTask || d._freq === "set" ? "" : `<div class="tm-field-row">
+            ${this._timeField(this._t("panel.chore_early_bird_time_label"), "early_bird_time", d.early_bird_time || "",
+              this._esc(this._t("panel.chore_early_bird_time_hint")))}
+            ${this._field(this._t("panel.chore_early_bird_points_label"), "early_bird_points", d.early_bird_points || 0, "number",
+              this._esc(this._t("panel.chore_early_bird_points_hint")))}
+          </div>`,
           `<div class="tm-field-row">
             ${this._select(this._t("panel.chore_difficulty_label"), "difficulty", d.difficulty || "medium", [
               { v: "easy", l: this._t("panel.difficulty_easy") },
@@ -17518,6 +17846,7 @@ class TaskMatePanel extends HTMLElement {
           this._switch(this._t("panel.chore_require_photo_label"), "require_photo", d.require_photo,
             this._t("panel.chore_require_photo_hint")),
           this._choreImageField(d.reference_image_url || "", "reference_image_url"),
+          this._renderChoreTraining(d),
           this._switch(this._t("panel.chore_open_ended_label"), "open_ended", d.open_ended,
             this._t("panel.chore_open_ended_hint")),
           this._switch(this._t("panel.chore_require_availability"), "require_availability", d.require_availability,
@@ -18476,6 +18805,70 @@ class TaskMatePanel extends HTMLElement {
           ${hintHtml ? `<span class="tm-field-hint">${hintHtml}</span>` : ""}
         </div>
       </div>`;
+  }
+
+  // ── Training mode ───────────────────────────────────────────────────────
+
+  /** What the editor saves: 0 while the switch is off, else 1 to 10 (3 when blank). */
+  _choreTrainingTimes(d) {
+    if (!d || !d._training_on) return 0;
+    return Math.min(10, Math.max(1, Math.round(Number(d.training_times) || 3)));
+  }
+
+  /**
+   * Each child's place in a chore's training, for the editor:
+   * [{ id, name, done, total, finished }]. Adults never train, and a chore
+   * given to some children lists only those. `saved` is the chore as the
+   * backend last sent it (its training_done counts approved goes).
+   */
+  _choreTrainingRows(saved, children) {
+    const total = Math.min(10, Math.max(0, Math.round(Number(saved && saved.training_times) || 0)));
+    if (!total) return [];
+    const assigned = (saved.assigned_to || []);
+    const done = saved.training_done || {};
+    return (children || [])
+      .filter(k => k && !k.is_adult && (!assigned.length || assigned.includes(k.id)))
+      .map(k => {
+        const n = Math.max(0, Math.round(Number(done[k.id]) || 0));
+        return { id: k.id, name: k.name, done: Math.min(n, total), total, finished: n >= total };
+      });
+  }
+
+  /** The Training switch, how many goes, and where each child is. */
+  _renderChoreTraining(d) {
+    const parts = [
+      this._switch(this._t("panel.chore_training_label"), "_training_on", d._training_on,
+        this._t("panel.chore_training_hint"), true),
+    ];
+    if (!d._training_on) return parts.join("");
+    parts.push(this._field(this._t("panel.chore_training_times_label"), "training_times",
+      Number(d.training_times) > 0 ? d.training_times : 3, "number", this._t("panel.chore_training_times_hint")));
+    const saved = d.id ? (this._state.chores || []).find(c => c.id === d.id) : null;
+    const rows = saved ? this._choreTrainingRows(saved, this._state.children || []) : [];
+    if (rows.length) {
+      parts.push(`
+        <div class="tm-field">
+          <span class="tm-field-label">${this._t("panel.chore_training_progress_label")}</span>
+          ${rows.map(r => `
+            <div class="tm-check-row">
+              <div style="flex:1;min-width:0">${this._esc(r.finished
+                ? this._t("panel.chore_training_finished", { name: r.name })
+                : this._t("panel.chore_training_progress", { name: r.name, done: r.done, total: r.total }))}</div>
+              ${r.done > 0 ? `<button type="button" class="tm-btn" data-act="chore-training-restart"
+                data-id="${this._esc(d.id)}" data-child="${this._esc(r.id)}">${this._t("panel.chore_training_restart")}</button>` : ""}
+            </div>`).join("")}
+        </div>`);
+    }
+    return parts.join("");
+  }
+
+  async _restartChoreTraining(choreId, childId) {
+    if (!choreId || !childId) return;
+    const { ok, err } = await this._callWS({ type: "taskmate/restart_chore_training", chore_id: choreId, child_id: childId });
+    if (!ok) { this._showToast("err", this._t("panel.toast_save_failed", { error: err })); return; }
+    await this._fetchState();
+    const kid = (this._state.children || []).find(k => k.id === childId);
+    this._showToast("ok", this._t("panel.toast_chore_training_restarted", { name: kid ? kid.name : "" }));
   }
 
   /** The chore picture well (#750): thumbnail or empty state, Upload, Remove. */
@@ -20629,6 +21022,27 @@ class TaskMatePanel extends HTMLElement {
       .tm-fric-fine     { background: rgba(46, 125, 50, 0.14); color: #2e7d32; }
       .tm-fric-unknown  { background: var(--tm-surface-0); color: var(--tm-text-muted); }
       .tm-fric-misses { color: #ef6c00; font-weight: 800; font-size: 12px; }
+      /* Insights: Needs attention */
+      .tm-att-list { display: flex; flex-direction: column; }
+      .tm-att-row {
+        display: flex; align-items: center; gap: 12px; padding: 10px 0;
+        border-top: 1px solid var(--tm-border);
+      }
+      .tm-att-list > .tm-att-row:first-child { border-top: 0; }
+      .tm-att-ico {
+        flex: 0 0 36px; height: 36px; border-radius: 10px; display: grid; place-items: center;
+        background: var(--tm-surface-2); font-size: 18px; --mdc-icon-size: 20px;
+      }
+      .tm-att-main { flex: 1 1 200px; min-width: 0; }
+      .tm-att-name { overflow-wrap: anywhere; }
+      .tm-att-main .tm-meta { display: block; overflow-wrap: anywhere; }
+      .tm-att-btns { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
+      .tm-att-ignored-head { margin: 18px 0 2px; font-size: 13px; color: var(--tm-text-muted); }
+      .tm-pill-sentback { background: rgba(126, 87, 194, 0.14); color: #7e57c2; border-color: rgba(126, 87, 194, 0.35); }
+      @media (max-width: 600px) {
+        .tm-att-row { flex-wrap: wrap; }
+        .tm-att-btns { flex-basis: 100%; justify-content: flex-start; }
+      }
 
       /* Timed unlock allowlist (#678) */
       .tm-setting-stack { flex-direction: column; align-items: stretch; }
@@ -21691,6 +22105,13 @@ class TaskMatePanel extends HTMLElement {
       .tm-boost-row .tm-help-text { flex: 1; }
       .tm-boost-ic { width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; font-size: 1.2rem; background: var(--secondary-background-color); flex: none; }
       .tm-boost-live .tm-boost-ic { background: #fff1e0; }
+      .tm-qr-chores { margin-top: 8px; max-height: 220px; overflow-y: auto; }
+      .tm-qr-preview {
+        background: var(--tm-surface-2); border-radius: 10px; padding: 10px 12px;
+        color: var(--tm-text-faint); font-size: .86rem; overflow-wrap: anywhere; min-height: 1.2em;
+      }
+      .tm-qr-preview:empty { display: none; }
+      .tm-qr-preview.tm-qr-bad { color: var(--error-color, #b3261e); }
       .tm-boost-preview { background: #fff8ef; border: 1px dashed #ffc778; border-radius: 10px; padding: 10px 12px; color: #6b3a00; font-size: .92rem; }
       .tm-setting-top { align-items: flex-start; }
       .tm-boost-radios, .tm-boost-cks, .tm-boost-rules { display: flex; flex-direction: column; gap: 8px; flex: 1; min-width: 0; }
