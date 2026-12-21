@@ -242,6 +242,7 @@ class TaskMateChildCard extends LitElement {
     this._maybeRecordConfetti(attrs);
     this._maybeBoostTakeover(attrs);
     this._scheduleUndoExpiry(attrs);
+    this._revealScanned();
     const sessions = attrs.active_timed_sessions || [];
     const hasRunning = sessions.some(s => s.state === 'running' && s.child_id === this.config?.child_id);
     // A reactive chore's countdown (#674) has to keep ticking too, otherwise it
@@ -1249,6 +1250,11 @@ class TaskMateChildCard extends LitElement {
       .tm-insp-tag.is-redo { background: #e67e22; }
       .tm-insp-tag.is-failed { background: var(--tmd-dim, #7f8c8d); }
       .chore-card.tm-insp-row-open, .tm-insp-row-open { outline: 2px dashed #f39c12; outline-offset: -2px; }
+      /* The chore a printed QR code opened this page for: a still ring, drawn
+         inside the row so no clipping parent can cut it off. */
+      .chore-card.tm-scanned, .tm-scanned {
+        outline: 4px solid var(--tmd-accent, var(--primary-color, #03a9f4)); outline-offset: -4px;
+      }
       .chore-card.tm-insp-row-passed, .tm-insp-row-passed { box-shadow: inset 0 0 0 2px #f1c40f; }
       .tm-insp-note {
         margin: 3px 0 2px; padding: 4px 8px; border-radius: 8px;
@@ -4555,7 +4561,7 @@ class TaskMateChildCard extends LitElement {
     if (rows.length === 0) return this._designEmpty(child);
     return html`<div class="tmd-chores">
       ${rows.map(r => r.timed ? this._designTimed(r) : html`
-        <div class="tmd-chore ${r.done ? "done" : ""} ${r.awaiting ? "awaiting" : ""} ${r.mandatory ? "mandatory" : ""} ${r.dimmed ? "dimmed" : ""} ${this._inspectionRowClass(r.chore, r.child)}" style="--ac:${r.tone}">
+        <div class="tmd-chore ${r.done ? "done" : ""} ${r.awaiting ? "awaiting" : ""} ${r.mandatory ? "mandatory" : ""} ${r.dimmed ? "dimmed" : ""} ${this._inspectionRowClass(r.chore, r.child)} ${this._scanClass(r.chore)}" style="--ac:${r.tone}">
           ${r.hasPicture
             ? html`<span class="ch-emoji">${r.glyph}</span>`
             : html`<div class="num-badge" style="${r.awaiting ? "--ac:var(--tmd-warn)" : r.done ? "--ac:var(--tmd-good)" : ""}">${r.awaiting ? html`<ha-icon icon="mdi:timer-sand"></ha-icon>` : r.done ? "✓" : r.index + 1}</div>`}
@@ -4576,7 +4582,7 @@ class TaskMateChildCard extends LitElement {
     if (rows.length === 0) return this._designEmpty(child);
     return html`<div class="grid tmd-quests">
       ${rows.map(r => r.timed ? this._designTimed(r) : html`
-        <div class="tmd-quest ${r.done ? "done" : ""} ${r.awaiting ? "awaiting" : ""} ${r.mandatory ? "mandatory" : ""} ${r.dimmed ? "dimmed" : ""} ${this._inspectionRowClass(r.chore, r.child)}" style="--ac:${r.tone}">
+        <div class="tmd-quest ${r.done ? "done" : ""} ${r.awaiting ? "awaiting" : ""} ${r.mandatory ? "mandatory" : ""} ${r.dimmed ? "dimmed" : ""} ${this._inspectionRowClass(r.chore, r.child)} ${this._scanClass(r.chore)}" style="--ac:${r.tone}">
           <div class="num q-num" style="${r.awaiting ? "color:var(--tmd-warn)" : r.done ? "color:var(--tmd-good)" : ""}">${r.awaiting ? html`<ha-icon icon="mdi:timer-sand"></ha-icon>` : r.done ? "✓" : String(r.index + 1).padStart(2, "0")}</div>
           <span class="q-emoji">${r.glyph}</span>
           <div class="q-mid">
@@ -4600,7 +4606,7 @@ class TaskMateChildCard extends LitElement {
     if (rows.length === 0) return this._designEmpty(child);
     return html`<div class="tmd-checklist">
       ${rows.map(r => r.timed ? this._designTimed(r) : html`
-        <div class="tmd-check ${r.done ? "done" : ""} ${r.awaiting ? "awaiting" : ""} ${r.mandatory ? "mandatory" : ""} ${r.dimmed ? "dimmed" : ""} ${this._inspectionRowClass(r.chore, r.child)}" style="--ac:${r.tone}">
+        <div class="tmd-check ${r.done ? "done" : ""} ${r.awaiting ? "awaiting" : ""} ${r.mandatory ? "mandatory" : ""} ${r.dimmed ? "dimmed" : ""} ${this._inspectionRowClass(r.chore, r.child)} ${this._scanClass(r.chore)}" style="--ac:${r.tone}">
           <div class="c-num" style="${r.awaiting ? "--ac:var(--tmd-warn)" : r.done ? "--ac:var(--tmd-good)" : ""}"
             aria-hidden="${this.getAttribute?.("data-tm-design") === "graphite" ? "true" : "false"}">${r.awaiting ? html`<ha-icon icon="mdi:timer-sand"></ha-icon>` : r.done ? "✓" : r.index + 1}</div>
           <span class="c-emoji">${r.glyph}</span>
@@ -5723,7 +5729,7 @@ class TaskMateChildCard extends LitElement {
 
     return html`
       <button
-        class="pre-tile ${isDone ? 'done' : ''} ${isAwaiting ? 'awaiting' : ''} ${armed ? 'undo-armed' : ''} ${isLoading ? 'loading' : ''} ${available ? '' : 'locked'}"
+        class="pre-tile ${isDone ? 'done' : ''} ${isAwaiting ? 'awaiting' : ''} ${armed ? 'undo-armed' : ''} ${isLoading ? 'loading' : ''} ${available ? '' : 'locked'} ${this._scanClass(chore)}"
         ?disabled=${isLoading || !available}
         aria-label="${armed ? this._t("child.pre_reader_undo_confirm", { name: chore.name }) : tileLabel}"
         title="${isAwaiting ? `${chore.name}, ${this._t('child.awaiting_approval')}` : chore.name}"
@@ -6103,7 +6109,7 @@ class TaskMateChildCard extends LitElement {
 
     return html`
       <div
-        class="chore-card ${chore._setTime ? `tm-set-time st-row-${chore._setTimeState}` : ""} ${setTimeLocked && chore._setTimeState === 'missed' ? "time-elapsed" : ""} ${chore.mandatory ? "mandatory" : ""} ${isLoading ? "loading" : ""} ${isCelebrating ? "celebrating" : ""} ${isCompletedForToday ? "completed" : ""} ${isAwaiting ? "awaiting" : ""} ${notDueToday ? "not-due-today" : ""} ${notAvailableRecurrence || weeklyDone ? "recurrence-unavailable" : ""} ${notAvailableFirstCome ? "first-come-unavailable" : ""} ${timeElapsed ? "time-elapsed" : ""} ${isLockedPreview ? "chore-locked" : ""} ${depDimmed ? "dependency-blocked" : ""} ${this._inspectionRowClass(chore, child)}"
+        class="chore-card ${chore._setTime ? `tm-set-time st-row-${chore._setTimeState}` : ""} ${setTimeLocked && chore._setTimeState === 'missed' ? "time-elapsed" : ""} ${chore.mandatory ? "mandatory" : ""} ${isLoading ? "loading" : ""} ${isCelebrating ? "celebrating" : ""} ${isCompletedForToday ? "completed" : ""} ${isAwaiting ? "awaiting" : ""} ${notDueToday ? "not-due-today" : ""} ${notAvailableRecurrence || weeklyDone ? "recurrence-unavailable" : ""} ${notAvailableFirstCome ? "first-come-unavailable" : ""} ${timeElapsed ? "time-elapsed" : ""} ${isLockedPreview ? "chore-locked" : ""} ${depDimmed ? "dependency-blocked" : ""} ${this._inspectionRowClass(chore, child)} ${this._scanClass(chore)}"
         role="button"
         tabindex="${isInteractive ? '0' : '-1'}"
         aria-disabled="${isInteractive ? 'false' : 'true'}"
@@ -6377,7 +6383,7 @@ class TaskMateChildCard extends LitElement {
     };
 
     return html`
-      <div class="timed-chore-card ${state} ${isLoading ? 'loading' : ''} ${timedDimmed ? 'tm-timed-locked' : ''}"
+      <div class="timed-chore-card ${state} ${isLoading ? 'loading' : ''} ${timedDimmed ? 'tm-timed-locked' : ''} ${this._scanClass(chore)}"
         title="${lockReason}">
         <div class="timed-top-row">
           <div class="chore-number-wrapper">
@@ -8757,6 +8763,23 @@ class TaskMateChildCard extends LitElement {
           </div>
         </div>`;
     })}`;
+  }
+
+  /** Extra class for the chore a printed QR code opened this page for (see
+   *  __taskmate_scanned_chore). It only points the chore out: the child still
+   *  taps Done. Empty on a page that was not opened from a code. */
+  _scanClass(chore) {
+    const id = window.__taskmate_scanned_chore ? window.__taskmate_scanned_chore() : "";
+    return id && chore && chore.id === id ? "tm-scanned" : "";
+  }
+
+  /** Bring the scanned chore into view, once, the first time it is drawn. */
+  _revealScanned() {
+    if (this._scanShown || !window.__taskmate_scanned_chore || !window.__taskmate_scanned_chore()) return;
+    const row = this.renderRoot && this.renderRoot.querySelector && this.renderRoot.querySelector(".tm-scanned");
+    if (!row) return;
+    this._scanShown = true;
+    try { row.scrollIntoView({ block: "center" }); } catch (_e) { /* old WebView */ }
   }
 
   /** Extra class for a chore row under inspection (dashed amber / gold). */

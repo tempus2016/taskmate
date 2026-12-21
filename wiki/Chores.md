@@ -455,6 +455,7 @@ To find a chore's ID: Developer Tools → States → `sensor.taskmate_overview` 
 - [Chore Auctions](Chore-Auctions.md) — let children bid the fewest points they'd do an unpopular chore for
 - [Bounty Board](Bounty-Board.md) — one-off jobs at a fixed price, first to claim
 - [NFC / QR Tag Completion](NFC-Tag-Completion.md) — complete a chore by scanning a tag with the companion app
+- [QR Chore Sheet](QR-Chore-Sheet.md) — print a QR code for each chore to stick where it happens
 - [Insights](Insights.md) — the friction report, for chores that never get done
 - [Estimated Minutes](Estimated-Minutes.md), [Reference Photos](Reference-Photos.md), [Quantity Chores](Quantity-Chores.md), [Auto-Approve](Auto-Approve.md), [Sick Days](Sick-Days.md) — v7.0.0 chore features
 - [Services](Services.md) — the full service reference
