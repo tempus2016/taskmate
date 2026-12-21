@@ -255,6 +255,8 @@ A [mandatory chore](Mandatory-Chores.md) carries a red **⚠ Mandatory** tag, fi
 
 A chore with an [early-bird bonus](Early-Bird-Bonus.md) carries a **🐦 +3 before 08:00** tag until that time passes or the chore is ticked.
 
+A chore with a [green bonus](Green-Bonus.md) carries a **🌱 +4 now** tag while your green source says green, until the chore is ticked.
+
 A [first-come chore](Chore-Scheduling.md#first-come-first-served) sits on every child's list until one of them finishes it, so it's marked **Up for grabs — first one wins**, with a dashed border, a tinted row and a soft glow, to tell it apart from the child's own chores. The child who gets there first sees **You got it first!** (see [Celebrations](#celebrations)).
 
 When the chore has a [shared daily limit](Chore-Scheduling.md#first-come-first-served) above 1, the tag also says how many are still up for grabs today, for example **2 left today**. Every child in the pool uses up the same slots, and so does a **Parent did it** for the whole pool. The count drops as the slots go. Once the last one is taken, the count goes: the row shows done if the child took part, or who got it, as below. A chore with a limit of 1 shows no count.

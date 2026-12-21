@@ -104,6 +104,12 @@ const __tmEarlyBird = (hass, chore, now) => {
   return minsLeft > 0 ? { points, time: `${m[1].padStart(2, "0")}:${m[2]}`, minsLeft } : null;
 };
 
+// Green bonus to be had on a chore right now: its points, or 0. "Green now" is
+// TaskMate's own flag on the chores sensor, present only while a green source
+// is chosen in Settings; the cards never read that source themselves.
+const __tmGreenBonus = (attrs, chore) => (attrs && attrs.green_now === true
+  ? Math.max(0, Number(chore && chore.green_bonus_points) || 0) : 0);
+
 const __tmPct = (hass, n) => (window.__taskmate_numbers && window.__taskmate_numbers.percent ? window.__taskmate_numbers.percent(hass, n) : `${n}%`);
 const LitElement = customElements.get("hui-masonry-view")
   ? Object.getPrototypeOf(customElements.get("hui-masonry-view"))
@@ -2139,6 +2145,9 @@ class TaskMateKioskCard extends LitElement {
     // time passes (the card re-renders on the minute) or the chore is ticked.
     const earlyBird = (state === "todo" || state === "elsewhere") && !dimMissed && !completion && !row.setTime
       ? __tmEarlyBird(this.hass, chore, this._now) : null;
+    // Green bonus: on the same rows, only while the green window is open.
+    const greenBonus = (state === "todo" || state === "elsewhere") && !dimMissed && !completion && !row.setTime
+      ? __tmGreenBonus(this._attrs(), chore) : 0;
     let action;
     if (dimMissed) {
       action = html`<div class="km-done is-elsewhere"><ha-icon icon="mdi:clock-alert-outline"></ha-icon><span>${this._t("kiosk.missed")}</span></div>`;
@@ -2185,6 +2194,7 @@ class TaskMateKioskCard extends LitElement {
             ${this._boostMult(chore, child.id) ? html`<span class="km-boost-x">×${this._fmtMult(this._boostMult(chore, child.id))}</span>` : ""}
             ${earlyBird ? html`<span class="km-tag km-early-bird-tag">🐦 ${_ltrNums(this._t("child.early_bird_tag", { points: __tmNum(this.hass, earlyBird.points), time: __tmClock(this.hass, earlyBird.time) })
               + (earlyBird.minsLeft <= 60 ? ` · ${this._t("child.deadline_minutes", { mins: earlyBird.minsLeft })}` : ""))}</span>` : ""}
+            ${greenBonus ? html`<span class="km-tag km-green-bonus-tag" title="${this._t("child.green_bonus_title", { points: __tmNum(this.hass, greenBonus) })}">🌱 ${_ltrNums(this._t("child.green_bonus_tag", { points: __tmNum(this.hass, greenBonus) }))}</span>` : ""}
             ${upForGrabs ? html`<span class="km-tag km-grab-tag"><ha-icon icon="mdi:hand-back-right"></ha-icon>${this._t("kiosk.up_for_grabs")}${grabsLeft !== null
               ? html`<span class="km-grab-left">${_ltrNums(this._tn("kiosk.left_today", grabsLeft, { count: __tmNum(this.hass, grabsLeft) }))}</span>` : ""}</span>` : ""}
             ${needsCheck ? html`<span class="km-tag"><ha-icon icon="mdi:account-check-outline"></ha-icon>${this._t("kiosk.needs_check")}</span>` : ""}

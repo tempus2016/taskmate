@@ -214,6 +214,10 @@ Set per child (in the child editor), not globally. During a child's quiet-hours 
 
 Define named **vacation periods** (`vacation_periods`) — each with `id`, `name`, `start`, and `end` (inclusive ISO dates). While today falls inside a vacation period, streaks are frozen (missed days don't break the streak) and the daily streak check is skipped. The overview sensor exposes `vacation_active`, `vacation_name`, `vacation_end`, and the full `vacation_periods` list. See [Vacation Mode](Vacation-Mode.md).
 
+### School Terms
+
+Enter the school holidays (`school_holidays`, each with `id`, `name`, `start` and `end`) and, if you like, pick a calendar to read more from (`school_calendar`). Any day outside a holiday is term time. Each chore can then show always, in term time only or in the school holidays only, and `binary_sensor.taskmate_school_holiday` appears for automations. Empty by default, which leaves everything as it was. See [School Terms](School-Terms.md).
+
 ---
 
 ### Chore Roulette (v5.0.0)
@@ -410,6 +414,16 @@ In **Settings → Seasons & events** (it used to be called *Seasonal themes*; th
 | **Assign to** (`season_pack_children`) | every child | children | Who each pack is for, per season. Pick nobody for every child. Grown-up profiles never get pack items. Changing it re-assigns an installed pack's items |
 
 **Preview** lists everything a pack holds with its points. **Remove pack** deletes what it installed (chores, reward and quest via [Recently Deleted](Recently-Deleted.md)) and switches it off. A badge a child has already earned is kept for the children who have it.
+
+### Green Window
+
+One family-wide source that says when electricity is "green" (cheap, or spare solar power), so chosen chores can pay a [green bonus](Green-Bonus.md) while it is. Off until a source is chosen.
+
+| Setting | Default | Description |
+|---------|---------|-------------|
+| **Green when** (`green_source_entity`) | empty | A `binary_sensor` (on = green) or a number `sensor`. Empty = off, and the green bonus is hidden everywhere |
+| **Green while the reading is** (`green_source_direction`) | `below` | For a number sensor: `below` or `above` the value |
+| **This value** (`green_source_threshold`) | `0` | For a number sensor: the value to compare with |
 
 ### Children
 

@@ -58,6 +58,12 @@ const __tmEarlyBird = (hass, chore, now) => {
   return minsLeft > 0 ? { points, time: `${m[1].padStart(2, "0")}:${m[2]}`, minsLeft } : null;
 };
 
+// Green bonus to be had on a chore right now: its points, or 0. "Green now" is
+// TaskMate's own flag on the chores sensor, present only while a green source
+// is chosen in Settings; the cards never read that source themselves.
+const __tmGreenBonus = (attrs, chore) => (attrs && attrs.green_now === true
+  ? Math.max(0, Number(chore && chore.green_bonus_points) || 0) : 0);
+
 // A picture for a chore that has none, guessed from its name (and icon id).
 // Shared by the designed rows and the pre-reader tiles, so "Bins" and
 // "Plants" get a bin and a plant on both instead of two identical clocks.
@@ -150,6 +156,25 @@ const _safeColor = (c, d) => (typeof c === "string" && /^#[0-9a-fA-F]{3,8}$/.tes
 // Keeps number runs like "3 / 1" reading left to right in RTL text (#995);
 // identity until the design layer has loaded (it is also what stamps dir).
 const _ltrNums = (s) => (window.__taskmate_design && window.__taskmate_design.ltrNums ? window.__taskmate_design.ltrNums(s) : s);
+
+// Training mode: where a child is with learning a chore, or null when they
+// are not in training. The chores sensor carries `training` only on a chore
+// somebody is still learning, and lists only those children:
+// {times: N, done: {child_id: approved so far}, reference_image_url?}.
+const _trainingOf = (chore, child) => {
+  const t = chore && chore.training;
+  const total = t ? Math.floor(Number(t.times)) : 0;
+  if (!child || !(total > 0) || !t.done || typeof t.done !== "object") return null;
+  if (!Object.prototype.hasOwnProperty.call(t.done, child.id)) return null;
+  const done = Math.max(0, Math.floor(Number(t.done[child.id]) || 0));
+  if (done >= total) return null;
+  const ref = t.reference_image_url;
+  return {
+    n: done + 1,
+    total,
+    picture: typeof ref === "string" && ref.startsWith("/api/taskmate/image/") ? ref : "",
+  };
+};
 
 class TaskMateChildCard extends LitElement {
   static get properties() {
@@ -1699,6 +1724,22 @@ class TaskMateChildCard extends LitElement {
         width: fit-content;
         max-width: 100%;
       }
+      /* Green bonus: the same shape on a green tint. */
+      .green-bonus-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        margin-top: 4px;
+        align-self: flex-start;
+        background: rgba(39, 174, 96, 0.24);
+        color: var(--primary-text-color);
+        font-size: 12px;
+        font-weight: 800;
+        border-radius: 8px;
+        padding: 2px 7px;
+        width: fit-content;
+        max-width: 100%;
+      }
       .deadline-badge.deadline-urgent {
         background: var(--fun-red);
         color: #fff;
@@ -1734,6 +1775,53 @@ class TaskMateChildCard extends LitElement {
         align-self: flex-start;
         width: fit-content;
       }
+      /* Training mode: same shape as the mandatory badge, learning blue. */
+      .training-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        background: #2471a3;
+        color: #fff;
+        font-size: 12px;
+        font-weight: 800;
+        letter-spacing: 0.02em;
+        border-radius: 8px;
+        padding: 2px 7px;
+        align-self: flex-start;
+        width: fit-content;
+        max-width: 100%;
+        overflow-wrap: anywhere;
+      }
+      /* What a child still learning a chore sees under its name: who checks
+         it, the steps in order and the picture of the job done well. */
+      .tm-training {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        margin-top: 4px;
+        font-size: 12px;
+        line-height: 1.35;
+        color: var(--secondary-text-color);
+        white-space: normal;
+      }
+      .tm-training-steps {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 2px 10px;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+      }
+      .tm-training-steps li { overflow-wrap: anywhere; }
+      .tm-training-photo {
+        display: block;
+        width: auto;
+        max-width: min(100%, 220px);
+        max-height: 120px;
+        border-radius: 8px;
+        object-fit: cover;
+      }
+      :host([data-tm-design]:not([data-tm-design="classic"])) .tm-training { color: var(--tmd-dim); }
       .mandatory-badge {
         display: inline-flex;
         align-items: center;
@@ -3082,6 +3170,8 @@ class TaskMateChildCard extends LitElement {
       .tmd-why-tx { min-width: 0; -webkit-hyphens: auto; hyphens: auto; }
       .tmd-tag.mandatory { background: color-mix(in srgb, var(--tmd-bad) 16%, transparent); color: var(--tm-ink-bad); border-color: transparent; }
       .tmd-tag.tm-early-bird { background: color-mix(in srgb, var(--tmd-warn, #f39c12) 24%, transparent); color: var(--tmd-text); border-color: transparent; }
+      .tmd-tag.tm-green-bonus { background: color-mix(in srgb, var(--tmd-good, #27ae60) 24%, transparent); color: var(--tmd-text); border-color: transparent; }
+      .tmd-tag.training { background: color-mix(in srgb, #2471a3 16%, transparent); color: color-mix(in srgb, #2471a3 70%, var(--tmd-text)); border-color: transparent; },       .tmd-tag.tm-early-bird { background: color-mix(in srgb, var(--tmd-warn, #f39c12) 24%, transparent); color: var(--tmd-text); border-color: transparent; }
       .tmd-tag.auction { background: color-mix(in srgb, #7e57c2 18%, transparent); color: color-mix(in srgb, #7e57c2 70%, var(--tmd-text)); border-color: transparent; }
       .tmd-tag.photo { background: color-mix(in srgb, var(--tmd-accent) 14%, transparent); color: var(--tm-ink-accent); border-color: transparent; }
       .tmd-desc { font-size: 12px; color: var(--tmd-dim); margin-top: 3px; white-space: normal; line-height: 1.3; }
@@ -4429,6 +4519,9 @@ class TaskMateChildCard extends LitElement {
     // Early-bird bonus: only on a row that can still earn it.
     const earlyBird = !r.done && !r.dimmed && !r.locked && !(r.completions || []).length
       ? this._renderEarlyBirdTag(r.chore, "tmd-tag") : "";
+    // Green bonus: the same rows, while the green window is open.
+    const greenBonus = !r.done && !r.dimmed && !r.locked && !(r.completions || []).length
+      ? this._renderGreenBonusTag(r.chore, "tmd-tag") : "";
     const weeklyLabel = r.chore._weeklyTarget > 0
       ? this._t("child.weekly_target_progress", { done: r.chore._weeklyProgress, target: __tmNum(this.hass, r.chore._weeklyTarget) })
       : "";
@@ -4436,18 +4529,20 @@ class TaskMateChildCard extends LitElement {
     // chip (whose name reads "{chore}, waiting for a grown-up. Undo"), so
     // there is no second note here squeezing the name.
     return html`
-      ${(r.boost && !r.done) || r.mandatory || r.auction || r.photo || r.openEnded || depNames.length
+      ${(r.boost && !r.done) || r.mandatory || r.auction || r.photo || r.openEnded || depNames.length || this._trainingOf(r.chore, r.child)
         || (!r.done && this._choreSteps(r.chore).length) || recLabel || firstComeLabel || sharedLabel || weeklyLabel || (r.team && !r.done) || questStep
-        || earlyBird
+        || earlyBird || greenBonus
         || this._hasStreakOrReminder(r.chore, r.child, r.done)
         || (!r.done && (r.chore.estimated_minutes || r.chore.quantity_unit || this._helpEnabled())) ? html`
         <div class="tmd-meta">
           ${r.boost && !r.done ? html`<span class="tmd-tag tm-boost-tag">⚡ ×${this._fmtMult(r.boost)}</span>` : ""}
           ${earlyBird}
+          ${greenBonus}
           ${this._choreStreakTag(r.chore, r.child, "tmd-tag")}
           ${this._designMetaActs(r)}
           ${this._choreExtraTags(r.chore, r.done, "tmd-tag")}
           ${r.mandatory ? html`<span class="tmd-tag mandatory">⚠ ${this._t("child.mandatory")}</span>` : ""}
+          ${this._renderTrainingTag(r.chore, r.child, "tmd-tag training")}
           ${r.auction ? html`<span class="tmd-tag auction">🔨 ${this._t("child.won_at_auction")}</span>` : ""}
           ${r.photo ? html`<span class="tmd-tag photo">📷 ${this._t("child.photo_needed")}</span>` : ""}
           ${r.openEnded ? html`<span class="tmd-tag photo">✍️ ${this._t("child.open_ended_tag")}</span>` : ""}
@@ -4461,6 +4556,7 @@ class TaskMateChildCard extends LitElement {
           ${this._renderStepsTag(r.chore, r.child, r.done, "tmd-tag")}
         </div>` : ""}
       ${this._renderSetTimeInfo(r.chore, r.child, "designed")}
+      ${this._renderTrainingHelp(r.chore, r.child, r.done)}
       ${showDesc ? html`<div class="tmd-desc">${r.chore.description}</div>` : ""}
       ${r.done ? "" : this._renderRejectNote(r.chore, r.child, "tmd-reject")}
       ${this._renderInspectionTag(r.chore, r.child)}
@@ -5576,6 +5672,19 @@ class TaskMateChildCard extends LitElement {
   }
 
   /**
+   * Green bonus tag ("🌱 +4 now"): shown only while the family's green source
+   * says green (the chores sensor's green_now flag), on a chore with a green
+   * bonus the child has not ticked yet today. Called from the classic row AND
+   * _designChoreMeta, like the early-bird tag.
+   */
+  _renderGreenBonusTag(chore, cls) {
+    const points = __tmGreenBonus(this._attrsNow(), chore);
+    if (!points) return '';
+    const n = __tmNum(this.hass, points);
+    return html`<span class="${cls} tm-green-bonus" title="${this._t('child.green_bonus_title', { points: n })}">🌱 ${_ltrNums(this._t('child.green_bonus_tag', { points: n }))}</span>`;
+  }
+
+  /**
    * Countdown badge for a reactive chore (#674) — "empty the washing machine
    * within 30 minutes". Reads the deadline fresh on every render, so it ticks
    * down with the coordinator's updates. Hidden once the chore is done.
@@ -6124,7 +6233,8 @@ class TaskMateChildCard extends LitElement {
           </div>
           <div class="chore-details">
             <div class="chore-name">${chore.name}</div>
-            ${chore.mandatory || (chore.auction && chore.auction.child_id) ? html`<div class="chore-badges">${chore.mandatory ? html`<span class="mandatory-badge">⚠ ${this._t('child.mandatory')}</span>` : ''}${chore.auction && chore.auction.child_id ? html`<span class="auction-badge">🔨 ${this._t('child.won_at_auction')}</span>` : ''}</div>` : ''}
+            ${chore.mandatory || (chore.auction && chore.auction.child_id) || this._trainingOf(chore, child) ? html`<div class="chore-badges">${chore.mandatory ? html`<span class="mandatory-badge">⚠ ${this._t('child.mandatory')}</span>` : ''}${this._renderTrainingTag(chore, child, 'training-badge')}${chore.auction && chore.auction.child_id ? html`<span class="auction-badge">🔨 ${this._t('child.won_at_auction')}</span>` : ''}</div>` : ''}
+            ${this._renderTrainingHelp(chore, child, isCompletedForToday)}
             ${isAwaiting ? html`
               <div class="awaiting-label">
                 <ha-icon icon="mdi:timer-sand"></ha-icon>
@@ -6133,6 +6243,7 @@ class TaskMateChildCard extends LitElement {
             ` : ''}
             ${this._renderDeadlineBadge(chore, isCompletedForToday)}
             ${!isCompletedForToday && isInteractive && completionsToday === 0 ? this._renderEarlyBirdTag(chore, 'early-bird-badge') : ''}
+            ${!isCompletedForToday && isInteractive && completionsToday === 0 ? this._renderGreenBonusTag(chore, 'green-bonus-badge') : ''}
             ${this._renderSetTimeInfo(chore, child, 'classic')}
             ${isCompletedForToday ? '' : this._renderRejectNote(chore, child, 'tm-reject-note')}
             ${this._renderInspectionTag(chore, child)}
@@ -7254,6 +7365,37 @@ class TaskMateChildCard extends LitElement {
         html`<span class="tm-step-dot ${i < n ? "on" : ""}"></span>`)}</div>`;
     }
     return html`<span class="${cls} tm-steps-tag">☑️ ${_ltrNums(label)}</span>`;
+  }
+
+  // ── Training mode ─────────────────────────────────────────────────────────
+
+  _trainingOf(chore, child) {
+    return _trainingOf(chore, child);
+  }
+
+  /** "🎓 Learning 1 of 3". Called from the classic row and _designChoreMeta
+   *  (two-render-paths rule). */
+  _renderTrainingTag(chore, child, cls) {
+    const t = this._trainingOf(chore, child);
+    if (!t) return "";
+    const label = this._t("child.training_tag", { n: __tmNum(this.hass, t.n), total: __tmNum(this.hass, t.total) });
+    return html`<span class="${cls}">🎓 ${_ltrNums(label)}</span>`;
+  }
+
+  /** Under a chore still being learned: who checks it, the steps in order
+   *  and the picture of the job done well. Gone once the go is ticked. */
+  _renderTrainingHelp(chore, child, done) {
+    const t = this._trainingOf(chore, child);
+    if (!t || done) return "";
+    const steps = this._choreSteps(chore);
+    return html`
+      <div class="tm-training">
+        <span>${this._t("child.training_hint")}</span>
+        ${steps.length ? html`<ol class="tm-training-steps">${steps.map((s, i) =>
+          html`<li>${__tmNum(this.hass, i + 1)}. ${s.name}</li>`)}</ol>` : ""}
+        ${t.picture ? html`<img class="tm-training-photo" src="${t.picture}" loading="lazy"
+          alt="${this._t("child.training_reference_alt")}">` : ""}
+      </div>`;
   }
 
   _openStepsSheet(chore, child) {
