@@ -20609,6 +20609,13 @@ class TaskMatePanel extends HTMLElement {
       .tm-myst-row .tm-input { min-width: 0; width: 100%; }
       .tm-myst-head { font-size: 12px; font-weight: 600; color: var(--tm-text-muted); }
       .tm-myst-head span { min-width: 0; overflow-wrap: anywhere; }
+      @media (max-width: 520px) {
+        /* A phone has no room for four columns: the name takes its own line. */
+        .tm-myst-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; }
+        .tm-myst-row > :first-child { grid-column: 1 / -1; }
+        .tm-myst-head > :first-child { display: none; }
+        .tm-myst-row:not(.tm-myst-head) { padding-bottom: 6px; }
+      }
       .tm-avatar-rows { display: flex; flex-direction: column; gap: 10px; }
       .tm-avatar-row { display: flex; align-items: center; gap: 8px; }
       .tm-avatar-row-fields { flex: 1; display: grid; grid-template-columns: 1fr 1.5fr 1.3fr 0.6fr; gap: 6px; align-items: center; }
