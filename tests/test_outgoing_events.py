@@ -445,6 +445,23 @@ def test_unloading_the_entry_stops_everything(env):
     assert env.hass.data[outgoing_events._DATA_KEY] == {}
 
 
+def test_setting_up_again_stops_a_forwarder_left_by_a_failed_setup(env):
+    """A setup that fails part-way is never unloaded; the next one must not double every event."""
+
+    async def go():
+        old = _forwarder(env)
+        await _webhook_on(old)
+        listeners = env.hass.bus.count
+        new = _forwarder(env)
+        assert new is not old
+        assert env.hass.bus.count == listeners
+        env.hass.bus.fire("taskmate_chore_approved", APPROVED)
+        await _settle(env)
+
+    run(go())
+    assert len(env.session.calls) == 1
+
+
 @pytest.mark.parametrize(
     "url",
     [

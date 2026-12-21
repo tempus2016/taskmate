@@ -198,7 +198,11 @@ function isFromTaskMate(secret, rawBody, header) {
 }
 ```
 
-Reject the request if the header is missing or does not match. For extra safety, also reject a message whose `at` is more than a few minutes old, and ignore an `X-TaskMate-Delivery` id you have already handled.
+Reject the request if the header is missing or does not match. The signature covers the body only, not the headers. So to stop a captured message being sent to you again:
+
+- Remember the signatures you have accepted and ignore one you have seen before. Do not rely on `X-TaskMate-Delivery` for this: it is not signed, so a copy can carry a new id.
+- Reject a message whose `at` is more than 30 minutes old. Keep the window that wide: a message can wait in the queue behind slow deliveries before it is sent.
+- Use an `https://` address when the receiver is outside your home network.
 
 ---
 

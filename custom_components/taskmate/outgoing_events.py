@@ -562,8 +562,14 @@ class OutgoingEvents:
 
 def async_setup_outgoing_events(hass: HomeAssistant, entry_id: str, coordinator) -> OutgoingEvents:
     """Create the forwarder for a config entry and start it (a no-op when off)."""
+    store = hass.data.setdefault(_DATA_KEY, {})
+    # A setup that failed part-way is never unloaded, so stop a forwarder left
+    # behind by it: otherwise its listeners would send every event a second time.
+    stale = store.pop(entry_id, None)
+    if stale is not None:
+        stale.async_stop()
     forwarder = OutgoingEvents(hass, coordinator)
-    hass.data.setdefault(_DATA_KEY, {})[entry_id] = forwarder
+    store[entry_id] = forwarder
     forwarder.async_start()
     return forwarder
 
