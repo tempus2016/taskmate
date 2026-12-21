@@ -422,6 +422,8 @@ For **pool-mode** rewards: the child's pool allocation must equal or exceed the 
 | `child_id` | ✅ | ID of the claiming child |
 | `recipient_id` | ❌ | Buy it for a brother or sister instead: `child_id` pays, the recipient gets it. Needs **Children can buy rewards for each other**. See [Reward extras](Reward-Extras.md#buying-a-reward-for-a-sibling) |
 
+Claiming a [mystery box](Mystery-Box-Rewards.md) draws its prize on the server and records it on the claim. The cost is the reward's fixed cost. A box with no prizes to win is refused, and a box cannot be bought for someone else.
+
 ### `taskmate.approve_reward`
 Approve a pending reward claim. For wallet rewards, deducts cost from the child's balance. For pool rewards, clears the allocation (points were already deducted at deposit time).
 
@@ -1493,6 +1495,7 @@ Several services trigger additional actions beyond their primary purpose:
 - For **wallet rewards**: child's balance must cover the cost
 - For **pool rewards**: child's allocation must equal or exceed the cost
 - Blocked if the reward is **sold out** or **expired**
+- For a **mystery box**: the prize is drawn now and kept for that child until a claim carrying it is approved, so a rejected claim gives the same prize again
 
 ### `apply_penalty` / `apply_bonus`
 - Creates a `PointsTransaction` record logged to the activity feed

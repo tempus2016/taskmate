@@ -2894,6 +2894,15 @@
     "reward_gift_not_giftable": {
       "message": "“{name}” başkası için alınamaz"
     },
+    "mystery_box_empty": {
+      "message": "“{name}” için henüz kazanılacak ödül yok. Bir ebeveynden eklemesini iste."
+    },
+    "mystery_box_prizes_count": {
+      "message": "Sürpriz kutuda {min} ile {max} arasında ödül olmalı."
+    },
+    "mystery_box_prize_invalid": {
+      "message": "Her ödülün bir adı, 1 ile {max} arasında şansı ve 0 ile {max_points} arasında geri puanı olmalı."
+    },
     "reward_rating_stars": {
       "message": "1 ile 3 yıldız seç"
     },

@@ -2894,6 +2894,15 @@
     "reward_gift_not_giftable": {
       "message": "「{name}」はほかの人のために買えません"
     },
+    "mystery_box_empty": {
+      "message": "「{name}」にはまだ賞品がありません。おうちの人に追加してもらってね。"
+    },
+    "mystery_box_prizes_count": {
+      "message": "ミステリーボックスには{min}〜{max}個の賞品が必要です。"
+    },
+    "mystery_box_prize_invalid": {
+      "message": "賞品にはそれぞれ、名前、1〜{max}の当たりやすさ、0〜{max_points}のポイント還元が必要です。"
+    },
     "reward_rating_stars": {
       "message": "1〜3つ星を選んでね"
     },

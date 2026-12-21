@@ -11,6 +11,7 @@ from homeassistant.util import dt as dt_util
 from .coord_rejections import clean_reject_reason
 from .errors import TaskMateError
 from .models import Child, PointsTransaction, PoolAllocation, Reward, RewardClaim, clean_template_id, match_mark
+from .mystery_box import claim_reward_name, draw_prize, drawable_prizes
 from .timewindow import has_window, is_within_window
 
 if TYPE_CHECKING:
@@ -215,6 +216,10 @@ class RewardsMixin:
         old = self.get_reward(reward.id)
         # A streak freeze (#925) or screen time is bought by one child for themselves.
         if getattr(reward, "streak_freeze", False) or getattr(reward, "screen_minutes", 0):
+            reward.is_jackpot = False
+            reward.mystery_box = False
+        # A mystery box is opened by one child, so it is never a shared jackpot.
+        if getattr(reward, "mystery_box", False):
             reward.is_jackpot = False
         # Jackpots are always pool-mode (#552); keep stored data consistent.
         if reward.is_jackpot:
@@ -527,6 +532,10 @@ class RewardsMixin:
             raise TaskMateError("reward_expired", name=reward.name)
         if self._reward_is_time_locked(reward):
             raise TaskMateError("reward_not_available_now", name=reward.name)
+        # A mystery box with nothing that can be drawn (no prizes, or every
+        # chance at 0) cannot be opened.
+        if getattr(reward, "mystery_box", False) and not drawable_prizes(reward.mystery_prizes):
+            raise TaskMateError("mystery_box_empty", name=reward.name)
         # Per-child limit: counted against the child who gets the reward.
         self.require_reward_limit(reward, holder)
 
@@ -609,6 +618,75 @@ class RewardsMixin:
         if (child.streak_freezes or 0) + queued >= cap:
             raise TaskMateError("streak_freeze_has_max", child=child.name, cap=cap)
 
+    def _mystery_draw(self, reward: Reward, child_id: str) -> dict | None:
+        """The prize this child's claim on a mystery box carries, or None.
+
+        The draw is made here, on the server, from the operating system's
+        random source. It is then *held* for the child on the reward until a
+        claim carrying it is approved: points are only taken at approval, so
+        without the hold a child could have a claim rejected (free) and claim
+        again for a different prize. The caller saves storage.
+        """
+        if not getattr(reward, "mystery_box", False):
+            return None
+        pool = drawable_prizes(reward.mystery_prizes)
+        if not pool:
+            return None
+        held_id = reward.mystery_held.get(child_id)
+        prize = next((p for p in pool if p["id"] == held_id), None)
+        if prize is None:
+            if reward.mystery_no_repeats:
+                won = set(reward.mystery_won.get(child_id, []))
+                pool = [p for p in pool if p["id"] not in won] or pool
+            prize = draw_prize(pool)
+            reward.mystery_held = {**reward.mystery_held, child_id: prize["id"]}
+            self.storage.update_reward(reward)
+        return {"id": prize["id"], "name": prize["name"], "points": int(prize.get("points", 0) or 0)}
+
+    def _mystery_settle(self, reward: Reward, claim: RewardClaim, child: Child) -> None:
+        """Approval of a mystery claim: pay a points prize, release the hold.
+
+        The prize is the one recorded on the claim — what the child was shown
+        — whatever the parent has done to the box since. Points back are
+        their own line in the points history; the reward's cost is untouched.
+        """
+        prize = getattr(claim, "prize", None)
+        if not prize:
+            return
+        points = int(prize.get("points", 0) or 0)
+        if points > 0:
+            child.points += points
+            self.storage.update_child(child)
+            self.storage.add_points_transaction(
+                PointsTransaction(
+                    child_id=child.id,
+                    points=points,
+                    reason=f"Mystery box prize: {prize['name']} ({reward.name})",
+                    created_at=dt_util.now(),
+                    reason_key="mystery_box_prize",
+                    reason_params={"name": prize["name"], "reward": reward.name},
+                )
+            )
+        prize_id = prize.get("id", "")
+        changed = False
+        if reward.mystery_held.get(child.id) == prize_id:
+            reward.mystery_held = {k: v for k, v in reward.mystery_held.items() if k != child.id}
+            changed = True
+        if reward.mystery_no_repeats and prize_id:
+            won = [*reward.mystery_won.get(child.id, [])]
+            if prize_id not in won:
+                won.append(prize_id)
+            # Every prize won once: the round is over and all come back.
+            if {p["id"] for p in drawable_prizes(reward.mystery_prizes)} <= set(won):
+                won = []
+            tally = {k: v for k, v in reward.mystery_won.items() if k != child.id}
+            if won:
+                tally[child.id] = won
+            reward.mystery_won = tally
+            changed = True
+        if changed:
+            self.storage.update_reward(reward)
+
     async def async_claim_reward(self, reward_id: str, child_id: str, recipient_id: str = "") -> RewardClaim:
         """Child claims a reward — creates a pending claim awaiting parent approval.
 
@@ -630,9 +708,12 @@ class RewardsMixin:
             child_id=child_id,
             claimed_at=dt_util.now(),
             recipient_id=recipient_id,
+            # Mystery box: drawn now, on the server, and recorded on the claim.
+            prize=self._mystery_draw(reward, child_id),
         )
 
         self.storage.add_reward_claim(claim)
+        prize_fields = {"prize_name": claim.prize["name"], "prize_points": claim.prize["points"]} if claim.prize else {}
 
         self.hass.bus.async_fire(
             "taskmate_reward_claimed",
@@ -642,6 +723,7 @@ class RewardsMixin:
                 "claim_id": claim.id,
                 "cost": reward.cost,
                 **({"recipient_id": recipient_id} if recipient_id else {}),
+                **prize_fields,
                 "timestamp": dt_util.now().isoformat(),
             },
         )
@@ -650,7 +732,7 @@ class RewardsMixin:
         await self.async_refresh()
         await self._async_notify_pending_reward_claim(
             child.name,
-            reward.name,
+            claim_reward_name(reward.name, claim),
             reward.cost,
             claim_id=claim.id,
         )
@@ -792,6 +874,9 @@ class RewardsMixin:
                 # of the child it's for — the recipient, when it was a gift.
                 holder = self.get_child(claim.holder_id) or child
                 self._grant_screen_time(holder, reward)
+                # Mystery box: a points prize is paid as its own line, and
+                # the held draw is released now it has been paid for.
+                self._mystery_settle(reward, claim, child)
 
                 claim.approved = True
                 claim.approved_at = dt_util.now()
@@ -839,6 +924,11 @@ class RewardsMixin:
                         "claim_id": claim.id,
                         "cost": effective_cost,
                         **({"recipient_id": claim.recipient_id} if claim.recipient_id else {}),
+                        **(
+                            {"prize_name": claim.prize["name"], "prize_points": claim.prize["points"]}
+                            if claim.prize
+                            else {}
+                        ),
                         "timestamp": dt_util.now().isoformat(),
                     },
                 )
@@ -878,7 +968,7 @@ class RewardsMixin:
                 "reward",
                 claim.child_id,
                 claim.reward_id,
-                getattr(reward, "name", ""),
+                claim_reward_name(getattr(reward, "name", ""), claim),
                 reason,
                 points=getattr(reward, "cost", 0),
             )

@@ -28,6 +28,7 @@ from .const import (
     REWARD_FULFILMENT_REMINDER_MAX_DAYS,
 )
 from .errors import TaskMateError
+from .mystery_box import claim_reward_name
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -58,6 +59,10 @@ class FulfilmentMixin:
 
     def _track_fulfilment(self, claim, reward) -> None:
         """Called by the reward approval path once the claim is approved."""
+        # A mystery box prize that is points back was paid on approval.
+        prize = getattr(claim, "prize", None)
+        if prize and int(prize.get("points", 0) or 0) > 0:
+            return
         if self.reward_fulfilment_enabled() and self.reward_needs_delivery(reward):
             claim.needs_delivery = True
 
@@ -94,7 +99,7 @@ class FulfilmentMixin:
                     "child_id": child.id,
                     "child_name": child.name,
                     "reward_id": reward.id,
-                    "reward_name": reward.name,
+                    "reward_name": claim_reward_name(reward.name, claim),
                     "reward_icon": reward.icon or "mdi:gift",
                     "cost": claim.approved_cost if claim.approved_cost is not None else reward.cost,
                     "approved_at": since.isoformat(),
