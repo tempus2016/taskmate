@@ -1247,6 +1247,82 @@ data:
 
 The winner is picked at random, weighted by tickets. A raffle nobody entered closes with no winner.
 
+### `taskmate.start_duel`
+One child challenges another to a [sibling duel](Sibling-Duels.md). The challenger's stake is held straight away; the other child must accept. Linked-child check on `child_id`, like `complete_chore`.
+
+| Field | Required | Description |
+| --- | --- | --- |
+| `child_id` | ✅ | The child sending the challenge |
+| `opponent_id` | ✅ | The child being challenged |
+| `length` | ❌ | `today` (ends at midnight tonight, the default) or `week` (ends at midnight on Sunday night) |
+| `stake` | ❌ | Points each child puts in, from 0 (the default) up to the largest stake in **Settings → Duels** |
+
+```yaml
+service: taskmate.start_duel
+data:
+  child_id: ef19c56175c14bd9
+  opponent_id: 0c2d4e6f8a1b3c5d
+  length: week
+  stake: 10
+```
+
+Refused when duels are off, when either child is already in a duel, is away, or is a grown-up or guest profile, when the stake is over the largest stake, or when the challenger cannot afford it. The message names the child and the reason.
+
+### `taskmate.accept_duel`
+The challenged child says yes. Their stake is held and the duel starts, or waits for a parent when each duel needs approving. Linked-child check on `child_id`.
+
+| Field | Required | Description |
+| --- | --- | --- |
+| `duel_id` | ✅ | The duel. Find it in the `duels` attribute of [`sensor.taskmate_rewards`](Sensor-Reference.md) |
+| `child_id` | ✅ | The child who was challenged |
+
+```yaml
+service: taskmate.accept_duel
+data:
+  duel_id: 7a9c1e3f5b2d4a68
+  child_id: 0c2d4e6f8a1b3c5d
+```
+
+### `taskmate.decline_duel`
+Either child says no before the duel has started: the challenged child turns it down, or the challenger takes it back. Any stake already held is returned. Linked-child check on `child_id`.
+
+| Field | Required | Description |
+| --- | --- | --- |
+| `duel_id` | ✅ | The duel |
+| `child_id` | ✅ | The child saying no, one of the two in the duel |
+
+```yaml
+service: taskmate.decline_duel
+data:
+  duel_id: 7a9c1e3f5b2d4a68
+  child_id: 0c2d4e6f8a1b3c5d
+```
+
+### `taskmate.approve_duel`
+A parent lets a duel both children agreed to start. Only needed while **A parent must approve each duel** is on. Parent action.
+
+| Field | Required | Description |
+| --- | --- | --- |
+| `duel_id` | ✅ | The duel waiting for a parent |
+
+```yaml
+service: taskmate.approve_duel
+data:
+  duel_id: 7a9c1e3f5b2d4a68
+```
+
+### `taskmate.cancel_duel`
+A parent calls off a duel that has not been settled yet. Both stakes are returned. Parent action.
+
+| Field | Required | Description |
+| --- | --- | --- |
+| `duel_id` | ✅ | The duel to call off |
+
+```yaml
+service: taskmate.cancel_duel
+data:
+  duel_id: 7a9c1e3f5b2d4a68
+```
 ### `taskmate.give_points`
 A child moves points from their balance into one of the family's [give jar](Give-Jar.md) causes. If the family set a match rate, the matched points are added to the cause as well; they never touch the child's balance. Given points do not come back.
 
@@ -1543,6 +1619,7 @@ Several services trigger additional actions beyond their primary purpose:
 
 The full set of `taskmate.*` services registered by the integration:
 
+`complete_chore`, `complete_bonus_subtask`, `complete_next_chore`, `approve_chore`, `approve_all_chores`, `reject_chore`, `undo_chore`, `leave_team_chore`, `apply_mandatory_penalty`, `postpone_mandatory_chore`, `dismiss_mandatory_chore`, `undo_transaction`, `undo_chore_approval`, `record_allowance_payout`, `test_notification`, `gift_points`, `adjust_streak_freezes`, `request_swap`, `approve_swap`, `reject_swap`, `choose_avatar`, `claim_reward`, `approve_reward`, `reject_reward`, `allocate_points_to_pool`, `add_points`, `remove_points`, `preview_sound`, `set_chore_order`, `add_penalty`, `update_penalty`, `remove_penalty`, `apply_penalty`, `add_bonus`, `update_bonus`, `remove_bonus`, `apply_bonus`, `add_chore`, `update_chore`, `delete_chore`, `skip_chore`, `set_chore_manual_start`, `add_task_group`, `update_task_group`, `remove_task_group`, `start_timed_task`, `pause_timed_task`, `stop_timed_task`, `add_badge`, `update_badge`, `remove_badge`, `award_badge_manually`, `revoke_badge`, `rebuild_badges`, `read_aloud`, `spin_roulette`, `post_bounty`, `update_bounty`, `remove_bounty`, `claim_bounty`, `give_back_bounty`, `complete_bounty`, `add_wish`, `withdraw_wish`, `move_points_to_wish`, `take_points_from_wish`, `request_wish_redeem`, `approve_wish`, `decline_wish`, `pledge_to_wish`, `remove_wish_pledge`, `remove_wish`, `start_inspection`, `pass_inspection`, `fail_inspection`, `cancel_inspection`, `request_help`, `answer_help`, `log_mood`, `set_sick_day`, `set_weekly_goal`, `buy_raffle_tickets`, `draw_raffle`, `adopt_pet`, `buy_pet_item`, `equip_pet_item`, `show_pet`, `start_duel`, `accept_duel`, `decline_duel`, `approve_duel`, `cancel_duel`, `export_csv`.
 `complete_chore`, `complete_bonus_subtask`, `complete_next_chore`, `approve_chore`, `approve_all_chores`, `reject_chore`, `undo_chore`, `leave_team_chore`, `apply_mandatory_penalty`, `postpone_mandatory_chore`, `dismiss_mandatory_chore`, `undo_transaction`, `undo_chore_approval`, `record_allowance_payout`, `record_money_entry`, `test_notification`, `gift_points`, `adjust_streak_freezes`, `request_swap`, `approve_swap`, `reject_swap`, `choose_avatar`, `claim_reward`, `approve_reward`, `reject_reward`, `allocate_points_to_pool`, `add_points`, `remove_points`, `preview_sound`, `set_chore_order`, `add_penalty`, `update_penalty`, `remove_penalty`, `apply_penalty`, `add_bonus`, `update_bonus`, `remove_bonus`, `apply_bonus`, `add_chore`, `update_chore`, `delete_chore`, `skip_chore`, `set_chore_manual_start`, `add_task_group`, `update_task_group`, `remove_task_group`, `start_timed_task`, `pause_timed_task`, `stop_timed_task`, `add_badge`, `update_badge`, `remove_badge`, `award_badge_manually`, `revoke_badge`, `rebuild_badges`, `read_aloud`, `spin_roulette`, `post_bounty`, `update_bounty`, `remove_bounty`, `claim_bounty`, `give_back_bounty`, `complete_bounty`, `add_wish`, `withdraw_wish`, `move_points_to_wish`, `take_points_from_wish`, `request_wish_redeem`, `approve_wish`, `decline_wish`, `pledge_to_wish`, `remove_wish_pledge`, `set_wish_match`, `remove_wish`, `start_inspection`, `pass_inspection`, `fail_inspection`, `cancel_inspection`, `request_help`, `answer_help`, `log_mood`, `set_sick_day`, `set_away_day`, `set_weekly_goal`, `buy_raffle_tickets`, `draw_raffle`, `adopt_pet`, `buy_pet_item`, `equip_pet_item`, `show_pet`, `export_csv`., `show_pet`.
 
 [Chore auctions](Chore-Auctions.md) have no services: they are run from the admin panel's **Auctions** page and the auction card. Raffles are created, edited and called off from the admin panel's **Raffles** tab; only buying tickets and drawing have services.

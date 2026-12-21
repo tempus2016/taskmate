@@ -224,6 +224,12 @@
         "done": "Sembra fatta",
         "not_yet": "Non ancora"
       }
+    },
+    "duel_length": {
+      "options": {
+        "today": "Oggi",
+        "week": "Questa settimana"
+      }
     }
   },
   "services": {
@@ -2342,6 +2348,76 @@
           "description": "Il bambino con il prestito"
         }
       }
+    },
+    "start_duel": {
+      "name": "Avvia un duello",
+      "description": "Un bambino ne sfida un altro a finire più faccende entro la fine di oggi o di questa settimana. Ognuno mette la stessa posta e chi vince le prende entrambe. La posta di chi sfida viene trattenuta subito; l'altro bambino deve accettare.",
+      "fields": {
+        "child_id": {
+          "name": "ID bambino",
+          "description": "Il bambino che manda la sfida"
+        },
+        "opponent_id": {
+          "name": "ID bambino avversario",
+          "description": "Il bambino che viene sfidato"
+        },
+        "length": {
+          "name": "Durata",
+          "description": "today (finisce stanotte a mezzanotte) o week (finisce domenica a mezzanotte)"
+        },
+        "stake": {
+          "name": "Posta",
+          "description": "Punti che ogni bambino mette, da 0 fino alla posta massima impostata nelle impostazioni di TaskMate"
+        }
+      }
+    },
+    "accept_duel": {
+      "name": "Accetta un duello",
+      "description": "Il bambino sfidato dice di sì. La sua posta viene trattenuta e il duello inizia, oppure aspetta un genitore quando ogni duello va approvato.",
+      "fields": {
+        "duel_id": {
+          "name": "ID duello",
+          "description": "Il duello, dall'attributo duels di sensor.taskmate_rewards"
+        },
+        "child_id": {
+          "name": "ID bambino",
+          "description": "Il bambino che è stato sfidato"
+        }
+      }
+    },
+    "decline_duel": {
+      "name": "Rifiuta un duello",
+      "description": "Uno dei due bambini dice di no prima che il duello sia iniziato. Ogni posta già trattenuta viene restituita.",
+      "fields": {
+        "duel_id": {
+          "name": "ID duello",
+          "description": "Il duello, dall'attributo duels di sensor.taskmate_rewards"
+        },
+        "child_id": {
+          "name": "ID bambino",
+          "description": "Il bambino che dice di no, uno dei due del duello"
+        }
+      }
+    },
+    "approve_duel": {
+      "name": "Approva un duello",
+      "description": "Un genitore fa partire un duello accettato da entrambi i bambini. Serve solo finché un genitore deve approvare ogni duello.",
+      "fields": {
+        "duel_id": {
+          "name": "ID duello",
+          "description": "Il duello in attesa di un genitore"
+        }
+      }
+    },
+    "cancel_duel": {
+      "name": "Annulla un duello",
+      "description": "Un genitore annulla un duello non ancora concluso. Entrambe le poste vengono restituite.",
+      "fields": {
+        "duel_id": {
+          "name": "ID duello",
+          "description": "Il duello da annullare"
+        }
+      }
     }
   },
   "entity": {
@@ -4071,6 +4147,45 @@
     },
     "boss_too_long": {
       "message": "Un boss si può combattere per {days} giorni al massimo."
+    },
+    "duels_off": {
+      "message": "I duelli sono disattivati"
+    },
+    "duel_not_found": {
+      "message": "Quel duello non c'è più. Aggiorna la scheda."
+    },
+    "duel_self": {
+      "message": "Un bambino non può sfidare sé stesso"
+    },
+    "duel_children_only": {
+      "message": "I duelli sono per i bambini: {name} non può partecipare"
+    },
+    "duel_stake_range": {
+      "message": "La posta deve essere compresa tra 0 e {max}"
+    },
+    "duel_already_in_one": {
+      "message": "{name} è già in un duello. Un duello alla volta."
+    },
+    "duel_away": {
+      "message": "{name} è via, quindi il duello non può iniziare"
+    },
+    "duel_not_enough_points": {
+      "message": "{name} non ha abbastanza punti per la posta"
+    },
+    "duel_not_part": {
+      "message": "{name} non fa parte di questo duello"
+    },
+    "duel_accept_other": {
+      "message": "Solo il bambino che è stato sfidato può accettare un duello"
+    },
+    "duel_not_waiting": {
+      "message": "Questo duello non è più in attesa di una risposta"
+    },
+    "duel_not_awaiting_approval": {
+      "message": "Questo duello non è in attesa dell'approvazione di un genitore"
+    },
+    "duel_already_over": {
+      "message": "Questo duello è già finito"
     }
   },
   "issues": {

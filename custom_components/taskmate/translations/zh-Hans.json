@@ -224,6 +224,12 @@
         "done": "做好了",
         "not_yet": "还没有"
       }
+    },
+    "duel_length": {
+      "options": {
+        "today": "今天",
+        "week": "本周"
+      }
     }
   },
   "services": {
@@ -2342,6 +2348,76 @@
           "description": "有借款的孩子"
         }
       }
+    },
+    "start_duel": {
+      "name": "发起对决",
+      "description": "一个孩子向另一个孩子发起挑战，看谁在今天或本周结束前完成的家务更多。双方投入相同的赌注，赢的人拿走全部。发起者的赌注会立即被暂扣；另一个孩子必须接受。",
+      "fields": {
+        "child_id": {
+          "name": "孩子 ID",
+          "description": "发起挑战的孩子"
+        },
+        "opponent_id": {
+          "name": "对手孩子 ID",
+          "description": "被挑战的孩子"
+        },
+        "length": {
+          "name": "时长",
+          "description": "today（今晚午夜结束）或 week（周日晚上午夜结束）"
+        },
+        "stake": {
+          "name": "赌注",
+          "description": "每个孩子投入的积分，从 0 到 TaskMate 设置中的最高赌注"
+        }
+      }
+    },
+    "accept_duel": {
+      "name": "接受对决",
+      "description": "被挑战的孩子同意对决。其赌注会被暂扣，对决随即开始；如果每场对决都需要批准，则等待家长处理。",
+      "fields": {
+        "duel_id": {
+          "name": "对决 ID",
+          "description": "对决，来自 sensor.taskmate_rewards 的 duels 属性"
+        },
+        "child_id": {
+          "name": "孩子 ID",
+          "description": "被挑战的孩子"
+        }
+      }
+    },
+    "decline_duel": {
+      "name": "拒绝对决",
+      "description": "在对决开始前，任一方孩子拒绝对决。已暂扣的赌注会退回。",
+      "fields": {
+        "duel_id": {
+          "name": "对决 ID",
+          "description": "对决，来自 sensor.taskmate_rewards 的 duels 属性"
+        },
+        "child_id": {
+          "name": "孩子 ID",
+          "description": "拒绝的孩子，对决双方之一"
+        }
+      }
+    },
+    "approve_duel": {
+      "name": "批准对决",
+      "description": "家长允许双方都同意的对决开始。仅在每场对决都需要家长批准时使用。",
+      "fields": {
+        "duel_id": {
+          "name": "对决 ID",
+          "description": "等待家长处理的对决"
+        }
+      }
+    },
+    "cancel_duel": {
+      "name": "取消对决",
+      "description": "家长取消一场尚未结算的对决。双方的赌注都会退回。",
+      "fields": {
+        "duel_id": {
+          "name": "对决 ID",
+          "description": "要取消的对决"
+        }
+      }
     }
   },
   "entity": {
@@ -4071,6 +4147,45 @@
     },
     "boss_too_long": {
       "message": "与首领的战斗最多持续 {days} 天。"
+    },
+    "duels_off": {
+      "message": "对决已关闭"
+    },
+    "duel_not_found": {
+      "message": "这场对决已经不存在了。请刷新卡片。"
+    },
+    "duel_self": {
+      "message": "孩子不能和自己对决"
+    },
+    "duel_children_only": {
+      "message": "对决只面向孩子：{name} 不能参加"
+    },
+    "duel_stake_range": {
+      "message": "赌注必须在 0 到 {max} 之间"
+    },
+    "duel_already_in_one": {
+      "message": "{name} 已经在一场对决中。一次只能参加一场对决。"
+    },
+    "duel_away": {
+      "message": "{name} 正在休息，无法开始对决"
+    },
+    "duel_not_enough_points": {
+      "message": "{name} 的积分不够支付赌注"
+    },
+    "duel_not_part": {
+      "message": "{name} 不是这场对决的参与者"
+    },
+    "duel_accept_other": {
+      "message": "只有被挑战的孩子才能接受对决"
+    },
+    "duel_not_waiting": {
+      "message": "这场对决已不再等待回应"
+    },
+    "duel_not_awaiting_approval": {
+      "message": "这场对决没有在等待家长批准"
+    },
+    "duel_already_over": {
+      "message": "这场对决已经结束"
     }
   },
   "issues": {

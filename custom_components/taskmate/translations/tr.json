@@ -224,6 +224,12 @@
         "done": "Bitmiş görünüyor",
         "not_yet": "Henüz değil"
       }
+    },
+    "duel_length": {
+      "options": {
+        "today": "Bugün",
+        "week": "Bu hafta"
+      }
     }
   },
   "services": {
@@ -2342,6 +2348,76 @@
           "description": "Borcu olan çocuk"
         }
       }
+    },
+    "start_duel": {
+      "name": "Düello başlat",
+      "description": "Bir çocuk diğerine, bugünün ya da bu haftanın sonuna kadar daha çok görev bitirmek için meydan okur. İkisi de aynı payı koyar, kazanan ikisini de alır. Meydan okuyanın payı hemen ayrılır; diğer çocuğun kabul etmesi gerekir.",
+      "fields": {
+        "child_id": {
+          "name": "Çocuk kimliği",
+          "description": "Meydan okuyan çocuk"
+        },
+        "opponent_id": {
+          "name": "Rakip çocuk kimliği",
+          "description": "Meydan okunan çocuk"
+        },
+        "length": {
+          "name": "Süre",
+          "description": "today (bu gece yarısı biter) veya week (pazar gecesi gece yarısı biter)"
+        },
+        "stake": {
+          "name": "Pay",
+          "description": "Her çocuğun koyduğu puan; 0 ile TaskMate ayarlarında belirlenen en yüksek pay arasında"
+        }
+      }
+    },
+    "accept_duel": {
+      "name": "Düelloyu kabul et",
+      "description": "Meydan okunan çocuk evet der. Payı ayrılır ve düello başlar; her düello onay gerektiriyorsa bir ebeveyni bekler.",
+      "fields": {
+        "duel_id": {
+          "name": "Düello kimliği",
+          "description": "sensor.taskmate_rewards içindeki duels özniteliğinden düello"
+        },
+        "child_id": {
+          "name": "Çocuk kimliği",
+          "description": "Meydan okunan çocuk"
+        }
+      }
+    },
+    "decline_duel": {
+      "name": "Düelloyu reddet",
+      "description": "Düello başlamadan önce iki çocuktan biri hayır der. Ayrılmış olan pay geri verilir.",
+      "fields": {
+        "duel_id": {
+          "name": "Düello kimliği",
+          "description": "sensor.taskmate_rewards içindeki duels özniteliğinden düello"
+        },
+        "child_id": {
+          "name": "Çocuk kimliği",
+          "description": "Hayır diyen çocuk, düellodaki iki çocuktan biri"
+        }
+      }
+    },
+    "approve_duel": {
+      "name": "Düelloyu onayla",
+      "description": "Bir ebeveyn, iki çocuğun da kabul ettiği düellonun başlamasına izin verir. Yalnızca her düelloyu bir ebeveynin onaylaması gerekiyorken kullanılır.",
+      "fields": {
+        "duel_id": {
+          "name": "Düello kimliği",
+          "description": "Ebeveyn bekleyen düello"
+        }
+      }
+    },
+    "cancel_duel": {
+      "name": "Düelloyu iptal et",
+      "description": "Bir ebeveyn henüz sonuçlanmamış bir düelloyu iptal eder. İki pay da geri verilir.",
+      "fields": {
+        "duel_id": {
+          "name": "Düello kimliği",
+          "description": "İptal edilecek düello"
+        }
+      }
     }
   },
   "entity": {
@@ -4071,6 +4147,45 @@
     },
     "boss_too_long": {
       "message": "Bir boss'la en fazla {days} gün savaşılabilir."
+    },
+    "duels_off": {
+      "message": "Düellolar kapalı"
+    },
+    "duel_not_found": {
+      "message": "Bu düello artık yok. Kartı yenile."
+    },
+    "duel_self": {
+      "message": "Bir çocuk kendisiyle düello yapamaz"
+    },
+    "duel_children_only": {
+      "message": "Düellolar çocuklar içindir: {name} katılamaz"
+    },
+    "duel_stake_range": {
+      "message": "Pay 0 ile {max} arasında olmalı"
+    },
+    "duel_already_in_one": {
+      "message": "{name} zaten bir düelloda. Aynı anda yalnızca bir düello yapılabilir."
+    },
+    "duel_away": {
+      "message": "{name} molada, bu yüzden düello başlayamaz"
+    },
+    "duel_not_enough_points": {
+      "message": "{name} için pay koymaya yetecek puan yok"
+    },
+    "duel_not_part": {
+      "message": "{name} bu düellonun tarafı değil"
+    },
+    "duel_accept_other": {
+      "message": "Düelloyu yalnızca meydan okunan çocuk kabul edebilir"
+    },
+    "duel_not_waiting": {
+      "message": "Bu düello artık cevap beklemiyor"
+    },
+    "duel_not_awaiting_approval": {
+      "message": "Bu düello bir ebeveynin onayını beklemiyor"
+    },
+    "duel_already_over": {
+      "message": "Bu düello zaten bitti"
     }
   },
   "issues": {

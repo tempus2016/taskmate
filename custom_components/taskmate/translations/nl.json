@@ -224,6 +224,12 @@
         "done": "Lijkt klaar",
         "not_yet": "Nog niet"
       }
+    },
+    "duel_length": {
+      "options": {
+        "today": "Vandaag",
+        "week": "Deze week"
+      }
     }
   },
   "services": {
@@ -2342,6 +2348,76 @@
           "description": "Het kind met de lening"
         }
       }
+    },
+    "start_duel": {
+      "name": "Duel starten",
+      "description": "Het ene kind daagt het andere uit om de meeste taken te doen voor het einde van vandaag of van deze week. Allebei zetten ze evenveel in en de winnaar krijgt alles. De inzet van de uitdager wordt meteen vastgehouden; het andere kind moet ja zeggen.",
+      "fields": {
+        "child_id": {
+          "name": "Kind-ID",
+          "description": "Het kind dat de uitdaging verstuurt"
+        },
+        "opponent_id": {
+          "name": "Kind-ID van de tegenstander",
+          "description": "Het kind dat wordt uitgedaagd"
+        },
+        "length": {
+          "name": "Duur",
+          "description": "today (eindigt vannacht om middernacht) of week (eindigt om middernacht in de nacht van zondag op maandag)"
+        },
+        "stake": {
+          "name": "Inzet",
+          "description": "Punten die elk kind inzet, van 0 tot de hoogste inzet die in de instellingen van TaskMate staat"
+        }
+      }
+    },
+    "accept_duel": {
+      "name": "Duel aannemen",
+      "description": "Het uitgedaagde kind zegt ja. De inzet van dat kind wordt vastgehouden en het duel begint, of het wacht op een ouder als elk duel goedgekeurd moet worden.",
+      "fields": {
+        "duel_id": {
+          "name": "Duel-ID",
+          "description": "Het duel, uit het attribuut duels van sensor.taskmate_rewards"
+        },
+        "child_id": {
+          "name": "Kind-ID",
+          "description": "Het kind dat werd uitgedaagd"
+        }
+      }
+    },
+    "decline_duel": {
+      "name": "Duel afwijzen",
+      "description": "Een van de twee kinderen zegt nee voordat het duel begonnen is. Inzet die al werd vastgehouden, gaat terug.",
+      "fields": {
+        "duel_id": {
+          "name": "Duel-ID",
+          "description": "Het duel, uit het attribuut duels van sensor.taskmate_rewards"
+        },
+        "child_id": {
+          "name": "Kind-ID",
+          "description": "Het kind dat nee zegt, een van de twee in het duel"
+        }
+      }
+    },
+    "approve_duel": {
+      "name": "Duel goedkeuren",
+      "description": "Een ouder laat een duel beginnen waar beide kinderen ja op hebben gezegd. Alleen nodig zolang een ouder elk duel moet goedkeuren.",
+      "fields": {
+        "duel_id": {
+          "name": "Duel-ID",
+          "description": "Het duel dat op een ouder wacht"
+        }
+      }
+    },
+    "cancel_duel": {
+      "name": "Duel afgelasten",
+      "description": "Een ouder gelast een duel af dat nog niet beslist is. De inzet van beide kinderen gaat terug.",
+      "fields": {
+        "duel_id": {
+          "name": "Duel-ID",
+          "description": "Het duel dat afgelast wordt"
+        }
+      }
     }
   },
   "entity": {
@@ -4071,6 +4147,45 @@
     },
     "boss_too_long": {
       "message": "Tegen een eindbaas kan hoogstens {days} dagen gevochten worden."
+    },
+    "duels_off": {
+      "message": "Duels staan uit"
+    },
+    "duel_not_found": {
+      "message": "Dat duel bestaat niet meer. Ververs de kaart."
+    },
+    "duel_self": {
+      "message": "Een kind kan niet tegen zichzelf duelleren"
+    },
+    "duel_children_only": {
+      "message": "Duels zijn voor de kinderen: {name} kan niet meedoen"
+    },
+    "duel_stake_range": {
+      "message": "De inzet moet tussen 0 en {max} liggen"
+    },
+    "duel_already_in_one": {
+      "message": "{name} zit al in een duel. Eén duel tegelijk."
+    },
+    "duel_away": {
+      "message": "{name} is weg, dus een duel kan niet beginnen"
+    },
+    "duel_not_enough_points": {
+      "message": "{name} heeft niet genoeg punten voor de inzet"
+    },
+    "duel_not_part": {
+      "message": "{name} doet niet mee aan dit duel"
+    },
+    "duel_accept_other": {
+      "message": "Alleen het kind dat werd uitgedaagd, kan een duel aannemen"
+    },
+    "duel_not_waiting": {
+      "message": "Dit duel wacht niet meer op antwoord"
+    },
+    "duel_not_awaiting_approval": {
+      "message": "Dit duel wacht niet op goedkeuring van een ouder"
+    },
+    "duel_already_over": {
+      "message": "Dit duel is al afgelopen"
     }
   },
   "issues": {
