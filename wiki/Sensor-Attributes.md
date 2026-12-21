@@ -114,6 +114,8 @@ This is the main sensor. Its `extra_state_attributes` contain everything most ca
 | `calculated_costs` | `{child_id: int}` | Per-child cost (currently static; all equal `cost`) |
 | `pool_allocations` | `{child_id: int}` | (v3.0+) Points each assigned child has deposited |
 | `jackpot_pool_total` | int \| null | (v3.0+) Combined pool for jackpot rewards; `null` otherwise |
+| `match` | `{at, points}` | Only on a savings jar with a [parent match](Pool-Mode-(Savings-Jars).md#parent-match): the points a jar must hold (`at`) and the points then added |
+| `pool_matched` | `{child_id: int}` | Only once a match has been paid: the match points in each child's jar. They are included in `pool_allocations` |
 | `quantity` | int \| null | Remaining stock (`null` = unlimited) |
 | `expires_at` | string \| null | ISO date expiry deadline (`null` = never) |
 | `is_sold_out` | bool | `true` when quantity has reached 0 |
@@ -192,7 +194,7 @@ Each child gets two sensors created at onboarding:
 
 (v6.0.0) Two more per child:
 
-- **`sensor.taskmate_<child_name>_wishlist`** — state is the number of wishes on the go; attributes `wishlist_child_id`, `wish_max_open` and `wishes` (each `id`, `name`, `target`, `status`, and when set `saved`, `pledged`, `pledges`, `link`, `image_url`, `decline_reason`). See [Wishlist](Wishlist.md)
+- **`sensor.taskmate_<child_name>_wishlist`** — state is the number of wishes on the go; attributes `wishlist_child_id`, `wish_max_open` and `wishes` (each `id`, `name`, `target`, `status`, and when set `saved`, `pledged`, `pledges`, `link`, `image_url`, `decline_reason`; with a [parent match](Wishlist.md#parent-match), `match` (`at`, `points`) while it is promised and `matched` once it is paid). See [Wishlist](Wishlist.md)
 - **`sensor.taskmate_<child_name>_watch`** — state is a short phrase such as `3 left`, `All done` or `No chores`, in Home Assistant's language; attributes `child_id`, `status` (`to_do` / `all_done` / `no_chores`), `left`, `done`, `total`, `progress` (0–1), `points`, `streak`, `next_chore`. See [Watch Complications](Watch-Complications.md)
 
 ## Companion sensors

@@ -713,6 +713,7 @@ class TaskMatePanel extends HTMLElement {
       "Allocated to pool:", "Pool refund", "Points decay", "Points expired",
       "Savings interest", "Badge", "Streak freeze",
       "Wish savings", "Wish refund", "Wish pledge", "Wish redeemed",
+      "Wish match", "Pool match",
       "Raffle tickets", "Raffle called off", "Allowance payout", "Made it right",
       "Quest complete", "Quest reversed", "Challenge complete", "Challenge reversed",
       "Weekly goal reached", "Weekly goal reversed", "All times done",
@@ -1569,6 +1570,9 @@ class TaskMatePanel extends HTMLElement {
     if (act === "wish-pledge-who")   { if (this._dialog) { this._dialog.data.name = t.dataset.name || ""; this._render(); } return; }
     if (act === "wish-pledge-amt")   { if (this._dialog) { this._dialog.data.points = Number(t.dataset.points) || 0; this._render(); } return; }
     if (act === "save-wish-pledge")  { this._doPledgeWish(); return; }
+    if (act === "wish-match")        { this._openWishMatch(t.dataset.id); return; }
+    if (act === "save-wish-match")   { this._doSaveWishMatch(); return; }
+    if (act === "clear-wish-match")  { this._doSaveWishMatch(true); return; }
     if (act === "wish-unpledge")     { this._doWishService("remove_wish_pledge", { wish_id: t.dataset.id, pledge_id: t.dataset.pledge }, "panel.wish_toast_pledge_removed", "panel.wish_confirm_unpledge"); return; }
     if (act === "wish-fulfil")       { this._doApprove("reward", t.dataset.id); return; }
     if (act === "wish-delete")       { this._doWishService("remove_wish", { wish_id: t.dataset.id }, "panel.wish_toast_removed", "panel.wish_confirm_delete"); return; }
@@ -3566,7 +3570,8 @@ class TaskMatePanel extends HTMLElement {
       restock_enabled: false, restock_amount: 0, restock_period: "weekly",
       unlock_entity: "", unlock_minutes: 30,
       time_lock_enabled: false, available_days: [], available_from: "", available_until: "",
-      streak_freeze: false, screen_minutes: 0, limit_count: 0, limit_period: "week", image_url: "" };
+      streak_freeze: false, screen_minutes: 0, limit_count: 0, limit_period: "week", image_url: "",
+      match_pct: 0, match_points: 0 };
     if (id) {
       const r = (this._state.rewards || []).find(x => x.id === id);
       if (!r) return;
@@ -3614,6 +3619,8 @@ class TaskMatePanel extends HTMLElement {
       limit_count: Math.max(0, Math.min(99, Math.round(Number(d.limit_count) || 0))),
       limit_period: ["day", "week", "month"].includes(d.limit_period) ? d.limit_period : "week",
       image_url: this._safeChoreImage(d.image_url),
+      // Parent match: only a child's own savings jar can carry one.
+      ...this._rewardMatchPayload(d),
     };
     const payload = wasAdd ? { type: "taskmate/add_reward", ...base } : { type: "taskmate/update_reward", reward_id: d.id, ...base };
     const { ok, err } = await this._callWS(payload);
@@ -11889,10 +11896,17 @@ class TaskMatePanel extends HTMLElement {
     const target = this._num(w.target);
     const saved = this._num(w.saved);
     const pledged = this._num(w.pledged);
+    // Parent match: a paid one is part of the bar; a promised one is a line.
+    const matched = this._num(w.match_paid);
     const pct = (n) => (target > 0 ? Math.max(0, Math.min(100, (n / target) * 100)) : 0);
+    const matchLine = matched > 0
+      ? `<div class="tm-meta">${this._esc(this._t("panel.wish_match_paid", { points: this._fmtNum(matched) }))}</div>`
+      : (this._num(w.match_at) > 0
+        ? `<div class="tm-meta">${this._esc(this._t("panel.wish_match_promise", { mark: this._fmtNum(w.match_at), points: this._fmtNum(w.match_points) }))}</div>`
+        : "");
     return `
-      <div class="tm-wl-split"><i class="tm-wl-me" style="width:${pct(saved)}%"></i><i class="tm-wl-fam" style="width:${pct(Math.min(pledged, Math.max(0, target - saved)))}%"></i></div>
-      <div class="tm-meta tm-numeric">${this._ltrNums(`${this._fmtNum(Math.min(target, saved + pledged))} / ${this._fmtNum(target)}`)}</div>`;
+      <div class="tm-wl-split"><i class="tm-wl-me" style="width:${pct(saved)}%"></i><i class="tm-wl-fam" style="width:${pct(Math.min(pledged, Math.max(0, target - saved)))}%"></i>${matched > 0 ? `<i class="tm-wl-match" style="width:${pct(Math.min(matched, Math.max(0, target - saved - pledged)))}%"></i>` : ""}</div>
+      <div class="tm-meta tm-numeric">${this._ltrNums(`${this._fmtNum(Math.min(target, saved + pledged + matched))} / ${this._fmtNum(target)}`)}</div>${matchLine}`;
   }
 
   _renderWishlistsTab() {
@@ -11957,7 +11971,8 @@ class TaskMatePanel extends HTMLElement {
               const main = w.status === "redeem_requested" && w.claim_id
                 ? `<button type="button" class="tm-btn tm-btn-raised tm-btn-sm" data-act="wish-fulfil" data-id="${this._esc(w.claim_id)}">${this._mdi("mdi:gift-outline")} ${this._t("panel.wish_fulfil")}</button>`
                 : (!w.funded && w.status === "active")
-                  ? `<button type="button" class="tm-btn tm-btn-sm" data-act="wish-pledge" data-id="${this._esc(w.id)}">${this._mdi("mdi:heart-outline")} ${this._t("panel.wish_pledge")}</button>`
+                  ? `<button type="button" class="tm-btn tm-btn-sm" data-act="wish-pledge" data-id="${this._esc(w.id)}">${this._mdi("mdi:heart-outline")} ${this._t("panel.wish_pledge")}</button>${
+                    this._num(w.match_paid) > 0 ? "" : `<button type="button" class="tm-btn tm-btn-sm" data-act="wish-match" data-id="${this._esc(w.id)}">${this._mdi("mdi:hand-coin-outline")} ${this._t("panel.wish_match")}</button>`}`
                   : "";
               return `
                 <tr class="tm-row">
@@ -12085,13 +12100,53 @@ class TaskMatePanel extends HTMLElement {
         <i class="tm-wl-fam" style="width:${pct(this._num(w.pledged))}%"></i>
         <i class="tm-wl-new" style="width:${pct(amount)}%"></i>
       </div>
-      <p class="tm-meta">${this._ltrNums(this._t("panel.wish_pledge_preview", { total: this._fmtNum(Math.min(target, this._num(w.saved) + this._num(w.pledged) + amount)), target: this._fmtNum(target) }))}</p>`;
+      <p class="tm-meta">${this._ltrNums(this._t("panel.wish_pledge_preview", { total: this._fmtNum(Math.min(target, this._num(w.saved) + this._num(w.pledged) + this._num(w.match_paid) + amount)), target: this._fmtNum(target) }))}</p>`;
     return this._dialogShell(
       this._t("panel.wish_pledge_title", { child: child.name || "", wish: w.name }),
       body,
       `<button type="button" class="tm-btn" data-act="close-dialog">${this._t("panel.btn_cancel")}</button>
        <button type="button" class="tm-btn tm-btn-raised" data-act="save-wish-pledge">${this._mdi("mdi:heart-outline")} ${this._t("panel.wish_pledge_add")}</button>`
     );
+  }
+
+  // Parent match on a wish: "when it reaches X%, we add Y". A one-off top-up
+  // paid into the wish; the target stays what it is.
+  _openWishMatch(wishId) {
+    const w = (this._state.wishes || []).find(x => x.id === wishId);
+    if (!w) return;
+    this._openDialog({ kind: "wish-match", data: { wish_id: w.id, match_pct: this._num(w.match_pct), match_points: this._num(w.match_points) } });
+  }
+
+  _renderWishMatchDialog() {
+    const d = this._dialog.data;
+    const w = (this._state.wishes || []).find(x => x.id === d.wish_id);
+    if (!w) return "";
+    const child = (this._state.children || []).find(c => c.id === w.child_id) || {};
+    const body = `
+      <div class="tm-field-row">
+        ${this._field(this._t("panel.match_pct"), "match_pct", d.match_pct || 0, "number")}
+        ${this._field(this._t("panel.match_points"), "match_points", d.match_points || 0, "number")}
+      </div>
+      <span class="tm-field-hint">${this._t("panel.match_hint")}</span>`;
+    return this._dialogShell(
+      this._t("panel.wish_match_title", { child: child.name || "", wish: w.name }),
+      body,
+      `<button type="button" class="tm-btn" data-act="close-dialog">${this._t("panel.btn_cancel")}</button>
+       ${this._num(w.match_pct) > 0 ? `<button type="button" class="tm-btn" data-act="clear-wish-match">${this._t("panel.wish_match_remove")}</button>` : ""}
+       <button type="button" class="tm-btn tm-btn-raised" data-act="save-wish-match">${this._mdi("mdi:hand-coin-outline")} ${this._t("panel.wish_match_save")}</button>`
+    );
+  }
+
+  async _doSaveWishMatch(clear = false) {
+    const d = this._dialog.data;
+    const pct = clear ? 0 : Math.round(Number(d.match_pct));
+    const points = clear ? 0 : Math.round(Number(d.match_points));
+    if (!clear && !(pct >= 1 && pct <= 99 && points >= 1)) {
+      this._showToast("err", this._t("panel.wish_err_match"));
+      return;
+    }
+    const data = { wish_id: d.wish_id, match_percent: pct, match_points: points };
+    if (await this._doWishService("set_wish_match", data, clear ? "panel.wish_toast_match_removed" : "panel.wish_toast_match_saved")) this._closeDialog(true);
   }
 
   _renderWishDeclineDialog() {
@@ -16686,6 +16741,7 @@ class TaskMatePanel extends HTMLElement {
     if (this._dialog.kind === "badge")       return this._renderBadgeDialog();
     if (this._dialog.kind === "award-badge") return this._renderAwardDialog();
     if (this._dialog.kind === "wish-pledge")  return this._renderWishPledgeDialog();
+    if (this._dialog.kind === "wish-match")   return this._renderWishMatchDialog();
     if (this._dialog.kind === "wish-decline") return this._renderWishDeclineDialog();
     if (this._dialog.kind === "reject")       return this._renderRejectDialog();
     if (this._dialog.kind === "wizard-confirm") return this._renderWizardConfirmDialog();
@@ -17820,7 +17876,7 @@ class TaskMatePanel extends HTMLElement {
         (d.streak_freeze || Number(d.screen_minutes) > 0) ? "" : this._switch(this._t("panel.reward_is_jackpot_label"), "is_jackpot", d.is_jackpot,
           this._t("panel.reward_is_jackpot_hint"), true),
         (d.is_jackpot && !d.streak_freeze && !(Number(d.screen_minutes) > 0)) ? "" : this._switch(this._t("panel.reward_pool_label"), "pool_enabled", d.pool_enabled,
-          this._t("panel.reward_pool_hint")),
+          this._t("panel.reward_pool_hint"), true),
         `<div class="tm-field-row">
           ${this._field(this._t("panel.reward_quantity_label"), "quantity_str", d.quantity_str, "text", this._t("panel.reward_quantity_hint"))}
           ${this._dateField(this._t("panel.reward_expires_label"), "expires_at", d.expires_at, this._t("panel.reward_expires_hint"))}
@@ -17839,6 +17895,7 @@ class TaskMatePanel extends HTMLElement {
         this._renderRewardUnlock(d),
         this._renderRewardScreenTime(d),
         this._renderRewardLimit(d),
+        this._renderRewardMatch(d),
       ].join(""),
       `<button type="button" class="tm-btn" data-act="close-dialog">${this._t("panel.btn_cancel")}</button>
        <button type="button" class="tm-btn tm-btn-raised" data-act="save-reward">${this._t("panel.btn_save")}</button>`
@@ -17927,6 +17984,39 @@ class TaskMatePanel extends HTMLElement {
         ${this._select(this._t("panel.reward_unlock_entity"), "unlock_entity", d.unlock_entity || "", options)}
         ${d.unlock_entity ? this._field(this._t("panel.reward_unlock_minutes"), "unlock_minutes",
           d.unlock_minutes ?? 30, "number", this._t("panel.reward_unlock_minutes_hint")) : ""}
+      </div>
+    </details>`;
+  }
+
+  /** True when this reward is one child's own savings jar (not a jackpot, not wallet). */
+  _rewardIsOwnJar(d) {
+    const jackpot = !d.streak_freeze && !(Number(d.screen_minutes) > 0) && !!d.is_jackpot;
+    return !!d.pool_enabled && !jackpot;
+  }
+
+  _rewardMatchPayload(d) {
+    if (!this._rewardIsOwnJar(d)) return { match_pct: 0, match_points: 0 };
+    return {
+      match_pct: Math.max(0, Math.min(99, Math.round(Number(d.match_pct) || 0))),
+      match_points: Math.max(0, Math.min(100000, Math.round(Number(d.match_points) || 0))),
+    };
+  }
+
+  /**
+   * Parent match on a savings jar: "when saved reaches X%, add Y points".
+   * A one-off top-up paid INTO the jar. The reward's cost is never touched.
+   */
+  _renderRewardMatch(d) {
+    if (!this._rewardIsOwnJar(d)) return "";
+    const open = this._dialog._openAdvanced?.has("match") || Number(d.match_pct) > 0 || Number(d.match_points) > 0;
+    return `<details class="tm-advanced" data-section="match"${open ? " open" : ""}>
+      <summary>${this._t("panel.match_section")}</summary>
+      <div>
+        <div class="tm-field-row">
+          ${this._field(this._t("panel.match_pct"), "match_pct", d.match_pct || 0, "number")}
+          ${this._field(this._t("panel.match_points"), "match_points", d.match_points || 0, "number")}
+        </div>
+        <span class="tm-field-hint">${this._t("panel.match_hint")}</span>
       </div>
     </details>`;
   }
@@ -21463,6 +21553,7 @@ class TaskMatePanel extends HTMLElement {
       .tm-wl-me { background: #e91e63; }
       .tm-wl-fam { background: repeating-linear-gradient(135deg, #f1c40f 0 6px, #f39c12 6px 12px); }
       .tm-wl-new { background: var(--tm-text); opacity: .35; }
+      .tm-wl-match { background: #3498db; }
       @media (max-width: 700px) {
         .tm-wl-appr { flex-wrap: wrap; }
         .tm-wl-progress { min-width: 120px; }

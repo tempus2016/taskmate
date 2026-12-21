@@ -1613,6 +1613,24 @@
         }
       }
     },
+    "set_wish_match": {
+      "name": "Bijdrage voor wens instellen",
+      "description": "Beloof een eenmalige bijdrage voor een wens: zodra die voor het eerst de drempel haalt, komen de punten bij de wens. Het doel verandert niet.",
+      "fields": {
+        "wish_id": {
+          "name": "Wens-ID",
+          "description": "Het ID van de wens"
+        },
+        "match_percent": {
+          "name": "Drempel (%)",
+          "description": "Deel van het doel dat de wens moet halen, 1 tot 99. Gebruik 0 met 0 punten om de bijdrage weg te halen."
+        },
+        "match_points": {
+          "name": "Punten die erbij komen",
+          "description": "Punten die de ouders bij de wens doen als die de drempel haalt"
+        }
+      }
+    },
     "remove_wish": {
       "name": "Wens verwijderen",
       "description": "Verwijder een wens. Gespaarde punten gaan terug naar het kind en toezeggingen vervallen.",
@@ -2925,6 +2943,27 @@
     },
     "wish_pledge_not_found": {
       "message": "Toezegging niet gevonden"
+    },
+    "match_incomplete": {
+      "message": "Een ouderbijdrage heeft een drempel en een aantal punten nodig"
+    },
+    "match_too_big": {
+      "message": "Een bijdrage van {points} bij {mark} gaat over de {target} heen die ‘{name}’ nodig heeft. Verlaag de bijdrage of de drempel"
+    },
+    "reward_match_not_jackpot": {
+      "message": "‘{name}’ is een gedeelde jackpot. Een ouderbijdrage werkt alleen op het eigen spaarpotje van een kind"
+    },
+    "reward_match_needs_pool": {
+      "message": "‘{name}’ is geen spaarpotje. Zet de spaarpotmodus aan voordat je een ouderbijdrage toevoegt"
+    },
+    "wish_match_not_open": {
+      "message": "Voor ‘{name}’ kan nu niet gespaard worden, dus er kan geen bijdrage op gezet worden"
+    },
+    "wish_match_already_paid": {
+      "message": "De bijdrage voor ‘{name}’ is al uitbetaald ({points}) en kan niet meer worden aangepast"
+    },
+    "wish_match_mark_passed": {
+      "message": "‘{name}’ heeft al {saved} en zit daarmee op of over de drempel van {mark}. Kies een hogere drempel"
     },
     "wish_claim_missing": {
       "message": "Wens of kind niet gevonden voor aanvraag {claim_id}"

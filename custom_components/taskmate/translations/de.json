@@ -1613,6 +1613,24 @@
         }
       }
     },
+    "set_wish_match": {
+      "name": "Zuschuss für Wunsch festlegen",
+      "description": "Einen einmaligen Zuschuss für einen Wunsch versprechen: Erreicht er zum ersten Mal die Marke, kommen die Punkte in den Wunsch. Das Ziel ändert sich nicht.",
+      "fields": {
+        "wish_id": {
+          "name": "Wunsch-ID",
+          "description": "Die ID des Wunsches"
+        },
+        "match_percent": {
+          "name": "Marke (%)",
+          "description": "Anteil des Ziels, den der Wunsch erreichen muss, 1 bis 99. Mit 0 und 0 Punkten wird der Zuschuss entfernt."
+        },
+        "match_points": {
+          "name": "Punkte, die dazukommen",
+          "description": "Punkte, die die Eltern in den Wunsch legen, wenn er die Marke erreicht"
+        }
+      }
+    },
     "remove_wish": {
       "name": "Wunsch entfernen",
       "description": "Löscht einen Wunsch. Gesparte Punkte gehen an das Kind zurück, Zusagen verfallen.",
@@ -2925,6 +2943,27 @@
     },
     "wish_pledge_not_found": {
       "message": "Zusage nicht gefunden"
+    },
+    "match_incomplete": {
+      "message": "Ein Eltern-Zuschuss braucht eine Marke und eine Punktzahl"
+    },
+    "match_too_big": {
+      "message": "Ein Zuschuss von {points} bei {mark} ginge über die {target} hinaus, die „{name}“ braucht. Senke den Zuschuss oder die Marke"
+    },
+    "reward_match_not_jackpot": {
+      "message": "„{name}“ ist ein gemeinsamer Jackpot. Ein Eltern-Zuschuss geht nur bei der eigenen Spardose eines Kindes"
+    },
+    "reward_match_needs_pool": {
+      "message": "„{name}“ ist keine Spardose. Schalte den Pool-Modus ein, bevor du einen Eltern-Zuschuss hinzufügst"
+    },
+    "wish_match_not_open": {
+      "message": "Für „{name}“ kann gerade nicht gespart werden, deshalb lässt sich kein Zuschuss festlegen"
+    },
+    "wish_match_already_paid": {
+      "message": "Der Zuschuss für „{name}“ wurde schon gezahlt ({points}) und lässt sich nicht mehr ändern"
+    },
+    "wish_match_mark_passed": {
+      "message": "„{name}“ hat schon {saved} und damit die Marke von {mark} erreicht. Wähle eine höhere Marke"
     },
     "wish_claim_missing": {
       "message": "Wunsch oder Kind für Anfrage {claim_id} nicht gefunden"

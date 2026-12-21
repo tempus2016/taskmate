@@ -1613,6 +1613,24 @@
         }
       }
     },
+    "set_wish_match": {
+      "name": "Set tilskot på ønske",
+      "description": "Lov eit eingongstilskot til eit ønske: Når det når grensa for første gong, blir poenga lagde i ønsket. Målet blir ikkje endra.",
+      "fields": {
+        "wish_id": {
+          "name": "Ønske-ID",
+          "description": "ID-en til ønsket"
+        },
+        "match_percent": {
+          "name": "Grense (%)",
+          "description": "Delen av målet ønsket må nå, 1 til 99. Bruk 0 og 0 poeng for å fjerne tilskotet."
+        },
+        "match_points": {
+          "name": "Poeng som blir lagde til",
+          "description": "Poeng foreldra legg i ønsket når det når grensa"
+        }
+      }
+    },
     "remove_wish": {
       "name": "Fjern ønske",
       "description": "Slett eit ønske. Sparte poeng går tilbake til barnet, og tilsegn blir annullerte.",
@@ -2925,6 +2943,27 @@
     },
     "wish_pledge_not_found": {
       "message": "Fann ikkje tilsegnet"
+    },
+    "match_incomplete": {
+      "message": "Eit foreldretilskot treng både ei grense og eit tal poeng"
+    },
+    "match_too_big": {
+      "message": "Eit tilskot på {points} ved {mark} går over dei {target} som «{name}» treng. Senk tilskotet eller grensa"
+    },
+    "reward_match_not_jackpot": {
+      "message": "«{name}» er ein felles jackpot. Foreldretilskot verkar berre på eit barn si eiga sparebøsse"
+    },
+    "reward_match_needs_pool": {
+      "message": "«{name}» er ikkje ei sparebøsse. Slå på sparemodus før du legg til eit foreldretilskot"
+    },
+    "wish_match_not_open": {
+      "message": "Det går ikkje an å spare til «{name}», så det kan ikkje setjast tilskot på det"
+    },
+    "wish_match_already_paid": {
+      "message": "Tilskotet til «{name}» er alt utbetalt ({points}) og kan ikkje endrast"
+    },
+    "wish_match_mark_passed": {
+      "message": "«{name}» har alt {saved} og har nådd grensa på {mark}. Vel ei høgare grense"
     },
     "wish_claim_missing": {
       "message": "Fann ikkje ønsket eller barnet for førespurnad {claim_id}"

@@ -1613,6 +1613,24 @@
         }
       }
     },
+    "set_wish_match": {
+      "name": "设置心愿追加",
+      "description": "为心愿承诺一次性追加：第一次达到标线时，积分会加入心愿。目标不会改变。",
+      "fields": {
+        "wish_id": {
+          "name": "心愿 ID",
+          "description": "心愿的 ID"
+        },
+        "match_percent": {
+          "name": "标线（%）",
+          "description": "心愿需要达到的目标比例，1 到 99。填 0 和 0 积分可取消追加。"
+        },
+        "match_points": {
+          "name": "追加的积分",
+          "description": "心愿达到标线时，家长加入心愿的积分"
+        }
+      }
+    },
     "remove_wish": {
       "name": "移除心愿",
       "description": "删除一个心愿。已存的积分退还给孩子，认捐作废。",
@@ -2925,6 +2943,27 @@
     },
     "wish_pledge_not_found": {
       "message": "未找到认捐"
+    },
+    "match_incomplete": {
+      "message": "家长追加需要同时设置标线和积分数"
+    },
+    "match_too_big": {
+      "message": "在 {mark} 追加 {points} 会超过“{name}”所需的 {target}。请调低追加积分或标线"
+    },
+    "reward_match_not_jackpot": {
+      "message": "“{name}”是共享奖池。家长追加只能用于孩子自己的存钱罐"
+    },
+    "reward_match_needs_pool": {
+      "message": "“{name}”不是存钱罐。请先开启共享池模式，再添加家长追加"
+    },
+    "wish_match_not_open": {
+      "message": "“{name}”现在不能存积分，所以无法设置追加"
+    },
+    "wish_match_already_paid": {
+      "message": "“{name}”的追加已经存入（{points}），不能再修改"
+    },
+    "wish_match_mark_passed": {
+      "message": "“{name}”已经有 {saved}，达到了标线 {mark}。请选择更高的标线"
     },
     "wish_claim_missing": {
       "message": "领取 {claim_id} 对应的心愿或孩子不存在"

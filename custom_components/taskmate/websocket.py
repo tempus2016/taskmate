@@ -128,6 +128,8 @@ from .family_style import FAMILY_STYLE_KEY, STYLE_HIDE_SCOPES, note_manual_chang
 from .models import (
     CHORE_STEP_NAME_MAX_LENGTH,
     CHORE_TIME_NAME_MAX_LENGTH,
+    MATCH_PCT_MAX,
+    MATCH_POINTS_MAX,
     MAX_CHORE_TIME_POINTS,
     MAX_ESTIMATED_MINUTES,
     MAX_QUANTITY,
@@ -1610,7 +1612,17 @@ _REWARD_FIELDS = {
     "limit_count",
     "limit_period",
     "image_url",
+    "match_pct",
+    "match_points",
 }
+
+
+def _reward_match_must_fit(name: str, is_jackpot: bool, pool_enabled: bool) -> None:
+    """Raise unless a reward of this kind can carry a parent match."""
+    if is_jackpot:
+        raise TaskMateError("reward_match_not_jackpot", name=name)
+    if not pool_enabled:
+        raise TaskMateError("reward_match_needs_pool", name=name)
 
 
 def _reward_payload_schema(*, require_name: bool):
@@ -1640,6 +1652,9 @@ def _reward_payload_schema(*, require_name: bool):
         vol.Optional("limit_count"): vol.All(vol.Coerce(int), vol.Range(min=0, max=REWARD_LIMIT_MAX)),
         vol.Optional("limit_period"): vol.In(REWARD_LIMIT_PERIODS),
         vol.Optional("image_url"): _image_url_or_blank,
+        # Parent match on a savings jar: both 0 (or absent) means none.
+        vol.Optional("match_pct"): vol.All(vol.Coerce(int), vol.Range(min=0, max=MATCH_PCT_MAX)),
+        vol.Optional("match_points"): vol.All(vol.Coerce(int), vol.Range(min=0, max=MATCH_POINTS_MAX)),
     }
 
 
@@ -1662,6 +1677,14 @@ async def _ws_add_reward(hass, connection, msg, coordinator):
     except ValueError as err:
         connection.send_error(msg["id"], "invalid_format", str(err), **error_translation(err))
         return
+
+    # Parent match: refused here, with the reason, rather than dropped by the
+    # model. It only exists on a child's own savings jar.
+    match_pct = msg.get("match_pct", 0)
+    match_points = msg.get("match_points", 0)
+    if match_pct or match_points:
+        _reward_match_must_fit(msg["name"].strip(), msg.get("is_jackpot", False), msg.get("pool_enabled", False))
+        coordinator.validate_match(msg["name"].strip(), msg["cost"], match_pct, match_points)
 
     # coordinator.async_add_reward accepts a subset; build a Reward dataclass
     # to populate every editable field uniformly.
@@ -1689,6 +1712,8 @@ async def _ws_add_reward(hass, connection, msg, coordinator):
         limit_count=msg.get("limit_count", 0),
         limit_period=msg.get("limit_period", "week"),
         image_url=msg.get("image_url", "") or "",
+        match_pct=match_pct,
+        match_points=match_points,
     )
     coordinator.storage.add_reward(reward)
     await coordinator.storage.async_save()
@@ -1719,6 +1744,15 @@ async def _ws_update_reward(hass, connection, msg, coordinator):
         except ValueError as err:
             connection.send_error(msg["id"], "invalid_format", str(err), **error_translation(err))
             return
+    # Parent match: asking for one on a reward that can't carry it is refused
+    # with the reason. (An edit that only turns the jar off, or into a
+    # jackpot, drops a match it already had without a fuss.)
+    if msg.get("match_pct") or msg.get("match_points"):
+        _reward_match_must_fit(
+            msg.get("name", existing.name),
+            msg.get("is_jackpot", existing.is_jackpot),
+            msg.get("pool_enabled", existing.pool_enabled),
+        )
     for field in _REWARD_FIELDS:
         if field in msg:
             value = msg[field]
