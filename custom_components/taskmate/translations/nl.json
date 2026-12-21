@@ -2894,6 +2894,15 @@
     "reward_gift_not_giftable": {
       "message": "‘{name}’ kan niet voor iemand anders gekocht worden"
     },
+    "mystery_box_empty": {
+      "message": "‘{name}’ heeft nog geen prijzen om te winnen. Vraag een ouder om er een paar toe te voegen."
+    },
+    "mystery_box_prizes_count": {
+      "message": "Een verrassingsdoos heeft {min} tot {max} prijzen nodig."
+    },
+    "mystery_box_prize_invalid": {
+      "message": "Elke prijs heeft een naam, 1 tot {max} loten en 0 tot {max_points} punten terug nodig."
+    },
     "reward_rating_stars": {
       "message": "Kies 1 tot 3 sterren"
     },
