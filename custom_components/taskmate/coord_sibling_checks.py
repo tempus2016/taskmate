@@ -60,6 +60,8 @@ class SiblingChecksMixin:
             return False
         if self.needs_parent_price(completion, chore):
             return False  # a parent prices open-ended and uncapped-quantity work
+        if getattr(completion, "training", False):
+            return False  # a parent checks a chore the child is still learning
         return not getattr(completion, "bounty_id", "")
 
     def sibling_checks_for_child(self, checker_id: str, pending=None, chore_lookup=None) -> list[dict[str, Any]]:

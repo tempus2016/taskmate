@@ -1459,6 +1459,36 @@
         }
       }
     },
+    "record_money_entry": {
+      "name": "Registra voce di denaro",
+      "description": "Registro dei soldi veri: registra i soldi consegnati a un bambino, oppure aggiunge o toglie da quanto gli è dovuto. Solo soldi: i punti non cambiano. Solo amministratori, e il registro deve essere attivo.",
+      "fields": {
+        "child_id": {
+          "name": "ID bambino",
+          "description": "L'ID del bambino a cui si riferiscono i soldi"
+        },
+        "type": {
+          "name": "Tipo",
+          "description": "paid (soldi consegnati), add (dovuto in più) o subtract (dovuto in meno)."
+        },
+        "amount": {
+          "name": "Importo",
+          "description": "Quanto, nella tua valuta, con al massimo due decimali. Sempre maggiore di zero."
+        },
+        "method": {
+          "name": "Metodo",
+          "description": "Come è stato pagato: cash, bank o other. Usato solo con paid."
+        },
+        "note": {
+          "name": "Nota",
+          "description": "Una breve nota salvata con la voce."
+        },
+        "date": {
+          "name": "Data",
+          "description": "Il giorno in cui è successo. Lascia vuoto per oggi."
+        }
+      }
+    },
     "add_wish": {
       "name": "Aggiungi desiderio",
       "description": "Un bambino aggiunge qualcosa per cui vuole risparmiare. Aspetta l'approvazione di un genitore.",
@@ -1610,6 +1640,24 @@
         "pledge_id": {
           "name": "ID promessa",
           "description": "L'ID della promessa da rimuovere"
+        }
+      }
+    },
+    "set_wish_match": {
+      "name": "Imposta contributo per un desiderio",
+      "description": "Prometti un contributo una tantum per un desiderio: quando raggiunge la soglia per la prima volta, i punti vengono aggiunti al desiderio. Il traguardo non cambia.",
+      "fields": {
+        "wish_id": {
+          "name": "ID desiderio",
+          "description": "L'ID del desiderio"
+        },
+        "match_percent": {
+          "name": "Soglia (%)",
+          "description": "Quota del traguardo che il desiderio deve raggiungere, da 1 a 99. Usa 0 con 0 punti per togliere il contributo."
+        },
+        "match_points": {
+          "name": "Punti da aggiungere",
+          "description": "Punti che i genitori aggiungono al desiderio quando raggiunge la soglia"
         }
       }
     },
@@ -1871,7 +1919,7 @@
       "fields": {
         "kind": {
           "name": "Cosa",
-          "description": "Quale file: transactions (cronologia dei punti), completions (faccende completate) o payouts (pagamenti della paghetta)."
+          "description": "Quale file: transactions (cronologia dei punti), completions (faccende completate) o payouts (pagamenti della paghetta). ledger è il registro dei soldi veri."
         },
         "start_date": {
           "name": "Dal",
@@ -2359,6 +2407,9 @@
     "binary_sensor": {
       "has_pending_approvals": {
         "name": "Approvazioni in attesa presenti"
+      },
+      "school_holiday": {
+        "name": "Vacanze scolastiche TaskMate"
       }
     },
     "button": {
@@ -2469,6 +2520,9 @@
     },
     "chore_steps_none": {
       "message": "Il compito «{name}» non ha passaggi."
+    },
+    "chore_training_off": {
+      "message": "La modalità apprendimento è disattivata per il compito «{name}»."
     },
     "chore_step_not_found": {
       "message": "Passaggio {step_id} non trovato nel compito «{name}»."
@@ -2926,6 +2980,27 @@
     "wish_pledge_not_found": {
       "message": "Promessa non trovata"
     },
+    "match_incomplete": {
+      "message": "Il contributo dei genitori richiede una soglia e un numero di punti"
+    },
+    "match_too_big": {
+      "message": "Un contributo di {points} a quota {mark} supererebbe i {target} che servono per “{name}”. Riduci il contributo o la soglia"
+    },
+    "reward_match_not_jackpot": {
+      "message": "“{name}” è un jackpot condiviso. Il contributo dei genitori funziona solo sul salvadanaio di un singolo bambino"
+    },
+    "reward_match_needs_pool": {
+      "message": "“{name}” non è un salvadanaio. Attiva la modalità fondo prima di aggiungere un contributo dei genitori"
+    },
+    "wish_match_not_open": {
+      "message": "“{name}” non è aperto al risparmio, quindi non si può impostare un contributo"
+    },
+    "wish_match_already_paid": {
+      "message": "Il contributo per “{name}” è già stato versato ({points}) e non si può più cambiare"
+    },
+    "wish_match_mark_passed": {
+      "message": "“{name}” ha già {saved} e ha raggiunto la soglia di {mark}. Scegli una soglia più alta"
+    },
     "wish_claim_missing": {
       "message": "Desiderio o bambino non trovato per la richiesta {claim_id}"
     },
@@ -3343,6 +3418,18 @@
     "vacation_periods_bad_dates": {
       "message": "ogni periodo di vacanza ha bisogno di date di inizio e fine valide (AAAA-MM-GG)"
     },
+    "school_holidays_too_many": {
+      "message": "troppe vacanze scolastiche (max {max})"
+    },
+    "school_holidays_bad_dates": {
+      "message": "ogni vacanza scolastica richiede date di inizio e fine valide (AAAA-MM-GG)"
+    },
+    "chore_term_time_only": {
+      "message": "«{name}» vale solo nel periodo scolastico, e oggi è vacanza scolastica"
+    },
+    "chore_holidays_only": {
+      "message": "«{name}» vale solo nelle vacanze scolastiche, e oggi è un giorno di scuola"
+    },
     "template_apply_empty": {
       "message": "Impossibile applicare un modello senza faccende"
     },
@@ -3462,6 +3549,15 @@
     },
     "allowance_not_enough_points": {
       "message": "{name} ha solo {points} {points_name} da pagare."
+    },
+    "money_ledger_not_enabled": {
+      "message": "Il registro dei soldi è disattivato."
+    },
+    "money_amount_invalid": {
+      "message": "Inserisci un importo maggiore di zero con al massimo due decimali."
+    },
+    "money_date_future": {
+      "message": "La data non può essere nel futuro."
     },
     "appeals_off": {
       "message": "I ricorsi sono disattivati."

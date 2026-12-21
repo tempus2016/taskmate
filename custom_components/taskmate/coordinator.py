@@ -42,6 +42,7 @@ from .coord_green_bonus import GreenBonusMixin
 from .coord_guests import GuestsMixin
 from .coord_inspections import InspectionsMixin
 from .coord_mandatory import MandatoryMixin
+from .coord_money import MoneyLedgerMixin
 from .coord_notifications import NotificationCoordinator
 from .coord_pet_shop import PetShopMixin
 from .coord_pets import PetsMixin
@@ -59,6 +60,7 @@ from .coord_reward_extras import RewardExtrasMixin
 from .coord_rewards import RewardsMixin
 from .coord_roulette import RouletteMixin
 from .coord_scheduled import ScheduledChangesMixin
+from .coord_school_terms import SchoolTermsMixin
 from .coord_screen_time import ScreenTimeMixin
 from .coord_season_packs import SeasonPacksMixin
 from .coord_set_times import SetTimesMixin
@@ -74,6 +76,7 @@ from .coord_teamwork import TeamworkMixin
 from .coord_templates import TemplatesMixin
 from .coord_timed import TimedMixin
 from .coord_tour import KidTourMixin
+from .coord_training import TrainingMixin
 from .coord_trash import RecentlyDeletedMixin
 from .coord_tts import ReadAloudMixin
 from .coord_unlocks import UnlocksMixin
@@ -138,6 +141,7 @@ class TaskMateCoordinator(
     TagsMixin,
     TeamworkMixin,
     StepsMixin,
+    TrainingMixin,
     WishlistMixin,
     FulfilmentMixin,
     PersonalBestsMixin,
@@ -162,6 +166,7 @@ class TaskMateCoordinator(
     PetsMixin,
     ScreenTimeMixin,
     BinDaysMixin,
+    SchoolTermsMixin,
     RecentlyDeletedMixin,
     ShoppingJobsMixin,
     PointsExpiryMixin,
@@ -169,6 +174,7 @@ class TaskMateCoordinator(
     ChoreInsightsMixin,
     SiblingChecksMixin,
     ChoreRemindersMixin,
+    MoneyLedgerMixin,
     DataUpdateCoordinator,
 ):
     """Coordinator to manage TaskMate data."""
@@ -566,6 +572,7 @@ class TaskMateCoordinator(
             self.async_check_boosts,
             self.async_check_screen_time,
             self.async_check_bin_days,
+            self.async_check_school_calendar,
             self.async_purge_recently_deleted,
             self.async_check_shopping_jobs,
             self.async_check_points_expiry,
@@ -790,6 +797,8 @@ class TaskMateCoordinator(
             "date": dt_util.now().isoformat(),
         }
         self.storage.add_allowance_payout(entry)
+        # Real-money ledger: the cash is now owed, while the ledger is on.
+        self.money_note_payout(child, entry)
         await self.storage.async_save()
         self.hass.bus.async_fire("taskmate_allowance_paid", {**entry, "timestamp": entry["date"]})
         await self.async_refresh()
@@ -1206,6 +1215,8 @@ class TaskMateCoordinator(
         self.storage.remove_team_joins_for_child(child_id)
         # And their ticked steps on multipart chores (#1253).
         self.storage.remove_step_progress_for_child(child_id)
+        # And how far they had got with any chore they were learning.
+        self.storage.remove_training_for_child(child_id)
         # Their wishes (#932) go too — and the pictures stored for them.
         await self._async_remove_wishes_for_child(child_id)
         # Free any bounty they had claimed and take them off eligibility (#931).
@@ -1218,6 +1229,7 @@ class TaskMateCoordinator(
         self.storage.remove_timed_sessions_for_child(child_id)
         # Help requests, moods, sick days, goals, redemptions, raffle tickets, pets.
         self.storage.remove_child_from_sections(child_id)
+        self.money_forget_child(child_id)
         routes_changed = self.storage.remove_notification_recipient(f"child:{child_id}")
         # Remove child from chore assigned_to lists, and clear any approved swap
         # override that pointed at them so the chore isn't left assigned to a

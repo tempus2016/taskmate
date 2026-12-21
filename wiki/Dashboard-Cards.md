@@ -392,6 +392,7 @@ quick_points_amount: 5        # points per +/- button press
 show_claims: true             # show the Claims tab
 show_wishes: true             # list new wish requests in the Approvals tab
 show_inspections: true        # show the Inspections tab while surprise inspections are on
+show_money_owed: true         # show the "Pocket money owed" line while the money ledger is on
 header_color: "#c0392b"
 ```
 
@@ -399,7 +400,7 @@ header_color: "#c0392b"
 
 | Tab | Content |
 |-----|---------|
-| **Overview** | All children's today progress bars and points |
+| **Overview** | All children's today progress bars and points. While the [real-money ledger](Allowance.md#real-money-ledger) is on, a **Pocket money owed** line above them shows admins and TaskMate parents what each child is still owed (hide it with `show_money_owed: false`) |
 | **Approvals** | Pending chore completions with approve/reject — evidence-photo thumbnails render inline (see [Photo Proof](Photo-Proof.md)); with [quality ratings](Quality-Ratings.md) on, a ★ / ★★ / ★★★ picker under each chore rates it as you approve. New [wish](Wishlist.md) requests follow under **Wishes** (hide them with `show_wishes: false`): ✓ opens the target, pre-filled with the child's suggestion, to approve at; ✕ asks for an optional reason the child sees before declining |
 | **Inspections** | Only while [Surprise Inspections](Surprise-Inspections.md) are on. Open inspections to pass, fail or cancel, then chores approved in the last 24 hours with a 🔍 to start one |
 | **Claims** | Pending reward claims with approve/reject |
@@ -902,8 +903,9 @@ header_color: "#e91e63"
 ```yaml
 type: custom:taskmate-recap-card
 entity: sensor.taskmate_overview
-child_id: a8c8376a            # required — whose recaps this card shows
+child_id: a8c8376a            # required — whose recaps this card shows (optional with view: year)
 title: My recap               # optional
+view: story                   # story | both (adds a Year button) | year (only the year in review)
 default_frequency: monthly    # optional — which recap to open when there's nothing new (weekly | monthly | every_3_months | every_6_months | every_9_months | yearly)
 autoplay: false               # true = move to the next slide every few seconds
 header_color: "#9b59b6"
@@ -913,6 +915,7 @@ header_color: "#9b59b6"
 - A new recap opens first; older ones are one tap away
 - **Save as image** lets the child keep or share a slide
 - Nothing shows until a parent turns recaps on in **Settings → Recaps**
+- `view: both` or `view: year` adds the [year in review](Recaps.md#year-in-review): one printable page for the child's or the family's whole year. It says from when it has counted if that is not 1 January
 
 ---
 

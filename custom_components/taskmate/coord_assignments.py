@@ -184,6 +184,12 @@ class AssignmentsMixin:
                 visibility.add(chore.visibility_entity)
             if getattr(chore, "weather_entity", ""):
                 visibility.add(chore.weather_entity)
+        # School terms: a holiday starting or ending on the chosen calendar
+        # changes which chores show, like any other visibility entity.
+        school_calendar = getattr(self, "school_calendar_entity", lambda: "")()
+        if school_calendar:
+            visibility.add(school_calendar)
+        self._tracked_school_calendar = school_calendar
         self._tracked_visibility_entities = visibility
 
         # A child's photo is read from their picture entity, so a photo changed
@@ -222,6 +228,10 @@ class AssignmentsMixin:
         is_visibility = entity_id in getattr(self, "_tracked_visibility_entities", set())
         if not (is_availability or is_visibility):
             return
+
+        # School terms: read the calendar again on the next minutely tick.
+        if entity_id == getattr(self, "_tracked_school_calendar", ""):
+            self.school_calendar_changed()
 
         # The data snapshot is reused while storage.data_version is unchanged,
         # so without this the chores/availability sensors would keep serving

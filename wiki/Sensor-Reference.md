@@ -194,6 +194,7 @@ Each entry in the `chores` array (from `sensor.taskmate_chores`):
 | `recurrence_day` | string | Day-of-week anchor for recurring weekly/fortnightly (omitted when empty) |
 | `recurrence_start` | string | ISO date anchor for `every_2_days` / `every_<N>_days` recurrence (omitted when empty) |
 | `visibility_entity` / `visibility_operator` / `visibility_state` | string | Dynamic visibility guard — emitted together when `visibility_entity` is set. See [Dynamic Chore Visibility](Dynamic-Chore-Visibility.md) |
+| `term_mode` | string | `term` (term time only) or `holidays` (school holidays only). Omitted when the chore always shows. See [School Terms](School-Terms.md) |
 | `requires_approval` | bool | Whether parent approval is needed (omitted when `true` — default) |
 | `assignment_mode` | string | `everyone` / `alternating` / `random` / `balanced` / `first_come` / `unassigned`. See [Chore Scheduling](Chore-Scheduling.md) |
 | `assignment_current_child_id` | string | Child ID assigned today (for alternating/random/balanced modes; omitted when empty) |
@@ -212,6 +213,7 @@ Each entry in the `chores` array (from `sensor.taskmate_chores`):
 | `auction_prices` | dict | (v6.0.0) What each won day pays, `{ISO date: points}` |
 | `auction` | object | (v6.0.0) Today's auction result, `{child_id, points}`. Only the winner does the chore today, and `effective_points` is the winning price |
 | `estimated_minutes` | int | (v7.0.0) Roughly how long the chore takes, in minutes. See [Estimated Minutes](Estimated-Minutes.md). Only emitted when set |
+| `training` | object | [Training mode](Training-Mode.md): `{times, done, reference_image_url}`. `times` is how many approved goes training lasts, `done` is `{child_id: approved goes so far}` for the children still learning, `reference_image_url` (signed) is there when the chore has a reference photo. Only emitted while at least one child is still learning the chore |
 | `quantity_unit` | string | (v7.0.0) The unit of a [quantity chore](Quantity-Chores.md) ("pages"); `points` is then per unit. Only emitted when set (and never on open-ended or timed chores) |
 | `quantity_max` | int | (v7.0.0) Most units one completion counts. Only emitted when the chore has a cap |
 | `unit_points` | float | (v7.0.0) Per-unit worth after the difficulty multiplier, unrounded. Only emitted on a quantity chore when it differs from `effective_points` |
@@ -422,6 +424,7 @@ Chore definitions and today's completions.
 | `vacation_active` | bool | `true` if a [vacation period](Vacation-Mode.md) covers today |
 | `vacation_name` | string | Name of the active vacation period (empty when none) |
 | `vacation_end` | string | ISO end date of the active vacation period (empty when none) |
+| `school_holidays` | list | School holiday dates as `[[start, end], ...]`, from last month onwards. Only present once [School Terms](School-Terms.md) are set up and at least one chore uses them |
 
 ---
 
@@ -687,6 +690,29 @@ Simple on/off sensor for use in automations and notifications.
 
 ---
 
+## binary_sensor.taskmate_school_holiday
+
+Only exists once [School Terms](School-Terms.md) are set up (a holiday entered or a calendar chosen), and is removed again if they are cleared.
+
+| Property | Value |
+|----------|-------|
+| `on` | Today is a school holiday |
+| `off` | Today is term time |
+| Icon (on) | `mdi:beach` |
+| Icon (off) | `mdi:school` |
+| Device class | None |
+
+### Attributes
+
+| Attribute | Type | Description |
+|-----------|------|-------------|
+| `holiday_name` | string | Name of today's holiday (empty in term time) |
+| `holiday_start` / `holiday_end` | string | Its first and last day (empty in term time) |
+| `next_holiday_name` | string | Name of the next holiday still to come (empty when none) |
+| `next_holiday_start` / `next_holiday_end` | string | Its first and last day (empty when none) |
+
+---
+
 ## Button Entities
 
 One button entity per child/chore combination and per child/reward combination. Since v6.0.0, deleting a chore, reward or child removes its buttons, and buttons left behind by earlier deletions are cleaned up on start-up:
@@ -765,6 +791,7 @@ Some v4.0.0 data is served to the [Admin Panel](Admin-Panel.md) over the websock
 | **Audit log** | websocket commands `taskmate/audit/list` + `/clear`; initial state `audit_log` (newest 100) | See [Admin Audit Log](Admin-Audit-Log.md) |
 | **Auction bids** | websocket `taskmate/auctions/list` | (v6.0.0) A child only ever gets their own bid back. See [Chore Auctions](Chore-Auctions.md) |
 | **Recaps** | websocket `taskmate/recaps/list` + `/get` | (v6.0.0) Stored [recaps](Recaps.md) per child, read by the recap card |
+| **Year in review** | websocket `taskmate/recaps/years` + `/year` | A child's or the family's [year in review](Recaps.md#year-in-review), read by the recap card. Not on a sensor: it is worked out when the card asks |
 | **Kiosk PINs** | websocket `taskmate/kiosk/status` | (v6.0.0) Only whether a child has a PIN; PINs are stored hashed. See [Kiosk Mode](Kiosk-Mode.md) |
 | **Raffles** | websocket `taskmate/raffles/list` | (v7.0.0) Every raffle, including old ones, for the panel's **Raffles** tab. Cards read open and recent raffles from `sensor.taskmate_rewards` |
 | **Moods** | websocket `taskmate/reports/moods` | (v7.0.0) Each child's moods for the last 14 days (up to 90), for **Insights → Moods**. See [Mood Check-In](Mood-Check-In.md) |
