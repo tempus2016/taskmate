@@ -715,7 +715,7 @@ class TaskMatePanel extends HTMLElement {
       "Wish savings", "Wish refund", "Wish pledge", "Wish redeemed",
       "Raffle tickets", "Raffle called off", "Allowance payout", "Made it right",
       "Quest complete", "Quest reversed", "Challenge complete", "Challenge reversed",
-      "Weekly goal reached", "Weekly goal reversed", "All times done",
+      "Weekly goal reached", "Weekly goal reversed", "All times done", "Early-bird bonus",
       "Appeal:", "Sibling check:", "Surprise bonus",
       "Perfect week bonus reversed", "Streak milestone reversed", "Pet shop:",
     ];
@@ -769,6 +769,8 @@ class TaskMatePanel extends HTMLElement {
       ['Raffle called off:', 'activity.reason_raffle_called_off'],
       ['Made it right undone:', 'activity.reason_made_it_right_undone'],
       ['Made it right:', 'activity.reason_made_it_right'],
+      ['Early-bird bonus reversed:', 'activity.reason_early_bird_bonus_reversed'],
+      ['Early-bird bonus:', 'activity.reason_early_bird_bonus'],
       ['All times done reversed:', 'activity.reason_all_times_done_reversed'],
       ['All times done:', 'activity.reason_all_times_done'],
       ['Weekly target bonus reversed:', 'activity.reason_weekly_target_bonus_reversed'],
@@ -3129,6 +3131,7 @@ class TaskMatePanel extends HTMLElement {
       expires_on: "",
       created_date: "",
       due_time: "", early_bonus: 0, late_penalty: 0,
+      early_bird_time: "", early_bird_points: 0,
       mandatory: false, mandatory_penalty_points: 0,
       require_photo: false,
       open_ended: false,
@@ -3465,6 +3468,9 @@ class TaskMatePanel extends HTMLElement {
       due_time: (d.due_time || "").trim(),
       early_bonus: Math.max(0, Number(d.early_bonus) || 0),
       late_penalty: Math.max(0, Number(d.late_penalty) || 0),
+      // Early-bird bonus: not for set times or a timed chore; no time = off.
+      early_bird_time: setTimes || (d.task_type || "standard") === "timed" ? "" : (d.early_bird_time || "").trim(),
+      early_bird_points: Math.min(1000, Math.max(0, Math.round(Number(d.early_bird_points) || 0))),
       mandatory: !!d.mandatory,
       mandatory_penalty_points: Math.max(0, Number(d.mandatory_penalty_points) || 0),
       require_photo: !!d.require_photo,
@@ -17657,6 +17663,14 @@ class TaskMatePanel extends HTMLElement {
             ${d._freq === "set" ? "" : this._field(this._t("panel.chore_points_label"), "points", d.points, "number")}
             ${d._freq !== "limit" ? "" : this._field(this._t("panel.chore_daily_limit_label"), "daily_limit", d.daily_limit, "number",
               d.assignment_mode === "first_come" ? this._esc(this._t("panel.chore_daily_limit_shared_hint")) : "")}
+          </div>`,
+          // Early-bird bonus: extra points for marking it done before a time
+          // of day. A chore with set times has a window per time instead.
+          isTimedTask || d._freq === "set" ? "" : `<div class="tm-field-row">
+            ${this._timeField(this._t("panel.chore_early_bird_time_label"), "early_bird_time", d.early_bird_time || "",
+              this._esc(this._t("panel.chore_early_bird_time_hint")))}
+            ${this._field(this._t("panel.chore_early_bird_points_label"), "early_bird_points", d.early_bird_points || 0, "number",
+              this._esc(this._t("panel.chore_early_bird_points_hint")))}
           </div>`,
           `<div class="tm-field-row">
             ${this._select(this._t("panel.chore_difficulty_label"), "difficulty", d.difficulty || "medium", [

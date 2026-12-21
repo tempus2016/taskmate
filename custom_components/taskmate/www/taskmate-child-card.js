@@ -36,6 +36,28 @@ const __tmNum = (hass, value, opts) => (window.__taskmate_numbers
   ? window.__taskmate_numbers.format(hass, value, opts)
   : (typeof value === "number" ? (value === 0 ? 0 : value).toLocaleString((hass && hass.locale && hass.locale.language) || (hass && hass.language) || undefined, opts) : (value == null ? "" : String(value))));
 
+// Early-bird bonus still to be had on a chore: { points, time, minsLeft }, or
+// null once its time has passed. Judged by Home Assistant's clock, not the
+// browser's: the backend decides the bonus by its own local time.
+const __tmEarlyBird = (hass, chore, now) => {
+  const points = Number(chore && chore.early_bird_points) || 0;
+  const m = /^(\d{1,2}):(\d{2})$/.exec(String((chore && chore.early_bird_time) || ""));
+  if (points <= 0 || !m) return null;
+  const at = now ? new Date(now) : new Date();
+  let mins;
+  try {
+    const parts = new Intl.DateTimeFormat("en-US", {
+      timeZone: (hass && hass.config && hass.config.time_zone) || undefined, hour: "numeric", minute: "numeric", hourCycle: "h23",
+    }).formatToParts(at);
+    const get = (t) => Number((parts.find((p) => p.type === t) || {}).value || 0);
+    mins = (get("hour") % 24) * 60 + get("minute");
+  } catch (_e) {
+    mins = at.getHours() * 60 + at.getMinutes();
+  }
+  const minsLeft = Number(m[1]) * 60 + Number(m[2]) - mins;
+  return minsLeft > 0 ? { points, time: `${m[1].padStart(2, "0")}:${m[2]}`, minsLeft } : null;
+};
+
 // A picture for a chore that has none, guessed from its name (and icon id).
 // Shared by the designed rows and the pre-reader tiles, so "Bins" and
 // "Plants" get a bin and a plant on both instead of two identical clocks.
@@ -191,6 +213,8 @@ class TaskMateChildCard extends LitElement {
   disconnectedCallback() {
     super.disconnectedCallback();
     this._stopTimerTick();
+    clearInterval(this._earlyBirdInterval);
+    this._earlyBirdInterval = null;
     clearTimeout(this._undoExpiryTimer);
     this._undoExpiryTimer = null;
     clearTimeout(this._settleTimer);
@@ -232,6 +256,16 @@ class TaskMateChildCard extends LitElement {
       .some(i => i.status === "open")
       // Boost windows: the countdown and the moment a scheduled one begins.
       || (window.__taskmate_boosts ? window.__taskmate_boosts(attrs, this.config?.child_id).length > 0 : false);
+    // An early-bird tag counts down by the minute and goes when its time
+    // passes, with no coordinator push to say so. A slow tick of its own: the
+    // one-second timer above is for live countdowns only.
+    const hasEarlyBird = (attrs.chores || []).some(c => __tmEarlyBird(this.hass, c));
+    if (hasEarlyBird && !this._earlyBirdInterval) {
+      this._earlyBirdInterval = setInterval(() => this.requestUpdate(), 30000);
+    } else if (!hasEarlyBird && this._earlyBirdInterval) {
+      clearInterval(this._earlyBirdInterval);
+      this._earlyBirdInterval = null;
+    }
     if ((hasRunning || hasDeadline) && !this._timerInterval) {
       this._timerInterval = setInterval(() => { this._timerTick++; this.requestUpdate(); }, 1000);
     } else if (!hasRunning && !hasDeadline && this._timerInterval) {
@@ -1648,6 +1682,23 @@ class TaskMateChildCard extends LitElement {
         white-space: nowrap;
         width: fit-content;
       }
+      /* Early-bird bonus: on its own line like the deadline badge, in the
+         card's own text colour on an amber tint so it reads in light and dark. */
+      .early-bird-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        margin-top: 4px;
+        align-self: flex-start;
+        background: rgba(255, 179, 0, 0.24);
+        color: var(--primary-text-color);
+        font-size: 12px;
+        font-weight: 800;
+        border-radius: 8px;
+        padding: 2px 7px;
+        width: fit-content;
+        max-width: 100%;
+      }
       .deadline-badge.deadline-urgent {
         background: var(--fun-red);
         color: #fff;
@@ -3030,6 +3081,7 @@ class TaskMateChildCard extends LitElement {
       .tmd-why-ic { flex: none; }
       .tmd-why-tx { min-width: 0; -webkit-hyphens: auto; hyphens: auto; }
       .tmd-tag.mandatory { background: color-mix(in srgb, var(--tmd-bad) 16%, transparent); color: var(--tm-ink-bad); border-color: transparent; }
+      .tmd-tag.tm-early-bird { background: color-mix(in srgb, var(--tmd-warn, #f39c12) 24%, transparent); color: var(--tmd-text); border-color: transparent; }
       .tmd-tag.auction { background: color-mix(in srgb, #7e57c2 18%, transparent); color: color-mix(in srgb, #7e57c2 70%, var(--tmd-text)); border-color: transparent; }
       .tmd-tag.photo { background: color-mix(in srgb, var(--tmd-accent) 14%, transparent); color: var(--tm-ink-accent); border-color: transparent; }
       .tmd-desc { font-size: 12px; color: var(--tmd-dim); margin-top: 3px; white-space: normal; line-height: 1.3; }
@@ -4374,6 +4426,9 @@ class TaskMateChildCard extends LitElement {
       ? `${Math.min(r.shared, r.chore.daily_limit)}/${r.chore.daily_limit}`
       : "";
     const questStep = r.done ? null : this._questStepOf(r.chore, r.child);
+    // Early-bird bonus: only on a row that can still earn it.
+    const earlyBird = !r.done && !r.dimmed && !r.locked && !(r.completions || []).length
+      ? this._renderEarlyBirdTag(r.chore, "tmd-tag") : "";
     const weeklyLabel = r.chore._weeklyTarget > 0
       ? this._t("child.weekly_target_progress", { done: r.chore._weeklyProgress, target: __tmNum(this.hass, r.chore._weeklyTarget) })
       : "";
@@ -4383,10 +4438,12 @@ class TaskMateChildCard extends LitElement {
     return html`
       ${(r.boost && !r.done) || r.mandatory || r.auction || r.photo || r.openEnded || depNames.length
         || (!r.done && this._choreSteps(r.chore).length) || recLabel || firstComeLabel || sharedLabel || weeklyLabel || (r.team && !r.done) || questStep
+        || earlyBird
         || this._hasStreakOrReminder(r.chore, r.child, r.done)
         || (!r.done && (r.chore.estimated_minutes || r.chore.quantity_unit || this._helpEnabled())) ? html`
         <div class="tmd-meta">
           ${r.boost && !r.done ? html`<span class="tmd-tag tm-boost-tag">⚡ ×${this._fmtMult(r.boost)}</span>` : ""}
+          ${earlyBird}
           ${this._choreStreakTag(r.chore, r.child, "tmd-tag")}
           ${this._designMetaActs(r)}
           ${this._choreExtraTags(r.chore, r.done, "tmd-tag")}
@@ -5504,6 +5561,21 @@ class TaskMateChildCard extends LitElement {
   }
 
   /**
+   * Early-bird bonus tag ("🐦 +3 before 08:00"): shown while the bonus can
+   * still be had, so until its time passes on Home Assistant's clock and not
+   * once the child has ticked the chore today. In the last hour it also says
+   * how long is left. Called from the classic row AND _designChoreMeta, so
+   * every design shows it (two-render-paths rule).
+   */
+  _renderEarlyBirdTag(chore, cls) {
+    const bird = __tmEarlyBird(this.hass, chore);
+    if (!bird) return '';
+    const text = this._t('child.early_bird_tag', { points: __tmNum(this.hass, bird.points), time: __tmClock(this.hass, bird.time) });
+    const left = bird.minsLeft <= 60 ? ` · ${this._t('child.deadline_minutes', { mins: bird.minsLeft })}` : '';
+    return html`<span class="${cls} tm-early-bird">🐦 ${_ltrNums(text + left)}</span>`;
+  }
+
+  /**
    * Countdown badge for a reactive chore (#674) — "empty the washing machine
    * within 30 minutes". Reads the deadline fresh on every render, so it ticks
    * down with the coordinator's updates. Hidden once the chore is done.
@@ -6060,6 +6132,7 @@ class TaskMateChildCard extends LitElement {
               </div>
             ` : ''}
             ${this._renderDeadlineBadge(chore, isCompletedForToday)}
+            ${!isCompletedForToday && isInteractive && completionsToday === 0 ? this._renderEarlyBirdTag(chore, 'early-bird-badge') : ''}
             ${this._renderSetTimeInfo(chore, child, 'classic')}
             ${isCompletedForToday ? '' : this._renderRejectNote(chore, child, 'tm-reject-note')}
             ${this._renderInspectionTag(chore, child)}
