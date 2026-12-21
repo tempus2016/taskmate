@@ -3759,6 +3759,27 @@
     },
     "choice_set_not_found": {
       "message": "Keuzeset {set_id} niet gevonden"
+    },
+    "boss_already_running": {
+      "message": "Er wordt nog tegen {name} gevochten. Blaas het gevecht af of wacht tot het voorbij is voordat je een nieuwe eindbaas start."
+    },
+    "boss_not_found": {
+      "message": "Er is geen eindbaas om te wijzigen. Laad de pagina opnieuw."
+    },
+    "boss_finished": {
+      "message": "Die eindbaas is al klaar. Start een nieuwe."
+    },
+    "boss_name_required": {
+      "message": "Geef de eindbaas een naam."
+    },
+    "boss_health_range": {
+      "message": "De levenspunten van de eindbaas moeten tussen 1 en {max} liggen."
+    },
+    "boss_dates_invalid": {
+      "message": "De laatste dag van de eindbaas mag niet voor de eerste liggen, en geen van beide mag in het verleden liggen."
+    },
+    "boss_too_long": {
+      "message": "Tegen een eindbaas kan hoogstens {days} dagen gevochten worden."
     }
   },
   "issues": {

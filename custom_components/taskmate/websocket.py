@@ -648,6 +648,8 @@ def _build_state_snapshot(coordinator: TaskMateCoordinator) -> dict[str, Any]:
         # Boost windows: live and upcoming boosts, the recurring rules, and
         # the tablets the Settings page can offer to wake.
         "boosts": coordinator.boosts_state(),
+        # Co-op boss week: the one boss, or None.
+        "boss": coordinator.boss_state(),
         # Appeals waiting for a parent.
         "appeals": coordinator.open_appeals(),
         "boost_rules": [dict(r) for r in coordinator.boost_rules()],
@@ -4068,6 +4070,7 @@ def async_register_websocket_commands(hass: HomeAssistant) -> None:
     from .kiosk import KIOSK_COMMANDS
     from .websocket_auctions import AUCTION_COMMANDS
     from .websocket_boosts import BOOST_COMMANDS
+    from .websocket_boss import BOSS_COMMANDS
     from .websocket_choice_sets import CHOICE_SET_COMMANDS
     from .websocket_chore_extras import CHORE_EXTRA_COMMANDS
     from .websocket_family_style import FAMILY_STYLE_COMMANDS
@@ -4090,6 +4093,7 @@ def async_register_websocket_commands(hass: HomeAssistant) -> None:
         *AUCTION_COMMANDS,
         *RAFFLE_COMMANDS,
         *BOOST_COMMANDS,
+        *BOSS_COMMANDS,
         *HOUSEHOLD_COMMANDS,
         *PANEL_TOOL_COMMANDS,
         *REWARD_EXTRA_COMMANDS,

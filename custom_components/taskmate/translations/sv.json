@@ -3759,6 +3759,27 @@
     },
     "choice_set_not_found": {
       "message": "Hittade inte den valfria gruppen {set_id}"
+    },
+    "boss_already_running": {
+      "message": "{name} bekämpas fortfarande. Avbryt striden eller vänta tills den är slut innan du startar en ny boss."
+    },
+    "boss_not_found": {
+      "message": "Det finns ingen boss att ändra. Ladda om sidan."
+    },
+    "boss_finished": {
+      "message": "Den bossen är redan klar. Starta en ny i stället."
+    },
+    "boss_name_required": {
+      "message": "Ge bossen ett namn."
+    },
+    "boss_health_range": {
+      "message": "Bossens liv måste vara mellan 1 och {max}."
+    },
+    "boss_dates_invalid": {
+      "message": "Bossens sista dag får inte ligga före den första, och ingen av dem får ligga i det förflutna."
+    },
+    "boss_too_long": {
+      "message": "En boss kan bekämpas i högst {days} dagar."
     }
   },
   "issues": {

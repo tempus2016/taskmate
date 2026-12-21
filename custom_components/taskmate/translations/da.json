@@ -3759,6 +3759,27 @@
     },
     "choice_set_not_found": {
       "message": "Valgsæt {set_id} blev ikke fundet"
+    },
+    "boss_already_running": {
+      "message": "{name} bliver stadig bekæmpet. Aflys kampen, eller vent til den er slut, før du starter en ny boss."
+    },
+    "boss_not_found": {
+      "message": "Der er ingen boss at rette. Genindlæs siden."
+    },
+    "boss_finished": {
+      "message": "Den boss er allerede færdig. Start en ny i stedet."
+    },
+    "boss_name_required": {
+      "message": "Giv bossen et navn."
+    },
+    "boss_health_range": {
+      "message": "Bossens liv skal være mellem 1 og {max}."
+    },
+    "boss_dates_invalid": {
+      "message": "Bossens sidste dag må ikke ligge før den første, og ingen af dem må ligge i fortiden."
+    },
+    "boss_too_long": {
+      "message": "En boss kan højst bekæmpes i {days} dage."
     }
   },
   "issues": {

@@ -1380,7 +1380,7 @@ class TaskMateOverallStatsSensor(_CachedAttrsSensor):
     # The per-child summary grows with the family; the scalars stay recorded
     # so history/statistics on them keep working (#817).
     _unrecorded_attributes = frozenset(
-        {"children", "vacation_periods", "season_champions", "companion_entities", "badge_entities", "boosts"}
+        {"children", "vacation_periods", "season_champions", "companion_entities", "badge_entities", "boosts", "boss"}
     )
 
     def __init__(
@@ -1469,10 +1469,14 @@ class TaskMateOverallStatsSensor(_CachedAttrsSensor):
             time_boundaries[f"{cat}_end"] = period["end"] if period else def_end
 
         boosts = self.coordinator.boosts_state()
+        boss = self.coordinator.boss_state()
         reminders = self.coordinator.chore_reminder_settings()
         return {
             # Boost windows: live and upcoming boosts, only when there is one.
             **({"boosts": boosts} if boosts else {}),
+            # Co-op boss week: the boss being fought (or just finished), only
+            # while a parent has one set up.
+            **({"boss": boss} if boss else {}),
             # Gifts between children: the rewards card offers "Who is it for?".
             **({"reward_gifting": True} if self.coordinator.reward_gifting_enabled() else {}),
             # Family style (#1260): the card features switched off, and the

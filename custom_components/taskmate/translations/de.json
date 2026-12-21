@@ -3759,6 +3759,27 @@
     },
     "choice_set_not_found": {
       "message": "Auswahlgruppe {set_id} nicht gefunden"
+    },
+    "boss_already_running": {
+      "message": "{name} wird noch bekämpft. Brich den Kampf ab oder warte, bis er vorbei ist, bevor du einen neuen Boss startest."
+    },
+    "boss_not_found": {
+      "message": "Es gibt keinen Boss, der geändert werden kann. Lade die Seite neu."
+    },
+    "boss_finished": {
+      "message": "Dieser Boss ist schon erledigt. Starte stattdessen einen neuen."
+    },
+    "boss_name_required": {
+      "message": "Gib dem Boss einen Namen."
+    },
+    "boss_health_range": {
+      "message": "Die Lebenspunkte des Bosses müssen zwischen 1 und {max} liegen."
+    },
+    "boss_dates_invalid": {
+      "message": "Der letzte Tag des Bosses darf nicht vor dem ersten liegen, und keiner von beiden in der Vergangenheit."
+    },
+    "boss_too_long": {
+      "message": "Ein Boss kann höchstens {days} Tage bekämpft werden."
     }
   },
   "issues": {

@@ -3759,6 +3759,27 @@
     },
     "choice_set_not_found": {
       "message": "선택 세트 {set_id}을(를) 찾을 수 없어요"
+    },
+    "boss_already_running": {
+      "message": "{name} 전투가 아직 진행 중입니다. 다른 보스를 시작하기 전에 취소하거나 끝날 때까지 기다리세요."
+    },
+    "boss_not_found": {
+      "message": "수정할 보스가 없습니다. 페이지를 새로 고치세요."
+    },
+    "boss_finished": {
+      "message": "그 보스는 이미 끝났습니다. 새 보스를 시작하세요."
+    },
+    "boss_name_required": {
+      "message": "보스에게 이름을 지어 주세요."
+    },
+    "boss_health_range": {
+      "message": "보스의 체력은 1에서 {max} 사이여야 합니다."
+    },
+    "boss_dates_invalid": {
+      "message": "보스의 마지막 날은 첫날보다 앞설 수 없고, 둘 다 지난 날짜일 수 없습니다."
+    },
+    "boss_too_long": {
+      "message": "보스와는 최대 {days}일 동안 싸울 수 있습니다."
     }
   },
   "issues": {

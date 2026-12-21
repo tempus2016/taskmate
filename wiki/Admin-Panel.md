@@ -176,6 +176,13 @@ This also fixed the wide-screen horizontal scrolling the old inline button row c
 - **Wishlists** — approve or decline children's wishes, record family pledges and fulfil funded wishes. See [Wishlist](Wishlist.md)
 - **Auctions** — put one day of an unpopular chore up for sealed bids. See [Chore Auctions](Chore-Auctions.md)
 
+### Boss week
+The **Boss week** block at the top of the **Challenges** tab, under **Earn**, runs the family's co-op boss.
+- **Start a boss week** — name, emoji, health, first and last day, and a prize: points each, a treat, or both. One boss at a time
+- **Edit** changes a boss that is waiting or being fought. Once the fight has begun its first day is fixed
+- **Call it off** removes it with no prize and nothing taken; **Clear** removes a finished one
+- The family follows the fight on the [Boss card](Dashboard-Cards.md#boss-card). See [Boss Week](Boss-Week.md)
+
 ### Raffles (v7.0.0+)
 The **Raffles** tab, under **Spend**, lists every raffle with its ticket price, tickets bought per child and the result.
 - **New raffle** — name, prize, a fixed ticket price, the most tickets per child (0 = no limit), when it is drawn, and which children may take part (empty = everyone). Once anyone has bought a ticket the price can't change

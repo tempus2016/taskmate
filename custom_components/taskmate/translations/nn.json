@@ -3759,6 +3759,27 @@
     },
     "choice_set_not_found": {
       "message": "Fann ikkje valsett {set_id}"
+    },
+    "boss_already_running": {
+      "message": "{name} blir framleis kjempa mot. Avlys kampen, eller vent til han er over, før du startar ein ny boss."
+    },
+    "boss_not_found": {
+      "message": "Det er ingen boss å endre. Last inn sida på nytt."
+    },
+    "boss_finished": {
+      "message": "Den bossen er alt ferdig. Start ein ny i staden."
+    },
+    "boss_name_required": {
+      "message": "Gje bossen eit namn."
+    },
+    "boss_health_range": {
+      "message": "Livet til bossen må vere mellom 1 og {max}."
+    },
+    "boss_dates_invalid": {
+      "message": "Den siste dagen til bossen kan ikkje vere før den første, og ingen av dei kan vere i fortida."
+    },
+    "boss_too_long": {
+      "message": "Ein boss kan kjempast mot i høgst {days} dagar."
     }
   },
   "issues": {

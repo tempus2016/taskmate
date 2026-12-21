@@ -3759,6 +3759,27 @@
     },
     "choice_set_not_found": {
       "message": "Choice set {set_id} not found"
+    },
+    "boss_already_running": {
+      "message": "{name} is still being fought. Call it off, or wait for it to finish, before starting another boss."
+    },
+    "boss_not_found": {
+      "message": "There is no boss to change. Reload the page."
+    },
+    "boss_finished": {
+      "message": "That boss is already finished. Start a new one instead."
+    },
+    "boss_name_required": {
+      "message": "Give the boss a name."
+    },
+    "boss_health_range": {
+      "message": "The boss's health must be between 1 and {max}."
+    },
+    "boss_dates_invalid": {
+      "message": "The boss's last day must be on or after its first day, and neither can be in the past."
+    },
+    "boss_too_long": {
+      "message": "A boss can be fought for {days} days at most."
     }
   },
   "issues": {

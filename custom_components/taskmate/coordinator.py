@@ -28,6 +28,7 @@ from .coord_bests import PersonalBestsMixin
 from .coord_bin_days import BinDaysMixin
 from .coord_birthdays import BirthdaysMixin
 from .coord_boosts import BoostsMixin
+from .coord_boss import BossMixin
 from .coord_bounties import BountiesMixin
 from .coord_calendar import CalendarMixin
 from .coord_challenges import ChallengesMixin
@@ -142,6 +143,7 @@ class TaskMateCoordinator(
     FulfilmentMixin,
     PersonalBestsMixin,
     BoostsMixin,
+    BossMixin,
     AppealsMixin,
     BountiesMixin,
     AuctionsMixin,
@@ -564,6 +566,7 @@ class TaskMateCoordinator(
             self.async_check_pet_growth,
             self.async_check_owed_rewards,
             self.async_check_boosts,
+            self.async_check_boss,
             self.async_check_screen_time,
             self.async_check_bin_days,
             self.async_purge_recently_deleted,

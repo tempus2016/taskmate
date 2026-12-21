@@ -3759,6 +3759,27 @@
     },
     "choice_set_not_found": {
       "message": "找不到自选组 {set_id}"
+    },
+    "boss_already_running": {
+      "message": "与{name}的战斗仍在进行。请先取消或等它结束，再开始新的首领。"
+    },
+    "boss_not_found": {
+      "message": "没有可修改的首领。请重新加载页面。"
+    },
+    "boss_finished": {
+      "message": "该首领已经结束。请开始一个新的。"
+    },
+    "boss_name_required": {
+      "message": "请给首领起个名字。"
+    },
+    "boss_health_range": {
+      "message": "首领的生命值必须在 1 到 {max} 之间。"
+    },
+    "boss_dates_invalid": {
+      "message": "首领的最后一天不能早于第一天，且两者都不能是过去的日期。"
+    },
+    "boss_too_long": {
+      "message": "与首领的战斗最多持续 {days} 天。"
     }
   },
   "issues": {

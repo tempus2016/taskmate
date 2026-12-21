@@ -3759,6 +3759,27 @@
     },
     "choice_set_not_found": {
       "message": "Nie znaleziono zestawu do wyboru {set_id}"
+    },
+    "boss_already_running": {
+      "message": "Walka trwa: {name}. Odwołaj ją albo poczekaj na jej koniec, zanim uruchomisz kolejnego bossa."
+    },
+    "boss_not_found": {
+      "message": "Nie ma bossa, którego można zmienić. Odśwież stronę."
+    },
+    "boss_finished": {
+      "message": "Ten boss jest już zakończony. Uruchom nowego."
+    },
+    "boss_name_required": {
+      "message": "Nadaj bossowi nazwę."
+    },
+    "boss_health_range": {
+      "message": "Życie bossa musi mieścić się między 1 a {max}."
+    },
+    "boss_dates_invalid": {
+      "message": "Ostatni dzień bossa nie może być wcześniejszy niż pierwszy i żaden z nich nie może być w przeszłości."
+    },
+    "boss_too_long": {
+      "message": "Walka z bossem może trwać najwyżej tyle dni: {days}."
     }
   },
   "issues": {

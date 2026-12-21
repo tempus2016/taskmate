@@ -1,6 +1,6 @@
 # Dashboard Cards
 
-TaskMate includes 33 Lovelace cards. They are automatically registered as resources when the integration loads.
+TaskMate includes 34 Lovelace cards. They are automatically registered as resources when the integration loads.
 
 All cards support a `header_color` config option — a hex colour for the card header background. Each card has its own vibrant default. The header text follows the colour you pick: white on darker colours, near-black on light ones (yellow, pastels, light green) so the title stays readable. The colour itself is never changed.
 
@@ -57,6 +57,7 @@ Everything else is optional and can be added later as you explore:
 | Personal Bests Card | A child's own records — longest streak, best day, best week, biggest award — with today's new ones marked |
 | Heatmap Card | A calendar of the last six weeks for each child — darker green for busier days |
 | Trophy Cabinet Card | The whole family's season wins, personal bests, badges, quests and perfect weeks on shelves, newest marked New |
+| Boss Card | The family's co-op boss: a health bar that approved chores bring down before a deadline |
 
 ---
 
@@ -1127,6 +1128,28 @@ header_color: "#8d6e63"
 - Under 480 pixels wide: three tiles a shelf, short labels, no spotlight
 - Grown-up profiles are left out unless `show_adults: true`
 - Available in every [design style](Card-Design-Styles.md)
+
+---
+
+## Boss Card
+
+**Purpose:** The co-op [boss week](Boss-Week.md): one boss for the whole family, with a health bar that every approved chore brings down. Beat it before the last day and everyone gets the prize.
+
+**Default header colour:** Purple `#6c3483`
+
+```yaml
+type: custom:taskmate-boss-card
+entity: sensor.taskmate_overview
+title: Boss week              # optional — shown while there is no boss
+header_color: "#6c3483"
+```
+
+**Behaviour:**
+- The header shows the boss's emoji and name, how many days are left and the prize
+- The health bar empties as chores are approved; undoing or rejecting a chore during the fight puts the health back. Nothing on the card animates in a loop
+- **Biggest hits** lists up to five chores with who did them and how much health each took
+- Before its first day the card says when the boss arrives; afterwards it says whether it was beaten or got away
+- A parent starts, changes and calls off the boss in the admin panel under **Challenges**. With no boss the card keeps its header and shows a short note
 
 ---
 

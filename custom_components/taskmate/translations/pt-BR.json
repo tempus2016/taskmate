@@ -3759,6 +3759,27 @@
     },
     "choice_set_not_found": {
       "message": "Conjunto de escolha {set_id} não encontrado"
+    },
+    "boss_already_running": {
+      "message": "{name} ainda está em combate. Cancele ou espere terminar antes de iniciar outro chefão."
+    },
+    "boss_not_found": {
+      "message": "Não há nenhum chefão para alterar. Recarregue a página."
+    },
+    "boss_finished": {
+      "message": "Esse chefão já terminou. Inicie um novo."
+    },
+    "boss_name_required": {
+      "message": "Dê um nome ao chefão."
+    },
+    "boss_health_range": {
+      "message": "A vida do chefão precisa estar entre 1 e {max}."
+    },
+    "boss_dates_invalid": {
+      "message": "O último dia do chefão não pode ser antes do primeiro, e nenhum deles pode estar no passado."
+    },
+    "boss_too_long": {
+      "message": "Um chefão pode ser enfrentado por no máximo {days} dias."
     }
   },
   "issues": {

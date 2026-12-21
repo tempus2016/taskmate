@@ -3759,6 +3759,27 @@
     },
     "choice_set_not_found": {
       "message": "No se encontró el grupo a elegir {set_id}"
+    },
+    "boss_already_running": {
+      "message": "{name} sigue en combate. Cancélalo o espera a que termine antes de empezar otro jefe."
+    },
+    "boss_not_found": {
+      "message": "No hay ningún jefe que cambiar. Recarga la página."
+    },
+    "boss_finished": {
+      "message": "Ese jefe ya ha terminado. Empieza uno nuevo."
+    },
+    "boss_name_required": {
+      "message": "Ponle un nombre al jefe."
+    },
+    "boss_health_range": {
+      "message": "La vida del jefe debe estar entre 1 y {max}."
+    },
+    "boss_dates_invalid": {
+      "message": "El último día del jefe no puede ser anterior al primero, y ninguno puede estar en el pasado."
+    },
+    "boss_too_long": {
+      "message": "Un jefe se puede combatir durante {days} días como máximo."
     }
   },
   "issues": {

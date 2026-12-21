@@ -94,6 +94,7 @@ See [Dashboard Cards](Dashboard-Cards.md) for the full set of cards.
 
 ## Related
 
+- [Boss Week](Boss-Week.md) — a co-op fight with a deadline, which can be lost
 - [Pool Mode (Savings Jars)](Pool-Mode-(Savings-Jars).md) — per-reward shared savings jars
 - [Dashboard Cards](Dashboard-Cards.md) — adding the Family Goal card
 - [Notifications](Notifications.md) — controlling the goal-reached notification

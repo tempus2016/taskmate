@@ -262,6 +262,8 @@ All auction events carry `auction_id`, `chore_id`, `chore_name`, `occurrence` (t
 | `taskmate_appeal_decided` | The same plus `overturned` and `note` — (v7.1.0) a parent decided an appeal |
 | `taskmate_boost_started` | `id`, `name`, `multiplier`, `chore_ids`, `child_ids`, `starts_at`, `ends_at`, `minutes`, `rule_id` (recurring only), `timestamp` — (v7.1.0) a [boost](Boost-Windows.md) went live |
 | `taskmate_boost_ended` | The same plus `ended_early` — (v7.1.0) a boost ran out or was ended |
+| `taskmate_boss_defeated` | `boss_id`, `name`, `health`, `damage`, `prize_points`, `prize_text`, `paid_child_ids`, `timestamp` — the family beat the [boss](Boss-Week.md); fires once |
+| `taskmate_boss_escaped` | `boss_id`, `name`, `health`, `damage`, `remaining`, `timestamp` — the boss's time ran out; fires once |
 | `taskmate_screen_time_changed` | `child_id`, `child_name`, `delta`, `minutes`, `reward_id` (from a reward only), `timestamp` — a child's [screen-time](Screen-Time-Bank.md) balance went up or down |
 | `taskmate_screen_time_low` | `child_id`, `child_name`, `minutes`, `timestamp` — the balance reached the warning level. The notification's own event is `taskmate_screen_time_low_notification` |
 | `taskmate_screen_time_out` | `child_id`, `child_name`, `minutes`, `timestamp` — the balance ran out. The notification's own event is `taskmate_screen_time_out_notification` |
