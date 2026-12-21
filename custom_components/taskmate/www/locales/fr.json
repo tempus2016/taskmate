@@ -5808,5 +5808,18 @@
   "givejar.editor.child": "Enfant",
   "panel.givejar_title": "Bocal à dons",
   "panel.givejar_target": "Objectif",
-  "panel.givejar_log_line": "{total} {points} · {date}"
+  "panel.givejar_log_line": "{total} {points} · {date}",
+  "child.combo_title": "Combo : {count} sur {length}",
+  "child.combo_hint": "Encore {count} en {mins} min pour +{points}",
+  "child.combo_hint_one": "Encore une en {mins} min pour +{points}",
+  "panel.settings_combo_enabled_label": "Chaîne combo",
+  "panel.settings_combo_enabled_hint": "Un bonus pour plusieurs tâches différentes terminées coup sur coup. Un compteur sur la carte de l'enfant et sur la borne montre la chaîne qui grandit.",
+  "panel.settings_combo_params_label": "Réglages de la chaîne combo",
+  "panel.settings_combo_params_hint": "Le nombre de tâches qui font une chaîne, le nombre de minutes à partir de la première, le bonus fixe et le nombre maximal de bonus qu'un enfant peut gagner par jour.",
+  "panel.settings_combo_length": "Tâches",
+  "panel.settings_combo_window": "En (minutes)",
+  "panel.settings_combo_bonus": "Bonus {points_name}",
+  "panel.settings_combo_daily_cap": "Maximum par jour",
+  "activity.reason_combo_bonus": "Bonus combo : {count} à la suite",
+  "activity.reason_combo_bonus_reversed": "Bonus combo annulé ({count} à la suite)"
 }

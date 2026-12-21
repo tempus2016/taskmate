@@ -5808,5 +5808,18 @@
   "givejar.editor.child": "Kind",
   "panel.givejar_title": "Spendenglas",
   "panel.givejar_target": "Ziel",
-  "panel.givejar_log_line": "{total} {points} · {date}"
+  "panel.givejar_log_line": "{total} {points} · {date}",
+  "child.combo_title": "Combo: {count} von {length}",
+  "child.combo_hint": "Noch {count} in {mins} Min. für +{points}",
+  "child.combo_hint_one": "Noch eine in {mins} Min. für +{points}",
+  "panel.settings_combo_enabled_label": "Combo-Kette",
+  "panel.settings_combo_enabled_hint": "Ein Bonus, wenn mehrere verschiedene Aufgaben kurz nacheinander erledigt werden. Ein Zähler auf der Kinderkarte und im Kiosk zeigt, wie die Kette wächst.",
+  "panel.settings_combo_params_label": "Combo-Ketten-Einstellungen",
+  "panel.settings_combo_params_hint": "Wie viele Aufgaben eine Kette ergeben, wie viele Minuten das Kind ab der ersten hat, der feste Bonus und wie viele Boni ein Kind höchstens pro Tag verdienen kann.",
+  "panel.settings_combo_length": "Aufgaben",
+  "panel.settings_combo_window": "Innerhalb von (Minuten)",
+  "panel.settings_combo_bonus": "Bonus {points_name}",
+  "panel.settings_combo_daily_cap": "Höchstens pro Tag",
+  "activity.reason_combo_bonus": "Combo-Bonus: {count} in Folge",
+  "activity.reason_combo_bonus_reversed": "Combo-Bonus zurückgenommen ({count} in Folge)"
 }

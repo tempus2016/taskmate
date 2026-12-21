@@ -5808,5 +5808,18 @@
   "givejar.editor.child": "Bambino",
   "panel.givejar_title": "Barattolo delle donazioni",
   "panel.givejar_target": "Traguardo",
-  "panel.givejar_log_line": "{total} {points} · {date}"
+  "panel.givejar_log_line": "{total} {points} · {date}",
+  "child.combo_title": "Combo: {count} di {length}",
+  "child.combo_hint": "Ancora {count} entro {mins} min per +{points}",
+  "child.combo_hint_one": "Ancora una entro {mins} min per +{points}",
+  "panel.settings_combo_enabled_label": "Catena combo",
+  "panel.settings_combo_enabled_hint": "Un bonus per aver finito più faccende diverse una dopo l'altra. Un contatore sulla scheda del bambino e sul chiosco mostra la catena che cresce.",
+  "panel.settings_combo_params_label": "Impostazioni della catena combo",
+  "panel.settings_combo_params_hint": "Quante faccende formano una catena, quanti minuti ci sono dalla prima, il bonus fisso e il numero massimo di bonus che un bambino può guadagnare in un giorno.",
+  "panel.settings_combo_length": "Faccende",
+  "panel.settings_combo_window": "Entro (minuti)",
+  "panel.settings_combo_bonus": "Bonus {points_name}",
+  "panel.settings_combo_daily_cap": "Massimo al giorno",
+  "activity.reason_combo_bonus": "Bonus combo: {count} di fila",
+  "activity.reason_combo_bonus_reversed": "Bonus combo stornato ({count} di fila)"
 }

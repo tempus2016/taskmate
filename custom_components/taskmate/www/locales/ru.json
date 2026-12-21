@@ -5808,5 +5808,18 @@
   "givejar.editor.child": "Ребёнок",
   "panel.givejar_title": "Копилка добрых дел",
   "panel.givejar_target": "Цель",
-  "panel.givejar_log_line": "{total} {points} · {date}"
+  "panel.givejar_log_line": "{total} {points} · {date}",
+  "child.combo_title": "Комбо: {count} из {length}",
+  "child.combo_hint": "Ещё {count} за {mins} мин — и +{points}",
+  "child.combo_hint_one": "Ещё одно за {mins} мин — и +{points}",
+  "panel.settings_combo_enabled_label": "Комбо-цепочка",
+  "panel.settings_combo_enabled_hint": "Бонус за несколько разных дел, выполненных одно за другим. Счётчик на карточке ребёнка и в киоске показывает, как растёт цепочка.",
+  "panel.settings_combo_params_label": "Настройки комбо-цепочки",
+  "panel.settings_combo_params_hint": "Сколько дел составляют цепочку, сколько минут даётся с первого дела, фиксированный бонус и сколько бонусов один ребёнок может получить за день.",
+  "panel.settings_combo_length": "Дел в цепочке",
+  "panel.settings_combo_window": "За (минут)",
+  "panel.settings_combo_bonus": "Бонус {points_name}",
+  "panel.settings_combo_daily_cap": "Не больше в день",
+  "activity.reason_combo_bonus": "Комбо-бонус: {count} подряд",
+  "activity.reason_combo_bonus_reversed": "Комбо-бонус отменён ({count} подряд)"
 }

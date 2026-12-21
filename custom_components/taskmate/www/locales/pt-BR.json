@@ -5808,5 +5808,18 @@
   "givejar.editor.child": "Criança",
   "panel.givejar_title": "Pote de doações",
   "panel.givejar_target": "Meta",
-  "panel.givejar_log_line": "{total} {points} · {date}"
+  "panel.givejar_log_line": "{total} {points} · {date}",
+  "child.combo_title": "Combo: {count} de {length}",
+  "child.combo_hint": "Mais {count} em {mins} min e você ganha +{points}",
+  "child.combo_hint_one": "Mais uma em {mins} min e você ganha +{points}",
+  "panel.settings_combo_enabled_label": "Corrente de combo",
+  "panel.settings_combo_enabled_hint": "Um bônus por terminar várias tarefas diferentes em pouco tempo. Um contador no cartão da criança e no quiosque mostra a corrente crescendo.",
+  "panel.settings_combo_params_label": "Configurações da corrente de combo",
+  "panel.settings_combo_params_hint": "Quantas tarefas formam uma corrente, quantos minutos a criança tem a partir da primeira, o bônus fixo e o máximo de bônus que uma criança pode ganhar por dia.",
+  "panel.settings_combo_length": "Tarefas",
+  "panel.settings_combo_window": "Em (minutos)",
+  "panel.settings_combo_bonus": "Bônus {points_name}",
+  "panel.settings_combo_daily_cap": "Máximo por dia",
+  "activity.reason_combo_bonus": "Bônus de combo: {count} seguidas",
+  "activity.reason_combo_bonus_reversed": "Bônus de combo cancelado ({count} seguidas)"
 }

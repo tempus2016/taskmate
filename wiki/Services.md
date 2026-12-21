@@ -1468,7 +1468,7 @@ Several services trigger additional actions beyond their primary purpose:
 - Applies the **weekend multiplier** if the current day is Saturday or Sunday (see [Bonus Points](Bonus-Points.md))
 - Applies **time incentives** when the chore sets `due_time` — `+early_bonus` if completed at/before it, `−late_penalty` if after
 - Pays the chore's [early-bird bonus](Early-Bird-Bonus.md) as its own transaction when the completion was marked done before the chore's early-bird time
-- Pays the chore's [green bonus](Green-Bonus.md) as its own transaction when the completion was marked done while the green source read green
+- Adds a link to the child's [combo chain](Combo-Chain.md) when that is switched on, and pays the chain's bonus as its own transaction once every chore in a finished chain is approved, - Pays the chore's [green bonus](Green-Bonus.md) as its own transaction when the completion was marked done while the green source read green
 - Checks and awards **streak milestone bonuses** if the child hits a configured milestone
 - Records the child as a **perfect week candidate** (checked Monday at midnight)
 - Updates the child's **current streak** and **best streak**

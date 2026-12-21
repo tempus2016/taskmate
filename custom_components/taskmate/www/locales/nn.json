@@ -5808,5 +5808,18 @@
   "givejar.editor.child": "Barn",
   "panel.givejar_title": "Gåvekrukke",
   "panel.givejar_target": "Mål",
-  "panel.givejar_log_line": "{total} {points} · {date}"
+  "panel.givejar_log_line": "{total} {points} · {date}",
+  "child.combo_title": "Combo: {count} av {length}",
+  "child.combo_hint": "{count} til innan {mins} min gir +{points}",
+  "child.combo_hint_one": "Éin til innan {mins} min gir +{points}",
+  "panel.settings_combo_enabled_label": "Combo-kjede",
+  "panel.settings_combo_enabled_hint": "Ein bonus for å gjere fleire ulike oppgåver rett etter kvarandre. Ein teljar på barnekortet og i kiosken viser at kjeda veks.",
+  "panel.settings_combo_params_label": "Innstillingar for combo-kjede",
+  "panel.settings_combo_params_hint": "Kor mange oppgåver som gir ei kjede, kor mange minutt barnet har frå den første, den faste bonusen, og kor mange bonusar eitt barn kan få på ein dag.",
+  "panel.settings_combo_length": "Oppgåver",
+  "panel.settings_combo_window": "Innan (minutt)",
+  "panel.settings_combo_bonus": "Bonus {points_name}",
+  "panel.settings_combo_daily_cap": "Maks per dag",
+  "activity.reason_combo_bonus": "Combo-bonus: {count} på rad",
+  "activity.reason_combo_bonus_reversed": "Combo-bonus teken tilbake ({count} på rad)"
 }

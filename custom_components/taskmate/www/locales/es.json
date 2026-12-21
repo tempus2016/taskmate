@@ -5808,5 +5808,18 @@
   "givejar.editor.child": "Niño",
   "panel.givejar_title": "Bote solidario",
   "panel.givejar_target": "Objetivo",
-  "panel.givejar_log_line": "{total} {points} · {date}"
+  "panel.givejar_log_line": "{total} {points} · {date}",
+  "child.combo_title": "Combo: {count} de {length}",
+  "child.combo_hint": "{count} más en {mins} min y ganas +{points}",
+  "child.combo_hint_one": "Una más en {mins} min y ganas +{points}",
+  "panel.settings_combo_enabled_label": "Cadena de combo",
+  "panel.settings_combo_enabled_hint": "Una bonificación por terminar varias tareas distintas en poco tiempo. Un contador en la tarjeta del niño y en el quiosco muestra cómo crece la cadena.",
+  "panel.settings_combo_params_label": "Ajustes de la cadena de combo",
+  "panel.settings_combo_params_hint": "Cuántas tareas forman una cadena, cuántos minutos hay desde la primera, la bonificación fija y el máximo de bonificaciones que un niño puede ganar al día.",
+  "panel.settings_combo_length": "Tareas",
+  "panel.settings_combo_window": "En (minutos)",
+  "panel.settings_combo_bonus": "Bonificación {points_name}",
+  "panel.settings_combo_daily_cap": "Máximo al día",
+  "activity.reason_combo_bonus": "Bonificación de combo: {count} seguidas",
+  "activity.reason_combo_bonus_reversed": "Bonificación de combo retirada ({count} seguidas)"
 }

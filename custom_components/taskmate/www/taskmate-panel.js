@@ -737,7 +737,7 @@ class TaskMatePanel extends HTMLElement {
       "Wish match", "Pool match",
       "Raffle tickets", "Raffle called off", "Allowance payout", "Made it right",
       "Quest complete", "Quest reversed", "Challenge complete", "Challenge reversed",
-      "Weekly goal reached", "Weekly goal reversed", "All times done", "Early-bird bonus", "Green bonus",
+      "Weekly goal reached", "Weekly goal reversed", "All times done", "Early-bird bonus", "Combo bonus", "Green bonus",
       "Appeal:", "Sibling check:", "Surprise bonus",
       "Perfect week bonus reversed", "Streak milestone reversed", "Pet shop:",
     ];
@@ -17102,6 +17102,19 @@ class TaskMatePanel extends HTMLElement {
             <div class="tm-setting-row">
               <div class="tm-setting-label">${this._t("panel.settings_perfect_week_bonus_label")}<small>${this._t("panel.settings_perfect_week_bonus_hint")}</small></div>
               <input type="number" class="tm-input" min="0" data-setting="perfect_week_bonus" value="${this._num(s.perfect_week_bonus, 50)}">
+            </div>
+            <div class="tm-setting-row">
+              <div class="tm-setting-label">${this._t("panel.settings_combo_enabled_label")}<small>${this._t("panel.settings_combo_enabled_hint")}</small></div>
+              <ha-switch data-setting="combo_chain_enabled" ${s.combo_chain_enabled === true || s.combo_chain_enabled === "true" ? "checked" : ""}></ha-switch>
+            </div>
+            <div class="tm-setting-row">
+              <div class="tm-setting-label">${this._t("panel.settings_combo_params_label")}<small>${this._t("panel.settings_combo_params_hint")}</small></div>
+              <div class="tm-difficulty-mults">
+                <label>${this._t("panel.settings_combo_length")}<input type="number" class="tm-input" step="1" min="2" max="10" data-setting="combo_chain_length" value="${this._num(s.combo_chain_length, 3)}"></label>
+                <label>${this._t("panel.settings_combo_window")}<input type="number" class="tm-input" step="1" min="1" max="240" data-setting="combo_chain_window" value="${this._num(s.combo_chain_window, 30)}"></label>
+                <label>${this._t("panel.settings_combo_bonus", { points_name: this._esc(this._pointsName()) })}<input type="number" class="tm-input" step="1" min="1" max="1000" data-setting="combo_chain_bonus" value="${this._num(s.combo_chain_bonus, 5)}"></label>
+                <label>${this._t("panel.settings_combo_daily_cap")}<input type="number" class="tm-input" step="1" min="1" max="20" data-setting="combo_chain_daily_cap" value="${this._num(s.combo_chain_daily_cap, 2)}"></label>
+              </div>
             </div>
             <div class="tm-setting-row">
               <div class="tm-setting-label">${this._t("panel.settings_celebration_notify_label")}<small>${this._t("panel.settings_celebration_notify_hint")}</small></div>

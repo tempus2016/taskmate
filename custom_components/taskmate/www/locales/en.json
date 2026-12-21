@@ -5808,5 +5808,18 @@
   "givejar.editor.child": "Child",
   "panel.givejar_title": "Give jar",
   "panel.givejar_target": "Target",
-  "panel.givejar_log_line": "{total} {points} · {date}"
+  "panel.givejar_log_line": "{total} {points} · {date}",
+  "child.combo_title": "Combo: {count} of {length}",
+  "child.combo_hint": "{count} more in {mins} min for +{points}",
+  "child.combo_hint_one": "One more in {mins} min for +{points}",
+  "panel.settings_combo_enabled_label": "Combo chain",
+  "panel.settings_combo_enabled_hint": "A bonus for finishing several different chores close together. A counter on the child card and the kiosk shows the chain building.",
+  "panel.settings_combo_params_label": "Combo chain settings",
+  "panel.settings_combo_params_hint": "How many chores make a chain, how many minutes the child has from the first one, the fixed bonus, and the most bonuses one child can earn in a day.",
+  "panel.settings_combo_length": "Chores",
+  "panel.settings_combo_window": "Within (minutes)",
+  "panel.settings_combo_bonus": "Bonus {points_name}",
+  "panel.settings_combo_daily_cap": "Most per day",
+  "activity.reason_combo_bonus": "Combo bonus: {count} in a row",
+  "activity.reason_combo_bonus_reversed": "Combo bonus taken back ({count} in a row)"
 }
