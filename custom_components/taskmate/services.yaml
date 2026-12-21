@@ -2386,6 +2386,35 @@ remove_wish_pledge:
       selector:
         text:
 
+set_wish_match:
+  name: Set Wish Match
+  description: "Promise a one-off top-up on a wish: when it first reaches the mark, the points are added to the wish. The target does not change."
+  fields:
+    wish_id:
+      name: Wish ID
+      description: The ID of the wish
+      required: true
+      selector:
+        text:
+    match_percent:
+      name: Mark (%)
+      description: Share of the target the wish must reach, 1 to 99. Use 0 with 0 points to remove the match.
+      required: true
+      selector:
+        number:
+          min: 0
+          max: 99
+          mode: box
+    match_points:
+      name: Points to add
+      description: Points the parents add to the wish when it reaches the mark
+      required: true
+      selector:
+        number:
+          min: 0
+          max: 100000
+          mode: box
+
 remove_wish:
   name: Remove Wish
   description: Delete a wish. Saved points go back to the child and pledges are voided.

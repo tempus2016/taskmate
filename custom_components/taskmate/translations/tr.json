@@ -1643,6 +1643,24 @@
         }
       }
     },
+    "set_wish_match": {
+      "name": "Dileğe Katkı Ayarla",
+      "description": "Bir dilek için tek seferlik katkı sözü verin: dilek eşiğe ilk kez ulaştığında puanlar dileğe eklenir. Hedef değişmez.",
+      "fields": {
+        "wish_id": {
+          "name": "Dilek kimliği",
+          "description": "Dileğin kimliği"
+        },
+        "match_percent": {
+          "name": "Eşik (%)",
+          "description": "Dileğin ulaşması gereken hedef oranı, 1 ile 99 arası. Katkıyı kaldırmak için 0 ve 0 puan girin."
+        },
+        "match_points": {
+          "name": "Eklenecek puan",
+          "description": "Dilek eşiğe ulaştığında ebeveynlerin dileğe eklediği puan"
+        }
+      }
+    },
     "remove_wish": {
       "name": "Dileği Kaldır",
       "description": "Bir dileği sil. Biriken puanlar çocuğa döner ve katkı sözleri iptal edilir.",
@@ -2389,6 +2407,9 @@
     "binary_sensor": {
       "has_pending_approvals": {
         "name": "Bekleyen Onay Var"
+      },
+      "school_holiday": {
+        "name": "TaskMate Okul Tatili"
       }
     },
     "button": {
@@ -2499,6 +2520,9 @@
     },
     "chore_steps_none": {
       "message": "“{name}” görevinin adımı yok."
+    },
+    "chore_training_off": {
+      "message": "“{name}” görevi için öğrenme modu kapalı."
     },
     "chore_step_not_found": {
       "message": "“{name}” görevinde {step_id} adımı bulunamadı."
@@ -2956,6 +2980,27 @@
     "wish_pledge_not_found": {
       "message": "Katkı sözü bulunamadı"
     },
+    "match_incomplete": {
+      "message": "Ebeveyn katkısı için hem bir eşik hem de bir puan sayısı gerekir"
+    },
+    "match_too_big": {
+      "message": "{mark} eşiğinde {points} katkı, “{name}” için gereken {target} puanı aşar. Katkıyı ya da eşiği düşürün"
+    },
+    "reward_match_not_jackpot": {
+      "message": "“{name}” ortak bir büyük ikramiye. Ebeveyn katkısı yalnızca bir çocuğun kendi kumbarasında çalışır"
+    },
+    "reward_match_needs_pool": {
+      "message": "“{name}” bir kumbara değil. Ebeveyn katkısı eklemeden önce havuz modunu açın"
+    },
+    "wish_match_not_open": {
+      "message": "“{name}” biriktirmeye açık değil, bu yüzden katkı ayarlanamaz"
+    },
+    "wish_match_already_paid": {
+      "message": "“{name}” için katkı zaten ödendi ({points}) ve değiştirilemez"
+    },
+    "wish_match_mark_passed": {
+      "message": "“{name}” içinde zaten {saved} var ve {mark} eşiğine ulaşıldı. Daha yüksek bir eşik seçin"
+    },
     "wish_claim_missing": {
       "message": "Talep için dilek veya çocuk bulunamadı: {claim_id}"
     },
@@ -3372,6 +3417,18 @@
     },
     "vacation_periods_bad_dates": {
       "message": "her tatil döneminin geçerli başlangıç ve bitiş tarihi olmalı (YYYY-MM-DD)"
+    },
+    "school_holidays_too_many": {
+      "message": "çok fazla okul tatili (en fazla {max})"
+    },
+    "school_holidays_bad_dates": {
+      "message": "her okul tatili için geçerli başlangıç ve bitiş tarihleri gerekir (YYYY-AA-GG)"
+    },
+    "chore_term_time_only": {
+      "message": "“{name}” yalnızca okul dönemi içindir ve bugün okul tatili"
+    },
+    "chore_holidays_only": {
+      "message": "“{name}” yalnızca okul tatilleri içindir ve bugün okul dönemi"
     },
     "template_apply_empty": {
       "message": "Görevi olmayan şablon uygulanamaz"

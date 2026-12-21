@@ -1643,6 +1643,24 @@
         }
       }
     },
+    "set_wish_match": {
+      "name": "Sätt tillskott på önskan",
+      "description": "Lova ett engångstillskott till en önskan: när den når gränsen första gången läggs poängen i önskan. Målet ändras inte.",
+      "fields": {
+        "wish_id": {
+          "name": "Önskans ID",
+          "description": "Önskans ID"
+        },
+        "match_percent": {
+          "name": "Gräns (%)",
+          "description": "Andel av målet som önskan måste nå, 1 till 99. Använd 0 och 0 poäng för att ta bort tillskottet."
+        },
+        "match_points": {
+          "name": "Poäng som läggs till",
+          "description": "Poäng som föräldrarna lägger i önskan när den når gränsen"
+        }
+      }
+    },
     "remove_wish": {
       "name": "Ta bort önskan",
       "description": "Ta bort en önskan. Sparade poäng går tillbaka till barnet och bidrag ogiltigförklaras.",
@@ -2389,6 +2407,9 @@
     "binary_sensor": {
       "has_pending_approvals": {
         "name": "Har väntande godkännanden"
+      },
+      "school_holiday": {
+        "name": "TaskMate Skollov"
       }
     },
     "button": {
@@ -2499,6 +2520,9 @@
     },
     "chore_steps_none": {
       "message": "Sysslan ”{name}” har inga steg."
+    },
+    "chore_training_off": {
+      "message": "Övningsläget är avstängt för sysslan ”{name}”."
     },
     "chore_step_not_found": {
       "message": "Steg {step_id} hittades inte i sysslan ”{name}”."
@@ -2956,6 +2980,27 @@
     "wish_pledge_not_found": {
       "message": "Bidraget hittades inte"
     },
+    "match_incomplete": {
+      "message": "Ett föräldratillskott behöver både en gräns och ett antal poäng"
+    },
+    "match_too_big": {
+      "message": "Ett tillskott på {points} vid {mark} skulle gå över de {target} som ”{name}” behöver. Sänk tillskottet eller gränsen"
+    },
+    "reward_match_not_jackpot": {
+      "message": "”{name}” är en gemensam jackpott. Föräldratillskott fungerar bara på ett barns egen spargris"
+    },
+    "reward_match_needs_pool": {
+      "message": "”{name}” är ingen spargris. Slå på pottläget innan du lägger till ett föräldratillskott"
+    },
+    "wish_match_not_open": {
+      "message": "”{name}” är inte öppen för sparande, så det går inte att sätta ett tillskott på den"
+    },
+    "wish_match_already_paid": {
+      "message": "Tillskottet till ”{name}” är redan utbetalt ({points}) och kan inte ändras"
+    },
+    "wish_match_mark_passed": {
+      "message": "”{name}” har redan {saved} och har nått gränsen på {mark}. Välj en högre gräns"
+    },
     "wish_claim_missing": {
       "message": "Önskan eller barn hittades inte för inlösen {claim_id}"
     },
@@ -3372,6 +3417,18 @@
     },
     "vacation_periods_bad_dates": {
       "message": "varje semesterperiod behöver giltiga start- och slutdatum (ÅÅÅÅ-MM-DD)"
+    },
+    "school_holidays_too_many": {
+      "message": "för många skollov (högst {max})"
+    },
+    "school_holidays_bad_dates": {
+      "message": "varje skollov behöver giltiga start- och slutdatum (ÅÅÅÅ-MM-DD)"
+    },
+    "chore_term_time_only": {
+      "message": "”{name}” gäller bara under terminen, och i dag är det skollov"
+    },
+    "chore_holidays_only": {
+      "message": "”{name}” gäller bara på skolloven, och i dag är det skoldag"
     },
     "template_apply_empty": {
       "message": "Kan inte använda en mall utan sysslor"

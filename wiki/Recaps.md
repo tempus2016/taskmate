@@ -59,6 +59,32 @@ Slides with nothing to show are skipped, so a quiet week doesn't end up with an 
 
 ---
 
+## Year in Review
+
+The **year in review** puts a whole calendar year on one page: chores done, points earned, the best streak, the favourite chore, badges earned, rewards claimed and the busiest month. There is one for each child and one for the family, which adds the children together (adult profiles are left out of the family page).
+
+It needs no switch in Settings. Set `view: both` on the Recap card to add a **Year** button to the header, or `view: year` to make a card that only shows the year in review. On a card with a child picked, two buttons swap between that child and **Family**; a `view: year` card with no child shows the family.
+
+- **This year** is counted up to today and says **So far this year**.
+- **Past years** appear as buttons whenever there is more than one year to show. Tap one to open it.
+- **Print** opens a plain page with the same figures, ready for the printer or "Save as PDF". Printing works in a browser; the Home Assistant app on a phone may not offer it.
+
+### What it can count
+
+TaskMate keeps a small daily tally of each child's chores and points. It began when recaps arrived (v6.0.0), starting from the oldest chore history still kept at that moment, or on the day TaskMate was installed if that was later. It holds a little over two years of days. The year in review is built from that tally, so:
+
+- If the tally starts part-way through a year, the page says **Counted since March** (or the exact day). Every figure on the page, badges and rewards included, counts from that day. It is never shown as a whole year.
+- When a year ends, its page is saved, so it can still be opened after the daily tally has moved on. A chore done on 31 December and approved in the first week of January is still added.
+- A year from before the tally began cannot be shown, because the numbers no longer exist.
+- **Keep recaps for** in Settings applies here too: with 1 year or 2 years, older year pages are deleted.
+- Badges and rewards are counted from what is still stored. A badge or reward you have since deleted is not counted.
+
+### The 1 January message
+
+If recaps are switched on for your family, each child gets one message on 1 January, at the recap **Send at** time: "Your 2026 year in review is ready, Malia! Tap to see it." Parents get one message for the family. It uses the *Recap ready* notification, so its switches, routing and [quiet hours](Quiet-Hours.md) all apply, and a family with recaps switched off gets nothing. A child whose recaps include **Yearly** is not sent it, because their yearly recap is announced that morning anyway. If Home Assistant was off on 1 January, the message is sent on the first day it is back, up to 7 January.
+
+---
+
 ## The Card
 
 ```yaml
@@ -70,14 +96,15 @@ child_id: 8e16ad66b23f404e
 | Option | Type | Default | Description |
 |--------|------|---------|-------------|
 | `entity` | string | `sensor.taskmate_overview` | The TaskMate overview sensor |
-| `child_id` | string | **required** | Whose recaps the card shows. Find IDs in the panel with **Show IDs** switched on |
+| `child_id` | string | **required** (optional with `view: year`) | Whose recaps the card shows. Find IDs in the panel with **Show IDs** switched on |
 | `title` | string | `<name>'s Recap` | Card header title |
+| `view` | string | `story` | `story` shows the recaps. `both` adds a **Year** button for the [year in review](#year-in-review). `year` shows only the year in review, and then `child_id` is optional: without it the card shows the family |
 | `default_frequency` | string | newest | Which recap opens when there's nothing new: `weekly`, `monthly`, `every_3_months`, `every_6_months`, `every_9_months` or `yearly`. Leave it out for the newest |
 | `autoplay` | boolean | `false` | Move to the next slide every few seconds. Off: children tap at their own pace |
 | `card_design` | string | global default | `classic`, `playroom`, `console`, `cleanpro`, `accessible` or `graphite` |
 | `header_color` | string | `#9b59b6` | Header banner colour |
 
-A child only ever sees their own recaps, unless the dashboard's account is allowed to act for other children too. See [Parent Access](Parent-Access.md).
+A child only ever sees their own recaps and their own year in review, unless the dashboard's account is allowed to act for other children too. See [Parent Access](Parent-Access.md). The family's year in review holds totals only and is open to everyone in the household.
 
 ---
 
@@ -85,6 +112,7 @@ A child only ever sees their own recaps, unless the dashboard's account is allow
 
 - **Recap ready** — one push per child ("Your August recap is ready, Malia! Tap to watch it.") and one grouped message for parents, at the send time. The push carries no stats and no picture. Child [quiet hours](Quiet-Hours.md) are respected.
 - **`taskmate_recap_ready`** fires once per child whenever new recaps are ready, even if the notification is switched off. It carries `child_id`, `child_name`, `count` and the list of `recaps`.
+- **Year in review** — the [1 January message](#the-1-january-message) uses the same notification and fires the same event, with one entry in `recaps` whose `frequency` is `year`. It is only sent, and the event only fires, for a family with recaps switched on.
 
 ---
 

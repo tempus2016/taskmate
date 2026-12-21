@@ -35,6 +35,7 @@ from .coord_choice_sets import ChoiceSetsMixin
 from .coord_chore_insights import ChoreInsightsMixin
 from .coord_chore_reminders import ChoreRemindersMixin
 from .coord_chores import ChoresMixin
+from .coord_early_bird import EarlyBirdMixin
 from .coord_fulfilment import FulfilmentMixin
 from .coord_goals import WeeklyGoalsMixin
 from .coord_guests import GuestsMixin
@@ -58,6 +59,7 @@ from .coord_reward_extras import RewardExtrasMixin
 from .coord_rewards import RewardsMixin
 from .coord_roulette import RouletteMixin
 from .coord_scheduled import ScheduledChangesMixin
+from .coord_school_terms import SchoolTermsMixin
 from .coord_screen_time import ScreenTimeMixin
 from .coord_season_packs import SeasonPacksMixin
 from .coord_set_times import SetTimesMixin
@@ -73,6 +75,7 @@ from .coord_teamwork import TeamworkMixin
 from .coord_templates import TemplatesMixin
 from .coord_timed import TimedMixin
 from .coord_tour import KidTourMixin
+from .coord_training import TrainingMixin
 from .coord_trash import RecentlyDeletedMixin
 from .coord_tts import ReadAloudMixin
 from .coord_unlocks import UnlocksMixin
@@ -111,6 +114,7 @@ def button_keys(children: list, chores: list, rewards: list) -> set[str]:
 class TaskMateCoordinator(
     ChoresMixin,
     SetTimesMixin,
+    EarlyBirdMixin,
     MandatoryMixin,
     AssignmentsMixin,
     RewardsMixin,
@@ -135,6 +139,7 @@ class TaskMateCoordinator(
     TagsMixin,
     TeamworkMixin,
     StepsMixin,
+    TrainingMixin,
     WishlistMixin,
     FulfilmentMixin,
     PersonalBestsMixin,
@@ -159,6 +164,7 @@ class TaskMateCoordinator(
     PetsMixin,
     ScreenTimeMixin,
     BinDaysMixin,
+    SchoolTermsMixin,
     RecentlyDeletedMixin,
     ShoppingJobsMixin,
     PointsExpiryMixin,
@@ -564,6 +570,7 @@ class TaskMateCoordinator(
             self.async_check_boosts,
             self.async_check_screen_time,
             self.async_check_bin_days,
+            self.async_check_school_calendar,
             self.async_purge_recently_deleted,
             self.async_check_shopping_jobs,
             self.async_check_points_expiry,
@@ -1206,6 +1213,8 @@ class TaskMateCoordinator(
         self.storage.remove_team_joins_for_child(child_id)
         # And their ticked steps on multipart chores (#1253).
         self.storage.remove_step_progress_for_child(child_id)
+        # And how far they had got with any chore they were learning.
+        self.storage.remove_training_for_child(child_id)
         # Their wishes (#932) go too — and the pictures stored for them.
         await self._async_remove_wishes_for_child(child_id)
         # Free any bounty they had claimed and take them off eligibility (#931).
