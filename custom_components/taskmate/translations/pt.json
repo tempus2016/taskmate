@@ -1459,6 +1459,36 @@
         }
       }
     },
+    "record_money_entry": {
+      "name": "Registar movimento de dinheiro",
+      "description": "Registo de dinheiro real: regista dinheiro entregue a uma criança, ou soma ou retira ao que lhe é devido. Só dinheiro: os pontos não mudam. Apenas administradores, e o registo tem de estar ativado.",
+      "fields": {
+        "child_id": {
+          "name": "ID da criança",
+          "description": "O ID da criança a quem o dinheiro diz respeito"
+        },
+        "type": {
+          "name": "Tipo",
+          "description": "paid (dinheiro entregue), add (dever mais) ou subtract (dever menos)."
+        },
+        "amount": {
+          "name": "Valor",
+          "description": "Quanto, na sua moeda, com duas casas decimais no máximo. Sempre acima de zero."
+        },
+        "method": {
+          "name": "Método",
+          "description": "Como foi pago: cash, bank ou other. Usado apenas com paid."
+        },
+        "note": {
+          "name": "Nota",
+          "description": "Uma nota curta guardada com o movimento."
+        },
+        "date": {
+          "name": "Data",
+          "description": "O dia em que aconteceu. Deixe vazio para hoje."
+        }
+      }
+    },
     "add_wish": {
       "name": "Adicionar desejo",
       "description": "Uma criança adiciona algo para o qual quer poupar. Fica à espera da aprovação de um adulto.",
@@ -1610,6 +1640,24 @@
         "pledge_id": {
           "name": "ID da promessa",
           "description": "O ID da promessa a remover"
+        }
+      }
+    },
+    "set_wish_match": {
+      "name": "Definir reforço do desejo",
+      "description": "Prometa um reforço único para um desejo: quando chega à marca pela primeira vez, os pontos são adicionados ao desejo. O objetivo não muda.",
+      "fields": {
+        "wish_id": {
+          "name": "ID do desejo",
+          "description": "O ID do desejo"
+        },
+        "match_percent": {
+          "name": "Marca (%)",
+          "description": "Parte do objetivo que o desejo tem de atingir, de 1 a 99. Use 0 com 0 pontos para remover o reforço."
+        },
+        "match_points": {
+          "name": "Pontos a adicionar",
+          "description": "Pontos que os pais adicionam ao desejo quando chega à marca"
         }
       }
     },
@@ -1871,7 +1919,7 @@
       "fields": {
         "kind": {
           "name": "O quê",
-          "description": "Qual ficheiro: transactions (histórico de pontos), completions (tarefas concluídas) ou payouts (pagamentos de mesada)."
+          "description": "Qual ficheiro: transactions (histórico de pontos), completions (tarefas concluídas) ou payouts (pagamentos de mesada). ledger é o registo de dinheiro real."
         },
         "start_date": {
           "name": "De",
@@ -2359,6 +2407,9 @@
     "binary_sensor": {
       "has_pending_approvals": {
         "name": "Há aprovações pendentes"
+      },
+      "school_holiday": {
+        "name": "Férias escolares TaskMate"
       }
     },
     "button": {
@@ -2469,6 +2520,9 @@
     },
     "chore_steps_none": {
       "message": "A tarefa “{name}” não tem passos."
+    },
+    "chore_training_off": {
+      "message": "O modo de aprendizagem está desligado para a tarefa “{name}”."
     },
     "chore_step_not_found": {
       "message": "Passo {step_id} não encontrado na tarefa “{name}”."
@@ -2926,6 +2980,27 @@
     "wish_pledge_not_found": {
       "message": "Promessa não encontrada"
     },
+    "match_incomplete": {
+      "message": "Um reforço dos pais precisa de uma marca e de um número de pontos"
+    },
+    "match_too_big": {
+      "message": "Um reforço de {points} ao chegar a {mark} ultrapassaria os {target} de que “{name}” precisa. Reduza o reforço ou a marca"
+    },
+    "reward_match_not_jackpot": {
+      "message": "“{name}” é um jackpot partilhado. O reforço dos pais só funciona no mealheiro de uma única criança"
+    },
+    "reward_match_needs_pool": {
+      "message": "“{name}” não é um mealheiro. Ative o modo de fundo antes de adicionar um reforço dos pais"
+    },
+    "wish_match_not_open": {
+      "message": "Não é possível poupar para “{name}”, por isso não se pode definir um reforço"
+    },
+    "wish_match_already_paid": {
+      "message": "O reforço de “{name}” já foi pago ({points}) e não pode ser alterado"
+    },
+    "wish_match_mark_passed": {
+      "message": "“{name}” já tem {saved} e chegou à marca de {mark}. Escolha uma marca mais alta"
+    },
     "wish_claim_missing": {
       "message": "Desejo ou criança não encontrados para o pedido {claim_id}"
     },
@@ -3343,6 +3418,18 @@
     "vacation_periods_bad_dates": {
       "message": "cada período de férias precisa de datas de início e fim válidas (AAAA-MM-DD)"
     },
+    "school_holidays_too_many": {
+      "message": "demasiadas férias escolares (máx. {max})"
+    },
+    "school_holidays_bad_dates": {
+      "message": "cada período de férias escolares precisa de datas de início e fim válidas (AAAA-MM-DD)"
+    },
+    "chore_term_time_only": {
+      "message": "“{name}” é só para o período de aulas, e hoje são férias escolares"
+    },
+    "chore_holidays_only": {
+      "message": "“{name}” é só para as férias escolares, e hoje é período de aulas"
+    },
     "template_apply_empty": {
       "message": "Não é possível aplicar um modelo sem tarefas"
     },
@@ -3462,6 +3549,15 @@
     },
     "allowance_not_enough_points": {
       "message": "{name} só tem {points} {points_name} para pagar."
+    },
+    "money_ledger_not_enabled": {
+      "message": "O registo de dinheiro está desativado."
+    },
+    "money_amount_invalid": {
+      "message": "Introduza um valor acima de zero com duas casas decimais no máximo."
+    },
+    "money_date_future": {
+      "message": "A data não pode estar no futuro."
     },
     "appeals_off": {
       "message": "Os recursos estão desligados."

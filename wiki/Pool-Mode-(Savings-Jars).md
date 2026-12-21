@@ -69,6 +69,24 @@ deposit_amounts: [10, 50, 100]
 
 The free-form **Amount** field is always available regardless of the quick buttons, and any deposit is capped to the child's spendable balance and the pool's remaining room.
 
+## Parent match
+
+A promise that rewards saving: **"reach 80% and we add 100"**. When a child's jar first holds the share of the cost you chose, the points you promised go into that jar. It is a one-off top-up into the jar. The reward's cost does not change.
+
+Set it in **TaskMate panel → Rewards**, on a reward with **Pool Reward (Savings Jar)** on: open **Parent match** and enter the share (1 to 99%) and the points you add. Leave both at 0 for no match.
+
+The Rewards card shows the promise under the jar's bar ("Reach 400 and your parents add +100"), then "Your parents added +100" once it is paid.
+
+- **Each child's own jar earns it once.** With a 500 cost and a 100 match, a child's deposits stop at 400 and the match fills the rest.
+- **The match has to fit.** The mark plus the match can't go past the cost. A match that doesn't fit, or a cost change that would break it, is refused with the reason.
+- **It is never the child's to spend.** When a jar is refunded (the reward is deleted, expires, sells out, or its cost drops), the child gets back only what they put in. A match in an emptied jar is cancelled. Restoring a deleted reward brings a matched jar back as it was.
+- **A jar is earned by saving up to the mark.** A jar that was already at or past the mark when you added or changed the match does not get it.
+- **After a redeem, the next jar starts fresh** and can earn the match again: it is a new saving goal.
+- **Not for jackpots.** A jackpot is one shared pool, so it has no per-child match. Turning a jar into a jackpot, or pool mode off, drops the match.
+- Match rows in the activity log can't be undone on their own.
+
+A wish can carry the same promise: see [Wishlist](Wishlist.md#parent-match).
+
 ## Multi-child cards
 
 Pool Mode requires an **active child** to attribute deposits. Two common setups:

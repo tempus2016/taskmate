@@ -147,7 +147,10 @@ class TeamworkMixin:
         # parent's tap is the one that fills the team, the whole team is
         # approved on the spot.
         requires_photo = bool(getattr(chore, "require_photo", False))
-        auto_approve = as_parent or (not chore.requires_approval and not requires_photo)
+        # One member still learning the chore (training mode) sends the whole
+        # team's go to a parent.
+        learning = any(self.chore_in_training(chore, self.get_child(j["child_id"])) for j in joined)
+        auto_approve = as_parent or (not chore.requires_approval and not requires_photo and not learning)
         base = self.team_share_points(chore)
 
         recorded = []

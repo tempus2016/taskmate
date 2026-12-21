@@ -1459,6 +1459,36 @@
         }
       }
     },
+    "record_money_entry": {
+      "name": "Geldeintrag erfassen",
+      "description": "Echtgeld-Kassenbuch: Erfasst Geld, das einem Kind übergeben wurde, oder erhöht oder senkt den offenen Betrag. Nur Geld: Punkte ändern sich nicht. Nur für Administratoren, und das Kassenbuch muss eingeschaltet sein.",
+      "fields": {
+        "child_id": {
+          "name": "Kind-ID",
+          "description": "Die ID des Kindes, für das das Geld ist"
+        },
+        "type": {
+          "name": "Art",
+          "description": "paid (Geld übergeben), add (mehr offen) oder subtract (weniger offen)."
+        },
+        "amount": {
+          "name": "Betrag",
+          "description": "Wie viel, in deiner Währung, mit höchstens zwei Nachkommastellen. Immer über null."
+        },
+        "method": {
+          "name": "Zahlungsart",
+          "description": "Wie bezahlt wurde: cash, bank oder other. Nur bei paid."
+        },
+        "note": {
+          "name": "Notiz",
+          "description": "Eine kurze Notiz zum Eintrag."
+        },
+        "date": {
+          "name": "Datum",
+          "description": "Der Tag, an dem es passiert ist. Für heute weglassen."
+        }
+      }
+    },
     "add_wish": {
       "name": "Wunsch hinzufügen",
       "description": "Ein Kind fügt etwas hinzu, auf das es sparen möchte. Es wartet auf die Freigabe durch ein Elternteil.",
@@ -1610,6 +1640,24 @@
         "pledge_id": {
           "name": "Zusage-ID",
           "description": "Die ID der Zusage, die entfernt werden soll"
+        }
+      }
+    },
+    "set_wish_match": {
+      "name": "Zuschuss für Wunsch festlegen",
+      "description": "Einen einmaligen Zuschuss für einen Wunsch versprechen: Erreicht er zum ersten Mal die Marke, kommen die Punkte in den Wunsch. Das Ziel ändert sich nicht.",
+      "fields": {
+        "wish_id": {
+          "name": "Wunsch-ID",
+          "description": "Die ID des Wunsches"
+        },
+        "match_percent": {
+          "name": "Marke (%)",
+          "description": "Anteil des Ziels, den der Wunsch erreichen muss, 1 bis 99. Mit 0 und 0 Punkten wird der Zuschuss entfernt."
+        },
+        "match_points": {
+          "name": "Punkte, die dazukommen",
+          "description": "Punkte, die die Eltern in den Wunsch legen, wenn er die Marke erreicht"
         }
       }
     },
@@ -1871,7 +1919,7 @@
       "fields": {
         "kind": {
           "name": "Was",
-          "description": "Welche Datei: transactions (Punkteverlauf), completions (erledigte Aufgaben) oder payouts (Taschengeldauszahlungen)."
+          "description": "Welche Datei: transactions (Punkteverlauf), completions (erledigte Aufgaben) oder payouts (Taschengeldauszahlungen). ledger ist das Echtgeld-Kassenbuch."
         },
         "start_date": {
           "name": "Von",
@@ -2359,6 +2407,9 @@
     "binary_sensor": {
       "has_pending_approvals": {
         "name": "Genehmigungen ausstehend"
+      },
+      "school_holiday": {
+        "name": "TaskMate-Schulferien"
       }
     },
     "button": {
@@ -2469,6 +2520,9 @@
     },
     "chore_steps_none": {
       "message": "Die Aufgabe „{name}“ hat keine Schritte."
+    },
+    "chore_training_off": {
+      "message": "Der Übungsmodus ist für die Aufgabe „{name}“ ausgeschaltet."
     },
     "chore_step_not_found": {
       "message": "Schritt {step_id} wurde in der Aufgabe „{name}“ nicht gefunden."
@@ -2926,6 +2980,27 @@
     "wish_pledge_not_found": {
       "message": "Zusage nicht gefunden"
     },
+    "match_incomplete": {
+      "message": "Ein Eltern-Zuschuss braucht eine Marke und eine Punktzahl"
+    },
+    "match_too_big": {
+      "message": "Ein Zuschuss von {points} bei {mark} ginge über die {target} hinaus, die „{name}“ braucht. Senke den Zuschuss oder die Marke"
+    },
+    "reward_match_not_jackpot": {
+      "message": "„{name}“ ist ein gemeinsamer Jackpot. Ein Eltern-Zuschuss geht nur bei der eigenen Spardose eines Kindes"
+    },
+    "reward_match_needs_pool": {
+      "message": "„{name}“ ist keine Spardose. Schalte den Pool-Modus ein, bevor du einen Eltern-Zuschuss hinzufügst"
+    },
+    "wish_match_not_open": {
+      "message": "Für „{name}“ kann gerade nicht gespart werden, deshalb lässt sich kein Zuschuss festlegen"
+    },
+    "wish_match_already_paid": {
+      "message": "Der Zuschuss für „{name}“ wurde schon gezahlt ({points}) und lässt sich nicht mehr ändern"
+    },
+    "wish_match_mark_passed": {
+      "message": "„{name}“ hat schon {saved} und damit die Marke von {mark} erreicht. Wähle eine höhere Marke"
+    },
     "wish_claim_missing": {
       "message": "Wunsch oder Kind für Anfrage {claim_id} nicht gefunden"
     },
@@ -3343,6 +3418,18 @@
     "vacation_periods_bad_dates": {
       "message": "jeder Urlaubszeitraum braucht ein gültiges Start- und Enddatum (JJJJ-MM-TT)"
     },
+    "school_holidays_too_many": {
+      "message": "zu viele Schulferien (höchstens {max})"
+    },
+    "school_holidays_bad_dates": {
+      "message": "jede Ferienzeit braucht ein gültiges Start- und Enddatum (JJJJ-MM-TT)"
+    },
+    "chore_term_time_only": {
+      "message": "„{name}“ gilt nur in der Schulzeit, und heute sind Schulferien"
+    },
+    "chore_holidays_only": {
+      "message": "„{name}“ gilt nur in den Schulferien, und heute ist Schulzeit"
+    },
     "template_apply_empty": {
       "message": "Eine Vorlage ohne Aufgaben kann nicht angewendet werden"
     },
@@ -3462,6 +3549,15 @@
     },
     "allowance_not_enough_points": {
       "message": "{name} hat nur {points} {points_name} zum Auszahlen."
+    },
+    "money_ledger_not_enabled": {
+      "message": "Das Kassenbuch ist ausgeschaltet."
+    },
+    "money_amount_invalid": {
+      "message": "Gib einen Betrag über null mit höchstens zwei Nachkommastellen ein."
+    },
+    "money_date_future": {
+      "message": "Das Datum darf nicht in der Zukunft liegen."
     },
     "appeals_off": {
       "message": "Einsprüche sind ausgeschaltet."
