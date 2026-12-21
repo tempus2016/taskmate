@@ -19,6 +19,7 @@ from .const import (
     TAG_ID_MAX_LENGTH,
 )
 from .errors import TaskMateError
+from .mystery_box import clean_claim_prize, clean_id_lists, clean_id_map, load_prizes
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -1128,12 +1129,32 @@ class Reward:
     limit_period: str = "week"
     # An uploaded picture shown instead of the icon (/api/taskmate/image/...).
     image_url: str = ""
+    # Mystery box: the child pays the one fixed `cost` above and wins one of
+    # `mystery_prizes` ({id, name, weight, points}), drawn on the server when
+    # they claim. `mystery_show_odds` lets children see the prize list (with
+    # Common / Rare / Very rare, never the numbers). `mystery_no_repeats`
+    # gives each child every prize once before any repeats.
+    # `mystery_held` (child id -> prize id) is the prize a child has drawn
+    # but not yet paid for: a rejected claim hands the same prize back, so
+    # nobody re-rolls for free. `mystery_won` (child id -> prize ids) is the
+    # no-repeats tally. All of it is absent on an ordinary reward.
+    mystery_box: bool = False
+    mystery_prizes: list[dict[str, Any]] = field(default_factory=list)
+    mystery_show_odds: bool = False
+    mystery_no_repeats: bool = False
+    mystery_held: dict[str, str] = field(default_factory=dict)
+    mystery_won: dict[str, list[str]] = field(default_factory=dict)
     id: str = field(default_factory=generate_id)
 
     def __post_init__(self) -> None:
-        # A streak freeze or screen time belongs to the one child who bought
-        # it, so it can never be a shared jackpot.
+        # A streak freeze or screen time is granted by TaskMate itself, so it
+        # cannot also be a box of prizes.
         if self.streak_freeze or self.screen_minutes:
+            self.mystery_box = False
+        # A streak freeze or screen time belongs to the one child who bought
+        # it, so it can never be a shared jackpot. Nor can a mystery box: one
+        # child opens it and the prize is theirs.
+        if self.streak_freeze or self.screen_minutes or self.mystery_box:
             self.is_jackpot = False
         # Jackpots are inherently pooled (#552): everyone deposits into the shared
         # jar, so pool mode is always on. Enforced here so every construction path
@@ -1175,12 +1196,18 @@ class Reward:
             limit_count=_clamp_int(data.get("limit_count", 0), 0, REWARD_LIMIT_MAX),
             limit_period=_reward_limit_period(data.get("limit_period")),
             image_url=_clean_wish_image(data.get("image_url")),
+            mystery_box=bool(data.get("mystery_box", False)),
+            mystery_prizes=load_prizes(data.get("mystery_prizes")),
+            mystery_show_odds=bool(data.get("mystery_show_odds", False)),
+            mystery_no_repeats=bool(data.get("mystery_no_repeats", False)),
+            mystery_held=clean_id_map(data.get("mystery_held")),
+            mystery_won=clean_id_lists(data.get("mystery_won")),
             id=data.get("id") or generate_id(),
         )
 
     def to_dict(self) -> dict[str, Any]:
         """Convert to dictionary."""
-        return {
+        out = {
             "name": self.name,
             "cost": self.cost,
             "description": self.description,
@@ -1208,6 +1235,18 @@ class Reward:
             "image_url": self.image_url,
             "id": self.id,
         }
+        # Mystery box fields only exist on a reward that is (or was) one, so
+        # every other reward keeps the shape it always had.
+        if self.mystery_box or self.mystery_prizes:
+            out["mystery_box"] = self.mystery_box
+            out["mystery_prizes"] = [dict(p) for p in self.mystery_prizes]
+            out["mystery_show_odds"] = self.mystery_show_odds
+            out["mystery_no_repeats"] = self.mystery_no_repeats
+        if self.mystery_held:
+            out["mystery_held"] = dict(self.mystery_held)
+        if self.mystery_won:
+            out["mystery_won"] = {k: list(v) for k, v in self.mystery_won.items()}
+        return out
 
 
 @dataclass
@@ -1859,6 +1898,10 @@ class RewardClaim:
     recipient_id: str = ""
     # The child's 1-3 star verdict once they've had it; 0 = not rated.
     rating: int = 0
+    # Mystery box: the prize drawn when the claim was made ({id, name,
+    # points}), kept here so approval and history show what was won. None on
+    # every other claim.
+    prize: dict[str, Any] | None = None
 
     @property
     def holder_id(self) -> str:
@@ -1886,6 +1929,7 @@ class RewardClaim:
             owed_reminded_at=parse_datetime(data.get("owed_reminded_at")),
             recipient_id=str(data.get("recipient_id", "") or ""),
             rating=parse_quality_rating(data.get("rating")),
+            prize=clean_claim_prize(data.get("prize")),
         )
 
     def to_dict(self) -> dict[str, Any]:
@@ -1915,6 +1959,8 @@ class RewardClaim:
             out["recipient_id"] = self.recipient_id
         if self.rating:
             out["rating"] = self.rating
+        if self.prize:
+            out["prize"] = dict(self.prize)
         return out
 
 

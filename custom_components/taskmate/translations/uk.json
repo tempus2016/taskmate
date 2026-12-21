@@ -2755,6 +2755,15 @@
     "reward_gift_not_giftable": {
       "message": "«{name}» не можна купити для когось іншого"
     },
+    "mystery_box_empty": {
+      "message": "«{name}»: призів поки немає. Попроси батьків додати їх."
+    },
+    "mystery_box_prizes_count": {
+      "message": "У коробці-сюрпризі має бути від {min} до {max} призів."
+    },
+    "mystery_box_prize_invalid": {
+      "message": "Кожен приз повинен мати назву, шанси від 1 до {max} і повернення балів від 0 до {max_points}."
+    },
     "reward_rating_stars": {
       "message": "Обери від 1 до 3 зірок"
     },

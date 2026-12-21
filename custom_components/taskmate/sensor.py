@@ -30,6 +30,7 @@ from .entity import taskmate_device_info
 from .entity_names import TranslatedNameMixin
 from .family_style import current_style, features_off
 from .models import Child
+from .mystery_box import claim_reward_name, drawable_prizes, prize_tiers
 from .seasons import active_season
 from .watch import DEFAULT_STATE_STRINGS, today_board, watch_state, watch_summary
 
@@ -969,6 +970,27 @@ def _build_rewards_list(common: dict, coordinator: TaskMateCoordinator | None = 
         # Reward picture, signed so a card's <img> loads.
         if getattr(r, "image_url", ""):
             out[-1]["image_url"] = images.sign_image_url(common["hass"], r.image_url)
+        # Mystery box: only on rewards that are one. Children can read this
+        # sensor, so the chances never leave the server: the prize list goes
+        # out only when the parent chose to show it, and then as words
+        # (common / rare / very_rare), not numbers.
+        if getattr(r, "mystery_box", False):
+            can_win = drawable_prizes(r.mystery_prizes)
+            if not can_win:
+                out[-1]["mystery"] = {"empty": True}
+                out[-1]["is_available"] = False
+            else:
+                out[-1]["mystery"] = {"count": len(can_win)}
+                if r.mystery_show_odds:
+                    tiers = prize_tiers(can_win)
+                    out[-1]["mystery"]["prizes"] = [
+                        {
+                            "name": p["name"],
+                            "tier": tiers.get(p["id"], "common"),
+                            **({"points": p["points"]} if p.get("points") else {}),
+                        }
+                        for p in can_win
+                    ]
         if getattr(r, "time_lock_enabled", False):
             out[-1]["time_lock"] = {
                 "days": list(getattr(r, "available_days", []) or []),
@@ -1012,12 +1034,18 @@ def _build_pending_reward_claims(common: dict) -> list[dict]:
                 # face from the overview sensor's children[], and a copy per
                 # claim pushed this sensor past the 16KB recorder limit.
                 "child_avatar": getattr(child, "avatar", "mdi:account-circle") or "mdi:account-circle",
-                "reward_name": reward.name,
+                "reward_name": claim_reward_name(reward.name, rc),
                 "reward_icon": reward.icon or "mdi:gift",
                 "cost": reward.cost,
                 "claimed_at": rc.claimed_at.isoformat() if hasattr(rc.claimed_at, "isoformat") else str(rc.claimed_at),
             }
         )
+        # A mystery box claim: the prize that was drawn, for the reveal.
+        if getattr(rc, "prize", None):
+            out[-1]["prize"] = {
+                "name": rc.prize["name"],
+                **({"points": rc.prize["points"]} if rc.prize.get("points") else {}),
+            }
         # A gift: who it is for.
         if rc.recipient_id and (recipient := child_lookup.get(rc.recipient_id)):
             out[-1]["recipient_id"] = recipient.id
@@ -1163,7 +1191,7 @@ def _build_recent_transactions(
                 "child_id": rc.child_id,
                 "child_name": child.name,
                 "reward_id": rc.reward_id,
-                "reward_name": reward.name,
+                "reward_name": claim_reward_name(reward.name, rc),
                 "reward_icon": reward.icon or "mdi:gift",
                 # An approved purchase is worth what it cost that day, not what
                 # the reward has been re-priced to since.
@@ -2561,7 +2589,7 @@ class PendingApprovalsSensor(TaskMateBaseSensor):
                         "type": "reward",
                         "child_name": child.name,
                         "child_id": child.id,
-                        "reward_name": reward.name,
+                        "reward_name": claim_reward_name(reward.name, claim),
                         "reward_id": reward.id,
                         "cost": reward.cost,
                         "claimed_at": claim.claimed_at.isoformat(),

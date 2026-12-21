@@ -2755,6 +2755,15 @@
     "reward_gift_not_giftable": {
       "message": "„{name}“ kann nicht für jemand anderen gekauft werden"
     },
+    "mystery_box_empty": {
+      "message": "„{name}“ hat noch keine Preise zu gewinnen. Bitte ein Elternteil, welche hinzuzufügen."
+    },
+    "mystery_box_prizes_count": {
+      "message": "Eine Überraschungsbox braucht {min} bis {max} Preise."
+    },
+    "mystery_box_prize_invalid": {
+      "message": "Jeder Preis braucht einen Namen, 1 bis {max} Lose und 0 bis {max_points} Punkte zurück."
+    },
     "reward_rating_stars": {
       "message": "Wähle 1 bis 3 Sterne"
     },

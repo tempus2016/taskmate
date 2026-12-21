@@ -2755,6 +2755,15 @@
     "reward_gift_not_giftable": {
       "message": "« {name} » ne peut pas être achetée pour quelqu’un d’autre"
     },
+    "mystery_box_empty": {
+      "message": "« {name} » n’a pas encore de lots à gagner. Demande à un parent d’en ajouter."
+    },
+    "mystery_box_prizes_count": {
+      "message": "Une boîte mystère doit contenir de {min} à {max} lots."
+    },
+    "mystery_box_prize_invalid": {
+      "message": "Chaque lot doit avoir un nom, de 1 à {max} chances et de 0 à {max_points} points rendus."
+    },
     "reward_rating_stars": {
       "message": "Choisis de 1 à 3 étoiles"
     },

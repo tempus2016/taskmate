@@ -2755,6 +2755,15 @@
     "reward_gift_not_giftable": {
       "message": "“{name}”: 다른 사람에게 사 줄 수 없어요"
     },
+    "mystery_box_empty": {
+      "message": "“{name}”: 아직 받을 수 있는 상품이 없어요. 부모님께 추가해 달라고 하세요."
+    },
+    "mystery_box_prizes_count": {
+      "message": "미스터리 상자에는 상품이 {min}~{max}개 필요합니다."
+    },
+    "mystery_box_prize_invalid": {
+      "message": "상품마다 이름, 1~{max}의 당첨 비중, 0~{max_points}의 돌려받는 포인트가 필요합니다."
+    },
     "reward_rating_stars": {
       "message": "별 1–3개를 고르세요"
     },

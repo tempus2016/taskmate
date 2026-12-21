@@ -2755,6 +2755,15 @@
     "reward_gift_not_giftable": {
       "message": "“{name}” non si può comprare per qualcun altro"
     },
+    "mystery_box_empty": {
+      "message": "“{name}” non ha ancora premi da vincere. Chiedi a un genitore di aggiungerne."
+    },
+    "mystery_box_prizes_count": {
+      "message": "Una scatola misteriosa deve avere da {min} a {max} premi."
+    },
+    "mystery_box_prize_invalid": {
+      "message": "Ogni premio deve avere un nome, da 1 a {max} biglietti e da 0 a {max_points} punti restituiti."
+    },
     "reward_rating_stars": {
       "message": "Scegli da 1 a 3 stelle"
     },

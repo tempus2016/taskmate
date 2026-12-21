@@ -2755,6 +2755,15 @@
     "reward_gift_not_giftable": {
       "message": "“{name}” não pode ser comprada para outra pessoa"
     },
+    "mystery_box_empty": {
+      "message": "“{name}” ainda não tem prémios para ganhar. Pede a um adulto para adicionar alguns."
+    },
+    "mystery_box_prizes_count": {
+      "message": "Uma caixa mistério precisa de {min} a {max} prémios."
+    },
+    "mystery_box_prize_invalid": {
+      "message": "Cada prémio precisa de um nome, de 1 a {max} hipóteses e de 0 a {max_points} pontos de volta."
+    },
     "reward_rating_stars": {
       "message": "Escolhe de 1 a 3 estrelas"
     },
