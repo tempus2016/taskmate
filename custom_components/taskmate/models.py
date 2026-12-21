@@ -7,7 +7,7 @@ import re
 import uuid
 from dataclasses import dataclass, field
 from datetime import date, datetime, timezone
-from typing import Any
+from typing import Any, Final
 
 from .const import (
     AGE_GROUPS,
@@ -836,6 +836,10 @@ class Chore:
     # 0 = off. How many each child has had approved is runtime state, kept in
     # storage["chore_training"], not on the chore.
     training_times: int = 0
+    # AI photo check: Home Assistant's AI Task entity looks at this chore's
+    # evidence photo and advises the parent. Only with require_photo, and only
+    # while a parent has picked an AI entity in Settings.
+    ai_photo_check: bool = False
     id: str = field(default_factory=generate_id)
 
     @classmethod
@@ -936,6 +940,7 @@ class Chore:
             times_bonus=_clamp_int(data.get("times_bonus"), 0, MAX_CHORE_TIME_POINTS),
             steps=clean_chore_steps(data.get("steps")),
             training_times=_clamp_int(data.get("training_times"), 0, MAX_TRAINING_TIMES),
+            ai_photo_check=data.get("ai_photo_check") is True,
             id=data.get("id") or generate_id(),
         )
 
@@ -1024,6 +1029,8 @@ class Chore:
             # Written only when training is on, so a chore that never used it
             # is stored exactly as before.
             **({"training_times": self.training_times} if self.training_times else {}),
+            # Written only when on, like training above.
+            **({"ai_photo_check": True} if self.ai_photo_check else {}),
             "id": self.id,
         }
         # School terms: only a chore with a "When" stores it, so chores that
@@ -1759,6 +1766,12 @@ class ChoreCompletion:
     # chore's early-bird time; 0 on every other completion. Paid as its own
     # line when the completion is approved, taken back when that is reversed.
     early_bird_points: int = 0
+    # AI photo check: what the AI Task entity made of the evidence photo
+    # ("looks_done", "not_sure", "not_done", or "unavailable" when the check
+    # could not run) and its one short reason. Advice for the parent only.
+    # Both are "" on a completion that was never checked.
+    ai_verdict: str = ""
+    ai_reason: str = ""
     # Points loans: how many of this completion's points went to pay back the
     # child's loan when it was approved; 0 on every other completion. Handed
     # back when the approval is reversed.
@@ -1811,6 +1824,8 @@ class ChoreCompletion:
             check_note=clean_label(data.get("check_note", ""), PRAISE_NOTE_MAX),
             handover_note=clean_handover_note(data.get("handover_note", "")),
             early_bird_points=_clamp_int(data.get("early_bird_points"), 0, MAX_EARLY_BIRD_POINTS),
+            ai_verdict=clean_ai_verdict(data.get("ai_verdict")),
+            ai_reason=clean_ai_reason(data.get("ai_reason")) if clean_ai_verdict(data.get("ai_verdict")) else "",
             loan_repaid=_clamp_int(data.get("loan_repaid"), 0, MAX_LOAN_POINTS),
             combo_id=str(data.get("combo_id", "") or ""),
             combo_points=_clamp_int(data.get("combo_points"), 0, MAX_COMBO_POINTS),
@@ -1885,6 +1900,10 @@ class ChoreCompletion:
             data["handover_note"] = self.handover_note
         if self.early_bird_points:
             data["early_bird_points"] = self.early_bird_points
+        if self.ai_verdict:
+            data["ai_verdict"] = self.ai_verdict
+            if self.ai_reason:
+                data["ai_reason"] = self.ai_reason
         if self.loan_repaid:
             data["loan_repaid"] = self.loan_repaid
         if self.combo_id:
@@ -2650,6 +2669,35 @@ def clean_label(value: Any, limit: int) -> str:
     """Single-line, trimmed, length-capped text for a user-supplied label."""
     text = " ".join(str(value or "").split())
     return text[:limit]
+
+
+# AI photo check: the only verdicts a completion may carry. The first three
+# are what the model may answer; "unavailable" is TaskMate's own "the check
+# could not run".
+AI_VERDICTS: Final = ("looks_done", "not_sure", "not_done")
+AI_VERDICT_UNAVAILABLE: Final = "unavailable"
+AI_REASON_MAX: Final = 140
+
+
+def clean_ai_verdict(value: Any) -> str:
+    """``value`` if it is one of the fixed verdicts, else ""."""
+    if isinstance(value, str) and (value in AI_VERDICTS or value == AI_VERDICT_UNAVAILABLE):
+        return value
+    return ""
+
+
+def clean_ai_reason(value: Any) -> str:
+    """The model's reason as one short line of plain, printable text.
+
+    The text comes from an AI model that has looked at a child's photo, so it
+    is untrusted: anything that is not a string is dropped, control and
+    other non-printable characters are removed, and it is cut to
+    ``AI_REASON_MAX`` characters. The cards render it as text, never HTML.
+    """
+    if not isinstance(value, str):
+        return ""
+    printable = "".join(ch if ch.isprintable() else " " for ch in value)
+    return clean_label(printable, AI_REASON_MAX)
 
 
 # Characters that reorder or hide the text around them. A handover note is

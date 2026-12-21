@@ -27,7 +27,7 @@ from custom_components.taskmate.inspection_services import INSPECTION_SERVICES
 from custom_components.taskmate.models import ChoreCompletion
 from custom_components.taskmate.storage import TaskMateStorage
 
-from .conftest import FakeHass, FakeStore, dt_util_mock
+from .conftest import FakeHass, FakeStates, FakeStore, dt_util_mock
 
 UTC = dt.timezone.utc
 NOW = dt.datetime(2024, 3, 20, 12, 0, tzinfo=UTC)  # a Wednesday
@@ -53,7 +53,7 @@ def run(coro):
 
 async def _system(settings: dict | None = None):
     hass = FakeHass()
-    hass.states = type("FakeStates", (), {"get": lambda self, entity_id: None})()
+    hass.states = FakeStates()
     storage = TaskMateStorage.__new__(TaskMateStorage)
     storage.entry_id = "test_entry"
     storage._store = FakeStore(None, 1, "test")

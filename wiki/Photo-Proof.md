@@ -98,5 +98,6 @@ See [Notifications](Notifications.md#evidence-photos-in-the-approval-push).
 
 - [Chores](Chores.md) — chore configuration, approvals, and completing on behalf
 - [Approvals-Card](Approvals-Card.md) — where the thumbnail appears for review
+- [AI Photo Check](AI-Photo-Check.md) — let Home Assistant's AI look at the photo first and advise you
 - [Multi-Parent Approval Routing](Multi-Parent-Approval-Routing.md) — who receives the approval push
 - [Services](Services.md) — full `complete_chore` reference

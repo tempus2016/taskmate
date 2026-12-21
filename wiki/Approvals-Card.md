@@ -69,6 +69,9 @@ Tapping ✓ calls `taskmate.approve_chore`. Tapping ✗ calls `taskmate.reject_c
 
 Completions that require photo proof show an **evidence-photo thumbnail** on the row; tapping it opens the full image.
 
+### AI photo check
+When [AI Photo Check](AI-Photo-Check.md) is on for the chore, the row shows what Home Assistant's AI made of the photo: a 🤖 chip (**Looks done**, **Not sure**, **Does not look done** or **Check not available**) and one short reason. It is advice only. Approve and Reject work as before. The review sheet and the [Parent Dashboard card](Dashboard-Cards.md#parent-dashboard-card) show it too.
+
 ### Reference photo compare (v7.0.0)
 When the chore has a [reference photo](Reference-Photos.md) (a picture of the job done well), the row also shows it as a thumbnail with a ★ badge. Tapping either picture opens them side by side, **What good looks like** next to **What was done**, so you can compare before approving. If the child sent no photo, the reference shows on its own with a reminder to compare it with the real thing. The review sheet shows the same side-by-side view. The [Parent Dashboard card](Dashboard-Cards.md#parent-dashboard-card) shows the reference thumbnail too.
 

@@ -645,6 +645,10 @@ class ChoresMixin:
         )
         # Training mode: 0 (off) to MAX_TRAINING_TIMES, whatever came in.
         chore.training_times = self.training_times(chore)
+        # AI photo check: only on a chore that needs a photo.
+        chore.ai_photo_check = bool(getattr(chore, "ai_photo_check", False)) and bool(
+            getattr(chore, "require_photo", False)
+        )
         today = dt_util.as_local(dt_util.now()).date()
         # Capture pre-update state before storage is mutated below.
         existing = self.storage.get_chore(chore.id)
@@ -1488,6 +1492,10 @@ class ChoresMixin:
         await self.async_refresh()
 
         if not auto_approve:
+            # AI photo check: only now, with the completion stored and the
+            # parent told, and in the background. Does nothing unless a parent
+            # picked an AI entity and switched the check on for this chore.
+            self.ai_photo_check_schedule(chore, [completion for _child, completion, _points in recorded])
             return
         for child, _completion, _points in recorded:
             # Trigger badge evaluation for anything that auto-approved

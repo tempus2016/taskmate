@@ -37,6 +37,7 @@ TO_REDACT = {
     "reference_image_url",
     "note",
     "reason",
+    "ai_reason",
     "description",
     "ics_token",
     "parent_user_ids",

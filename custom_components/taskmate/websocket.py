@@ -102,6 +102,10 @@ from .const import (
     is_valid_completion_sound,
     recurrence_interval_days,
 )
+from .coord_ai_photo_check import AI_CHECK_MAX_DAILY_LIMIT
+from .coord_ai_photo_check import SETTING_AUTO_APPROVE as AI_SETTING_AUTO_APPROVE
+from .coord_ai_photo_check import SETTING_DAILY_LIMIT as AI_SETTING_DAILY_LIMIT
+from .coord_ai_photo_check import SETTING_ENTITY as AI_SETTING_ENTITY
 from .coord_auto_approve import AUTO_APPROVE_MAX_HOURS
 from .coord_bin_days import BIN_DAY_MAX_CALENDARS, BIN_DAY_MAX_POINTS, BIN_DAY_MODES
 from .coord_birthdays import normalize_birthday
@@ -634,6 +638,9 @@ def _build_state_snapshot(coordinator: TaskMateCoordinator) -> dict[str, Any]:
         "awarded_badges": list(data.get("awarded_badges", [])),
         # Kid onboarding tour: {child_id: {done | skipped, on, migrated}}.
         "kid_tour": coordinator.tour_status_all(),
+        # AI photo check: whether this Home Assistant can run it, the AI Task
+        # entities to choose from, and why not when it can't.
+        "ai_photo_check": coordinator.ai_photo_check_status(),
         "custom_sounds": coordinator.custom_sounds_state(),  # uploaded completion sounds (#856)
         "audit_log": coordinator.storage.get_audit_log()[:100],  # newest 100 for the panel
         "swap_requests": [r for r in coordinator.storage.get_swap_requests() if r.get("status") == "pending"],
@@ -742,6 +749,7 @@ _CHORE_MANAGER_STATE_KEYS = (
     "choice_sets",
     "custom_sounds",
     "settings",
+    "ai_photo_check",
     "school_terms",
 )
 
@@ -1066,6 +1074,7 @@ _CHORE_EDITABLE_FIELDS = {
     "steps",
     "term_mode",
     "training_times",
+    "ai_photo_check",
 }
 
 
@@ -1236,6 +1245,7 @@ def _chore_payload_schema(*, require_name: bool):
         vol.Optional("tag_ids"): _tag_id_list,
         vol.Optional("estimated_minutes"): vol.All(int, vol.Range(min=0, max=MAX_ESTIMATED_MINUTES)),
         vol.Optional("training_times"): vol.All(int, vol.Range(min=0, max=MAX_TRAINING_TIMES)),
+        vol.Optional("ai_photo_check"): bool,
         vol.Optional("reference_image_url"): _image_url_or_blank,
         vol.Optional("quantity_unit"): vol.All(str, vol.Length(max=QUANTITY_UNIT_MAX_LENGTH)),
         vol.Optional("quantity_max"): vol.All(int, vol.Range(min=0, max=MAX_QUANTITY)),
@@ -2528,6 +2538,9 @@ _SUBKEY_SETTINGS = {
     "require_linked_child",
     "chore_undo_seconds",
     "auto_approve_hours",
+    AI_SETTING_ENTITY,
+    AI_SETTING_AUTO_APPROVE,
+    AI_SETTING_DAILY_LIMIT,
     "weekly_goal_enabled",
     "weekly_goal_bonus",
     "reward_fulfilment_enabled",
@@ -3014,6 +3027,10 @@ _UPDATE_SETTINGS_SCHEMA = {
     vol.Optional("require_linked_child"): bool,
     vol.Optional("chore_undo_seconds"): _validate_chore_undo_seconds,
     vol.Optional("auto_approve_hours"): vol.All(vol.Coerce(int), vol.Range(min=0, max=AUTO_APPROVE_MAX_HOURS)),
+    # AI photo check: "" switches it off.
+    vol.Optional(AI_SETTING_ENTITY): vol.Any("", vol.All(str, vol.Match(r"^ai_task\.[a-z0-9_]{1,200}$"))),
+    vol.Optional(AI_SETTING_AUTO_APPROVE): bool,
+    vol.Optional(AI_SETTING_DAILY_LIMIT): vol.All(vol.Coerce(int), vol.Range(min=1, max=AI_CHECK_MAX_DAILY_LIMIT)),
     vol.Optional("weekly_goal_enabled"): bool,
     vol.Optional("pets_enabled"): bool,
     **{

@@ -56,6 +56,7 @@ Reference photos are chore pictures, not photos of your children, and are served
 
 - [Photo Proof](Photo-Proof.md) — evidence photos from children
 - [Training Mode](Training-Mode.md) — shows the reference photo to a child still learning the chore
+- [AI Photo Check](AI-Photo-Check.md) — the AI compares the child's photo with the reference photo
 - [Approvals Card](Approvals-Card.md) — reviewing completions
 - [Quality Ratings](Quality-Ratings.md) — rating how well a job was done
 - [Chores](Chores.md) — every chore field

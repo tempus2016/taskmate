@@ -40,6 +40,18 @@ const tmSafePhotoUrl = (u) =>
 // value from taking the card down again.
 const tmClaimList = (v) => (Array.isArray(v) ? v : []);
 
+// AI photo check: what Home Assistant's AI made of the evidence photo. Only
+// the four fixed verdicts are ever shown; anything else, and a completion
+// that was never checked, gives null. The reason is the model's own words:
+// it is cut short here and only ever rendered as text.
+const aiAdvice = (c) => {
+  const kinds = { looks_done: "ok", not_sure: "warn", not_done: "bad", unavailable: "off" };
+  const verdict = c && typeof c.ai_verdict === "string" ? c.ai_verdict : "";
+  if (!Object.prototype.hasOwnProperty.call(kinds, verdict)) return null;
+  const reason = verdict !== "unavailable" && typeof c.ai_reason === "string" ? c.ai_reason.slice(0, 140) : "";
+  return { kind: kinds[verdict], label: `approvals.ai_${verdict}`, reason };
+};
+
 // New wishes waiting for a parent (#1284), from the pending-approvals sensor.
 // Only our own stored images are ever signed or shown, and only an absolute
 // http(s) link is ever rendered: a child typed it.
@@ -712,6 +724,12 @@ class TaskMateParentDashboardCard extends LitElement {
       .pd-item + .pd-item { margin-top: 9px; }
       .pd-item-title { font-weight: 700; }
       .pd-item-sub { font-size: 12px; }
+      .pd-ai { font-size: 12px; margin-top: 4px; line-height: 1.5; overflow-wrap: anywhere; }
+      .pd-ai-chip { display: inline-block; padding: 1px 8px; border-radius: 999px; font-weight: 700; white-space: nowrap; }
+      .pd-ai-ok { background: rgba(46, 125, 50, 0.14); color: #2e7d32; }
+      .pd-ai-warn { background: rgba(239, 108, 0, 0.16); color: #b85500; }
+      .pd-ai-bad { background: rgba(198, 40, 40, 0.14); color: #c62828; }
+      .pd-ai-off { background: rgba(120, 120, 120, 0.18); color: var(--secondary-text-color, #666); }
       .pd-acts { display: flex; gap: 6px; flex: none; }
       .pd-photo { width: 36px; height: 36px; border-radius: 8px; overflow: hidden;
         background: var(--tmd-surface); border: 1px solid var(--tmd-border); display: grid;
@@ -1235,6 +1253,16 @@ class TaskMateParentDashboardCard extends LitElement {
     return html`${this._dApprovalRows(pending, childMap, choreMap)}${this._renderWishes(wishes, childMap, pointsName, design)}`;
   }
 
+  // AI photo check: advice beside the photo, in every design. The buttons
+  // still decide. Nothing shows for a completion that was never checked.
+  _aiAdvice(comp) {
+    const advice = aiAdvice(comp);
+    if (!advice) return "";
+    return html`<div class="pd-ai">
+      <span class="pd-ai-chip pd-ai-${advice.kind}" title="${this._t('approvals.ai_hint')}">🤖 ${this._t(advice.label)}</span>${advice.reason ? html` <span class="pd-ai-reason">“${advice.reason}”</span>` : ""}
+    </div>`;
+  }
+
   _dApprovalRows(pending, childMap, choreMap) {
     return html`${pending.map((comp, i) => {
       const tone = this._designTone(i);
@@ -1270,6 +1298,7 @@ class TaskMateParentDashboardCard extends LitElement {
           <div style="flex:1;min-width:0">
             <div class="pd-item-title">${comp.chore_name || choreMap[comp.chore_id]?.name || this._t('common.unknown')}</div>
             <div class="muted pd-item-sub">${child?.name || this._t('common.unknown')}${time ? ` · ${time}` : ""} · +${__tmNum(this.hass, pts)}${qty}</div>
+            ${this._aiAdvice(comp)}
             ${this._renderStars(comp)}
           </div>
           ${ref}
@@ -1593,6 +1622,7 @@ class TaskMateParentDashboardCard extends LitElement {
                   +${__tmNum(this.hass, comp.points || chore?.points || 0)}
                 </span>
               </div>
+              ${this._aiAdvice(comp)}
               ${this._renderStars(comp)}
               ${this._photoHref(comp.photo_url) ? html`
                 <a class="approval-photo" href="${this._photoHref(comp.photo_url)}" target="_blank" rel="noopener"
