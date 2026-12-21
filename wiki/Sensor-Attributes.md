@@ -16,6 +16,7 @@ This is the main sensor. Its `extra_state_attributes` contain everything most ca
 | --- | --- | --- |
 | `total_children` | int | Number of children |
 | `total_chores` | int | Number of defined chores |
+| `skills` | list | [Skill tracks](Skill-Tracks.md): the skills, `{id, name, icon}` each. Only present once a skill exists |
 | `total_rewards` | int | Number of defined rewards |
 | `total_points_available` | int | Sum of all children's points |
 | `total_chores_completed` | int | Lifetime chore completions |
@@ -101,6 +102,7 @@ This is the main sensor. Its `extra_state_attributes` contain everything most ca
 | `sibling_checks` | list | Siblings' chores this child may [check](Sibling-Checks.md), up to 5 (`completion_id`, `child_id`, `child_name`, `chore_name`, `completed_at`, `photo`) |
 | `loan` | object | The child's [points loan](Points-Loans.md), only while loans are on and the child has asked for one or owes points: `status` (`pending` / `open`), `amount`, `reward_id`, `reward_name`, and on an open loan `owed` plus `last_points` / `last_repaid` after a repayment |
 | `personal_bests` | object | (v7.1.0) The child's [records](Personal-Bests.md): one object per record key (`value`, `date`, plus `previous` on a record beaten today) and `new_today`, the keys beaten today. Present once there is a record |
+| `skills` | object | [Skill tracks](Skill-Tracks.md): `{skill_id: approved completions}` for the skills this child has started. Levels come at 5, 15, 30, 60 and 100. Only present once they have one |
 
 > Full field-by-field tables for `quests`, `challenges`, and `avatar_options` are in the [Sensor Reference](Sensor-Reference.md#children-array).
 
@@ -173,6 +175,7 @@ This is the main sensor. Its `extra_state_attributes` contain everything most ca
 | `auction_wins` / `auction_prices` / `auction` | dict / dict / object | (v6.0.0) [Auction](Chore-Auctions.md) results this week: winner and price per day, and today's `{child_id, points}` |
 | `estimated_minutes` | int | (v7.0.0) [Estimated minutes](Estimated-Minutes.md). Only present when set |
 | `training` | object | [Training mode](Training-Mode.md): `times`, `done` (`{child_id: approved goes}`, only children still learning) and `reference_image_url` when the chore has a reference photo. Only present while somebody is still learning the chore |
+| `skill_id` / `skill_level` | string / int | [Skill tracks](Skill-Tracks.md): the chore's skill, and the level of it a child needs before the chore appears (1–5). `skill_id` only on a chore with a skill, `skill_level` only when it needs a level |
 | `quantity_unit` / `quantity_max` / `unit_points` | string / int / float | (v7.0.0) [Quantity chores](Quantity-Chores.md): the unit, the per-completion cap (when set) and the unrounded per-unit worth (when it differs from `effective_points`) |
 
 ### `pending_reward_claims[]` entries

@@ -51,6 +51,8 @@ You can add chores one at a time or in bulk (multiple chores with the same setti
 | **Minutes (estimate)** | `0` | *(v7.0.0)* Roughly how long it takes, 0–600. Cards add these up into "About 25 min left". `0` = not set — see [Estimated Minutes](Estimated-Minutes.md) |
 | **Reference photo** | none | *(v7.0.0)* A picture of the job done well, shown next to the child's photo when you approve — see [Reference Photos](Reference-Photos.md) |
 | **Training mode** | off | The first few goes (1–10, starting at 3) are for learning: a grown-up always checks it and a "not quite" costs nothing — see [Training Mode](Training-Mode.md) |
+| **Skill** | none | The skill this chore counts towards. Only shown once a skill exists — see [Skill Tracks](Skill-Tracks.md) |
+| **Needs level** | none | Hides the chore from a child until they reach this level (1–5) in its skill — see [Skill Tracks](Skill-Tracks.md) |
 | **AI photo check** | off | Home Assistant's AI looks at the photo first and tells you what it sees; you still decide. Only with **Require photo proof**, and only shown once an AI entity is chosen in Settings — see [AI Photo Check](AI-Photo-Check.md) |
 | **Count in (unit)** | empty | *(v7.0.0)* Makes it a quantity chore ("pages", "laps"): the child says how many and **Points** become points per unit — see [Quantity Chores](Quantity-Chores.md) |
 | **Most per go** | `0` | *(v7.0.0)* Caps how many units one completion counts. `0` = no cap, and a parent approves each one |
@@ -463,4 +465,5 @@ To find a chore's ID: Developer Tools → States → `sensor.taskmate_overview` 
 - [Insights](Insights.md) — the friction report, for chores that never get done
 - [Estimated Minutes](Estimated-Minutes.md), [Reference Photos](Reference-Photos.md), [Quantity Chores](Quantity-Chores.md), [Auto-Approve](Auto-Approve.md), [Sick Days](Sick-Days.md) — v7.0.0 chore features
 - [Training Mode](Training-Mode.md) — the first few goes at a new chore are for learning
+- [Skill Tracks](Skill-Tracks.md) — chores grouped into skills with levels, and chores that unlock at a level
 - [Services](Services.md) — the full service reference

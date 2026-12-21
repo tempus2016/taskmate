@@ -103,6 +103,7 @@ Welcome to the TaskMate documentation. TaskMate is a Home Assistant integration 
 | Topic | Description |
 |-------|-------------|
 | [Levels & XP](Levels-and-XP.md) | Lifetime-earned-points progression and level-ups |
+| [Skill Tracks](Skill-Tracks.md) | Chores grouped into skills like Kitchen or Pets, with a level in each and chores that unlock at a level |
 | [Achievement Badges](Achievement-Badges.md) | Milestone badges with tiers, AND/OR criteria, and point bonuses |
 | [Quests](Quests.md) | Multi-step chore chains with a completion bonus |
 | [Challenges](Challenges.md) | Daily and weekly targets that reset automatically |
@@ -140,8 +141,8 @@ Welcome to the TaskMate documentation. TaskMate is a Home Assistant integration 
 
 | Topic | Description |
 |-------|-------------|
-| [Dashboard Cards](Dashboard-Cards.md) | All 36 Lovelace cards |
-| [Dashboard Cards](Dashboard-Cards.md) | All 36 Lovelace cards |
+| [Dashboard Cards](Dashboard-Cards.md) | All 37 Lovelace cards |
+| [Dashboard Cards](Dashboard-Cards.md) | All 37 Lovelace cards |
 | [Routine Mode](Routine-Mode.md) | Guided one-task-at-a-time flow for morning and bedtime |
 | [Kiosk Mode](Kiosk-Mode.md) | A full-screen card for a shared wall tablet, with optional PINs and bounties |
 | [Sticker Chart Card](Sticker-Chart-Card.md) | Today's jobs as stickers to tap, with stars filling towards a reward |

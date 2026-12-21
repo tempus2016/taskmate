@@ -264,6 +264,11 @@ def _stress_coordinator():
     coord.sibling_checks_enabled = MagicMock(return_value=False)
     coord.completion_heatmap = MagicMock(return_value={c.id: [3] * 42 for c in children})
     coord.recent_sibling_checks = MagicMock(return_value=[])
+    # Skill tracks: the most skills a family can have, nobody with progress yet.
+    coord.skills = MagicMock(
+        return_value=[{"id": f"skill{i:03d}", "name": "S" * 30, "icon": "mdi:" + "i" * 56} for i in range(12)]
+    )
+    coord.skill_counts_for_child = MagicMock(return_value={})
     coord.storage = MagicMock()
     coord.storage.get_last_completed = MagicMock(return_value={"current": "2026-04-20T08:00:00Z"})
     return coord

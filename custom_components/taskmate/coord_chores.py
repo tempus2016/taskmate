@@ -645,6 +645,8 @@ class ChoresMixin:
         )
         # Training mode: 0 (off) to MAX_TRAINING_TIMES, whatever came in.
         chore.training_times = self.training_times(chore)
+        # Skill tracks: a skill that exists, and a level only with a skill.
+        self.normalise_chore_skill(chore)
         # AI photo check: only on a chore that needs a photo.
         chore.ai_photo_check = bool(getattr(chore, "ai_photo_check", False)) and bool(
             getattr(chore, "require_photo", False)
@@ -1426,6 +1428,7 @@ class ChoresMixin:
                 await self._async_pay_green_bonus(chore, child, completion)
             await self._async_redeem_penalty(chore, child, completion)
             self.training_on_approved(completion)
+            self.skills_on_approved(completion)
 
         self.hass.bus.async_fire(
             "taskmate_chore_completed",
@@ -2032,6 +2035,7 @@ class ChoresMixin:
                         await self._async_pay_green_bonus(chore, child, completion)
                     await self._async_redeem_penalty(chore, child, completion)
                     self.training_on_approved(completion)
+                    self.skills_on_approved(completion)
 
                     # Dismiss the mobile approval push now this completion is
                     # reviewed (covers single approve AND "approve all", which
@@ -2231,6 +2235,8 @@ class ChoresMixin:
                 self._reverse_penalty_redemption(completion, child)
             # One fewer approved go towards the chore's training total.
             self.training_on_reversed(completion)
+            # And one fewer towards the skill it counted on (skill tracks).
+            self.skills_on_reversed(completion)
 
         bonus_completions: list = []
         is_parent = not target_completion.bonus_subtask_id
@@ -2676,6 +2682,11 @@ class ChoresMixin:
         if self.quest_step_locked(chore, child_id):
             return False
 
+        # Skill tracks: a chore that needs a level of its skill stays shut
+        # until this child has reached it.
+        if self.skill_locked(chore, child_id):
+            return False
+
         # Calendar moves/removals (#977): an occurrence removed from today, or
         # moved away from it, takes the chore off today's list; one moved onto
         # today puts it on, whatever the regular schedule says.
@@ -2835,7 +2846,7 @@ class ChoresMixin:
         minimum gap); any other chore only has the gap (#1267) to wait out.
         A pack chore waiting for its quest step has no date to give (#1306).
         """
-        if self.quest_step_locked(chore, child_id):
+        if self.quest_step_locked(chore, child_id) or self.skill_locked(chore, child_id):
             return None
         if getattr(chore, "schedule_mode", "specific_days") == "recurring":
             return self.recurrence_next_open(chore, child_id, today)

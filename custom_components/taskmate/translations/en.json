@@ -2717,6 +2717,15 @@
     "chore_training_off": {
       "message": "Training mode is off for chore “{name}”."
     },
+    "skill_name_required": {
+      "message": "A skill needs a name."
+    },
+    "skill_not_found": {
+      "message": "Skill {skill_id} not found."
+    },
+    "skill_limit_reached": {
+      "message": "You can have up to {max} skills."
+    },
     "chore_step_not_found": {
       "message": "Step {step_id} not found on chore “{name}”."
     },

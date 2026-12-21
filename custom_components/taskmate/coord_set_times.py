@@ -386,6 +386,9 @@ class SetTimesMixin:
                 # Away: their chores are hidden, so nothing can be missed (#1161).
                 if hasattr(self, "_child_away") and self._child_away(child_id, day):
                     continue
+                # Locked behind a skill level: hidden from this child, so not owed.
+                if hasattr(self, "skill_locked") and self.skill_locked(chore, child_id):
+                    continue
                 if self.weekly_target_met(chore, child_id, day):
                     continue
                 done = self._set_time_mandatory_done(chore, child_id, day)

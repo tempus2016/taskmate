@@ -4,6 +4,8 @@ Every point a child has ever earned counts as XP, and XP turns into levels. It i
 
 ![A child's level and progress on the Child card](images/card-child.png)
 
+> Looking for a level in one area, like Kitchen or Pets? That is [Skill Tracks](Skill-Tracks.md), which counts approved chores rather than points.
+
 ---
 
 ## How It Works

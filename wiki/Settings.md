@@ -404,6 +404,18 @@ In **Settings → Personal weekly goals**. See [Weekly Goals](Weekly-Goals.md).
 | **Let children set a weekly goal** (`weekly_goal_enabled`) | `off` | on / off | Shows the goal on the child card, where each child picks their own points target for the week |
 | **Bonus for reaching it** (`weekly_goal_bonus`) | `10` | 0–100000 | Paid once a week, the first time the child's points earned since Monday reach their goal. `0` = no bonus |
 
+### Skills
+
+**Settings → Skills.** Off until you add the first one. See [Skill Tracks](Skill-Tracks.md).
+
+| What | Limits | Description |
+|------|--------|-------------|
+| **Add a skill** | Up to 12 | A name (30 characters) and an icon. Chores are put on a skill in the chore editor |
+| **Edit → Levels** | 0–5 for each child | Set a child's level in the skill by hand. Their count moves to the start of that level |
+| **Edit → Delete** | | Removes the skill, everyone's progress in it, and takes its chores off it |
+
+Levels come at 5, 15, 30, 60 and 100 approved completions. These steps are fixed.
+
 ### First-Time Tour
 
 In **Settings → First-time tour**. A short walkthrough of the Child card and the Kiosk, once per child. See [Kid Onboarding Tour](Kid-Onboarding-Tour.md).
@@ -542,6 +554,7 @@ Set under **Children → Edit** for each child, not globally.
 - [Difficulty Tiers](Difficulty-Tiers.md) — difficulty multipliers
 - [Points Economy](Points-Economy.md) — surprise bonus, points decay, savings interest, and the spending cap
 - [Levels and XP](Levels-and-XP.md) — the XP-per-level setting
+- [Skill Tracks](Skill-Tracks.md) — skills, their levels and chores that unlock at a level
 - [Celebrations](Celebrations.md) — celebration notification tiers
 - [Around the House](Around-the-House.md) — light and speaker celebrations
 - [Vacation Mode](Vacation-Mode.md) — vacation periods and streak freezing

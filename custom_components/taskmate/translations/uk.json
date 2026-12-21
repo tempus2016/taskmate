@@ -2717,6 +2717,15 @@
     "chore_training_off": {
       "message": "Режим навчання вимкнено для завдання «{name}»."
     },
+    "skill_name_required": {
+      "message": "Навичці потрібна назва."
+    },
+    "skill_not_found": {
+      "message": "Навичку {skill_id} не знайдено."
+    },
+    "skill_limit_reached": {
+      "message": "Можна мати не більше {max} навичок."
+    },
     "chore_step_not_found": {
       "message": "Крок {step_id} не знайдено в завданні «{name}»."
     },

@@ -51,6 +51,10 @@ const BOUNTY_ICONS = ["mdi:car-wash", "mdi:leaf", "mdi:recycle", "mdi:home-outli
 const RECAP_FREQUENCIES = ["weekly", "monthly", "every_3_months", "every_6_months", "every_9_months", "yearly"];
 const BADGE_OPERATORS = ["≥", "=", "≤", ">", "<", "≠"];
 const BADGE_OP_VALUES = { "≥": ">=", "=": "==", "≤": "<=", ">": ">", "<": "<", "≠": "!=" };
+// Skill tracks: approved completions that reach levels 1 to 5, and the most
+// skills a family can have. The same numbers as models.py.
+const SKILL_STEPS = [5, 15, 30, 60, 100];
+const SKILL_MAX = 12;
 // Dialogs that edit one thing open as a side panel, not a centred dialog.
 // Import chores and rewards (CSV): the server's own limits (csv_import.py),
 // checked here first so an oversized file is never sent, and the reasons it
@@ -1172,6 +1176,7 @@ class TaskMatePanel extends HTMLElement {
     if (act === "adjust-points-custom") { this._openAdjustDialog(t.dataset.id); return; }
     if (act === "answer-help") { this._answerHelp(t.dataset.id); return; }
     if (act && act.startsWith("boost-") && this._boostClick(act, t)) return;
+    if (act && act.startsWith("skill-") && this._skillClick(act, t)) return;
     // Settings → Duels: a parent approves or calls off an open duel.
     if (act === "duel-approve") { this._duelAction("approve_duel", t.dataset.id, "panel.duels_approved"); return; }
     if (act === "duel-cancel") { this._duelAction("cancel_duel", t.dataset.id, "panel.duels_cancelled"); return; }
@@ -3316,6 +3321,8 @@ class TaskMatePanel extends HTMLElement {
       times: [], times_bonus: 0, _freq: "once",
       // Training mode: off, and three goes when it is switched on.
       training_times: 0, _training_on: false,
+      // Skill tracks: no skill, no level needed.
+      skill_id: "", skill_level: 0,
       // AI photo check: off until a parent switches it on for this chore.
       ai_photo_check: false,
     };
@@ -3594,6 +3601,7 @@ class TaskMatePanel extends HTMLElement {
         .map(s => ({ ...(s.id ? { id: s.id } : {}), name: String(s.name).trim().slice(0, 100) })),
       estimated_minutes: Math.min(600, Math.max(0, Math.round(Number(d.estimated_minutes) || 0))),
       training_times: this._choreTrainingTimes(d),
+      ...this._choreSkillFields(d),
       ai_photo_check: !!d.ai_photo_check && !!d.require_photo,
       quantity_unit: (d.task_type || "standard") === "timed" || d.open_ended ? "" : String(d.quantity_unit || "").trim().slice(0, 30),
       quantity_max: Math.min(10000, Math.max(0, Math.round(Number(d.quantity_max) || 0))),
@@ -17910,6 +17918,7 @@ ${this._renderAiCheckSettings(s)}
         ${this._renderDuelSettings(s)}
         ${this._renderChoreReminderSettings(s)}
         ${this._renderTourSettings(s)}
+        ${this._renderSkillSettings()}
 
         <div class="tm-section">
           <div class="tm-section-head"><div><h3>${this._t("panel.appeals_settings_title")}</h3><p class="tm-meta">${this._t("panel.appeals_settings_hint")}</p></div></div>
@@ -18909,6 +18918,7 @@ ${this._renderAiCheckSettings(s)}
     if (this._dialog.kind === "qr-sheet")     return this._renderQrSheetDialog();
     if (this._dialog.kind === "csv-import")   return this._renderCsvImportDialog();
     if (this._dialog.kind === "boost-rule")   return this._renderBoostRuleDialog();
+    if (this._dialog.kind === "skill")        return this._renderSkillDialog();
     if (this._dialog.kind === "pet-item")     return this._renderPetItemDialog();
     if (this._dialog.kind === "give-cause")   return this._renderGiveCauseDialog();
     if (this._dialog.kind === "auction")      return this._renderAuctionDialog();
@@ -19621,6 +19631,7 @@ ${this._renderAiCheckSettings(s)}
             ${this._field(this._t("panel.chore_quantity_max_label"), "quantity_max", d.quantity_max || 0, "number",
               this._t("panel.chore_quantity_max_hint"))}
           </div>`,
+          this._renderChoreSkill(d),
           this._soundField(d.completion_sound),
         ]),
         section("who", [
@@ -20723,6 +20734,157 @@ ${this._renderAiCheckSettings(s)}
           ${hintHtml ? `<span class="tm-field-hint">${hintHtml}</span>` : ""}
         </div>
       </div>`;
+  }
+
+  // ── Skill tracks ────────────────────────────────────────────────────────
+  // Settings → Skills makes the skills; the chore editor puts a chore on one
+  // and can ask for a level of it. Levels come at 5, 15, 30, 60 and 100
+  // approved completions (SKILL_LEVEL_STEPS in models.py).
+
+  /** The level (0 to 5) a count of approved completions has reached. */
+  _skillLevel(count) {
+    const n = Math.max(0, Math.floor(Number(count) || 0));
+    return SKILL_STEPS.filter(step => n >= step).length;
+  }
+
+  /** What the chore editor saves: a skill that exists, and a level only with one. */
+  _choreSkillFields(d) {
+    const skills = (this._state && this._state.skills) || [];
+    const skillId = d && skills.some(s => s.id === d.skill_id) ? d.skill_id : "";
+    const level = skillId ? Math.min(SKILL_STEPS.length, Math.max(0, Math.round(Number(d.skill_level) || 0))) : 0;
+    return { skill_id: skillId, skill_level: level };
+  }
+
+  _skillLevelOptions(noneLabel) {
+    return [
+      { v: 0, l: noneLabel },
+      ...SKILL_STEPS.map((_, i) => ({ v: i + 1, l: this._t("panel.kid_drawer_level", { level: this._fmtNum(i + 1) }) })),
+    ];
+  }
+
+  /** The Skill picker and "Needs level". Nothing at all until a skill exists. */
+  _renderChoreSkill(d) {
+    const skills = (this._state && this._state.skills) || [];
+    if (!skills.length) return "";
+    const { skill_id: skillId, skill_level: level } = this._choreSkillFields(d);
+    const parts = [
+      this._select(this._t("panel.chore_skill_label"), "skill_id", skillId,
+        [{ v: "", l: this._t("panel.chore_skill_none") }, ...skills.map(s => ({ v: s.id, l: s.name }))],
+        this._t("panel.chore_skill_hint"), true),
+    ];
+    if (skillId) {
+      parts.push(this._select(this._t("panel.chore_skill_level_label"), "skill_level", level,
+        this._skillLevelOptions(this._t("panel.chore_skill_level_none")), this._t("panel.chore_skill_level_hint")));
+    }
+    return `<div class="tm-field-row">${parts.join("")}</div>`;
+  }
+
+  _renderSkillSettings() {
+    const skills = this._state.skills || [];
+    const chores = this._state.chores || [];
+    const rows = skills.map(sk => `
+              <div class="tm-check-row" data-skill-row="${this._esc(sk.id)}">
+                <ha-icon icon="${this._esc(sk.icon || "mdi:star-four-points")}"></ha-icon>
+                <div style="flex:1;min-width:0"><strong>${this._esc(sk.name)}</strong>
+                  <div class="tm-meta">${this._esc(this._t("panel.skills_chores", { count: this._fmtNum(chores.filter(c => c.skill_id === sk.id).length) }))}</div></div>
+                <button type="button" class="tm-btn tm-btn-sm" data-act="skill-edit" data-id="${this._esc(sk.id)}">${this._t("panel.btn_edit")}</button>
+              </div>`).join("");
+    return `
+        <div class="tm-section">
+          <div class="tm-section-head"><div><h3>${this._t("panel.skills_title")}</h3><p class="tm-meta">${this._t("panel.skills_hint")}</p></div></div>
+          <div class="tm-section-body tm-skills-list">
+            ${rows || `<p class="tm-meta">${this._t("panel.skills_empty")}</p>`}
+            ${skills.length >= SKILL_MAX
+              ? `<p class="tm-meta">${this._esc(this._t("panel.skills_limit", { max: this._fmtNum(SKILL_MAX) }))}</p>`
+              : `<div><button type="button" class="tm-btn" data-act="skill-add">+ ${this._t("panel.skills_add")}</button></div>`}
+          </div>
+        </div>`;
+  }
+
+  /** Each child's place in a skill, for the edit dialog: [{ id, name, count, level }]. */
+  _skillChildRows(skillId) {
+    const progress = (this._state && this._state.skill_progress) || {};
+    return ((this._state && this._state.children) || []).filter(k => k && k.id).map(k => {
+      const count = Math.max(0, Math.floor(Number((progress[k.id] || {})[skillId]) || 0));
+      return { id: k.id, name: k.name, count, level: this._skillLevel(count) };
+    });
+  }
+
+  _renderSkillDialog() {
+    const d = this._dialog.data;
+    const kids = d.skill_id ? this._skillChildRows(d.skill_id) : [];
+    const levels = kids.length ? `
+      <div class="tm-field">
+        <span class="tm-field-label">${this._t("panel.skills_levels_label")}</span>
+        <span class="tm-field-hint">${this._t("panel.skills_levels_hint")}</span>
+      </div>
+      ${kids.map(k => this._select(k.name, `lvl:${k.id}`, d[`lvl:${k.id}`] ?? k.level,
+        this._skillLevelOptions(this._t("panel.kid_drawer_level", { level: this._fmtNum(0) })),
+        this._esc(this._t("panel.skills_level_count", { count: this._fmtNum(k.count) })))).join("")}` : "";
+    const body = `
+      ${this._field(this._t("panel.badge_name_label"), "name", d.name)}
+      ${this._iconPickerField(this._t("panel.badge_icon_label"), "icon", d.icon)}
+      ${levels}`;
+    return this._dialogShell(this._t(d.skill_id ? "panel.skills_edit" : "panel.skills_add"), body,
+      `${d.skill_id ? `<button type="button" class="tm-btn tm-btn-danger" data-act="skill-delete" style="margin-inline-end:auto">${this._t("panel.btn_delete")}</button>` : ""}
+       <button type="button" class="tm-btn" data-act="close-dialog">${this._t("panel.btn_cancel")}</button>
+       <button type="button" class="tm-btn tm-btn-raised" data-act="skill-save">${this._t("panel.btn_save")}</button>`);
+  }
+
+  _skillClick(act, t) {
+    const d = this._dialog && this._dialog.kind === "skill" ? this._dialog.data : null;
+    switch (act) {
+      case "skill-add":
+        this._openDialog({ kind: "skill", data: { skill_id: "", name: "", icon: "mdi:star-four-points" } });
+        return true;
+      case "skill-edit": {
+        const sk = (this._state.skills || []).find(x => x.id === t.dataset.id);
+        if (sk) this._openDialog({ kind: "skill", data: { skill_id: sk.id, name: sk.name, icon: sk.icon || "" } });
+        return true;
+      }
+      case "skill-save":
+        if (d) this._saveSkill(d);
+        return true;
+      case "skill-delete":
+        if (d) this._deleteSkill(d);
+        return true;
+    }
+    return false;
+  }
+
+  /** The hand-set levels a save has to send: [{ child_id, level }], changed ones only. */
+  _skillLevelChanges(d) {
+    if (!d || !d.skill_id) return [];
+    return this._skillChildRows(d.skill_id)
+      .filter(k => d[`lvl:${k.id}`] != null && Number(d[`lvl:${k.id}`]) !== k.level)
+      .map(k => ({ child_id: k.id, level: Number(d[`lvl:${k.id}`]) }));
+  }
+
+  async _saveSkill(d) {
+    this._syncIconPickers();
+    const name = String(d.name || "").trim().slice(0, 30);
+    if (!name) { this._showToast("err", this._t("panel.toast_name_required")); return; }
+    const payload = { type: "taskmate/skills/save", name, icon: String(d.icon || "") };
+    if (d.skill_id) payload.skill_id = d.skill_id;
+    // _callWS reports failure in its result rather than throwing.
+    const { ok, err } = await this._callWS(payload);
+    if (!ok) { this._showToast("err", this._t("panel.toast_save_failed", { error: err })); return; }
+    for (const change of this._skillLevelChanges(d)) {
+      const res = await this._callWS({ type: "taskmate/skills/set_level", skill_id: d.skill_id, ...change });
+      if (!res.ok) { this._showToast("err", this._t("panel.toast_save_failed", { error: res.err })); break; }
+    }
+    this._closeDialog(true);
+    await this._fetchState();
+    this._showToast("ok", this._t("panel.skills_saved"));
+  }
+
+  async _deleteSkill(d) {
+    if (!d.skill_id || !confirm(this._t("panel.skills_delete_confirm", { name: d.name || "" }))) return;
+    const { ok, err } = await this._callWS({ type: "taskmate/skills/delete", skill_id: d.skill_id });
+    if (!ok) { this._showToast("err", this._t("panel.toast_save_failed", { error: err })); return; }
+    this._closeDialog(true);
+    await this._fetchState();
+    this._showToast("ok", this._t("panel.toast_deleted"));
   }
 
   // ── Training mode ───────────────────────────────────────────────────────
@@ -22683,6 +22845,8 @@ ${this._renderAiCheckSettings(s)}
         color: var(--tm-text-faint);
       }
       .tm-period-anytime ha-icon { margin: 0 auto; }
+      .tm-skills-list { display: grid; gap: 10px; padding: 4px 20px 16px; }
+      .tm-skills-list .tm-check-row { display: flex; align-items: center; gap: 12px; }
       .tm-period-actions {
         display: flex; flex-wrap: wrap; gap: 10px;
         padding: 14px 20px;

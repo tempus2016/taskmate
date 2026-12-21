@@ -174,6 +174,7 @@ class TimedMixin:
             completion.points_awarded = await self._award_points(child, pts)
             self._loan_repay_from_completion(child, completion, chore)
             self.storage.update_completion(completion)
+            self.skills_on_approved(completion)
 
         await self.storage.async_save()
 
@@ -302,6 +303,8 @@ class TimedMixin:
                     completion.points_awarded = total_awarded
                     self._loan_repay_from_completion(child, completion, chore)
                 self.storage.add_completion(completion)
+                if completion.approved:
+                    self.skills_on_approved(completion)
 
             self.storage.remove_timed_session(session.id)
 

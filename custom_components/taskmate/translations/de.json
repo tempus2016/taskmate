@@ -2717,6 +2717,15 @@
     "chore_training_off": {
       "message": "Der Übungsmodus ist für die Aufgabe „{name}“ ausgeschaltet."
     },
+    "skill_name_required": {
+      "message": "Eine Fähigkeit braucht einen Namen."
+    },
+    "skill_not_found": {
+      "message": "Fähigkeit {skill_id} wurde nicht gefunden."
+    },
+    "skill_limit_reached": {
+      "message": "Du kannst bis zu {max} Fähigkeiten haben."
+    },
     "chore_step_not_found": {
       "message": "Schritt {step_id} wurde in der Aufgabe „{name}“ nicht gefunden."
     },

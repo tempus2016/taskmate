@@ -2717,6 +2717,15 @@
     "chore_training_off": {
       "message": "Режим обучения выключен для задания «{name}»."
     },
+    "skill_name_required": {
+      "message": "Навыку нужно название."
+    },
+    "skill_not_found": {
+      "message": "Навык {skill_id} не найден."
+    },
+    "skill_limit_reached": {
+      "message": "Можно завести не больше {max} навыков."
+    },
     "chore_step_not_found": {
       "message": "Шаг {step_id} не найден в задании «{name}»."
     },

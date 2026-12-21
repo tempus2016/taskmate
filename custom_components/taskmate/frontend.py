@@ -65,6 +65,7 @@ CARDS: Final = [
     "taskmate-personal-bests-card.js",
     "taskmate-heatmap-card.js",
     "taskmate-trophy-cabinet-card.js",
+    "taskmate-skills-card.js",
 ]
 
 # Cards that USED to ship but were removed. Their files no longer exist, so any

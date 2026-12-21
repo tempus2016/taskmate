@@ -295,6 +295,9 @@ class MandatoryMixin:
                 # A sick day or time away owes nothing.
                 if self.is_child_day_off(child_id, day) or self._child_away(child_id, day):
                     continue
+                # Locked behind a skill level: hidden from this child, so not owed.
+                if self.skill_locked(chore, child_id):
+                    continue
                 if weekly:
                     # The week containing ``day``, not today's: the Monday
                     # 00:00 sweep checks Sunday after the new week has begun.
