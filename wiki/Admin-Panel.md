@@ -227,6 +227,7 @@ The **Raffles** tab, under **Spend**, lists every raffle with its ticket price, 
 ### Insights (v5.0.0+)
 - **Fairness** — each child's share of the work over 7 / 14 / 30 days, flagged when someone is more than 15 percentage points off an even split
 - **Friction** — which chores actually get done versus how often they come up, with a suggested action per chore
+- **Needs attention** — chores from the last 30 days that were never done, mostly missed or mostly sent back, each with Edit, Pause, Ignore and Delete
 - **Week ahead** — chores and points projected across the next 7 / 14 / 28 days, including rotation
 - **Health** — configuration problems (broken dependencies, deleted children, missing entities) with a **Show me** jump to each
 - **Moods** (v7.0.0) — each child's end-of-day mood check-ins, with a count of tough days. The fairness view also shows [estimated minutes](Estimated-Minutes.md) when chores have them

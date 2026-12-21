@@ -11,6 +11,12 @@
 # bumping python-version in the workflows too.
 pytest-homeassistant-custom-component==0.13.373
 
+# The harness does not pin this one. habluetooth 10.0.0 dropped
+# `habluetooth.util.recover_adapter`, which the harness patches in every test's
+# setup, so every test errored. 9.0.0 is what the last green run resolved.
+# Drop this line once the harness is bumped to a release that works with 10.
+habluetooth==9.0.0
+
 # Coverage reporting for CI (Tests workflow renders a per-module summary).
 # Pinned like the harness above: an unpinned dev dependency resolves to
 # whatever PyPI serves at job time, which is one supply-chain hop into every
