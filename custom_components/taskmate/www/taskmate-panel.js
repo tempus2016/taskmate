@@ -1265,9 +1265,12 @@ class TaskMatePanel extends HTMLElement {
     if (act === "insights-view") {
       this._insightView = t.dataset.id;
       if (this._insightView === "economy") this._economy = null;  // always fresh
+      if (this._insightView === "attention") this._attention = null;  // always fresh
       this._render();
       return;
     }
+    if (act === "attention-ignore")   { this._ignoreAttention(t.dataset.id, true); return; }
+    if (act === "attention-unignore") { this._ignoreAttention(t.dataset.id, false); return; }
     if (act === "health-refresh") { this._health = null; this._loadHealth(); return; }
     if (act === "health-goto") {
       // Jump straight to where the problem lives rather than describing it.
@@ -5584,7 +5587,7 @@ class TaskMatePanel extends HTMLElement {
     const view = this._insightView || "fairness";
     const switcher = `
       <div class="tm-chip-row" style="margin-bottom:14px">
-        ${["fairness", "friction", "projection", ...(this._ratingOn() || view === "quality" ? ["quality"] : []), "moods", "economy", "calendar", "health"].map(v => `
+        ${["fairness", "friction", "attention", "projection", ...(this._ratingOn() || view === "quality" ? ["quality"] : []), "moods", "economy", "calendar", "health"].map(v => `
           <button type="button" class="tm-chip-btn ${v === view ? "tm-chip-on" : ""}"
                   data-act="insights-view" data-id="${v}">
             ${this._t("panel.insights_view_" + v)}
@@ -5592,6 +5595,7 @@ class TaskMatePanel extends HTMLElement {
         `).join("")}
       </div>`;
     if (view === "friction") return switcher + this._renderFrictionReport();
+    if (view === "attention") return switcher + this._renderAttentionReport();
     if (view === "projection") return switcher + this._renderProjectionReport();
     if (view === "health") return switcher + this._renderHealthReport();
     if (view === "quality") return switcher + this._renderQualityReport();
@@ -5924,6 +5928,117 @@ class TaskMatePanel extends HTMLElement {
     this._projectionLoading = false;
     if (!ok) { this._showToast("err", err); return; }
     this._projection = res;
+    this._render();
+  }
+
+  /**
+   * Needs attention: chores that are not working over the last 30 days
+   * (never done, mostly missed, mostly sent back), each with the chore's
+   * usual Edit, Pause and Delete. Worked out on request; nothing changes
+   * until a button is pressed.
+   */
+  _renderAttentionReport() {
+    const report = this._attention;
+    if (!report) {
+      this._loadAttention();
+      return `<div class="tm-card"><div class="tm-empty">${this._t("panel.insights_loading")}</div></div>`;
+    }
+    // A chore paused or deleted from here leaves the list at once, without
+    // asking for the report again.
+    const live = new Map((this._state.chores || []).map(c => [c.id, c]));
+    const active = (r) => live.has(r.id) && live.get(r.id).enabled !== false;
+    const rows = (report.chores || []).filter(active);
+    const ignored = (report.ignored || []).filter(active);
+    const pct = (n) => this._esc(window.__taskmate_numbers ? window.__taskmate_numbers.percent(this._hass, n) : n + "%");
+    const tag = (r, flag) => {
+      if (flag === "never") return `<span class="tm-pill tm-pill-danger">${this._t("panel.attention_tag_never")}</span>`;
+      if (flag === "missed") return `<span class="tm-pill tm-pill-warn">${this._t("panel.attention_tag_missed", { percent: pct(r.missed_percent) })}</span>`;
+      return `<span class="tm-pill tm-pill-sentback">${this._t("panel.attention_tag_rejected", { percent: pct(r.rejected_percent) })}</span>`;
+    };
+    const detail = (r) => {
+      const parts = [];
+      if (r.flags.includes("never")) parts.push(this._t("panel.attention_due", { count: r.due }));
+      if (r.flags.includes("missed")) parts.push(this._ltrNums(this._t("panel.attention_done_of", { done: r.done, due: r.due })));
+      if (r.flags.includes("rejected")) {
+        parts.push(this._ltrNums(this._t("panel.attention_rejected_of", { rejected: r.rejected, attempts: r.attempts })));
+        if (r.top_reason) parts.push(this._t("panel.attention_top_reason", { reason: this._esc(r.top_reason) }));
+      }
+      const names = (r.children || []).slice(0, 3).map(n => this._esc(n));
+      if ((r.children || []).length > 3) names.push(`+${this._fmtNum(r.children.length - 3)}`);
+      if (names.length) parts.push(names.join(", "));
+      return parts.join(" · ");
+    };
+    const icon = (r) => /^[a-z]+:/.test(r.icon || "")
+      ? `<ha-icon icon="${this._esc(r.icon)}"></ha-icon>`
+      : (r.icon ? this._esc(r.icon) : `<ha-icon icon="mdi:check-circle-outline"></ha-icon>`);
+    const id = (r) => this._esc(r.id);
+
+    return `
+      <div class="tm-card">
+        <div class="tm-card-head">
+          <h2>${this._t("panel.insights_view_attention")}</h2>
+          <span class="tm-meta">${this._t("panel.insights_last_days", { days: report.days })}</span>
+        </div>
+        <span class="tm-field-hint">${this._t("panel.attention_intro", { start: this._fmtIsoDate(report.start), end: this._fmtIsoDate(report.end), count: report.min_due })}</span>
+
+        ${rows.length === 0 ? `
+          <div class="tm-verdict tm-verdict-ok">${this._t("panel.attention_none")}</div>
+        ` : `
+          <div class="tm-verdict tm-verdict-warn">${this._tn("panel.attention_count", rows.length)}</div>
+          <div class="tm-att-list">
+            ${rows.map(r => `
+              <div class="tm-att-row">
+                <div class="tm-att-ico">${icon(r)}</div>
+                <div class="tm-att-main">
+                  <div class="tm-att-name"><strong>${this._esc(r.name)}</strong>${r.flags.map(f => tag(r, f)).join("")}</div>
+                  <div class="tm-meta">${detail(r)}</div>
+                </div>
+                <div class="tm-att-btns">
+                  <button type="button" class="tm-btn tm-btn-sm" data-act="edit-chore" data-id="${id(r)}">${this._t("panel.btn_edit")}</button>
+                  <button type="button" class="tm-btn tm-btn-sm" data-act="toggle-chore-active" data-id="${id(r)}">${this._t("panel.attention_pause")}</button>
+                  <button type="button" class="tm-btn tm-btn-sm" data-act="attention-ignore" data-id="${id(r)}" title="${this._t("panel.attention_ignore_hint", { days: report.ignore_days })}">${this._t("panel.attention_ignore")}</button>
+                  <button type="button" class="tm-btn tm-btn-sm tm-btn-danger" data-act="delete-chore" data-id="${id(r)}">${this._t("panel.btn_delete")}</button>
+                </div>
+              </div>
+            `).join("")}
+          </div>
+        `}
+        ${ignored.length ? `
+          <h3 class="tm-att-ignored-head">${this._t("panel.attention_ignored_title")}</h3>
+          <div class="tm-att-list">
+            ${ignored.map(r => `
+              <div class="tm-att-row tm-att-row-ignored">
+                <div class="tm-att-main">
+                  <div class="tm-att-name"><strong>${this._esc(r.name)}</strong></div>
+                  <div class="tm-meta">${this._t("panel.attention_ignored_until", { date: this._fmtIsoDate(r.until) })}</div>
+                </div>
+                <div class="tm-att-btns">
+                  <button type="button" class="tm-btn tm-btn-sm" data-act="attention-unignore" data-id="${id(r)}">${this._t("panel.attention_show_again")}</button>
+                </div>
+              </div>
+            `).join("")}
+          </div>
+        ` : ""}
+        <span class="tm-field-hint">${this._t("panel.attention_note", { days: report.days })}</span>
+      </div>
+    `;
+  }
+
+  async _loadAttention() {
+    if (this._attentionLoading) return;
+    this._attentionLoading = true;
+    const { ok, res, err } = await this._callWS({ type: "taskmate/reports/needs_attention" });
+    this._attentionLoading = false;
+    if (!ok) { this._showToast("err", err); return; }
+    this._attention = res;
+    this._render();
+  }
+
+  async _ignoreAttention(choreId, ignore) {
+    const { ok, res, err } = await this._callWS({ type: "taskmate/reports/needs_attention/ignore", chore_id: choreId, ignore });
+    if (!ok) { this._showToast("err", err); return; }
+    this._attention = res;
+    if (ignore) this._showToast("ok", this._t("panel.attention_ignored_toast", { days: res.ignore_days }));
     this._render();
   }
 
@@ -20729,6 +20844,27 @@ class TaskMatePanel extends HTMLElement {
       .tm-fric-fine     { background: rgba(46, 125, 50, 0.14); color: #2e7d32; }
       .tm-fric-unknown  { background: var(--tm-surface-0); color: var(--tm-text-muted); }
       .tm-fric-misses { color: #ef6c00; font-weight: 800; font-size: 12px; }
+      /* Insights: Needs attention */
+      .tm-att-list { display: flex; flex-direction: column; }
+      .tm-att-row {
+        display: flex; align-items: center; gap: 12px; padding: 10px 0;
+        border-top: 1px solid var(--tm-border);
+      }
+      .tm-att-list > .tm-att-row:first-child { border-top: 0; }
+      .tm-att-ico {
+        flex: 0 0 36px; height: 36px; border-radius: 10px; display: grid; place-items: center;
+        background: var(--tm-surface-2); font-size: 18px; --mdc-icon-size: 20px;
+      }
+      .tm-att-main { flex: 1 1 200px; min-width: 0; }
+      .tm-att-name { overflow-wrap: anywhere; }
+      .tm-att-main .tm-meta { display: block; overflow-wrap: anywhere; }
+      .tm-att-btns { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
+      .tm-att-ignored-head { margin: 18px 0 2px; font-size: 13px; color: var(--tm-text-muted); }
+      .tm-pill-sentback { background: rgba(126, 87, 194, 0.14); color: #7e57c2; border-color: rgba(126, 87, 194, 0.35); }
+      @media (max-width: 600px) {
+        .tm-att-row { flex-wrap: wrap; }
+        .tm-att-btns { flex-basis: 100%; justify-content: flex-start; }
+      }
 
       /* Timed unlock allowlist (#678) */
       .tm-setting-stack { flex-direction: column; align-items: stretch; }

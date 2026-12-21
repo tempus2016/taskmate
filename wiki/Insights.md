@@ -6,6 +6,7 @@
 |--------|--------------------|
 | [Fairness](#fairness--who-is-actually-doing-the-work) | Am I dumping everything on the eldest? |
 | [Friction](#friction--what-isnt-working) | Which chores are quietly never getting done? |
+| [Needs attention](#needs-attention--which-chores-to-fix) | Which chores should I change, pause or drop? |
 | [Week ahead](#week-ahead--whats-coming-up) | What points are actually available in the next seven days? |
 | [Health](#health--is-anything-broken) | Is anything misconfigured? |
 | [Moods](#moods--how-the-days-felt) | *(v7.0.0)* How have the children's days felt lately? |
@@ -51,11 +52,50 @@ Chores with outstanding mandatory misses show a ⚠ count. The report leads with
 
 ---
 
+## Needs attention — which chores to fix
+
+**Insights → Needs attention** is a short list of the chores that are not working, with the buttons to fix each one. It always looks at the **last 30 days**.
+
+A chore is listed when any of these is true:
+
+| Tag | When |
+|-----|------|
+| **Never done** | It was due 5 times or more and nobody did it once |
+| **Missed 87%** | It was due 5 times or more and was left undone more than 80% of the time |
+| **Sent back 60%** | It was handed in at least 3 times and you rejected more than half of them. The most common reason you gave is shown |
+
+Each row names the children the chore is for and has four buttons:
+
+- **Edit** opens the chore, the same as on the Chores page.
+- **Pause** switches the chore off. Switch it back on from the Chores page.
+- **Ignore** hides the chore from this list for 30 days. Ignored chores are listed underneath with a **Show again** button.
+- **Delete** asks first, then moves the chore to [Recently Deleted](Recently-Deleted.md), where it can be restored for 7 days.
+
+Opening the list changes nothing. It is worked out when you open it, and nothing is saved until you press a button.
+
+**How it counts**
+
+- Today only counts once the chore is done, so a chore still open this morning is not a miss.
+- Holidays are left out. On a chore every child does, each child's sick days and birthday day off are left out too.
+- A chore every child does comes up once for each child on each due day. A turn-taking or first-come chore comes up once a day.
+- A chore added during the 30 days is judged from the day it was added. Chores that existed before this report was installed are judged over the whole 30 days.
+- A chore done on a different day still counts as done once.
+- Paused chores are not listed. A chore with a weekly target has no fixed due days, so it can only be listed for being sent back.
+- A child undoing their own chore is not a rejection.
+
+**Sent-back counts start when you install the update that added this list.** TaskMate deletes a completion when you reject it, so from that update on it keeps a small note of each rejection (chore, child, day and reason) for 30 days. Rejections from before the update cannot be counted.
+
+Friction and Needs attention overlap on purpose: Friction shows every chore with a rate and a suggestion; Needs attention shows only the ones past a clear line and lets you act on them.
+
+For developers: the panel uses the admin-only WebSocket commands `taskmate/reports/needs_attention` and `taskmate/reports/needs_attention/ignore` (`chore_id`, `ignore` true or false). The report is not on any sensor.
+
+---
+
 ## Week ahead — what's coming up
 
 ![The Week ahead projection](images/insights-week-ahead.png)
 
-The third view projects the next 7, 14 or 28 days from each chore's schedule: how many chores and points are heading each child's way, what balance they'd reach, and a day-by-day grid.
+The Week ahead view projects the next 7, 14 or 28 days from each chore's schedule: how many chores and points are heading each child's way, what balance they'd reach, and a day-by-day grid.
 
 Rotation is projected using the **same daily-assignment computation the integration itself uses**, so alternating, random and balanced picks match what will really happen rather than an independent guess that could drift.
 
@@ -67,7 +107,7 @@ Rotation is projected using the **same daily-assignment computation the integrat
 
 ![The Health check](images/insights-health.png)
 
-The fourth view checks the setup itself and reports storage size and entity counts.
+The Health view checks the setup itself and reports storage size and entity counts.
 
 | Check | Severity |
 |-------|----------|
@@ -119,6 +159,7 @@ One grid per child, a square a day in Monday-first weeks, darker green for busie
 - [Admin Panel](Admin-Panel.md) — where Insights lives
 - [Recaps](Recaps.md) — a Wrapped-style story of each child's week, month or year
 - [Chores](Chores.md) — fixing what friction finds
+- [Recently Deleted](Recently-Deleted.md) — where a chore deleted from Needs attention goes
 - [Chore Dependencies](Chore-Dependencies.md) — the broken-dependency error
 - [Timed Unlock Rewards](Timed-Unlock-Rewards.md) — the allowlist warning
 - [Mandatory Chores](Mandatory-Chores.md) — the ⚠ miss counts
