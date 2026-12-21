@@ -683,6 +683,9 @@ class PointsMixin:
         # list, in the same order.
         "Raffle tickets",
         "Raffle called off",
+        # A duel's stake and pot move with the duel: cancel it instead.
+        "Duel stake",
+        "Duel won",
         "Allowance payout",
         "Made it right",
         "Quest complete",

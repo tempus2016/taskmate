@@ -224,6 +224,12 @@
         "done": "Sieht fertig aus",
         "not_yet": "Noch nicht"
       }
+    },
+    "duel_length": {
+      "options": {
+        "today": "Heute",
+        "week": "Diese Woche"
+      }
     }
   },
   "services": {
@@ -2342,6 +2348,76 @@
           "description": "Das Kind mit dem Darlehen"
         }
       }
+    },
+    "start_duel": {
+      "name": "Duell starten",
+      "description": "Ein Kind fordert ein anderes heraus, bis zum Ende des heutigen Tages oder dieser Woche mehr Aufgaben zu schaffen. Beide setzen gleich viel ein, und wer gewinnt, bekommt beide Einsätze. Der Einsatz des herausfordernden Kindes wird sofort einbehalten; das andere Kind muss annehmen.",
+      "fields": {
+        "child_id": {
+          "name": "Kind-ID",
+          "description": "Das Kind, das die Herausforderung sendet"
+        },
+        "opponent_id": {
+          "name": "Kind-ID des Gegners",
+          "description": "Das Kind, das herausgefordert wird"
+        },
+        "length": {
+          "name": "Dauer",
+          "description": "today (endet heute um Mitternacht) oder week (endet um Mitternacht in der Nacht von Sonntag auf Montag)"
+        },
+        "stake": {
+          "name": "Einsatz",
+          "description": "Punkte, die jedes Kind einsetzt, von 0 bis zum höchsten Einsatz aus den TaskMate-Einstellungen"
+        }
+      }
+    },
+    "accept_duel": {
+      "name": "Duell annehmen",
+      "description": "Das herausgeforderte Kind sagt Ja. Sein Einsatz wird einbehalten und das Duell beginnt, oder es wartet auf die Eltern, wenn jedes Duell genehmigt werden muss.",
+      "fields": {
+        "duel_id": {
+          "name": "Duell-ID",
+          "description": "Das Duell, aus dem Attribut duels von sensor.taskmate_rewards"
+        },
+        "child_id": {
+          "name": "Kind-ID",
+          "description": "Das Kind, das herausgefordert wurde"
+        }
+      }
+    },
+    "decline_duel": {
+      "name": "Duell ablehnen",
+      "description": "Eines der beiden Kinder sagt Nein, bevor das Duell begonnen hat. Ein bereits einbehaltener Einsatz wird zurückgegeben.",
+      "fields": {
+        "duel_id": {
+          "name": "Duell-ID",
+          "description": "Das Duell, aus dem Attribut duels von sensor.taskmate_rewards"
+        },
+        "child_id": {
+          "name": "Kind-ID",
+          "description": "Das Kind, das Nein sagt, eines der beiden im Duell"
+        }
+      }
+    },
+    "approve_duel": {
+      "name": "Duell genehmigen",
+      "description": "Die Eltern lassen ein Duell beginnen, dem beide Kinder zugestimmt haben. Nur nötig, solange die Eltern jedes Duell genehmigen müssen.",
+      "fields": {
+        "duel_id": {
+          "name": "Duell-ID",
+          "description": "Das Duell, das auf die Eltern wartet"
+        }
+      }
+    },
+    "cancel_duel": {
+      "name": "Duell absagen",
+      "description": "Die Eltern sagen ein Duell ab, das noch nicht entschieden ist. Beide Einsätze werden zurückgegeben.",
+      "fields": {
+        "duel_id": {
+          "name": "Duell-ID",
+          "description": "Das Duell, das abgesagt wird"
+        }
+      }
     }
   },
   "entity": {
@@ -4080,6 +4156,45 @@
     },
     "boss_too_long": {
       "message": "Ein Boss kann höchstens {days} Tage bekämpft werden."
+    },
+    "duels_off": {
+      "message": "Duelle sind ausgeschaltet"
+    },
+    "duel_not_found": {
+      "message": "Dieses Duell gibt es nicht mehr. Aktualisiere die Karte."
+    },
+    "duel_self": {
+      "message": "Ein Kind kann sich nicht mit sich selbst duellieren"
+    },
+    "duel_children_only": {
+      "message": "Duelle sind für die Kinder: {name} kann nicht teilnehmen"
+    },
+    "duel_stake_range": {
+      "message": "Der Einsatz muss zwischen 0 und {max} liegen"
+    },
+    "duel_already_in_one": {
+      "message": "{name} ist schon in einem Duell. Immer nur ein Duell gleichzeitig."
+    },
+    "duel_away": {
+      "message": "{name} ist nicht da, deshalb kann kein Duell starten"
+    },
+    "duel_not_enough_points": {
+      "message": "{name} hat nicht genug Punkte für den Einsatz"
+    },
+    "duel_not_part": {
+      "message": "{name} gehört nicht zu diesem Duell"
+    },
+    "duel_accept_other": {
+      "message": "Nur das herausgeforderte Kind kann ein Duell annehmen"
+    },
+    "duel_not_waiting": {
+      "message": "Dieses Duell wartet nicht mehr auf eine Antwort"
+    },
+    "duel_not_awaiting_approval": {
+      "message": "Dieses Duell wartet nicht auf die Genehmigung der Eltern"
+    },
+    "duel_already_over": {
+      "message": "Dieses Duell ist schon beendet"
     }
   },
   "issues": {

@@ -224,6 +224,12 @@
         "done": "C'est fait",
         "not_yet": "Pas encore"
       }
+    },
+    "duel_length": {
+      "options": {
+        "today": "Aujourd'hui",
+        "week": "Cette semaine"
+      }
     }
   },
   "services": {
@@ -2342,6 +2348,76 @@
           "description": "L'enfant qui a le prêt"
         }
       }
+    },
+    "start_duel": {
+      "name": "Lancer un duel",
+      "description": "Un enfant en défie un autre : finir le plus de tâches d'ici la fin de la journée ou de la semaine. Chacun mise la même somme et le gagnant remporte les deux. La mise de celui qui lance le défi est retenue tout de suite ; l'autre enfant doit accepter.",
+      "fields": {
+        "child_id": {
+          "name": "ID de l'enfant",
+          "description": "L'enfant qui lance le défi"
+        },
+        "opponent_id": {
+          "name": "ID de l'enfant adverse",
+          "description": "L'enfant qui est défié"
+        },
+        "length": {
+          "name": "Durée",
+          "description": "today (se termine ce soir à minuit) ou week (se termine dimanche à minuit)"
+        },
+        "stake": {
+          "name": "Mise",
+          "description": "Points misés par chaque enfant, de 0 à la mise maximale fixée dans les paramètres de TaskMate"
+        }
+      }
+    },
+    "accept_duel": {
+      "name": "Accepter un duel",
+      "description": "L'enfant défié dit oui. Sa mise est retenue et le duel commence, ou attend un parent quand chaque duel doit être validé.",
+      "fields": {
+        "duel_id": {
+          "name": "ID du duel",
+          "description": "Le duel, depuis l'attribut duels de sensor.taskmate_rewards"
+        },
+        "child_id": {
+          "name": "ID de l'enfant",
+          "description": "L'enfant qui a été défié"
+        }
+      }
+    },
+    "decline_duel": {
+      "name": "Refuser un duel",
+      "description": "L'un des deux enfants dit non avant le début du duel. Toute mise déjà retenue est rendue.",
+      "fields": {
+        "duel_id": {
+          "name": "ID du duel",
+          "description": "Le duel, depuis l'attribut duels de sensor.taskmate_rewards"
+        },
+        "child_id": {
+          "name": "ID de l'enfant",
+          "description": "L'enfant qui dit non, l'un des deux du duel"
+        }
+      }
+    },
+    "approve_duel": {
+      "name": "Valider un duel",
+      "description": "Un parent laisse commencer un duel accepté par les deux enfants. Utile seulement tant qu'un parent doit valider chaque duel.",
+      "fields": {
+        "duel_id": {
+          "name": "ID du duel",
+          "description": "Le duel qui attend un parent"
+        }
+      }
+    },
+    "cancel_duel": {
+      "name": "Annuler un duel",
+      "description": "Un parent annule un duel qui n'est pas encore départagé. Les deux mises sont rendues.",
+      "fields": {
+        "duel_id": {
+          "name": "ID du duel",
+          "description": "Le duel à annuler"
+        }
+      }
     }
   },
   "entity": {
@@ -4080,6 +4156,45 @@
     },
     "boss_too_long": {
       "message": "Un boss peut être combattu pendant {days} jours au maximum."
+    },
+    "duels_off": {
+      "message": "Les duels sont désactivés"
+    },
+    "duel_not_found": {
+      "message": "Ce duel n'existe plus. Actualisez la carte."
+    },
+    "duel_self": {
+      "message": "Un enfant ne peut pas se défier lui-même"
+    },
+    "duel_children_only": {
+      "message": "Les duels sont réservés aux enfants : {name} ne peut pas y participer"
+    },
+    "duel_stake_range": {
+      "message": "La mise doit être comprise entre 0 et {max}"
+    },
+    "duel_already_in_one": {
+      "message": "{name} a déjà un duel en cours. Un seul duel à la fois."
+    },
+    "duel_away": {
+      "message": "Le duel ne peut pas commencer pendant l'absence de {name}"
+    },
+    "duel_not_enough_points": {
+      "message": "{name} n'a pas assez de points pour la mise"
+    },
+    "duel_not_part": {
+      "message": "{name} ne fait pas partie de ce duel"
+    },
+    "duel_accept_other": {
+      "message": "Seul l'enfant qui a été défié peut accepter un duel"
+    },
+    "duel_not_waiting": {
+      "message": "Ce duel n'attend plus de réponse"
+    },
+    "duel_not_awaiting_approval": {
+      "message": "Ce duel n'attend pas la validation d'un parent"
+    },
+    "duel_already_over": {
+      "message": "Ce duel est déjà terminé"
     }
   },
   "issues": {

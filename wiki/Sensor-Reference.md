@@ -474,6 +474,7 @@ Rewards catalogue, pending claims, and pool allocations.
 | `pending_reward_claims` | list | Pending reward claims (see `pending_reward_claims` array above) |
 | `pool_allocations` | list | Raw pool allocation records |
 | `raffles` | list | (v7.0.0) Open [raffles](Raffles.md) and those drawn or called off in the last 24 hours. Each has `id`, `name`, `prize`, `icon`, `cost` (ticket price), `draw_at`, `status` (`open` / `drawn` / `cancelled`), `tickets` (`{child_id: count}`), `total`, plus `max` (tickets per child) and `assigned_to` when set, and `winner_id` / `drawn_at` once drawn. Present only when there is one. Not recorded in history |
+| `duels` | dict | [Sibling duels](Sibling-Duels.md). Only present while duels are switched on, or while one is waiting, running or finished in the last 24 hours. `max_stake` (the largest stake) and `parent_approval` (only when on) while duels are on; `off: true` when they have been switched off with a duel still open; and `list` when there is a duel to show. Each duel has `id`, `challenger_id`, `opponent_id`, `length` (`today` / `week`), `stake`, `status` (`pending` / `approval` / `active` / `settled` / `cancelled`) and `ends_at`; a running or settled one adds `scores` (`{child_id: chores}`), a settled one `winner_id` (empty for a draw), a cancelled one `reason` (`declined` / `withdrawn` / `parent` / `expired` / `away` / `removed`), and a running one past its end `waiting` (chores still to be approved). Not recorded in history |
 
 ---
 

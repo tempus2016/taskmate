@@ -53,16 +53,13 @@ class TaskMateActivityCard extends LitElement {
   static get _UNDO_DENY_PREFIXES() {
     return [
       "Weekend bonus", "Streak milestone bonus", "Perfect week bonus", "Weekly target bonus",
-      "Allocated to pool:", "Pool refund", "Points decay", "Points expired",
-      "Savings interest", "Badge", "Streak freeze",
-      "Wish savings", "Wish refund", "Wish pledge", "Wish redeemed",
-      "Wish match", "Pool match",
-      "Raffle tickets", "Raffle called off", "Allowance payout", "Made it right",
-      "Quest complete", "Quest reversed", "Challenge complete", "Challenge reversed",
-      "Weekly goal reached", "Weekly goal reversed", "All times done", "Early-bird bonus", "Combo bonus", "Green bonus",
-      "Appeal:", "Sibling check:", "Surprise bonus",
-      "Perfect week bonus reversed", "Streak milestone reversed", "Pet shop:",
-      "Loan",
+      "Allocated to pool:", "Pool refund", "Points decay", "Points expired", "Savings interest", "Badge",
+      "Streak freeze", "Wish savings", "Wish refund", "Wish pledge", "Wish redeemed", "Wish match",
+      "Pool match", "Raffle tickets", "Raffle called off", "Duel stake", "Duel won", "Allowance payout",
+      "Made it right", "Quest complete", "Quest reversed", "Challenge complete", "Challenge reversed",
+      "Weekly goal reached", "Weekly goal reversed", "All times done", "Early-bird bonus", "Combo bonus",
+      "Green bonus", "Appeal:", "Sibling check:", "Surprise bonus", "Perfect week bonus reversed",
+      "Streak milestone reversed", "Pet shop:", "Loan",
     ];
   }
 
@@ -147,6 +144,9 @@ class TaskMateActivityCard extends LitElement {
       ['Badge:', 'activity.reason_badge'],
       ['Appeal:', 'activity.reason_appeal'],
       ['Raffle called off:', 'activity.reason_raffle_called_off'],
+      ['Duel stake returned:', 'activity.reason_duel_stake_returned'],
+      ['Duel stake:', 'activity.reason_duel_stake'],
+      ['Duel won:', 'activity.reason_duel_won'],
       ['Made it right undone:', 'activity.reason_made_it_right_undone'],
       ['Made it right:', 'activity.reason_made_it_right'],
       ['Early-bird bonus reversed:', 'activity.reason_early_bird_bonus_reversed'],

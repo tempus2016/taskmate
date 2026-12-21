@@ -38,6 +38,7 @@ from .coord_chore_insights import ChoreInsightsMixin
 from .coord_chore_reminders import ChoreRemindersMixin
 from .coord_chores import ChoresMixin
 from .coord_combo import ComboChainMixin
+from .coord_duels import DuelsMixin
 from .coord_early_bird import EarlyBirdMixin
 from .coord_fulfilment import FulfilmentMixin
 from .coord_give_jar import GiveJarMixin
@@ -189,6 +190,7 @@ class TaskMateCoordinator(
     RewardExtrasMixin,
     ChoreInsightsMixin,
     SiblingChecksMixin,
+    DuelsMixin,
     AiPhotoCheckMixin,
     ChoreRemindersMixin,
     HouseCelebrationsMixin,
@@ -600,6 +602,7 @@ class TaskMateCoordinator(
             self.async_check_shopping_jobs,
             self.async_check_points_expiry,
             self.async_check_chore_reminders,
+            self.async_check_duels,
         ):
             try:
                 await step()
@@ -611,6 +614,8 @@ class TaskMateCoordinator(
         shown = (
             tuple(r.get("id") for r in self.open_help_requests()),
             tuple(r["id"] for r in self.raffles_state()),
+            # A finished duel's day on the card, and a result waiting for approvals.
+            tuple((r["id"], r.get("waiting", 0)) for r in (self.duels_state() or {}).get("list", ())),
             tuple(sorted(self.combo_state())),
         )
         if shown != getattr(self, "_minutely_shown", shown):
@@ -1255,6 +1260,8 @@ class TaskMateCoordinator(
         self.remove_child_from_bounties(child_id)
         # And their bids and auction eligibility (#982).
         self.remove_child_from_auctions(child_id)
+        # An open duel is called off and the other child's stake goes back.
+        self.remove_child_from_duels(child_id)
         # Their missed-mandatory reviews, timed sessions and notification
         # routes (#946) — nothing else would ever clear them.
         self.storage.remove_mandatory_misses_for_child(child_id)

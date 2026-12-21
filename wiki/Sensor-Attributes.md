@@ -221,6 +221,7 @@ The overview sensor's heavy data has been split across companion sensors to stay
 |--------|-------|----------------|
 | `sensor.taskmate_chores` | Chore count | `chores`, `todays_completions`, and `school_holidays` once [School Terms](School-Terms.md) are in use |
 | `sensor.taskmate_chore_availability` | Available chore/child pairs | `chore_availability` (matrix `{chore_id: {child_id: bool}}`) |
+| `sensor.taskmate_rewards` | Reward count | `rewards`, `pending_reward_claims`, `pool_allocations`, (v7.0.0) `raffles` — open [raffles](Raffles.md) and those finished in the last day; `duels` — [sibling duels](Sibling-Duels.md), only while duels are on or one is open or just finished. Not recorded in history |
 | `sensor.taskmate_rewards` | Reward count | `rewards`, `pending_reward_claims`, `pool_allocations`, `loans` (`max`, `share`; only while [points loans](Points-Loans.md) are on), (v7.0.0) `raffles` — open [raffles](Raffles.md) and those finished in the last day. Not recorded in history |
 | `sensor.taskmate_activity` | All-time completion count | `recent_completions` (max 35), `recent_transactions` (max 20), `career_score_history`, `photo_gallery` (v4.4.0, max 40) |
 | `sensor.taskmate_incentives` | Penalty + bonus count | `penalties`, `bonuses`, `task_groups` |

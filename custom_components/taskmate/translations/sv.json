@@ -224,6 +224,12 @@
         "done": "Ser klar ut",
         "not_yet": "Inte än"
       }
+    },
+    "duel_length": {
+      "options": {
+        "today": "Idag",
+        "week": "Den här veckan"
+      }
     }
   },
   "services": {
@@ -2342,6 +2348,76 @@
           "description": "Barnet med lånet"
         }
       }
+    },
+    "start_duel": {
+      "name": "Starta en duell",
+      "description": "Ett barn utmanar ett annat om att göra flest sysslor innan dagen eller veckan är slut. Båda lägger samma insats och vinnaren får båda. Utmanarens insats hålls inne direkt; det andra barnet måste säga ja.",
+      "fields": {
+        "child_id": {
+          "name": "Barn-ID",
+          "description": "Barnet som skickar utmaningen"
+        },
+        "opponent_id": {
+          "name": "Motståndarens barn-ID",
+          "description": "Barnet som blir utmanat"
+        },
+        "length": {
+          "name": "Längd",
+          "description": "today (slutar vid midnatt i natt) eller week (slutar vid midnatt natten mot måndag)"
+        },
+        "stake": {
+          "name": "Insats",
+          "description": "Poäng som varje barn lägger, från 0 upp till den högsta insatsen som är inställd i TaskMates inställningar"
+        }
+      }
+    },
+    "accept_duel": {
+      "name": "Säg ja till en duell",
+      "description": "Det utmanade barnet säger ja. Barnets insats hålls inne och duellen börjar, eller väntar på en förälder när varje duell måste godkännas.",
+      "fields": {
+        "duel_id": {
+          "name": "Duell-ID",
+          "description": "Duellen, från attributet duels i sensor.taskmate_rewards"
+        },
+        "child_id": {
+          "name": "Barn-ID",
+          "description": "Barnet som blev utmanat"
+        }
+      }
+    },
+    "decline_duel": {
+      "name": "Säg nej till en duell",
+      "description": "Ett av de två barnen säger nej innan duellen har börjat. En insats som redan hålls inne lämnas tillbaka.",
+      "fields": {
+        "duel_id": {
+          "name": "Duell-ID",
+          "description": "Duellen, från attributet duels i sensor.taskmate_rewards"
+        },
+        "child_id": {
+          "name": "Barn-ID",
+          "description": "Barnet som säger nej, ett av de två i duellen"
+        }
+      }
+    },
+    "approve_duel": {
+      "name": "Godkänn en duell",
+      "description": "En förälder låter en duell som båda barnen har sagt ja till börja. Behövs bara när en förälder måste godkänna varje duell.",
+      "fields": {
+        "duel_id": {
+          "name": "Duell-ID",
+          "description": "Duellen som väntar på en förälder"
+        }
+      }
+    },
+    "cancel_duel": {
+      "name": "Ställ in en duell",
+      "description": "En förälder ställer in en duell som inte är avgjord än. Båda insatserna lämnas tillbaka.",
+      "fields": {
+        "duel_id": {
+          "name": "Duell-ID",
+          "description": "Duellen som ska ställas in"
+        }
+      }
     }
   },
   "entity": {
@@ -4080,6 +4156,45 @@
     },
     "boss_too_long": {
       "message": "En boss kan bekämpas i högst {days} dagar."
+    },
+    "duels_off": {
+      "message": "Dueller är avstängda"
+    },
+    "duel_not_found": {
+      "message": "Den duellen finns inte längre. Uppdatera kortet."
+    },
+    "duel_self": {
+      "message": "Ett barn kan inte duellera mot sig självt"
+    },
+    "duel_children_only": {
+      "message": "Dueller är för barnen: {name} kan inte vara med"
+    },
+    "duel_stake_range": {
+      "message": "Insatsen måste vara mellan 0 och {max}"
+    },
+    "duel_already_in_one": {
+      "message": "{name} är redan med i en duell. En duell i taget."
+    },
+    "duel_away": {
+      "message": "{name} är borta, så en duell kan inte starta"
+    },
+    "duel_not_enough_points": {
+      "message": "{name} har inte tillräckligt med poäng för insatsen"
+    },
+    "duel_not_part": {
+      "message": "{name} är inte med i den här duellen"
+    },
+    "duel_accept_other": {
+      "message": "Bara barnet som blev utmanat kan säga ja till en duell"
+    },
+    "duel_not_waiting": {
+      "message": "Den här duellen väntar inte längre på svar"
+    },
+    "duel_not_awaiting_approval": {
+      "message": "Den här duellen väntar inte på en förälders godkännande"
+    },
+    "duel_already_over": {
+      "message": "Den här duellen är redan slut"
     }
   },
   "issues": {

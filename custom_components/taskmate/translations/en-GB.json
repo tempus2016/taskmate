@@ -224,6 +224,12 @@
         "done": "Looks done",
         "not_yet": "Not yet"
       }
+    },
+    "duel_length": {
+      "options": {
+        "today": "Today",
+        "week": "This week"
+      }
     }
   },
   "services": {
@@ -2342,6 +2348,76 @@
           "description": "The child with the loan"
         }
       }
+    },
+    "start_duel": {
+      "name": "Start a duel",
+      "description": "One child challenges another to finish more chores by the end of today or of this week. Each puts the same stake in and the winner takes both. The challenger's stake is held straight away; the other child must accept.",
+      "fields": {
+        "child_id": {
+          "name": "Child ID",
+          "description": "The child sending the challenge"
+        },
+        "opponent_id": {
+          "name": "Opponent child ID",
+          "description": "The child being challenged"
+        },
+        "length": {
+          "name": "Length",
+          "description": "today (ends at midnight tonight) or week (ends at midnight on Sunday night)"
+        },
+        "stake": {
+          "name": "Stake",
+          "description": "Points each child puts in, from 0 up to the largest stake set in TaskMate's settings"
+        }
+      }
+    },
+    "accept_duel": {
+      "name": "Accept a duel",
+      "description": "The challenged child says yes. Their stake is held and the duel starts, or waits for a parent when each duel needs approving.",
+      "fields": {
+        "duel_id": {
+          "name": "Duel ID",
+          "description": "The duel, from the duels attribute of sensor.taskmate_rewards"
+        },
+        "child_id": {
+          "name": "Child ID",
+          "description": "The child who was challenged"
+        }
+      }
+    },
+    "decline_duel": {
+      "name": "Decline a duel",
+      "description": "Either child says no before the duel has started. Any stake already held is returned.",
+      "fields": {
+        "duel_id": {
+          "name": "Duel ID",
+          "description": "The duel, from the duels attribute of sensor.taskmate_rewards"
+        },
+        "child_id": {
+          "name": "Child ID",
+          "description": "The child saying no, one of the two in the duel"
+        }
+      }
+    },
+    "approve_duel": {
+      "name": "Approve a duel",
+      "description": "A parent lets a duel both children agreed to start. Only needed while a parent must approve each duel.",
+      "fields": {
+        "duel_id": {
+          "name": "Duel ID",
+          "description": "The duel waiting for a parent"
+        }
+      }
+    },
+    "cancel_duel": {
+      "name": "Cancel a duel",
+      "description": "A parent calls off a duel that has not been settled yet. Both stakes are returned.",
+      "fields": {
+        "duel_id": {
+          "name": "Duel ID",
+          "description": "The duel to call off"
+        }
+      }
     }
   },
   "entity": {
@@ -4080,6 +4156,45 @@
     },
     "boss_too_long": {
       "message": "A boss can be fought for {days} days at most."
+    },
+    "duels_off": {
+      "message": "Duels are turned off"
+    },
+    "duel_not_found": {
+      "message": "That duel is no longer there. Refresh the card."
+    },
+    "duel_self": {
+      "message": "A child cannot duel themselves"
+    },
+    "duel_children_only": {
+      "message": "Duels are for the children: {name} cannot take part"
+    },
+    "duel_stake_range": {
+      "message": "The stake must be between 0 and {max}"
+    },
+    "duel_already_in_one": {
+      "message": "{name} is already in a duel. One duel at a time."
+    },
+    "duel_away": {
+      "message": "{name} is away, so a duel cannot start"
+    },
+    "duel_not_enough_points": {
+      "message": "{name} does not have enough points for the stake"
+    },
+    "duel_not_part": {
+      "message": "{name} is not part of this duel"
+    },
+    "duel_accept_other": {
+      "message": "Only the child who was challenged can accept a duel"
+    },
+    "duel_not_waiting": {
+      "message": "This duel is no longer waiting for an answer"
+    },
+    "duel_not_awaiting_approval": {
+      "message": "This duel is not waiting for a parent's approval"
+    },
+    "duel_already_over": {
+      "message": "This duel has already ended"
     }
   },
   "issues": {

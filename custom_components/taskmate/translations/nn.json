@@ -224,6 +224,12 @@
         "done": "Ser ferdig ut",
         "not_yet": "Ikkje enno"
       }
+    },
+    "duel_length": {
+      "options": {
+        "today": "I dag",
+        "week": "Denne veka"
+      }
     }
   },
   "services": {
@@ -2342,6 +2348,76 @@
           "description": "Barnet med lånet"
         }
       }
+    },
+    "start_duel": {
+      "name": "Start ein duell",
+      "description": "Eitt barn utfordrar eit anna til å gjere flest oppgåver innan utgangen av i dag eller av denne veka. Begge legg inn same innsats, og vinnaren får begge. Innsatsen til utfordraren blir halden tilbake med ein gong; det andre barnet må seie ja.",
+      "fields": {
+        "child_id": {
+          "name": "Barne-ID",
+          "description": "Barnet som sender utfordringa"
+        },
+        "opponent_id": {
+          "name": "Barne-ID til motstandaren",
+          "description": "Barnet som blir utfordra"
+        },
+        "length": {
+          "name": "Lengd",
+          "description": "today (sluttar ved midnatt i natt) eller week (sluttar ved midnatt natt til måndag)"
+        },
+        "stake": {
+          "name": "Innsats",
+          "description": "Poeng kvart barn legg inn, frå 0 opp til den største innsatsen som er sett i innstillingane til TaskMate"
+        }
+      }
+    },
+    "accept_duel": {
+      "name": "Sei ja til ein duell",
+      "description": "Barnet som vart utfordra, seier ja. Innsatsen til barnet blir halden tilbake og duellen startar, eller han ventar på ein forelder når kvar duell må godkjennast.",
+      "fields": {
+        "duel_id": {
+          "name": "Duell-ID",
+          "description": "Duellen, frå attributtet duels i sensor.taskmate_rewards"
+        },
+        "child_id": {
+          "name": "Barne-ID",
+          "description": "Barnet som vart utfordra"
+        }
+      }
+    },
+    "decline_duel": {
+      "name": "Sei nei til ein duell",
+      "description": "Eitt av dei to borna seier nei før duellen har starta. Ein innsats som alt er halden tilbake, blir gitt tilbake.",
+      "fields": {
+        "duel_id": {
+          "name": "Duell-ID",
+          "description": "Duellen, frå attributtet duels i sensor.taskmate_rewards"
+        },
+        "child_id": {
+          "name": "Barne-ID",
+          "description": "Barnet som seier nei, eitt av dei to i duellen"
+        }
+      }
+    },
+    "approve_duel": {
+      "name": "Godkjenn ein duell",
+      "description": "Ein forelder lèt ein duell som begge borna har sagt ja til, starte. Trengst berre når ein forelder må godkjenne kvar duell.",
+      "fields": {
+        "duel_id": {
+          "name": "Duell-ID",
+          "description": "Duellen som ventar på ein forelder"
+        }
+      }
+    },
+    "cancel_duel": {
+      "name": "Avlys ein duell",
+      "description": "Ein forelder avlyser ein duell som ikkje er avgjord enno. Begge innsatsane blir gitt tilbake.",
+      "fields": {
+        "duel_id": {
+          "name": "Duell-ID",
+          "description": "Duellen som skal avlysast"
+        }
+      }
     }
   },
   "entity": {
@@ -4080,6 +4156,45 @@
     },
     "boss_too_long": {
       "message": "Ein boss kan kjempast mot i høgst {days} dagar."
+    },
+    "duels_off": {
+      "message": "Duellar er slått av"
+    },
+    "duel_not_found": {
+      "message": "Den duellen finst ikkje lenger. Oppdater kortet."
+    },
+    "duel_self": {
+      "message": "Eit barn kan ikkje duellere mot seg sjølv"
+    },
+    "duel_children_only": {
+      "message": "Duellar er for borna: {name} kan ikkje vere med"
+    },
+    "duel_stake_range": {
+      "message": "Innsatsen må vere mellom 0 og {max}"
+    },
+    "duel_already_in_one": {
+      "message": "{name} er alt i ein duell. Éin duell om gongen."
+    },
+    "duel_away": {
+      "message": "{name} er borte, så ein duell kan ikkje starte"
+    },
+    "duel_not_enough_points": {
+      "message": "{name} har ikkje nok poeng til innsatsen"
+    },
+    "duel_not_part": {
+      "message": "{name} er ikkje med i denne duellen"
+    },
+    "duel_accept_other": {
+      "message": "Berre barnet som vart utfordra, kan seie ja til ein duell"
+    },
+    "duel_not_waiting": {
+      "message": "Denne duellen ventar ikkje lenger på svar"
+    },
+    "duel_not_awaiting_approval": {
+      "message": "Denne duellen ventar ikkje på godkjenning frå ein forelder"
+    },
+    "duel_already_over": {
+      "message": "Denne duellen er alt over"
     }
   },
   "issues": {

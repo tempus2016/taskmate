@@ -1,4 +1,4 @@
-"""``taskmate.*`` services for help requests, moods, sick days, weekly goals, raffles, pets and the family goal.
+"""``taskmate.*`` services for help requests, moods, sick days, weekly goals, raffles, duels, pets and the family goal.
 
 The pet shop's two child services (``buy_pet_item``, ``equip_pet_item``) sit
 behind the same linked-child gate: a child buys and dresses only their own pet.
@@ -8,6 +8,10 @@ Kept out of ``__init__.py`` like the wishlist and inspection services. A child
 may ask for help, save screen time in their jar, log a mood, set their own weekly goal and buy raffle
 tickets and give points to a cause for themselves (through the same linked-child gate as completing a
 chore); answering help, sick days and running raffles are parent actions.
+
+Sibling duels: a child starts, accepts or declines their own duel (``child_id``
+is the child acting, behind the linked-child gate); approving and cancelling
+one are parent actions.
 """
 
 from __future__ import annotations
@@ -23,6 +27,7 @@ from . import authz
 from .const import DOMAIN
 from .coord_appeals import APPEAL_KINDS, APPEAL_MESSAGE_MAX, APPEAL_NOTE_MAX
 from .coord_boosts import BOOST_MAX_MINUTES, BOOST_MAX_MULTIPLIER, BOOST_MIN_MULTIPLIER, BOOST_NAME_MAX
+from .coord_duels import DUEL_LENGTHS, DUEL_STAKE_MAX
 from .coord_give_jar import GIVE_POINTS_MAX
 from .coord_goals import WEEKLY_GOAL_MAX
 from .coord_pets import PET_FAMILY_LIMIT, PET_NAME_MAX, PET_SPECIES
@@ -57,6 +62,11 @@ SERVICE_RATE_REWARD = "rate_reward"
 SERVICE_SIBLING_CHECK = "sibling_check"
 SERVICE_SET_CHORE_REMINDER = "set_chore_reminder"
 SERVICE_RESET_FAMILY_GOAL = "reset_family_goal"
+SERVICE_START_DUEL = "start_duel"
+SERVICE_ACCEPT_DUEL = "accept_duel"
+SERVICE_DECLINE_DUEL = "decline_duel"
+SERVICE_APPROVE_DUEL = "approve_duel"
+SERVICE_CANCEL_DUEL = "cancel_duel"
 SERVICE_REQUEST_LOAN = "request_loan"
 SERVICE_APPROVE_LOAN = "approve_loan"
 SERVICE_DECLINE_LOAN = "decline_loan"
@@ -87,6 +97,11 @@ FAMILY_SERVICES: tuple[str, ...] = (
     SERVICE_EQUIP_PET_ITEM,
     SERVICE_SHOW_PET,
     SERVICE_RESET_FAMILY_GOAL,
+    SERVICE_START_DUEL,
+    SERVICE_ACCEPT_DUEL,
+    SERVICE_DECLINE_DUEL,
+    SERVICE_APPROVE_DUEL,
+    SERVICE_CANCEL_DUEL,
     SERVICE_REQUEST_LOAN,
     SERVICE_APPROVE_LOAN,
     SERVICE_DECLINE_LOAN,
@@ -167,6 +182,24 @@ def async_register_family_services(
 
     async def reset_family_goal(coordinator, call):
         await coordinator.async_reset_family_goal()
+
+    # Sibling duels: ``child_id`` is the child acting, so the gate is theirs.
+    async def start_duel(coordinator, call):
+        await coordinator.async_start_duel(
+            call.data["child_id"], call.data["opponent_id"], call.data["length"], call.data["stake"]
+        )
+
+    async def accept_duel(coordinator, call):
+        await coordinator.async_accept_duel(call.data["duel_id"], call.data["child_id"])
+
+    async def decline_duel(coordinator, call):
+        await coordinator.async_decline_duel(call.data["duel_id"], call.data["child_id"])
+
+    async def approve_duel(coordinator, call):
+        await coordinator.async_approve_duel(call.data["duel_id"])
+
+    async def cancel_duel(coordinator, call):
+        await coordinator.async_cancel_duel(call.data["duel_id"])
 
     # Points loans: a child asks for themselves; the answer is a parent's.
     async def request_loan(coordinator, call):
@@ -309,6 +342,31 @@ def async_register_family_services(
             },
         ),
         (SERVICE_DRAW_RAFFLE, draw_raffle, False, {vol.Required("raffle_id"): cv.string}),
+        (
+            SERVICE_START_DUEL,
+            start_duel,
+            True,
+            {
+                vol.Required("child_id"): cv.string,
+                vol.Required("opponent_id"): cv.string,
+                vol.Optional("length", default="today"): vol.In(DUEL_LENGTHS),
+                vol.Optional("stake", default=0): vol.All(vol.Coerce(int), vol.Range(min=0, max=DUEL_STAKE_MAX)),
+            },
+        ),
+        (
+            SERVICE_ACCEPT_DUEL,
+            accept_duel,
+            True,
+            {vol.Required("duel_id"): cv.string, vol.Required("child_id"): cv.string},
+        ),
+        (
+            SERVICE_DECLINE_DUEL,
+            decline_duel,
+            True,
+            {vol.Required("duel_id"): cv.string, vol.Required("child_id"): cv.string},
+        ),
+        (SERVICE_APPROVE_DUEL, approve_duel, False, {vol.Required("duel_id"): cv.string}),
+        (SERVICE_CANCEL_DUEL, cancel_duel, False, {vol.Required("duel_id"): cv.string}),
         # Give jar: a child moves their own points into one of the family's causes.
         (
             SERVICE_GIVE_POINTS,

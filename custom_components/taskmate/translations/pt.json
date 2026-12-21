@@ -224,6 +224,12 @@
         "done": "Parece feito",
         "not_yet": "Ainda não"
       }
+    },
+    "duel_length": {
+      "options": {
+        "today": "Hoje",
+        "week": "Esta semana"
+      }
     }
   },
   "services": {
@@ -2342,6 +2348,76 @@
           "description": "A criança com o empréstimo"
         }
       }
+    },
+    "start_duel": {
+      "name": "Iniciar um duelo",
+      "description": "Uma criança desafia outra a acabar mais tarefas até ao fim do dia de hoje ou desta semana. Cada uma põe a mesma aposta e quem ganha fica com as duas. A aposta de quem desafia fica logo retida; a outra criança tem de aceitar.",
+      "fields": {
+        "child_id": {
+          "name": "ID da criança",
+          "description": "A criança que envia o desafio"
+        },
+        "opponent_id": {
+          "name": "ID da criança adversária",
+          "description": "A criança que é desafiada"
+        },
+        "length": {
+          "name": "Duração",
+          "description": "today (acaba hoje à meia-noite) ou week (acaba no domingo à meia-noite)"
+        },
+        "stake": {
+          "name": "Aposta",
+          "description": "Pontos que cada criança põe, de 0 até à aposta máxima definida nas definições do TaskMate"
+        }
+      }
+    },
+    "accept_duel": {
+      "name": "Aceitar um duelo",
+      "description": "A criança desafiada diz que sim. A sua aposta fica retida e o duelo começa, ou fica à espera de um dos pais quando cada duelo precisa de aprovação.",
+      "fields": {
+        "duel_id": {
+          "name": "ID do duelo",
+          "description": "O duelo, do atributo duels de sensor.taskmate_rewards"
+        },
+        "child_id": {
+          "name": "ID da criança",
+          "description": "A criança que foi desafiada"
+        }
+      }
+    },
+    "decline_duel": {
+      "name": "Recusar um duelo",
+      "description": "Qualquer uma das duas crianças diz que não antes de o duelo começar. Qualquer aposta já retida é devolvida.",
+      "fields": {
+        "duel_id": {
+          "name": "ID do duelo",
+          "description": "O duelo, do atributo duels de sensor.taskmate_rewards"
+        },
+        "child_id": {
+          "name": "ID da criança",
+          "description": "A criança que diz que não, uma das duas do duelo"
+        }
+      }
+    },
+    "approve_duel": {
+      "name": "Aprovar um duelo",
+      "description": "Um dos pais deixa começar um duelo aceite pelas duas crianças. Só é preciso enquanto um dos pais tiver de aprovar cada duelo.",
+      "fields": {
+        "duel_id": {
+          "name": "ID do duelo",
+          "description": "O duelo que está à espera de um dos pais"
+        }
+      }
+    },
+    "cancel_duel": {
+      "name": "Cancelar um duelo",
+      "description": "Um dos pais cancela um duelo que ainda não foi decidido. As duas apostas são devolvidas.",
+      "fields": {
+        "duel_id": {
+          "name": "ID do duelo",
+          "description": "O duelo a cancelar"
+        }
+      }
     }
   },
   "entity": {
@@ -4080,6 +4156,45 @@
     },
     "boss_too_long": {
       "message": "Um chefe pode ser combatido durante {days} dias no máximo."
+    },
+    "duels_off": {
+      "message": "Os duelos estão desligados"
+    },
+    "duel_not_found": {
+      "message": "Esse duelo já não existe. Atualize o cartão."
+    },
+    "duel_self": {
+      "message": "Uma criança não pode desafiar-se a si própria"
+    },
+    "duel_children_only": {
+      "message": "Os duelos são para as crianças: {name} não pode participar"
+    },
+    "duel_stake_range": {
+      "message": "A aposta tem de estar entre 0 e {max}"
+    },
+    "duel_already_in_one": {
+      "message": "{name} já está num duelo. Um duelo de cada vez."
+    },
+    "duel_away": {
+      "message": "{name} está fora, por isso o duelo não pode começar"
+    },
+    "duel_not_enough_points": {
+      "message": "{name} não tem pontos suficientes para a aposta"
+    },
+    "duel_not_part": {
+      "message": "{name} não faz parte deste duelo"
+    },
+    "duel_accept_other": {
+      "message": "Só a criança que foi desafiada pode aceitar um duelo"
+    },
+    "duel_not_waiting": {
+      "message": "Este duelo já não está à espera de resposta"
+    },
+    "duel_not_awaiting_approval": {
+      "message": "Este duelo não está à espera da aprovação de um dos pais"
+    },
+    "duel_already_over": {
+      "message": "Este duelo já terminou"
     }
   },
   "issues": {

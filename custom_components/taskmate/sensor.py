@@ -1787,7 +1787,7 @@ class TaskMateChoreAvailabilitySensor(_CachedAttrsSensor):
 class TaskMateRewardsSensor(_CachedAttrsSensor):
     """Rewards catalog + pending claims + pool allocations."""
 
-    _unrecorded_attributes = frozenset({"rewards", "pending_reward_claims", "pool_allocations", "raffles"})
+    _unrecorded_attributes = frozenset({"rewards", "pending_reward_claims", "pool_allocations", "raffles", "duels"})
 
     def __init__(
         self,
@@ -1814,6 +1814,8 @@ class TaskMateRewardsSensor(_CachedAttrsSensor):
             "pool_allocations": [pa.to_dict() for pa in common["pool_alloc_objs"]],
             # Raffles: open ones and those drawn in the last day, only when any.
             **({"raffles": raffles} if (raffles := self.coordinator.raffles_state()) else {}),
+            # Sibling duels: only while duels are on or one is open or just over.
+            **({"duels": duels} if (duels := self.coordinator.duels_state()) is not None else {}),
             # A parent's own order (panel drag): the rewards card keeps the list
             # as it comes instead of sorting by price. Only sent once one is set.
             **({"rewards_ordered": True} if self.coordinator.storage.has_reward_order() else {}),

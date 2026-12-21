@@ -116,6 +116,7 @@ Welcome to the TaskMate documentation. TaskMate is a Home Assistant integration 
 | [Virtual Pets](Virtual-Pets.md) | A pet that hatches and grows as the child does chores |
 | [Weekly Goals](Weekly-Goals.md) | Children set their own weekly points goal and earn a bonus for reaching it |
 | [Boost Windows](Boost-Windows.md) | Timed multipliers on chosen chores, started on the spot, on a schedule or from an automation |
+| [Sibling Duels](Sibling-Duels.md) | One child challenges another to finish more chores; the winner takes both stakes |
 | [Personal Bests](Personal-Bests.md) | Each child's own records — longest streak, best day, best week, biggest award — celebrated when beaten |
 | [Per-Chore Streaks](Per-Chore-Streaks.md) | "🔥 12 days" on a chore done every due day in a row |
 
@@ -140,7 +141,8 @@ Welcome to the TaskMate documentation. TaskMate is a Home Assistant integration 
 
 | Topic | Description |
 |-------|-------------|
-| [Dashboard Cards](Dashboard-Cards.md) | All 36 Lovelace cards |
+| [Dashboard Cards](Dashboard-Cards.md) | All 37 Lovelace cards |
+| [Dashboard Cards](Dashboard-Cards.md) | All 37 Lovelace cards |
 | [Routine Mode](Routine-Mode.md) | Guided one-task-at-a-time flow for morning and bedtime |
 | [Kiosk Mode](Kiosk-Mode.md) | A full-screen card for a shared wall tablet, with optional PINs and bounties |
 | [Sticker Chart Card](Sticker-Chart-Card.md) | Today's jobs as stickers to tap, with stars filling towards a reward |

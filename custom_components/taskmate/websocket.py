@@ -112,6 +112,7 @@ from .coord_birthdays import normalize_birthday
 from .coord_boosts import BOOST_STACKING_MODES
 from .coord_choice_sets import MISS_REVIEW_LOCATIONS
 from .coord_combo import COMBO_ENABLED_SETTING, COMBO_INT_SETTINGS
+from .coord_duels import DUEL_STAKE_MAX
 from .coord_green_bonus import (
     GREEN_DIRECTIONS,
     GREEN_ENTITY_RE,
@@ -701,6 +702,8 @@ def _build_state_snapshot(coordinator: TaskMateCoordinator) -> dict[str, Any]:
         "away_today": [c.id for c in coordinator.storage.get_children() if coordinator.is_scheduled_away(c.id)],
         "moods_today": {c.id: m for c in coordinator.storage.get_children() if (m := coordinator.mood_on(c.id))},
         "raffles": coordinator.all_raffles(),
+        # Sibling duels still running or waiting, for Settings → Duels.
+        "duels": coordinator.open_duels(),
         # Give jar: causes with their totals, and the donations log.
         "give_jar": coordinator.give_jar_admin_state(),
         # Pet shop: the catalogue and purchases waiting for a parent.
@@ -2712,6 +2715,10 @@ _SUBKEY_SETTINGS = {
     "leaderboard_enabled",
     "penalties_enabled",
     "raffles_enabled",
+    # Sibling duels: off by default.
+    "duels_enabled",
+    "duel_max_stake",
+    "duel_parent_approval",
     "style_hide_scope",
     "notify_service",
     "calendar_projection_days",
@@ -3177,6 +3184,9 @@ _UPDATE_SETTINGS_SCHEMA = {
     vol.Optional("leaderboard_enabled"): bool,
     vol.Optional("penalties_enabled"): bool,
     vol.Optional("raffles_enabled"): bool,
+    vol.Optional("duels_enabled"): bool,
+    vol.Optional("duel_max_stake"): vol.All(vol.Coerce(int), vol.Range(min=0, max=DUEL_STAKE_MAX)),
+    vol.Optional("duel_parent_approval"): bool,
     vol.Optional("style_hide_scope"): vol.In(STYLE_HIDE_SCOPES),
     vol.Optional("streak_milestones"): str,
     # Comma-separated quick point-adjust amounts, e.g. "5, 10, 20" (#746). Kept a
