@@ -199,6 +199,7 @@ nav:
       - "Visibility Configuration Guide": "Visibility-Configuration-Guide.md"
       - "Visibility Operators Reference": "Visibility-Operators-Reference.md"
       - "Automations": "Automations.md"
+      - "Outgoing Events": "Outgoing-Events.md"
       - "Localization": "Localization.md"
       - "Troubleshooting": "Troubleshooting.md"
       - "Help & Feedback": "Help-and-Feedback.md"

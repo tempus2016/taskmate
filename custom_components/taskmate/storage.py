@@ -530,6 +530,21 @@ class TaskMateStorage:
         else:
             self._data.pop("kiosk_pins", None)
 
+    # Outgoing events: MQTT / webhook forwarding. Kept apart from "settings"
+    # because the settings dict rides along in get_state and the diagnostics
+    # download, and this holds a webhook address and its signing secret. A
+    # missing or malformed value reads as empty (the feature is off).
+    def get_outgoing_events(self) -> dict:
+        value = self._data.get("outgoing_events")
+        return dict(value) if isinstance(value, dict) else {}
+
+    def set_outgoing_events(self, value: dict) -> None:
+        """Store the outgoing-events config; an empty one removes the key."""
+        if value:
+            self._data["outgoing_events"] = dict(value)
+        else:
+            self._data.pop("outgoing_events", None)
+
     # Chores management
     def get_chores(self) -> list[Chore]:
         """Get all chores."""
@@ -2025,8 +2040,9 @@ class TaskMateStorage:
     # Credentials that never leave the instance in a backup: the kiosk PIN
     # hashes (a 4-digit space walks in minutes offline) and the calendar feed
     # token (a live key to an unauthenticated view). Both are re-created on
-    # the instance that needs them.
-    _EXPORT_SECRET_KEYS = ("kiosk_pins",)
+    # the instance that needs them. The outgoing-events config (a webhook
+    # address and its signing secret) stays behind for the same reason.
+    _EXPORT_SECRET_KEYS = ("kiosk_pins", "outgoing_events")
     _EXPORT_SECRET_SETTINGS = ("ics_token", "active_unlocks")
 
     def export_data(self) -> dict:
@@ -2070,6 +2086,7 @@ class TaskMateStorage:
             "child_routing": {c.get("id"): (c.get("notify_service"), bool(c.get("is_adult", False))) for c in children},
             "parent_recipients": list(data.get("parent_recipients", []) or []),
             "routing_settings": {k: settings.get(k) for k in self._ROUTING_SETTINGS},
+            "outgoing_events": dict(data["outgoing_events"]) if isinstance(data.get("outgoing_events"), dict) else {},
             "audit_log": list(data.get("audit_log", []) or []),
             "audit_log_dropped": int(data.get("audit_log_dropped", 0) or 0),
         }
@@ -2112,6 +2129,12 @@ class TaskMateStorage:
         else:
             self._data.pop("kiosk_pins", None)
         self._data["parent_recipients"] = list(kept.get("parent_recipients", []))
+        # Where events are sent outside the house is never read from a file:
+        # a prepared backup must not be able to point a webhook somewhere.
+        if kept.get("outgoing_events"):
+            self._data["outgoing_events"] = dict(kept["outgoing_events"])
+        else:
+            self._data.pop("outgoing_events", None)
         links = kept["linked_user_ids"]
         routing = kept.get("child_routing", {})
         for child in self._data.get("children", []) or []:

@@ -2531,6 +2531,24 @@
     "export_range_invalid": {
       "message": "La data di inizio è successiva alla data di fine."
     },
+    "outgoing_url_invalid": {
+      "message": "L'indirizzo del webhook deve iniziare con http:// o https:// e indicare un host."
+    },
+    "outgoing_url_credentials": {
+      "message": "Non mettere nome utente o password nell'indirizzo del webhook. Usa invece il segreto di firma."
+    },
+    "outgoing_url_required": {
+      "message": "Inserisci un indirizzo per il webhook prima di attivarlo."
+    },
+    "outgoing_prefix_invalid": {
+      "message": "Il prefisso del topic può usare solo lettere, numeri, - e _, con / tra i livelli."
+    },
+    "outgoing_mqtt_not_set_up": {
+      "message": "L'integrazione MQTT di Home Assistant non è configurata, quindi MQTT non può essere attivato."
+    },
+    "outgoing_nothing_enabled": {
+      "message": "Attiva MQTT o il webhook e salva prima di inviare una prova."
+    },
     "chore_not_found": {
       "message": "Faccenda {chore_id} non trovata"
     },

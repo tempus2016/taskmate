@@ -2531,6 +2531,24 @@
     "export_range_invalid": {
       "message": "La fecha Desde es posterior a la fecha Hasta."
     },
+    "outgoing_url_invalid": {
+      "message": "La dirección del webhook debe empezar por http:// o https:// e indicar un servidor."
+    },
+    "outgoing_url_credentials": {
+      "message": "No pongas un usuario ni una contraseña en la dirección del webhook. Usa el secreto de firma."
+    },
+    "outgoing_url_required": {
+      "message": "Escribe una dirección de webhook antes de activar el webhook."
+    },
+    "outgoing_prefix_invalid": {
+      "message": "El prefijo del tema solo puede usar letras, números, - y _, con / entre niveles."
+    },
+    "outgoing_mqtt_not_set_up": {
+      "message": "La integración MQTT de Home Assistant no está configurada, así que no se puede activar MQTT."
+    },
+    "outgoing_nothing_enabled": {
+      "message": "Activa MQTT o el webhook y guarda antes de enviar una prueba."
+    },
     "chore_not_found": {
       "message": "No se encontró la tarea {chore_id}"
     },
