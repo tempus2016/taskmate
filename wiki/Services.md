@@ -30,6 +30,7 @@ Mark a chore as completed by a child.
 | `photo_url` |  | — | Optional evidence photo URL/path attached to the completion. Required in spirit when the chore has [photo proof](Photo-Proof.md) enabled. |
 | `note` |  | — | The child's own description of what they did (v5.7.0, #832). **Required** when the chore is [open-ended](Open-Ended-Chores.md). Trimmed to 200 characters. |
 | `suggested_points` |  | `0` | What the child reckons the work was worth (v5.7.0, #832). A hint for the approving parent — it awards nothing on its own. Clamped to 0–999. |
+| `handover_note` |  | — | A short note from the child for whoever has the chore next. Only used on a rotating or first-come chore with [handover notes](Handover-Notes.md) switched on; ignored on any other chore. Made into one line of plain text and cut to 140 characters. |
 | `quantity` |  | — | (v7.0.0) How many units the child did on a [quantity chore](Quantity-Chores.md) ("read 20 pages"), 0–10000. Required from a child on those chores; the chore's points are paid per unit, capped at the chore's maximum. Ignored on other chores. |
 | `completed_date` |  | — | (v6.4.0) Log the job for an earlier day that was done but not ticked: up to 7 days back, not today. Parents only (an HA admin or a [TaskMate parent](Parent-Access.md); automations are allowed). Approved straight away and left out of the streak. See [Logging Past Jobs](Logging-Past-Jobs.md). |
 
@@ -55,6 +56,19 @@ data:
 ```
 
 The day's daily limit and the week's [weekly target](Weekly-Targets.md) still apply. The call is refused, with a message saying why, for a day the chore wasn't due, a vacation day, a rotation, teamwork or open-ended chore, or a day it was won at auction. An [adult profile](Adult-Profiles.md)'s own completions are always approved straight away, with or without `completed_date`.
+
+### `taskmate.clear_handover_note`
+Remove the [handover note](Handover-Notes.md) waiting on a chore. Parents only (an HA admin or a [TaskMate parent](Parent-Access.md); automations are allowed). Nothing happens if the chore has no note.
+
+| Field | Required | Default | Description |
+| --- | --- | --- | --- |
+| `chore_id` | ✅ | — | ID of the chore |
+
+```yaml
+service: taskmate.clear_handover_note
+data:
+  chore_id: 8a3b2c1d4e5f6789
+```
 
 ### `taskmate.approve_chore`
 Approve a completed chore and award points.
@@ -173,7 +187,7 @@ data:
   due_time: "11:00"
 ```
 
-> **Note:** Some advanced chore fields — `expires_on`, photo proof (`require_photo`), the early bonus / late penalty amounts (`early_bonus` / `late_penalty`), the [early-bird bonus](Early-Bird-Bonus.md) (`early_bird_time` / `early_bird_points`) and weather conditions — are not exposed on the `add_chore` service. Configure them in the [Admin Panel](Admin-Panel.md) chore editor. See [Difficulty Tiers](Difficulty-Tiers.md), [Photo Proof](Photo-Proof.md), and [Chores](Chores.md).
+> **Note:** Some advanced chore fields — `expires_on`, photo proof (`require_photo`), the early bonus / late penalty amounts (`early_bonus` / `late_penalty`), the [early-bird bonus](Early-Bird-Bonus.md) (`early_bird_time` / `early_bird_points`), the [green bonus](Green-Bonus.md) (`green_bonus_points`) and weather conditions — are not exposed on the `add_chore` service. Configure them in the [Admin Panel](Admin-Panel.md) chore editor. See [Difficulty Tiers](Difficulty-Tiers.md), [Photo Proof](Photo-Proof.md), and [Chores](Chores.md).
 
 ### `taskmate.update_chore` (v7.6.0)
 Change an existing chore by its ID. Only the fields you set change; everything else stays as it is.
@@ -1434,6 +1448,7 @@ Several services trigger additional actions beyond their primary purpose:
 - Applies the **weekend multiplier** if the current day is Saturday or Sunday (see [Bonus Points](Bonus-Points.md))
 - Applies **time incentives** when the chore sets `due_time` — `+early_bonus` if completed at/before it, `−late_penalty` if after
 - Pays the chore's [early-bird bonus](Early-Bird-Bonus.md) as its own transaction when the completion was marked done before the chore's early-bird time
+- Pays the chore's [green bonus](Green-Bonus.md) as its own transaction when the completion was marked done while the green source read green
 - Checks and awards **streak milestone bonuses** if the child hits a configured milestone
 - Records the child as a **perfect week candidate** (checked Monday at midnight)
 - Updates the child's **current streak** and **best streak**

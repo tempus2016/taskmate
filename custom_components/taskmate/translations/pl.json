@@ -266,6 +266,10 @@
         "completed_date": {
           "name": "Wykonano dnia",
           "description": "Zapisz obowiązek z wcześniejszego dnia (do 7 dni wstecz, nie dziś), który był zrobiony, ale nie odhaczony. Tylko rodzice; zatwierdzany od razu. Dzienny limit tego dnia nadal obowiązuje."
+        },
+        "handover_note": {
+          "name": "Notatka przy przekazaniu",
+          "description": "Krótka notatka od dziecka dla osoby, która ma obowiązek następna, do 140 znaków zwykłego tekstu. Używana tylko przy obowiązku rotacyjnym lub „kto pierwszy”, gdy notatki przy przekazaniu są włączone."
         }
       }
     },
@@ -1356,6 +1360,16 @@
         "miss_id": {
           "name": "ID pominięcia",
           "description": "ID pozycji przeglądu pominiętego obowiązku obowiązkowego"
+        }
+      }
+    },
+    "clear_handover_note": {
+      "name": "Usuń notatkę przy przekazaniu",
+      "description": "Usuwa notatkę, którą dziecko zostawiło przy obowiązku dla następnej osoby. Tylko dla rodziców.",
+      "fields": {
+        "chore_id": {
+          "name": "ID obowiązku",
+          "description": "ID obowiązku, którego notatka ma zostać usunięta"
         }
       }
     },

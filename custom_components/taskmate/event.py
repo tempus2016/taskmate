@@ -100,7 +100,7 @@ FAMILY_EVENTS: dict[str, str] = {
 # child's own words. The bus event is for automations; the entity's state is
 # readable by every HA user, and the sensors already keep a help request's
 # message, an appeal's reasoning and a rejection's note off the state machine.
-_SKIP_ATTRS = {"timestamp", "message", "message_text", "note", "reason", "request_id"}
+_SKIP_ATTRS = {"timestamp", "message", "message_text", "note", "handover_note", "reason", "request_id"}
 
 
 def _child_ids(data: dict[str, Any]) -> set[str]:

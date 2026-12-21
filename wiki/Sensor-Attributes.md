@@ -35,6 +35,7 @@ This is the main sensor. Its `extra_state_attributes` contain everything most ca
 | `time_boundaries` | dict | Legacy fixed time-window map (`morning_start`/`morning_end`/…) in `HH:MM` |
 | `time_periods` | list | (v4.0+) Custom time-of-day periods — each `id`, `label`, `start`, `end`, `icon`. See [Settings](Settings.md#custom-time-of-day-periods-v400) |
 | `vacation_active` / `vacation_name` / `vacation_end` | bool / string | (v4.0+) Active [vacation period](Vacation-Mode.md) state |
+| `green_now` | bool | Is the family's [green bonus](Green-Bonus.md) source green right now. Only present while a source is chosen in Settings |
 | `vacation_periods` | list | (v4.0+) All configured vacation periods (`id`, `name`, `start`, `end`) |
 | `family_goal` | object | (v4.4.0) Shared co-op [family goal](Family-Goals.md) state (`enabled`, `name`, `target`, `progress`, `reward`, `achieved`) |
 | `season_month` | string | (v4.4.0) Current leaderboard season month, `YYYY-MM`. See [Leaderboard Seasons](Leaderboard-Seasons.md) |
@@ -158,6 +159,8 @@ This is the main sensor. Its `extra_state_attributes` contain everything most ca
 | `timed_max_daily_minutes` | int | Daily cap in minutes; 0 = unlimited (timed chores) |
 | `bonus_subtasks` | list[dict] | Embedded subtasks — each has `id`, `name`, `points`, `description` |
 | `require_availability` | bool | Skip unavailable children in rotation |
+| `handover` | bool | `true` on a rotating or first-come chore with [handover notes](Handover-Notes.md) on; left out otherwise |
+| `handover_note` | object | The note waiting on the chore, `{text, from}` (`from` is the writer's child ID); only while a note is waiting |
 | `manual_start_child_id` | string | Forced rotation start child ID (if set) |
 | `publish_calendar_entities` | list[string] | HA calendar entity IDs for publishing |
 | `team` | object | (v6.0.0) [Teamwork chores](Teamwork-Chores.md) only: `size`, `joined` (child IDs), `split` |

@@ -179,7 +179,10 @@ Each entry in the `chores` array (from `sensor.taskmate_chores`):
 | `mandatory_penalty_points` | int | Penalty deducted if the chore is missed — only emitted when `mandatory` is set **and** the penalty is non-zero. See [Mandatory Chores](Mandatory-Chores.md) |
 | `early_bird_time` | string | `HH:MM` (Home Assistant local time) the chore must be marked done before to earn its [early-bird bonus](Early-Bird-Bonus.md). Only emitted when the bonus is on (a time and points above 0, on a chore that is not timed and has no set times) |
 | `early_bird_points` | int | The early-bird bonus. Only emitted together with `early_bird_time` |
+| `green_bonus_points` | int | The chore's [green bonus](Green-Bonus.md). Only emitted while a green source is chosen in Settings, on a chore with a bonus above 0 that is not timed and has no set times |
 | `require_photo` | bool | `true` when the chore requires a [photo proof](Photo-Proof.md) — only emitted when set |
+| `handover` | bool | `true` when the chore has [handover notes](Handover-Notes.md) switched on and is a rotating or first-come chore — only emitted then |
+| `handover_note` | object | The note waiting on the chore: `{text, from}`, where `from` is the id of the child who wrote it — only emitted while a note is waiting |
 | `time_category` | string | morning / afternoon / evening / night / anytime |
 | `schedule_mode` | string | `specific_days` / `recurring` / `one_shot` |
 | `daily_limit` | int | Max completions per day (omitted when 1) |
@@ -419,6 +422,7 @@ Chore definitions and today's completions.
 | `todays_completions` | list | Completions logged today (see `todays_completions` array above) |
 | `task_groups` | list | Task group definitions — each has `id`, `name`, `policy`, `chore_ids`. See [Task Groups](Task-Groups.md) |
 | `active_timed_sessions` | list | Running/paused timed sessions (see `active_timed_sessions` array below) |
+| `green_now` | bool | `true` while the family's green source reads green, otherwise `false`. Only present while a source is chosen. See [Green Bonus](Green-Bonus.md) |
 | `vacation_active` | bool | `true` if a [vacation period](Vacation-Mode.md) covers today |
 | `vacation_name` | string | Name of the active vacation period (empty when none) |
 | `vacation_end` | string | ISO end date of the active vacation period (empty when none) |

@@ -52,6 +52,13 @@ const RECAP_FREQUENCIES = ["weekly", "monthly", "every_3_months", "every_6_month
 const BADGE_OPERATORS = ["≥", "=", "≤", ">", "<", "≠"];
 const BADGE_OP_VALUES = { "≥": ">=", "=": "==", "≤": "<=", ">": ">", "<": "<", "≠": "!=" };
 // Dialogs that edit one thing open as a side panel, not a centred dialog.
+// Import chores and rewards (CSV): the server's own limits (csv_import.py),
+// checked here first so an oversized file is never sent, and the reasons it
+// can give for a file or a row. Anything else it sent would not be shown.
+const CSV_IMPORT_MAX_ROWS = 500;
+const CSV_IMPORT_MAX_KB = 256;
+const CSV_IMPORT_PROBLEMS = ["empty", "too_big", "too_many_rows", "unreadable", "no_name_column", "no_cost_column"];
+const CSV_IMPORT_REASONS = ["no_name", "exists", "duplicate", "no_cost", "bad_cost", "name_cut", "points_changed", "no_child", "no_child_unassigned", "bad_how_often", "bad_icon"];
 const EDITOR_KINDS = new Set(["child", "chore", "reward", "penalty", "bonus", "raffle", "group", "quest", "challenge", "choice_set", "bounty", "auction", "badge"]);
 
 // The Manual: wiki/ bundled into the integration by scripts/build_manual.py.
@@ -131,6 +138,7 @@ const FIRST_OCCURRENCE = [
   { v: "wait_for_first_occurrence", lk: "panel.first_occ_wait" },
 ];
 
+const HANDOVER_MODES = ["alternating", "random", "balanced", "first_come"];
 const ASSIGNMENT_MODES = [
   { v: "everyone",    lk: "panel.assign_everyone" },
   { v: "alternating", lk: "panel.assign_alternating" },
@@ -724,7 +732,7 @@ class TaskMatePanel extends HTMLElement {
       "Wish match", "Pool match",
       "Raffle tickets", "Raffle called off", "Allowance payout", "Made it right",
       "Quest complete", "Quest reversed", "Challenge complete", "Challenge reversed",
-      "Weekly goal reached", "Weekly goal reversed", "All times done", "Early-bird bonus",
+      "Weekly goal reached", "Weekly goal reversed", "All times done", "Early-bird bonus", "Green bonus",
       "Appeal:", "Sibling check:", "Surprise bonus",
       "Perfect week bonus reversed", "Streak milestone reversed", "Pet shop:",
     ];
@@ -780,6 +788,8 @@ class TaskMatePanel extends HTMLElement {
       ['Made it right:', 'activity.reason_made_it_right'],
       ['Early-bird bonus reversed:', 'activity.reason_early_bird_bonus_reversed'],
       ['Early-bird bonus:', 'activity.reason_early_bird_bonus'],
+      ['Green bonus reversed:', 'activity.reason_green_bonus_reversed'],
+      ['Green bonus:', 'activity.reason_green_bonus'],
       ['All times done reversed:', 'activity.reason_all_times_done_reversed'],
       ['All times done:', 'activity.reason_all_times_done'],
       ['Weekly target bonus reversed:', 'activity.reason_weekly_target_bonus_reversed'],
@@ -1157,9 +1167,11 @@ class TaskMatePanel extends HTMLElement {
     if (act === "answer-help") { this._answerHelp(t.dataset.id); return; }
     if (act && act.startsWith("boost-") && this._boostClick(act, t)) return;
     if (act && act.startsWith("qr-") && this._qrClick(act, t)) return;
+    if (act && act.startsWith("csvi-") && this._csvImportClick(act, t)) return;
     if (act && act.startsWith("petshop-") && this._petShopClick(act, t)) return;
     if (act && act.startsWith("givejar-") && this._giveJarClick(act, t)) return;
     if (act && (act.startsWith("st-") || act.startsWith("bin-") || act.startsWith("shop-")) && this._householdClick(act, t)) return;
+    if (act === "house-try") { this._houseTry(t); return; }
     if (act && act.startsWith("spack-") && this._seasonPackClick(act, t)) return;
     if (act === "appeal-overturn" || act === "appeal-uphold") { this._decideAppeal(t.dataset.id, act === "appeal-overturn"); return; }
     if (act === "reward-delivered") { this._markRewardDelivered(t.dataset.id); return; }
@@ -1381,6 +1393,7 @@ class TaskMatePanel extends HTMLElement {
     if (act === "miss-penalty")  { this._doResolveMiss("apply_mandatory_penalty", t.dataset.id); return; }
     if (act === "miss-postpone") { this._doResolveMiss("postpone_mandatory_chore", t.dataset.id); return; }
     if (act === "miss-dismiss")  { this._doResolveMiss("dismiss_mandatory_chore", t.dataset.id); return; }
+    if (act === "handover-remove") { this._doRemoveHandoverNote(t.dataset.id); return; }
 
     // Bounty board (#931)
     if (act === "bounty-subtab")    { this._bountySubTab = t.dataset.id; this._render(); return; }
@@ -1512,6 +1525,7 @@ class TaskMatePanel extends HTMLElement {
 
     // Notifications tab
     if (act === "notif-set-master")       { this._notifSetMaster(t.dataset.typeId, t.checked); return; }
+    if (act === "notif-set-photo-approval") { this._notifSetPhotoApproval(t.checked); return; }
     if (act === "notif-send-test")        { this._doSendTestNotif(t.dataset.typeId); return; }
     if (act === "notif-set-route")        { this._notifSetRoute(t.dataset.typeId, t.dataset.recipientId, t.checked, t.dataset.time || null); return; }
     if (act === "notif-set-route-time")   { /* handled in _onChange */ return; }
@@ -1849,8 +1863,10 @@ class TaskMatePanel extends HTMLElement {
     if (!t.dataset) return;
     if (this._activeTab === "settings") setTimeout(() => this._paintUnsavedBar(), 0);
     if ("viewAsDesign" in t.dataset) { this._setViewAs("design", t.value); return; }
+    if (t.dataset.houseSwitch || t.dataset.houseEvent || t.dataset.houseColor) { this._houseChanged(t); return; }
     if (t.dataset.fbField) { this._fbInput(t); return; }
     if (t.dataset.libIn) { this._libInput(t, true); return; }
+    if (t.dataset.csviMap) { this._csvImportRemap(t.dataset.csviMap, Number(t.value)); return; }
     if (t.dataset.export) {
       (this._exportDraft || (this._exportDraft = this._exportDefaults()))[t.dataset.export] = t.value || "";
       return;
@@ -1877,6 +1893,12 @@ class TaskMatePanel extends HTMLElement {
       const file = t.files && t.files[0];
       t.value = "";  // allow re-selecting the same file later
       if (file) this._doImportConfig(file);
+      return;
+    }
+    if (t.dataset.role === "csv-import-file") {
+      const file = t.files && t.files[0];
+      t.value = "";
+      if (file) this._csvImportFile(file);
       return;
     }
     if (t.dataset.local === "auction-reveal") {
@@ -3171,6 +3193,7 @@ class TaskMatePanel extends HTMLElement {
       assignment_rotation_weekday: "monday", assignment_rotation_month_day: 1,
       manual_start_child_id: "",
       require_availability: false,
+      handover_notes: false,
       icon: "",
       visibility_entity: "", visibility_state: "on", visibility_operator: "none",
       weather_entity: "", weather_block_conditions: [],
@@ -3181,6 +3204,7 @@ class TaskMatePanel extends HTMLElement {
       created_date: "",
       due_time: "", early_bonus: 0, late_penalty: 0,
       early_bird_time: "", early_bird_points: 0,
+      green_bonus_points: 0,
       mandatory: false, mandatory_penalty_points: 0,
       require_photo: false,
       open_ended: false,
@@ -3506,6 +3530,8 @@ class TaskMatePanel extends HTMLElement {
       assignment_rotation_weekday: DAYS.some(x => x.v === d.assignment_rotation_weekday) ? d.assignment_rotation_weekday : "monday",
       assignment_rotation_month_day: Math.min(31, Math.max(1, Math.round(Number(d.assignment_rotation_month_day) || 1))),
       require_availability: !!d.require_availability,
+      // Handover notes only mean something on a chore that passes between children.
+      handover_notes: !!d.handover_notes && HANDOVER_MODES.includes(d.assignment_mode || "everyone") && !(Number(d.team_size) >= 2),
       visibility_entity: d.visibility_entity || "",
       visibility_state: d.visibility_state || "on",
       visibility_operator: d.visibility_operator || "none",
@@ -3526,6 +3552,9 @@ class TaskMatePanel extends HTMLElement {
       // Early-bird bonus: not for set times or a timed chore; no time = off.
       early_bird_time: setTimes || (d.task_type || "standard") === "timed" ? "" : (d.early_bird_time || "").trim(),
       early_bird_points: Math.min(1000, Math.max(0, Math.round(Number(d.early_bird_points) || 0))),
+      // Green bonus: the same kinds of chore; 0 = off.
+      green_bonus_points: setTimes || (d.task_type || "standard") === "timed" ? 0
+        : Math.min(1000, Math.max(0, Math.round(Number(d.green_bonus_points) || 0))),
       mandatory: !!d.mandatory,
       mandatory_penalty_points: Math.max(0, Number(d.mandatory_penalty_points) || 0),
       require_photo: !!d.require_photo,
@@ -4045,6 +4074,46 @@ class TaskMatePanel extends HTMLElement {
           ${penalty > 0 ? `<button type="button" class="tm-btn tm-btn-sm tm-btn-danger" data-act="miss-penalty" data-id="${this._esc(m.id)}">${this._t("panel.miss_apply_penalty")}</button>` : ""}
         </div>
       </div>`;
+  }
+
+  // ---- Handover notes ----------------------------------------------------
+  // The note a child left on a shared chore for whoever has it next. Listed
+  // on the Activity page while it is waiting; a parent can take it down.
+
+  _handoverNotesCard() {
+    const notes = this._state.handover_notes || [];
+    if (!notes.length) return "";
+    const { childById, choreById } = this._activityMaps();
+    return `
+      <div class="tm-card">
+        <h3 class="tm-section-title">📝 ${this._esc(this._t("panel.handover_title"))} <span class="tm-pill">${notes.length}</span></h3>
+        <div class="tm-handover-list">
+          ${notes.map(n => `
+            <div class="tm-handover-row">
+              <div class="tm-handover-body">
+                <div><strong>${this._esc((choreById[n.chore_id] || {}).name || this._t("panel.activity_deleted_chore"))}</strong>
+                  <span class="tm-meta">· ${this._esc(this._t("panel.handover_from", { name: (childById[n.from] || {}).name || "?" }))}${n.at ? ` · ${this._esc(this._timeAgo(n.at))}` : ""}</span></div>
+                <div class="tm-child-note">“${this._esc(n.text)}”</div>
+              </div>
+              <button type="button" class="tm-btn tm-btn-sm" data-act="handover-remove" data-id="${this._esc(n.chore_id)}">${this._esc(this._t("panel.handover_remove"))}</button>
+            </div>`).join("")}
+        </div>
+      </div>`;
+  }
+
+  // The note a completion carried for the next child, on its activity row.
+  _handoverNoteLine(text) {
+    const note = String(text || "");
+    if (!note) return "";
+    return `<div class="tm-child-note" title="${this._esc(note)}"><span class="tm-child-note-lbl">📝 ${this._esc(this._t("panel.handover_left"))}</span> “${this._esc(note)}”</div>`;
+  }
+
+  async _doRemoveHandoverNote(choreId) {
+    if (!choreId) return;
+    const { ok, err } = await this._callService("clear_handover_note", { chore_id: choreId });
+    if (!ok) { this._showToast("err", this._t("panel.toast_save_failed", { error: err })); return; }
+    await this._fetchState();
+    this._showToast("ok", this._t("panel.handover_removed"));
   }
 
   async _doResolveMiss(service, missId) {
@@ -4725,6 +4794,289 @@ class TaskMatePanel extends HTMLElement {
     }
   }
 
+  // ---- Import chores and rewards (CSV) ---------------------------------
+  // Two steps in one dialog: the file, then a check of every row. The check
+  // comes from the server and writes nothing; only "Import" saves, and the
+  // server checks every row again when it does. The file's text is only
+  // ever shown escaped: nothing in it is run.
+
+  _renderImportData() {
+    return `
+            <div class="tm-setting-row">
+              <div class="tm-setting-label">${this._t("panel.import_title")}<small>${this._t("panel.import_hint")}</small></div>
+            </div>
+            <div class="tm-period-actions">
+              <button type="button" class="tm-btn" data-act="csvi-open"><ha-icon icon="mdi:file-import-outline"></ha-icon> ${this._t("panel.import_open")}</button>
+            </div>`;
+  }
+
+  _csvImportData() {
+    return this._dialog && this._dialog.kind === "csv-import" ? this._dialog.data : null;
+  }
+
+  /**
+   * Reads CSV text the way the server does: byte-order mark off, comma or
+   * semicolon (whichever the first row uses more), quoted fields. Used to
+   * turn away an empty, oversized or over-long file before it is sent.
+   */
+  _csvParse(text) {
+    let s = String(text == null ? "" : text);
+    if (s.length > CSV_IMPORT_MAX_KB * 1024) return { problem: "too_big", max: CSV_IMPORT_MAX_KB };
+    s = s.replace(/^\uFEFF+/, "");
+    const first = s.split(/\r\n|\n|\r/).find(l => l.trim()) || "";
+    let commas = 0, semis = 0, quoted = false;
+    for (const ch of first) {
+      if (ch === '"') quoted = !quoted;
+      else if (!quoted && ch === ",") commas++;
+      else if (!quoted && ch === ";") semis++;
+    }
+    const sep = semis > commas ? ";" : ",";
+    const rows = [];
+    let row = [], cell = "";
+    quoted = false;
+    for (let i = 0; i < s.length; i++) {
+      const ch = s[i];
+      if (quoted) {
+        if (ch !== '"') cell += ch;
+        else if (s[i + 1] === '"') { cell += '"'; i++; }
+        else quoted = false;
+      } else if (ch === '"' && cell === "") quoted = true;
+      else if (ch === sep) { row.push(cell); cell = ""; }
+      else if (ch === "\n" || ch === "\r") {
+        if (ch === "\r" && s[i + 1] === "\n") i++;
+        row.push(cell); rows.push(row); row = []; cell = "";
+      } else cell += ch;
+    }
+    if (cell !== "" || row.length) { row.push(cell); rows.push(row); }
+    const full = rows.filter(r => r.some(c => c.trim()));
+    if (full.length < 2) return { problem: "empty" };
+    const count = full.length - 1;
+    if (count > CSV_IMPORT_MAX_ROWS) return { problem: "too_many_rows", count, max: CSV_IMPORT_MAX_ROWS };
+    return { headers: full[0].map(h => h.trim()), count };
+  }
+
+  _csvImportProblem(p) {
+    if (!p || !CSV_IMPORT_PROBLEMS.includes(p.problem)) return "";
+    return this._t(`panel.import_err_${p.problem}`, { count: this._fmtNum(p.count || 0), max: this._fmtNum(p.max || 0) });
+  }
+
+  _csvImportReason(r) {
+    if (!r || !CSV_IMPORT_REASONS.includes(r.code)) return "";
+    return this._t(`panel.import_reason_${r.code}`, {
+      value: String(r.value == null ? "" : r.value), name: String(r.name == null ? "" : r.name),
+      used: this._fmtNum(Number(r.used) || 0), max: this._fmtNum(Number(r.max) || 0),
+    });
+  }
+
+  _csvImportOpen() {
+    this._openDialog({ kind: "csv-import", data: { step: 1, kind: "chores", text: "", file: "", plan: null, result: null, err: "", busy: false } });
+    // Nothing is saved until Import, so closing never asks about unsaved changes.
+    this._dialogInitialHash = null;
+  }
+
+  async _csvImportFile(file) {
+    const d = this._csvImportData();
+    if (!d) return;
+    // A byte can't be more than one character, so this is safe to refuse unread.
+    if (file.size > CSV_IMPORT_MAX_KB * 1024 * 4) {
+      d.err = this._csvImportProblem({ problem: "too_big", max: CSV_IMPORT_MAX_KB });
+      this._render();
+      return;
+    }
+    const text = await file.text().catch(() => "");
+    if (this._csvImportData() !== d) return;
+    d.text = text;
+    d.file = String(file.name || "");
+    d.err = text ? "" : this._csvImportProblem({ problem: "unreadable" });
+    this._render();
+  }
+
+  /** A starter file with the column names the import matches on its own. */
+  _csvImportTemplate(kind) {
+    const lines = kind === "rewards"
+      ? ["name,cost", "Ice cream,30", "Cinema trip,120"]
+      : ["name,points,who,how often,icon", "Feed the cat,5,everyone,daily,mdi:cat", 'Hoover the stairs,15,,"sat, sun",mdi:vacuum', "Wash the car,20,,weekly,"];
+    try {
+      const blob = new Blob(["\uFEFF" + lines.join("\r\n") + "\r\n"], { type: "text/csv;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `taskmate-${kind === "rewards" ? "rewards" : "chores"}-template.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch (e) {
+      this._showToast("err", String(e));
+    }
+  }
+
+  /** Ask the server what importing the file would do. Writes nothing. */
+  async _csvImportCheck(mapping = null) {
+    const d = this._csvImportData();
+    if (!d || d.busy) return;
+    const local = this._csvParse(d.text);
+    if (local.problem) { d.err = this._csvImportProblem(local); this._render(); return; }
+    d.busy = true; d.err = "";
+    this._render();
+    const msg = { type: "taskmate/import/csv_preview", kind: d.kind, content: d.text };
+    if (mapping) msg.mapping = mapping;
+    const { ok, err, res } = await this._callWS(msg);
+    if (this._csvImportData() !== d) return;
+    d.busy = false;
+    if (!ok || !res) { d.err = err || ""; this._render(); return; }
+    const columnProblem = res.problem === "no_name_column" || res.problem === "no_cost_column";
+    if (res.problem && !columnProblem) { d.err = this._csvImportProblem(res); this._render(); return; }
+    d.plan = res;
+    d.step = 2;
+    this._render();
+  }
+
+  _csvImportRemap(field, index) {
+    const d = this._csvImportData();
+    if (!d || !d.plan || d.busy) return;
+    const mapping = { ...(d.plan.mapping || {}) };
+    if (!(field in mapping)) return;
+    mapping[field] = Number.isInteger(index) && index >= 0 ? index : -1;
+    this._csvImportCheck(mapping);
+  }
+
+  async _csvImportRun() {
+    const d = this._csvImportData();
+    if (!d || d.busy || !d.plan || d.plan.problem || !d.plan.add) return;
+    d.busy = true; d.err = "";
+    this._render();
+    const { ok, err, res } = await this._callWS({ type: "taskmate/import/csv", kind: d.kind, content: d.text, mapping: d.plan.mapping });
+    const open = this._csvImportData() === d;
+    d.busy = false;
+    if (!ok || !res) {
+      if (open) { d.err = err || ""; this._render(); } else this._showToast("err", err);
+      return;
+    }
+    if (res.added) await this._fetchState();
+    const done = this._t(`panel.import_done_${d.kind}`, { added: this._fmtNum(res.added || 0), skipped: this._fmtNum(res.skipped || 0) });
+    if (!open) { this._showToast("ok", done); return; }
+    if (res.problem) { d.err = this._csvImportProblem(res); this._render(); return; }
+    d.result = res;
+    d.step = 3;
+    this._render();
+  }
+
+  _csvImportClick(act, t) {
+    if (act === "csvi-open") { this._csvImportOpen(); return true; }
+    const d = this._csvImportData();
+    if (!d) return false;
+    switch (act) {
+      case "csvi-kind": d.kind = t.dataset.id === "rewards" ? "rewards" : "chores"; d.err = ""; break;
+      case "csvi-file": this.querySelector("[data-role='csv-import-file']")?.click(); return true;
+      case "csvi-template": this._csvImportTemplate(d.kind); return true;
+      case "csvi-next": this._csvImportCheck(); return true;
+      case "csvi-back": d.step = 1; d.plan = null; d.err = ""; break;
+      case "csvi-run": this._csvImportRun(); return true;
+      default: return false;
+    }
+    this._render();
+    return true;
+  }
+
+  /** The rows of a check or a finished import, one line each with what happened. */
+  _csvImportTable(plan, done) {
+    const chores = plan.kind !== "rewards";
+    const tag = (row) => {
+      const why = (row.reasons || []).map(r => this._csvImportReason(r)).filter(Boolean).join("; ");
+      if (row.status === "skipped") return `<span class="tm-pill tm-pill-danger">${this._esc(this._t("panel.import_tag_skipped", { reason: why }))}</span>`;
+      if (row.status === "changed") return `<span class="tm-pill tm-pill-warn">${this._esc(why)}</span>`;
+      return `<span class="tm-pill tm-pill-success">${this._esc(this._t(done ? "panel.import_tag_added" : "panel.import_tag_ok"))}</span>`;
+    };
+    const cell = (row, key) => this._esc((row.cells && row.cells[key]) || "");
+    return `
+      <div class="tm-table-wrap tm-csvi-rows">
+        <table class="tm-table">
+          <thead><tr>
+            <th>${this._t("panel.common_name")}</th>
+            ${chores
+              ? `<th class="tm-csvi-num">${this._t("panel.common_points")}</th><th>${this._t("panel.import_col_who")}</th><th>${this._t("panel.import_col_how_often")}</th>`
+              : `<th class="tm-csvi-num">${this._t("wizard.cost")}</th>`}
+            <th>${this._t("panel.import_col_result")}</th>
+          </tr></thead>
+          <tbody>
+            ${(plan.rows || []).map(row => `<tr>
+              <td class="tm-csvi-wrap">${this._esc(row.name || "")}</td>
+              ${chores
+                ? `<td class="tm-csvi-num">${cell(row, "points")}</td><td class="tm-csvi-wrap">${cell(row, "who")}</td><td class="tm-csvi-wrap">${cell(row, "how_often")}</td>`
+                : `<td class="tm-csvi-num">${cell(row, "cost")}</td>`}
+              <td class="tm-csvi-wrap">${tag(row)}</td>
+            </tr>`).join("")}
+          </tbody>
+        </table>
+      </div>`;
+  }
+
+  _renderCsvImportDialog() {
+    const d = this._dialog.data;
+    const name = this._t(d.kind === "rewards" ? "panel.import_dialog_rewards" : "panel.import_dialog_chores");
+    const err = `<div class="tm-csvi-err" role="alert">${this._esc(d.err || "")}</div>`;
+    const busy = d.busy ? "disabled" : "";
+    if (d.step === 3 && d.result) {
+      const r = d.result;
+      const body = `
+        <p class="tm-csvi-sum" role="status">${this._esc(this._t(`panel.import_done_${d.kind}`, { added: this._fmtNum(r.added || 0), skipped: this._fmtNum(r.skipped || 0) }))}</p>
+        ${this._csvImportTable(r, true)}`;
+      return this._dialogShell(name, body,
+        `<button type="button" class="tm-btn tm-btn-raised" data-act="close-dialog">${this._t("panel.btn_close")}</button>`, { wide: true });
+    }
+    if (d.step === 2 && d.plan) {
+      const p = d.plan;
+      const fields = d.kind === "rewards" ? ["name", "cost"] : ["name", "points", "who", "how_often", "icon"];
+      const label = { name: "panel.common_name", points: "panel.common_points", who: "panel.import_col_who", how_often: "panel.import_col_how_often", icon: "panel.penbon_icon_label", cost: "wizard.cost" };
+      const headers = p.headers || [];
+      const problem = this._csvImportProblem(p);
+      const body = `
+        <div class="tm-field">
+          <span class="tm-field-label">${this._t("panel.import_map_title")}</span>
+          <div class="tm-csvi-map">
+            ${fields.map(f => `<label>${this._t(label[f])}
+              <select class="tm-select" data-csvi-map="${f}" ${busy}>
+                <option value="-1">${this._t("panel.import_map_none")}</option>
+                ${headers.map((h, i) => `<option value="${i}" ${(p.mapping || {})[f] === i ? "selected" : ""}>${this._esc(h || `#${i + 1}`)}</option>`).join("")}
+              </select></label>`).join("")}
+          </div>
+        </div>
+        ${problem ? `<div class="tm-csvi-err" role="alert">${this._esc(problem)}</div>` : `
+        <p class="tm-csvi-sum" role="status">${this._esc(this._t("panel.import_summary", { add: this._fmtNum(p.add || 0), changed: this._fmtNum(p.changed || 0), skipped: this._fmtNum(p.skipped || 0) }))}</p>
+        ${this._csvImportTable(p, false)}`}
+        ${err}`;
+      const title = `${name} · ${this._t("panel.import_step", { n: 2, total: 2 })}`;
+      return this._dialogShell(title, body,
+        `<button type="button" class="tm-btn" data-act="csvi-back" ${busy}>${this._t("wizard.back")}</button>
+         <button type="button" class="tm-btn tm-btn-raised" data-act="csvi-run" ${d.busy || problem || !p.add ? "disabled" : ""}><ha-icon icon="mdi:file-import-outline"></ha-icon>${this._esc(this._t(`panel.import_run_${d.kind}`, { count: this._fmtNum(p.add || 0) }))}</button>`, { wide: true });
+    }
+    const chip = (id, labelKey) =>
+      `<button type="button" class="tm-chip-btn ${d.kind === id ? "tm-chip-on" : ""}" aria-pressed="${d.kind === id}" data-act="csvi-kind" data-id="${id}">${this._t(labelKey)}</button>`;
+    const body = `
+      <p class="tm-meta">${this._t("panel.import_intro", { max: this._fmtNum(CSV_IMPORT_MAX_ROWS) })}</p>
+      <div class="tm-field">
+        <span class="tm-field-label">${this._t("panel.export_what")}</span>
+        <div class="tm-chip-row">${chip("chores", "library.tab_chores")}${chip("rewards", "library.tab_rewards")}</div>
+        <span class="tm-field-hint">${this._t(`panel.import_columns_${d.kind}`)}</span>
+      </div>
+      <div class="tm-field">
+        <div class="tm-chip-row">
+          <button type="button" class="tm-btn tm-btn-sm" data-act="csvi-file"><ha-icon icon="mdi:upload"></ha-icon> ${this._t("panel.import_choose_file")}</button>
+          <button type="button" class="tm-btn tm-btn-sm" data-act="csvi-template"><ha-icon icon="mdi:download"></ha-icon> ${this._t("panel.import_template")}</button>
+          <input type="file" accept=".csv,text/csv,text/plain" data-role="csv-import-file" style="display:none">
+        </div>
+        ${d.file ? `<span class="tm-csvi-file">${this._esc(d.file)}</span>` : ""}
+      </div>
+      <div class="tm-field">
+        <span class="tm-field-label">${this._t("panel.import_paste_label")}</span>
+        <textarea class="tm-input tm-csvi-text" data-field="text" rows="7" dir="ltr" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="${this._esc(this._t("panel.import_paste_label"))}">${this._esc(d.text || "")}</textarea>
+      </div>
+      ${err}`;
+    const title = `${name} · ${this._t("panel.import_step", { n: 1, total: 2 })}`;
+    return this._dialogShell(title, body,
+      `<button type="button" class="tm-btn" data-act="close-dialog">${this._t("panel.btn_cancel")}</button>
+       <button type="button" class="tm-btn tm-btn-raised" data-act="csvi-next" ${busy}>${this._t("panel.import_next")}</button>`, { wide: true });
+  }
+
   async _icsShow() {
     const { ok, err, res } = await this._callWS({ type: "taskmate/calendar/get_ics_url" });
     if (!ok || !res) { this._showToast("err", this._t("panel.toast_save_failed", { error: err })); return; }
@@ -5000,6 +5352,12 @@ class TaskMatePanel extends HTMLElement {
   async _notifSetPresenceArrival(value) {
     const n = Math.max(0, Math.min(1440, Math.round(Number(value))));
     const { ok, err } = await this._callWS({ type: "taskmate/notifications/set_presence_arrival", min_away_minutes: Number.isFinite(n) ? n : 30 });
+    if (!ok) this._showToast("err", this._t("panel.toast_save_failed", { error: err }));
+    await this._fetchState();
+  }
+
+  async _notifSetPhotoApproval(enabled) {
+    const { ok, err } = await this._callWS({ type: "taskmate/notifications/set_photo_approval", enabled: !!enabled });
     if (!ok) this._showToast("err", this._t("panel.toast_save_failed", { error: err }));
     await this._fetchState();
   }
@@ -6619,6 +6977,7 @@ class TaskMatePanel extends HTMLElement {
       points: c.points_awarded,
       // What the child wrote when they submitted it (#1283).
       child_note: c.note || "", suggested_points: c.suggested_points || 0,
+      handover_note: c.handover_note || "",
     }));
     claims.filter(c => c.approved && this._childInScope(c.child_id)).forEach(c => events.push({
       ts: c.approved_at || c.claimed_at, kind: "claim", child_id: c.child_id, claim_id: c.wish_id ? "" : c.id,
@@ -6651,6 +7010,7 @@ class TaskMatePanel extends HTMLElement {
               <div><strong>${this._esc(ev.child)}</strong> · ${this._esc(ev.label)}${ev.kind === "completion" && ev.completion_id ? ` ${this._inspSlot(ev.completion_id)}` : ""}${ev.kind === "claim" && ev.claim_id ? ` <button type="button" class="tm-btn tm-btn-sm tm-voucher-btn" data-act="print-voucher" data-id="${this._esc(ev.claim_id)}" title="${this._t("panel.voucher_print")}" aria-label="${this._t("panel.voucher_print")}">🖨️</button>` : ""}</div>
               ${ev.note ? `<div class="tm-meta tm-insp-note">“${this._esc(ev.note)}”</div>` : ""}
               ${ev.kind === "completion" ? this._childNoteLines({ note: ev.child_note, suggested_points: ev.suggested_points }) : ""}
+              ${ev.kind === "completion" ? this._handoverNoteLine(ev.handover_note) : ""}
             </div>
             <div class="tm-timeline-points ${ev.points >= 0 ? 'tm-pos' : 'tm-neg'} tm-numeric">${ev.points == null ? "" : `${ev.points >= 0 ? '+' : ''}${this._fmtNum(this._num(ev.points))}`}</div>
           </div>
@@ -6712,6 +7072,7 @@ class TaskMatePanel extends HTMLElement {
             <div class="tm-approval-line">${this._t("panel.activity_completed_text", {child: this._esc((child && child.name) || "?"), chore: this._esc(choreName)})}</div>
             <div class="tm-meta">${this._timeAgo(c.completed_at)} · ${this._fmtNum(chorePoints)} ${this._t("panel.activity_points")}${redoIds.has(c.id) ? ` · ${this._esc(this._t("panel.insp_redo_queue"))}` : ""}</div>
             ${this._childNoteLines(c)}
+            ${this._handoverNoteLine(c.handover_note)}
             ${this._siblingNoteLine(c, childById)}
             ${this._praiseRow(c.id)}
           </div>
@@ -6838,6 +7199,8 @@ class TaskMatePanel extends HTMLElement {
           <div class="tm-approval-list">${queue.html}</div>
         `}
       </div>
+
+      ${this._handoverNotesCard()}
 
       <!-- Recent activity feed -->
       <div class="tm-card">
@@ -7128,6 +7491,41 @@ class TaskMatePanel extends HTMLElement {
        <button type="button" class="tm-btn tm-btn-raised" data-act="boost-rule-save">${this._t("panel.btn_save")}</button>`);
   }
 
+  // Green bonus: is a "green now" source chosen (the feature is hidden without one).
+  _greenSourceSet() {
+    return /^(binary_sensor|sensor)\.[a-z0-9_]+$/.test((this._state && this._state.settings && this._state.settings.green_source_entity) || "");
+  }
+
+  // Green window: the one family-wide source that says "power is green now".
+  // A binary sensor needs nothing else; a number sensor needs a side and a value.
+  _renderGreenSettings(s) {
+    const entity = this._settingsEntityDraft?.green_source_entity ?? (s.green_source_entity || "");
+    const numeric = entity.startsWith("sensor.");
+    const direction = s.green_source_direction === "above" ? "above" : "below";
+    const threshold = Number.isFinite(Number(s.green_source_threshold)) ? Number(s.green_source_threshold) : 0;
+    const unit = numeric ? (this._hass?.states?.[entity]?.attributes?.unit_of_measurement || "") : "";
+    return `
+        <div class="tm-section">
+          <div class="tm-section-head"><div><h3>${this._t("panel.green_title")}</h3><p class="tm-meta">${this._t("panel.green_hint")}</p></div></div>
+          <div class="tm-section-body">
+            <div class="tm-tour-speaker">
+              ${this._entityPickerField(this._t("panel.green_source_label"), "green_source_entity", entity, ["binary_sensor", "sensor"], this._t("panel.green_source_hint"))}
+            </div>
+            ${numeric ? `
+            <div class="tm-setting-row">
+              <div class="tm-setting-label">${this._t("panel.green_direction_label")}</div>
+              <select class="tm-select" data-setting="green_source_direction">
+                ${["below", "above"].map(v => `<option value="${v}" ${v === direction ? "selected" : ""}>${this._esc(this._t("panel.green_direction_" + v))}</option>`).join("")}
+              </select>
+            </div>
+            <div class="tm-setting-row">
+              <div class="tm-setting-label">${this._t("panel.green_threshold_label")}${unit ? `<small>${this._esc(unit)}</small>` : ""}</div>
+              <input type="number" class="tm-input" step="any" data-setting="green_source_threshold" value="${threshold}">
+            </div>` : ""}
+          </div>
+        </div>`;
+  }
+
   _renderBoostSettings(s) {
     const cand = this._state.boost_wake_candidates || { screens: [], devices: [] };
     const screens = s.boost_wake_screens || [];
@@ -7402,6 +7800,130 @@ class TaskMatePanel extends HTMLElement {
         </div>`;
   }
 
+  // Around the house: chosen lights flash and a speaker says well done.
+  // Every change here saves at once (no Save button), so "Try it" always
+  // runs exactly what is on screen.
+  _houseEvents() { return ["approved", "badge", "reward", "family_goal"]; }
+
+  _houseConfig() {
+    const raw = (this._state && this._state.settings && this._state.settings.house_celebrations) || {};
+    const defaults = { approved: "#2ecc71", badge: "#f1c40f", reward: "#9b59b6", family_goal: "#3498db" };
+    const rawEvents = raw.events || {};
+    const events = {};
+    for (const k of this._houseEvents()) {
+      const row = rawEvents[k] || {};
+      events[k] = { on: row.on !== false, color: /^#[0-9a-f]{6}$/.test(row.color || "") ? row.color : defaults[k] };
+    }
+    return {
+      enabled: raw.enabled === true,
+      lights: Array.isArray(raw.lights) ? raw.lights.filter(e => typeof e === "string" && e.startsWith("light.")) : [],
+      speaker: typeof raw.speaker === "string" && raw.speaker.startsWith("media_player.") ? raw.speaker : "",
+      quiet_hours: raw.quiet_hours !== false,
+      child_colors: raw.child_colors === true,
+      events,
+    };
+  }
+
+  _renderHouseSettings() {
+    const c = this._houseConfig();
+    const colorLabel = this._esc(this._t("panel.house_color"));
+    const rows = this._houseEvents().map(k => `
+            <div class="tm-setting-row">
+              <div class="tm-setting-label">${this._t(`panel.house_event_${k}`)}<small>${this._t(`panel.house_event_${k}_hint`)}</small></div>
+              <span class="tm-house-ctl">
+                <input type="color" class="tm-house-color" data-house-color="${k}" value="${this._esc(c.events[k].color)}" aria-label="${colorLabel}" title="${colorLabel}">
+                <ha-switch data-house-event="${k}" ${c.events[k].on ? "checked" : ""}></ha-switch>
+              </span>
+            </div>`).join("");
+    return `
+        <div class="tm-section">
+          <div class="tm-section-head"><div><h3>${this._t("panel.house_title")}</h3><p class="tm-meta">${this._t("panel.house_hint")}</p></div></div>
+          <div class="tm-section-body">
+            <div class="tm-setting-row">
+              <div class="tm-setting-label">${this._t("panel.house_enabled")}</div>
+              <ha-switch data-house-switch="enabled" ${c.enabled ? "checked" : ""}></ha-switch>
+            </div>
+            <div class="tm-setting-row tm-setting-top">
+              <div class="tm-setting-label">${this._t("panel.house_lights")}<small>${this._t("panel.house_lights_hint")}</small></div>
+              <div class="tm-list-body">
+                <div class="tm-allowlist">${this._listChips("_list:house_lights", c.lights, "panel.house_no_lights")}</div>
+                ${this._entityPickerField("", "_list:house_lights", "", ["light"], this._t("panel.house_add_light"))}
+              </div>
+            </div>
+            <div class="tm-setting-row tm-setting-top">
+              <div class="tm-setting-label">${this._t("panel.house_speaker")}<small>${this._t("panel.house_speaker_hint")}</small></div>
+              <div class="tm-list-body">
+                ${c.speaker
+                  ? `<div class="tm-allowlist">${this._listChips("_list:house_speaker", [c.speaker], "panel.house_add_speaker")}</div>`
+                  : this._entityPickerField("", "_list:house_speaker", "", ["media_player"], this._t("panel.house_add_speaker"))}
+              </div>
+            </div>
+            <div class="tm-setting-row"><div class="tm-setting-label"><b>${this._t("panel.house_when")}</b></div></div>${rows}
+            <div class="tm-setting-row">
+              <div class="tm-setting-label">${this._t("panel.house_child_colors")}<small>${this._t("panel.house_child_colors_hint")}</small></div>
+              <ha-switch data-house-switch="child_colors" ${c.child_colors ? "checked" : ""}></ha-switch>
+            </div>
+            <div class="tm-setting-row">
+              <div class="tm-setting-label">${this._t("panel.house_quiet")}<small>${this._t("panel.house_quiet_hint")}</small></div>
+              <ha-switch data-house-switch="quiet_hours" ${c.quiet_hours ? "checked" : ""}></ha-switch>
+            </div>
+            <div class="tm-setting-row">
+              <div class="tm-setting-label"></div>
+              <button type="button" class="tm-btn" data-act="house-try">${this._t("panel.house_try")}</button>
+            </div>
+          </div>
+        </div>`;
+  }
+
+  async _houseSave(patch, rerender = false) {
+    const next = { ...this._houseConfig(), ...patch };
+    const { ok, err } = await this._callWS({ type: "taskmate/update_settings", house_celebrations: next });
+    if (!ok) {
+      // Put the switch or colour back to what is really saved.
+      this._showToast("err", this._t("panel.toast_save_failed", { error: err }));
+      this._render();
+      return false;
+    }
+    if (!this._state.settings) this._state.settings = {};
+    this._state.settings.house_celebrations = next;
+    if (rerender) this._render();
+    return true;
+  }
+
+  // A switch or a colour changed. Saved without a re-render, so unsaved
+  // edits elsewhere on the Settings page survive.
+  _houseChanged(t) {
+    const c = this._houseConfig();
+    if (t.dataset.houseSwitch) return this._houseSave({ [t.dataset.houseSwitch]: !!t.checked });
+    const kind = t.dataset.houseEvent || t.dataset.houseColor;
+    if (!c.events[kind]) return Promise.resolve(false);
+    const row = { ...c.events[kind] };
+    if (t.dataset.houseEvent) row.on = !!t.checked;
+    else if (/^#[0-9a-f]{6}$/i.test(t.value || "")) row.color = t.value.toLowerCase();
+    return this._houseSave({ events: { ...c.events, [kind]: row } });
+  }
+
+  _houseListEdit(which, value, add) {
+    const c = this._houseConfig();
+    if (which === "house_speaker") return this._houseSave({ speaker: add ? value : "" }, true);
+    const lights = c.lights.filter(e => e !== value);
+    if (add) lights.push(value);
+    return this._houseSave({ lights }, true);
+  }
+
+  async _houseTry(btn) {
+    if (btn) btn.disabled = true;
+    const { ok, res, err } = await this._callWS({ type: "taskmate/house_celebrations/try" });
+    if (btn) btn.disabled = false;
+    if (!ok) { this._showToast("err", this._t("panel.toast_save_failed", { error: err })); return; }
+    const r = res || {};
+    if (r.reason === "nothing_chosen") this._showToast("err", this._t("panel.house_try_nothing"));
+    else if (r.reason) this._showToast("err", this._t("panel.house_try_busy"));
+    else if (r.speech_error) this._showToast("err", this._t("panel.house_try_speech_failed", { error: r.speech_error }));
+    else if (!r.lights && !r.spoke) this._showToast("err", this._t("panel.house_try_none"));
+    else this._showToast("ok", this._t("panel.house_try_ok"));
+  }
+
   // Kid onboarding tour: the switches, the speaker the steps are read on,
   // and each child's status with a "Show again" that clears it.
   _renderTourSettings(s) {
@@ -7476,6 +7998,7 @@ class TaskMatePanel extends HTMLElement {
 
   async _editListSetting(field, value, add) {
     const parts = field.split(":");
+    if (parts[1] === "house_lights" || parts[1] === "house_speaker") { await this._houseListEdit(parts[1], value, add); return; }
     const settings = this._state.settings || {};
     let payload;
     if (parts[1] === "bin_day_calendars") {
@@ -16349,6 +16872,8 @@ class TaskMatePanel extends HTMLElement {
           </div>
         </div>
 
+        ${this._renderHouseSettings()}
+
         <div class="tm-section">
           <div class="tm-section-head"><div><h3>${this._t("panel.settings_avatars_title")}</h3></div></div>
           <div class="tm-section-body">
@@ -16402,6 +16927,7 @@ class TaskMatePanel extends HTMLElement {
               <input type="file" accept="application/json,.json" data-role="config-import-file" style="display:none">
             </div>
             ${this._renderExportData()}
+            ${this._renderImportData()}
           </div>
         </div>
 
@@ -16477,6 +17003,7 @@ class TaskMatePanel extends HTMLElement {
         </div>
         ${this._renderRewardExtrasSettings(s)}
         ${this._renderBoostSettings(s)}
+        ${this._renderGreenSettings(s)}
         ${this._renderScreenTimeSettings(s)}
         ${this._renderBinDaySettings(s)}
         ${this._renderShoppingJobsSettings(s)}
@@ -16699,6 +17226,12 @@ class TaskMatePanel extends HTMLElement {
                   <input type="number" min="1" max="1440" class="tm-notif-time-input" value="${this._esc(String(settings.mandatory_escalation_reminder_minutes || 30))}" data-act="notif-set-escalation" data-esc-field="reminder_minutes" style="display:inline;margin:0;width:70px">
                   ${this._t("panel.notif_escalation_minutes_suffix")}
                 </div>
+              ` : ""}
+              ${t.id === "pending_chore_approval" ? `
+                <label class="tm-meta" style="margin-top:6px;display:flex;align-items:flex-start;gap:10px;cursor:pointer">
+                  <input type="checkbox" class="tm-notif-switch" data-act="notif-set-photo-approval" ${settings.notification_photo_approval === false ? "" : "checked"}>
+                  <span>${this._t("panel.notif_photo_approval_label")}</span>
+                </label>
               ` : ""}
               ${t.id === "presence_arrival" ? `
                 <div class="tm-meta" style="margin-top:6px;display:flex;align-items:center;gap:8px">
@@ -17470,6 +18003,7 @@ class TaskMatePanel extends HTMLElement {
     if (this._dialog.kind === "bounty")       return this._renderBountyDialog();
     if (this._dialog.kind === "boost")        return this._renderBoostDialog();
     if (this._dialog.kind === "qr-sheet")     return this._renderQrSheetDialog();
+    if (this._dialog.kind === "csv-import")   return this._renderCsvImportDialog();
     if (this._dialog.kind === "boost-rule")   return this._renderBoostRuleDialog();
     if (this._dialog.kind === "pet-item")     return this._renderPetItemDialog();
     if (this._dialog.kind === "give-cause")   return this._renderGiveCauseDialog();
@@ -18163,6 +18697,11 @@ class TaskMatePanel extends HTMLElement {
             ${this._field(this._t("panel.chore_early_bird_points_label"), "early_bird_points", d.early_bird_points || 0, "number",
               this._esc(this._t("panel.chore_early_bird_points_hint")))}
           </div>`,
+          // Green bonus: only once a green source is chosen in Settings.
+          isTimedTask || d._freq === "set" || !this._greenSourceSet() ? "" : `<div class="tm-field-row">
+            ${this._field(this._t("panel.chore_green_bonus_label"), "green_bonus_points", d.green_bonus_points || 0, "number",
+              this._esc(this._t("panel.chore_green_bonus_hint")))}
+          </div>`,
           `<div class="tm-field-row">
             ${this._select(this._t("panel.chore_difficulty_label"), "difficulty", d.difficulty || "medium", [
               { v: "easy", l: this._t("panel.difficulty_easy") },
@@ -18202,6 +18741,9 @@ class TaskMatePanel extends HTMLElement {
             this._t("panel.chore_rotation_hint")
           ) : "",
           d.assignment_mode === "alternating" ? this._choreRotationPeriodFields(d) : "",
+          HANDOVER_MODES.includes(d.assignment_mode || "everyone") && !(Number(d.team_size) >= 2)
+            ? this._switch(this._t("panel.chore_handover_label"), "handover_notes", d.handover_notes,
+              this._t("panel.chore_handover_hint")) : "",
         ]),
         section("when", [
           isTimedTask ? "" : this._choreFreqField(d),
@@ -20809,6 +21351,8 @@ class TaskMatePanel extends HTMLElement {
       .tm-pill-timelock ha-icon { --mdc-icon-size: 13px; vertical-align: -2px; }
       .tm-pill-jackpot { background: var(--tm-gold-soft);     color: var(--tm-gold);        border-color: color-mix(in srgb, var(--tm-gold), transparent 75%); }
       .tm-pill-muted   { background: var(--tm-surface-2);     color: var(--tm-text-muted);  border-color: var(--tm-border); }
+      .tm-house-ctl { display: inline-flex; align-items: center; gap: 12px; flex-shrink: 0; }
+      .tm-house-color { width: 44px; height: 44px; padding: 4px; border: 1px solid var(--tm-border); border-radius: 10px; background: var(--tm-surface-0); cursor: pointer; }
       .tm-tour-speaker { padding: 12px 20px 4px; }
       .tm-tour-kids { padding: 8px 20px 0; }
       .tm-tour-kids h4 { margin: 8px 0 4px; font-size: 13px; font-weight: 600; }
@@ -21492,6 +22036,9 @@ class TaskMatePanel extends HTMLElement {
         display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden;
       }
       .tm-child-note-lbl { font-weight: 600; }
+      .tm-handover-list { display: flex; flex-direction: column; gap: 10px; }
+      .tm-handover-row { display: flex; align-items: flex-start; gap: 12px; }
+      .tm-handover-body { flex: 1; min-width: 0; }
       .tm-heat-wrap { display: flex; flex-wrap: wrap; gap: 18px 28px; margin-top: 12px; align-items: flex-start; }
       .tm-heat-name { font-weight: 600; margin-bottom: 6px; display: flex; flex-direction: column; gap: 2px; }
       .tm-heat-grid { display: grid; grid-template-columns: repeat(7, 16px); gap: 3px; }
@@ -22693,6 +23240,19 @@ class TaskMatePanel extends HTMLElement {
       }
       .tm-qr-preview:empty { display: none; }
       .tm-qr-preview.tm-qr-bad { color: var(--error-color, #b3261e); }
+      /* Import chores and rewards (CSV) */
+      .tm-csvi-text { width: 100%; box-sizing: border-box; min-height: 130px; resize: vertical; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12.5px; line-height: 1.45; white-space: pre; overflow: auto; }
+      .tm-csvi-file { font-size: 12.5px; color: var(--tm-text-muted); overflow-wrap: anywhere; }
+      .tm-csvi-err { color: var(--error-color, #b3261e); font-size: 13px; margin-top: 8px; }
+      .tm-csvi-err:empty { display: none; }
+      .tm-csvi-map { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px 12px; }
+      .tm-csvi-map label { display: flex; flex-direction: column; gap: 3px; font-size: 11.5px; color: var(--tm-text-faint); min-width: 0; }
+      .tm-csvi-map .tm-select { width: 100%; }
+      .tm-csvi-sum { font-size: 13px; color: var(--tm-text-muted); margin: 12px 0 8px; }
+      .tm-table-wrap.tm-csvi-rows { max-height: 44vh; overflow-y: auto; }
+      .tm-csvi-rows td.tm-csvi-wrap { white-space: normal; overflow-wrap: anywhere; min-width: 110px; }
+      .tm-csvi-rows .tm-pill { white-space: normal; text-align: start; }
+      .tm-csvi-rows .tm-csvi-num { text-align: end; font-variant-numeric: tabular-nums; }
       .tm-boost-preview { background: #fff8ef; border: 1px dashed #ffc778; border-radius: 10px; padding: 10px 12px; color: #6b3a00; font-size: .92rem; }
       .tm-setting-top { align-items: flex-start; }
       .tm-boost-radios, .tm-boost-cks, .tm-boost-rules { display: flex; flex-direction: column; gap: 8px; flex: 1; min-width: 0; }

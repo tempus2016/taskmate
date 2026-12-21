@@ -99,7 +99,7 @@ TaskMate fires Home Assistant bus events for most state changes. Trigger your ow
 
 | Event | Data fields |
 |-------|-------------|
-| `taskmate_chore_completed` | `child_id`, `child_name`, `chore_id`, `chore_name`, `points`, `difficulty`, `timestamp`, plus `note` and `suggested_points` when the child [described the work](Open-Ended-Chores.md#where-its-stored) |
+| `taskmate_chore_completed` | `child_id`, `child_name`, `chore_id`, `chore_name`, `points`, `difficulty`, `timestamp`, plus `note` and `suggested_points` when the child [described the work](Open-Ended-Chores.md#where-its-stored), and `handover_note` when they left a [handover note](Handover-Notes.md) |
 | `taskmate_chore_approved` | `child_id`, `chore_id`, `completion_id`, `timestamp`, plus `note` and `suggested_points` when the child [described the work](Open-Ended-Chores.md#where-its-stored) |
 | `taskmate_chore_rejected` | `child_id`, `child_name`, `chore_id`, `chore_name`, `completion_id`, `reason` (v6.0.0, empty when none was given), `timestamp`, plus `note` and `suggested_points` when the child [described the work](Open-Ended-Chores.md#where-its-stored) |
 | `taskmate_swap_approved` | `chore_id`, `requester_id`, `from_child_id`, `timestamp` |

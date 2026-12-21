@@ -266,6 +266,10 @@
         "completed_date": {
           "name": "Gjort den",
           "description": "Registrer oppgåva på ein tidlegare dag (opptil 7 dagar attende, ikkje i dag) då ho vart gjort, men ikkje kryssa av. Berre foreldre; vert godkjend med ein gong. Dagsgrensa gjeld framleis."
+        },
+        "handover_note": {
+          "name": "Overleveringsmelding",
+          "description": "Ei kort melding frå barnet til den som har oppgåva neste gong, opptil 140 teikn rein tekst. Blir berre brukt på ei oppgåve som går på omgang eller er førstemann til mølla, der overleveringsmeldingar er slått på."
         }
       }
     },
@@ -1356,6 +1360,16 @@
         "miss_id": {
           "name": "Forsøming-ID",
           "description": "ID-en til gjennomgangselementet for den gløymde obligatoriske oppgåva"
+        }
+      }
+    },
+    "clear_handover_note": {
+      "name": "Fjern overleveringsmelding",
+      "description": "Fjern meldinga eit barn har lagt att på ei oppgåve til den som har ho neste gong. Berre foreldre.",
+      "fields": {
+        "chore_id": {
+          "name": "Oppgåve-ID",
+          "description": "ID-en til oppgåva som meldinga skal fjernast frå"
         }
       }
     },
