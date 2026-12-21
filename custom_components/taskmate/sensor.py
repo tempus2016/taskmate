@@ -1457,6 +1457,8 @@ class TaskMateOverallStatsSensor(_CachedAttrsSensor):
             **({"boosts": boosts} if boosts else {}),
             # Gifts between children: the rewards card offers "Who is it for?".
             **({"reward_gifting": True} if self.coordinator.reward_gifting_enabled() else {}),
+            # Give jar: the causes, their totals and the match rate, only while it's on.
+            **({"give_jar": jar} if (jar := self.coordinator.give_jar_state()) is not None else {}),
             # Family style (#1260): the card features switched off, and the
             # style when it's Team (the child card's help button follows it).
             # Both only when set, so a default family adds nothing.

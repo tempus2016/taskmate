@@ -91,6 +91,17 @@ Limit how many points a child can spend on rewards per period. Enforced at rewar
 | **Cap period** (`spend_cap_period`) | `weekly` | `weekly` / `monthly` | `weekly` resets Mondays, `monthly` resets on the 1st |
 | **Cap amount** (`spend_cap_amount`) | `0` | 0–1000000 | Max points spendable per period (0 = unlimited) |
 
+### Give Jar
+
+A third place for points beside spending and saving: children give points to causes the family picks. Off by default. See [Give Jar](Give-Jar.md).
+
+| Setting | Default | Range | Description |
+|---------|---------|-------|-------------|
+| **Turn on the give jar** (`give_jar_enabled`) | `false` (off) | on / off | Master switch |
+| **Parents match (%)** (`give_jar_match_percent`) | `0` | 0–200 | What the family adds on top of each gift. Matched points go to the cause, never to the child |
+
+The same section lists the causes (add, edit, remove, **Mark as donated**) and the donations already made.
+
 ### Celebrations (v4.0.0)
 
 Optional celebratory notifications for big moments (level-ups, streak milestones, perfect weeks, quest/challenge completions). The `taskmate_celebration` event always fires regardless of these settings; these control whether a **notification** is sent. See [Celebrations](Celebrations.md).

@@ -1793,6 +1793,24 @@
         }
       }
     },
+    "give_points": {
+      "name": "Dona punti",
+      "description": "Un bambino sposta punti dal suo saldo a una delle cause del barattolo delle donazioni della famiglia. I punti donati non tornano indietro.",
+      "fields": {
+        "child_id": {
+          "name": "ID bambino",
+          "description": "Il bambino che dona"
+        },
+        "cause_id": {
+          "name": "ID causa",
+          "description": "La causa a cui donare"
+        },
+        "points": {
+          "name": "Punti",
+          "description": "Quanti punti donare"
+        }
+      }
+    },
     "reset_family_goal": {
       "name": "Azzera obiettivo di famiglia",
       "description": "Ricomincia l'obiettivo di famiglia da 0. Contano solo i punti guadagnati da adesso; i saldi punti dei bambini non cambiano."
@@ -2317,6 +2335,7 @@
               "chore_auto_approved": "Faccenda approvata automaticamente",
               "penalty_redeemed": "Penalità recuperata",
               "raffle_won": "Lotteria vinta",
+              "points_given": "Punti donati",
               "pet_evolved": "L'animaletto è cresciuto",
               "pet_item_bought": "Oggetto per l'animaletto comprato",
               "reward_delivered": "Premio consegnato",
@@ -2676,6 +2695,36 @@
     },
     "gift_not_enough_points": {
       "message": "Punti insufficienti: {child} ha {points}, regalo {gift}"
+    },
+    "give_jar_off": {
+      "message": "Il barattolo delle donazioni è disattivato."
+    },
+    "give_cause_not_found": {
+      "message": "Causa non trovata."
+    },
+    "give_amount_positive": {
+      "message": "Dona almeno 1 punto."
+    },
+    "give_amount_max": {
+      "message": "Puoi donare al massimo {max} punti alla volta."
+    },
+    "give_not_enough_points": {
+      "message": "Punti insufficienti: {child} può donare {points}, non {give}."
+    },
+    "give_cause_name_required": {
+      "message": "Dai un nome alla causa."
+    },
+    "give_cause_limit": {
+      "message": "Puoi avere al massimo {max} cause."
+    },
+    "give_cause_has_points": {
+      "message": "{name} contiene ancora punti. Prima segnala come donata."
+    },
+    "give_nothing_to_donate": {
+      "message": "{name} non ha ancora punti da donare."
+    },
+    "give_undo_donated": {
+      "message": "Questa donazione è già stata consegnata, quindi non si può annullare."
     },
     "reward_jackpot_pool_short": {
       "message": "“{name}” è un jackpot condiviso e il suo fondo non è completo. Servono {cost}, messi da parte {saved}"

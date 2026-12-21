@@ -1793,6 +1793,24 @@
         }
       }
     },
+    "give_points": {
+      "name": "Punkte spenden",
+      "description": "Ein Kind legt Punkte aus seinem Guthaben in eines der Spendenziele der Familie. Gespendete Punkte kommen nicht zurück.",
+      "fields": {
+        "child_id": {
+          "name": "Kind-ID",
+          "description": "Das Kind, das spendet"
+        },
+        "cause_id": {
+          "name": "Spendenziel-ID",
+          "description": "Das Spendenziel, für das gespendet wird"
+        },
+        "points": {
+          "name": "Punkte",
+          "description": "Wie viele Punkte gespendet werden"
+        }
+      }
+    },
     "reset_family_goal": {
       "name": "Familienziel zurücksetzen",
       "description": "Startet das Familienziel wieder bei 0. Es zählen nur ab jetzt verdiente Punkte; die Punktestände der Kinder bleiben unverändert."
@@ -2317,6 +2335,7 @@
               "chore_auto_approved": "Aufgabe automatisch genehmigt",
               "penalty_redeemed": "Strafe wieder verdient",
               "raffle_won": "Verlosung gewonnen",
+              "points_given": "Punkte gespendet",
               "pet_evolved": "Haustier gewachsen",
               "pet_item_bought": "Haustier-Artikel gekauft",
               "reward_delivered": "Belohnung übergeben",
@@ -2676,6 +2695,36 @@
     },
     "gift_not_enough_points": {
       "message": "Nicht genug Punkte: {child} hat {points}, Geschenk {gift}"
+    },
+    "give_jar_off": {
+      "message": "Das Spendenglas ist ausgeschaltet."
+    },
+    "give_cause_not_found": {
+      "message": "Dieses Spendenziel wurde nicht gefunden."
+    },
+    "give_amount_positive": {
+      "message": "Spende mindestens 1 Punkt."
+    },
+    "give_amount_max": {
+      "message": "Du kannst höchstens {max} Punkte auf einmal spenden."
+    },
+    "give_not_enough_points": {
+      "message": "Nicht genug Punkte: {child} kann {points} spenden, nicht {give}."
+    },
+    "give_cause_name_required": {
+      "message": "Gib dem Spendenziel einen Namen."
+    },
+    "give_cause_limit": {
+      "message": "Es sind höchstens {max} Spendenziele möglich."
+    },
+    "give_cause_has_points": {
+      "message": "{name} enthält noch Punkte. Markiere es zuerst als gespendet."
+    },
+    "give_nothing_to_donate": {
+      "message": "{name} hat noch keine Punkte zum Spenden."
+    },
+    "give_undo_donated": {
+      "message": "Diese Spende wurde bereits gespendet und lässt sich nicht mehr rückgängig machen."
     },
     "reward_jackpot_pool_short": {
       "message": "„{name}“ ist ein gemeinsamer Jackpot und der Topf ist noch nicht voll. Nötig: {cost}, gespart: {saved}"

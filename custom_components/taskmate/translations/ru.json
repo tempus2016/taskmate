@@ -1793,6 +1793,24 @@
         }
       }
     },
+    "give_points": {
+      "name": "Отдать баллы",
+      "description": "Ребёнок переводит баллы со своего баланса на одно из добрых дел семейной копилки. Отданные баллы не возвращаются.",
+      "fields": {
+        "child_id": {
+          "name": "ID ребёнка",
+          "description": "Ребёнок, который отдаёт"
+        },
+        "cause_id": {
+          "name": "ID доброго дела",
+          "description": "Доброе дело, на которое идут баллы"
+        },
+        "points": {
+          "name": "Очки",
+          "description": "Сколько баллов отдать"
+        }
+      }
+    },
     "reset_family_goal": {
       "name": "Сбросить семейную цель",
       "description": "Начинает семейную цель заново с 0. Считаются только очки, заработанные с этого момента; балансы очков детей не меняются."
@@ -2317,6 +2335,7 @@
               "chore_auto_approved": "Задание одобрено автоматически",
               "penalty_redeemed": "Штраф отработан",
               "raffle_won": "Выигрыш в лотерее",
+              "points_given": "Баллы отданы",
               "pet_evolved": "Питомец подрос",
               "pet_item_bought": "Куплена вещь для питомца",
               "reward_delivered": "Награда выдана",
@@ -2676,6 +2695,36 @@
     },
     "gift_not_enough_points": {
       "message": "Не хватает очков: у {child} {points}, подарок {gift}"
+    },
+    "give_jar_off": {
+      "message": "Копилка добрых дел выключена."
+    },
+    "give_cause_not_found": {
+      "message": "Это доброе дело не найдено."
+    },
+    "give_amount_positive": {
+      "message": "Отдайте хотя бы 1 балл."
+    },
+    "give_amount_max": {
+      "message": "За один раз можно отдать не больше {max} баллов."
+    },
+    "give_not_enough_points": {
+      "message": "Недостаточно баллов: {child} может отдать {points}, а не {give}."
+    },
+    "give_cause_name_required": {
+      "message": "Дайте доброму делу название."
+    },
+    "give_cause_limit": {
+      "message": "Можно добавить не больше {max} добрых дел."
+    },
+    "give_cause_has_points": {
+      "message": "В «{name}» ещё есть баллы. Сначала отметьте его как переданное."
+    },
+    "give_nothing_to_donate": {
+      "message": "В «{name}» пока нет баллов для пожертвования."
+    },
+    "give_undo_donated": {
+      "message": "Это пожертвование уже передано, поэтому его нельзя отменить."
     },
     "reward_jackpot_pool_short": {
       "message": "«{name}» — общий джекпот, и его копилка не заполнена. Нужно {cost}, накоплено {saved}"

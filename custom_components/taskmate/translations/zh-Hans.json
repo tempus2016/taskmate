@@ -1793,6 +1793,24 @@
         }
       }
     },
+    "give_points": {
+      "name": "捐出积分",
+      "description": "孩子把自己余额中的积分转入全家爱心罐的某个项目。捐出的积分不会退回。",
+      "fields": {
+        "child_id": {
+          "name": "孩子 ID",
+          "description": "捐赠的孩子"
+        },
+        "cause_id": {
+          "name": "项目 ID",
+          "description": "要捐给的项目"
+        },
+        "points": {
+          "name": "积分",
+          "description": "要捐出多少积分"
+        }
+      }
+    },
     "reset_family_goal": {
       "name": "重置家庭目标",
       "description": "让家庭目标从 0 重新开始。只计算从现在起获得的积分；孩子们的积分余额不会改变。"
@@ -2317,6 +2335,7 @@
               "chore_auto_approved": "家务已自动批准",
               "penalty_redeemed": "扣分已赢回",
               "raffle_won": "抽奖中奖",
+              "points_given": "已捐出积分",
               "pet_evolved": "宠物长大了",
               "pet_item_bought": "购买了宠物物品",
               "reward_delivered": "奖励已兑现",
@@ -2676,6 +2695,36 @@
     },
     "gift_not_enough_points": {
       "message": "积分不足：{child} 有 {points}，要赠送 {gift}"
+    },
+    "give_jar_off": {
+      "message": "爱心罐已关闭。"
+    },
+    "give_cause_not_found": {
+      "message": "未找到该项目。"
+    },
+    "give_amount_positive": {
+      "message": "至少捐出 1 积分。"
+    },
+    "give_amount_max": {
+      "message": "一次最多可捐出 {max} 积分。"
+    },
+    "give_not_enough_points": {
+      "message": "积分不足：{child} 可捐 {points}，不够 {give}。"
+    },
+    "give_cause_name_required": {
+      "message": "请给项目起个名字。"
+    },
+    "give_cause_limit": {
+      "message": "最多只能有 {max} 个项目。"
+    },
+    "give_cause_has_points": {
+      "message": "“{name}”里还有积分。请先标记为已捐出。"
+    },
+    "give_nothing_to_donate": {
+      "message": "“{name}”还没有可捐出的积分。"
+    },
+    "give_undo_donated": {
+      "message": "这笔捐赠已经捐出，无法撤销。"
     },
     "reward_jackpot_pool_short": {
       "message": "“{name}”是共享奖池，池子还没满。需要 {cost}，已存 {saved}"

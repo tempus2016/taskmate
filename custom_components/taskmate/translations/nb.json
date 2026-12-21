@@ -1793,6 +1793,24 @@
         }
       }
     },
+    "give_points": {
+      "name": "Gi poeng",
+      "description": "Et barn flytter poeng fra saldoen sin til et av familiens formål i gavekrukken. Poeng som er gitt, kommer ikke tilbake.",
+      "fields": {
+        "child_id": {
+          "name": "Barne-ID",
+          "description": "Barnet som gir"
+        },
+        "cause_id": {
+          "name": "Formåls-ID",
+          "description": "Formålet det gis til"
+        },
+        "points": {
+          "name": "Poeng",
+          "description": "Hvor mange poeng som gis"
+        }
+      }
+    },
     "reset_family_goal": {
       "name": "Tilbakestill familiemål",
       "description": "Start familiemålet på nytt fra 0. Bare poeng som tjenes fra nå av teller; barnas poengsaldo endres ikke."
@@ -2317,6 +2335,7 @@
               "chore_auto_approved": "Oppgave godkjent automatisk",
               "penalty_redeemed": "Straff tjent inn igjen",
               "raffle_won": "Loddtrekning vunnet",
+              "points_given": "Poeng gitt",
               "pet_evolved": "Kjæledyret vokste",
               "pet_item_bought": "Kjæledyrting kjøpt",
               "reward_delivered": "Belønning gitt",
@@ -2676,6 +2695,36 @@
     },
     "gift_not_enough_points": {
       "message": "Ikke nok poeng: {child} har {points}, gave {gift}"
+    },
+    "give_jar_off": {
+      "message": "Gavekrukken er slått av."
+    },
+    "give_cause_not_found": {
+      "message": "Fant ikke formålet."
+    },
+    "give_amount_positive": {
+      "message": "Gi minst 1 poeng."
+    },
+    "give_amount_max": {
+      "message": "Du kan gi høyst {max} poeng om gangen."
+    },
+    "give_not_enough_points": {
+      "message": "Ikke nok poeng: {child} har {points} å gi, ikke {give}."
+    },
+    "give_cause_name_required": {
+      "message": "Gi formålet et navn."
+    },
+    "give_cause_limit": {
+      "message": "Du kan ha høyst {max} formål."
+    },
+    "give_cause_has_points": {
+      "message": "{name} inneholder fortsatt poeng. Merk det som donert først."
+    },
+    "give_nothing_to_donate": {
+      "message": "{name} har ingen poeng å donere ennå."
+    },
+    "give_undo_donated": {
+      "message": "Denne gaven er allerede donert og kan ikke angres."
     },
     "reward_jackpot_pool_short": {
       "message": "«{name}» er en felles jackpot, og potten er ikke full. Trenger {cost}, har spart {saved}"

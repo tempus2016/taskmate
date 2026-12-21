@@ -1793,6 +1793,24 @@
         }
       }
     },
+    "give_points": {
+      "name": "ポイントを寄付",
+      "description": "子どもが自分の残高から、家族の寄付の貯金箱の寄付先にポイントを移します。寄付したポイントは戻りません。",
+      "fields": {
+        "child_id": {
+          "name": "子どもID",
+          "description": "寄付する子ども"
+        },
+        "cause_id": {
+          "name": "寄付先ID",
+          "description": "寄付する先"
+        },
+        "points": {
+          "name": "ポイント",
+          "description": "寄付するポイント数"
+        }
+      }
+    },
     "reset_family_goal": {
       "name": "家族の目標をリセット",
       "description": "家族の目標を0からやり直します。これから獲得したポイントだけが数えられ、子どもたちのポイント残高は変わりません。"
@@ -2317,6 +2335,7 @@
               "chore_auto_approved": "お手伝いの自動承認",
               "penalty_redeemed": "ペナルティを取り戻した",
               "raffle_won": "抽選に当選",
+              "points_given": "ポイントを寄付",
               "pet_evolved": "ペットが成長した",
               "pet_item_bought": "ペットのアイテム購入",
               "reward_delivered": "ごほうびを渡した",
@@ -2676,6 +2695,36 @@
     },
     "gift_not_enough_points": {
       "message": "ポイントが足りません: {child}は{points}、プレゼントは{gift}"
+    },
+    "give_jar_off": {
+      "message": "寄付の貯金箱はオフです。"
+    },
+    "give_cause_not_found": {
+      "message": "寄付先が見つかりません。"
+    },
+    "give_amount_positive": {
+      "message": "1ポイント以上寄付してください。"
+    },
+    "give_amount_max": {
+      "message": "一度に寄付できるのは{max}ポイントまでです。"
+    },
+    "give_not_enough_points": {
+      "message": "ポイントが足りません: {child}が寄付できるのは{points}で、{give}は寄付できません。"
+    },
+    "give_cause_name_required": {
+      "message": "寄付先に名前を付けてください。"
+    },
+    "give_cause_limit": {
+      "message": "寄付先は{max}件までです。"
+    },
+    "give_cause_has_points": {
+      "message": "{name}にはまだポイントがあります。先に寄付済みにしてください。"
+    },
+    "give_nothing_to_donate": {
+      "message": "{name}には寄付するポイントがまだありません。"
+    },
+    "give_undo_donated": {
+      "message": "この寄付はすでに寄付済みのため、取り消せません。"
     },
     "reward_jackpot_pool_short": {
       "message": "「{name}」は共有のジャックポットで、共同貯金がまだいっぱいではありません。{cost}必要で、貯まっているのは{saved}です"

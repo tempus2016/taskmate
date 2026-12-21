@@ -774,6 +774,7 @@ class TaskMatePanel extends HTMLElement {
       ['Weekly target bonus reversed:', 'activity.reason_weekly_target_bonus_reversed'],
       ['Weekly target bonus:', 'activity.reason_weekly_target_bonus'],
       ['Pet shop:', 'activity.reason_pet_shop'],
+      ['Give jar: ', 'activity.reason_give_jar'],
       ['Gift to ', 'activity.reason_gift_to'],
       ['Gift from ', 'activity.reason_gift_from'],
       ['Penalty:', 'activity.reason_penalty'],
@@ -1145,6 +1146,7 @@ class TaskMatePanel extends HTMLElement {
     if (act === "answer-help") { this._answerHelp(t.dataset.id); return; }
     if (act && act.startsWith("boost-") && this._boostClick(act, t)) return;
     if (act && act.startsWith("petshop-") && this._petShopClick(act, t)) return;
+    if (act && act.startsWith("givejar-") && this._giveJarClick(act, t)) return;
     if (act && (act.startsWith("st-") || act.startsWith("bin-") || act.startsWith("shop-")) && this._householdClick(act, t)) return;
     if (act && act.startsWith("spack-") && this._seasonPackClick(act, t)) return;
     if (act === "appeal-overturn" || act === "appeal-uphold") { this._decideAppeal(t.dataset.id, act === "appeal-overturn"); return; }
@@ -15677,6 +15679,8 @@ class TaskMatePanel extends HTMLElement {
           </div>
         </div>
 
+        ${this._renderGiveJarSection()}
+
         ${this._renderTimePeriodsSection()}
 
         ${this._renderVacationSection()}
@@ -16672,6 +16676,7 @@ class TaskMatePanel extends HTMLElement {
     if (this._dialog.kind === "boost")        return this._renderBoostDialog();
     if (this._dialog.kind === "boost-rule")   return this._renderBoostRuleDialog();
     if (this._dialog.kind === "pet-item")     return this._renderPetItemDialog();
+    if (this._dialog.kind === "give-cause")   return this._renderGiveCauseDialog();
     if (this._dialog.kind === "auction")      return this._renderAuctionDialog();
     if (this._dialog.kind === "apply-penalty") return this._renderApplyDialog("penalty");
     if (this._dialog.kind === "apply-bonus")   return this._renderApplyDialog("bonus");
@@ -18969,6 +18974,136 @@ class TaskMatePanel extends HTMLElement {
     this._closeDialog(true);
     await this._fetchState();
     this._showToast("ok", this._t("panel.petshop_saved"));
+  }
+
+  // ── Give jar: the switch and match rate save with the page; causes and
+  // "Mark as donated" act straight away, like the pet shop catalogue.
+  _giveIcon(icon) {
+    const v = String(icon || "💝");
+    return v.startsWith("mdi:") ? `<ha-icon icon="${this._esc(v)}"></ha-icon>` : `<span aria-hidden="true">${this._esc(v)}</span>`;
+  }
+
+  _renderGiveJarSection() {
+    const s = (this._state && this._state.settings) || {};
+    const jar = (this._state && this._state.give_jar) || {};
+    const causes = jar.causes || [];
+    const donations = jar.donations || [];
+    const pts = this._esc(this._pointsName());
+    const childName = (id) => ((this._state.children || []).find(c => String(c.id) === String(id)) || {}).name;
+    const btn = (act, id, icon, label) => `<button type="button" class="tm-icon-btn" data-act="${act}" data-id="${this._esc(id)}" title="${this._esc(label)}" aria-label="${this._esc(label)}"><ha-icon icon="${icon}"></ha-icon></button>`;
+    const rows = causes.map(c => {
+      const by = Object.entries(c.by || {}).map(([id, n]) => [childName(id), n]).filter(([name]) => name)
+        .map(([name, n]) => `${this._esc(name)} ${this._fmtNum(this._num(n))}`).join(" · ");
+      return `
+      <tr class="tm-row">
+        <td class="tm-col-sticky"><span class="tm-petshop-emoji">${this._giveIcon(c.icon)}</span> <strong>${this._esc(c.name)}</strong>
+          ${by ? `<div class="tm-meta">${by}</div>` : ""}</td>
+        <td class="tm-numeric"><strong>${this._fmtNum(this._num(c.total))}</strong>${Number(c.target) > 0 ? ` / ${this._fmtNum(this._num(c.target))}` : ""}
+          ${Number(c.matched) > 0 ? `<div class="tm-meta">${this._t("panel.givejar_matched_meta", { given: this._fmtNum(this._num(c.given)), matched: this._fmtNum(this._num(c.matched)) })}</div>` : ""}</td>
+        <td><div class="tm-petshop-acts">
+          <button type="button" class="tm-btn tm-btn-sm" data-act="givejar-donated" data-id="${this._esc(c.id)}" ${Number(c.total) > 0 ? "" : "disabled"}>${this._t("panel.givejar_mark_donated")}</button>
+          ${btn("givejar-edit", c.id, "mdi:pencil", this._t("panel.btn_edit"))}${btn("givejar-delete", c.id, "mdi:delete-outline", this._t("panel.tooltip_remove"))}</div></td>
+      </tr>`;
+    }).join("");
+    const logRows = donations.slice(0, 8).map(d => `
+      <li>${this._giveIcon(d.icon)} <strong>${this._esc(d.name)}</strong>:
+        ${this._t(Number(d.matched) > 0 ? "panel.givejar_log_line_matched" : "panel.givejar_log_line", {
+          total: this._fmtNum(this._num(d.points) + this._num(d.matched)), matched: this._fmtNum(this._num(d.matched)), points: pts,
+          date: this._esc(this._fmtIsoDate(d.at)) })}</li>`).join("");
+    return `
+        <div class="tm-section tm-givejar">
+          <div class="tm-section-head"><div><h3><ha-icon icon="mdi:hand-heart-outline"></ha-icon> ${this._t("panel.givejar_title")}</h3><p class="tm-meta">${this._t("panel.givejar_hint")}</p></div></div>
+          <div class="tm-section-body">
+            <div class="tm-setting-row">
+              <div class="tm-setting-label">${this._t("panel.givejar_enabled_label")}<small>${this._t("panel.givejar_enabled_hint")}</small></div>
+              <ha-switch data-setting="give_jar_enabled" ${s.give_jar_enabled === true ? "checked" : ""}></ha-switch>
+            </div>
+            <div class="tm-setting-row">
+              <div class="tm-setting-label">${this._t("panel.givejar_match_label")}<small>${this._t("panel.givejar_match_hint")}</small></div>
+              <input type="number" class="tm-input" step="1" min="0" max="200" data-setting="give_jar_match_percent"
+                aria-label="${this._esc(this._t("panel.givejar_match_label"))}" value="${this._num(s.give_jar_match_percent, 0)}" style="max-width:120px">
+            </div>
+            <div class="tm-petshop-cat">
+              <div class="tm-toolbar">
+                <h3 class="tm-toolbar-title">${this._t("panel.givejar_causes")} <span class="tm-toolbar-count">${causes.length}</span></h3>
+                <div class="tm-petshop-tools">
+                  <button type="button" class="tm-btn tm-btn-raised" data-act="givejar-add">+ ${this._t("panel.givejar_add")}</button>
+                </div>
+              </div>
+              ${causes.length ? `
+                <div class="tm-table-wrap">
+                  <table class="tm-table">
+                    <thead><tr>
+                      <th class="tm-col-sticky">${this._t("panel.givejar_col_cause")}</th><th>${this._t("panel.givejar_col_total", { points: pts })}</th><th></th>
+                    </tr></thead>
+                    <tbody>${rows}</tbody>
+                  </table>
+                </div>` : `<p class="tm-meta">${this._t("panel.givejar_empty")}</p>`}
+              <p class="tm-meta">${this._t("panel.givejar_foot")}</p>
+              ${logRows ? `<h3 class="tm-toolbar-title">${this._t("panel.givejar_log_title")}</h3><ul class="tm-givejar-log">${logRows}</ul>` : ""}
+            </div>
+          </div>
+        </div>`;
+  }
+
+  _giveJarClick(act, t) {
+    const id = t.dataset.id;
+    const causes = (this._state.give_jar && this._state.give_jar.causes) || [];
+    const cause = causes.find(x => x.id === id);
+    switch (act) {
+      case "givejar-add":
+        this._openDialog({ kind: "give-cause", mode: "add", data: { id: "", name: "", icon: "", target: 0 } });
+        return true;
+      case "givejar-edit":
+        if (cause) this._openDialog({ kind: "give-cause", mode: "edit", data: { id: cause.id, name: cause.name, icon: cause.icon || "", target: cause.target || 0 } });
+        return true;
+      case "givejar-save": this._saveGiveCause(); return true;
+      case "givejar-delete":
+        if (cause && confirm(this._t("panel.givejar_delete_confirm", { name: cause.name }))) {
+          this._petShopWS({ type: "taskmate/give_jar/remove_cause", cause_id: id }, "panel.givejar_deleted");
+        }
+        return true;
+      case "givejar-donated":
+        if (cause && confirm(this._t("panel.givejar_donated_confirm", { name: cause.name, total: this._fmtNum(this._num(cause.total)), points: this._pointsName() }))) {
+          this._petShopWS({ type: "taskmate/give_jar/mark_donated", cause_id: id }, "panel.givejar_donated_done");
+        }
+        return true;
+    }
+    return false;
+  }
+
+  _renderGiveCauseDialog() {
+    const d = this._dialog.data;
+    const body = `
+      <div class="tm-field-row">
+        <div class="tm-field">
+          <span class="tm-field-label">${this._esc(this._t("panel.common_name"))}</span>
+          <input class="tm-input" type="text" maxlength="60" data-field="name" value="${this._esc(d.name || "")}">
+        </div>
+        <div class="tm-field" style="max-width:160px">
+          <span class="tm-field-label">${this._esc(this._t("panel.givejar_icon"))}</span>
+          <input class="tm-input" type="text" maxlength="60" data-field="icon" value="${this._esc(d.icon || "")}" placeholder="💝">
+          <span class="tm-field-hint">${this._t("panel.givejar_icon_hint")}</span>
+        </div>
+      </div>
+      ${this._field(this._t("panel.givejar_target"), "target", d.target || 0, "number", this._t("panel.givejar_target_hint"))}`;
+    return this._dialogShell(this._t(this._dialog.mode === "add" ? "panel.givejar_dialog_add" : "panel.givejar_dialog_edit"), body,
+      `<button type="button" class="tm-btn" data-act="close-dialog">${this._t("panel.btn_cancel")}</button>
+       <button type="button" class="tm-btn tm-btn-raised" data-act="givejar-save">${this._t("panel.btn_save")}</button>`);
+  }
+
+  async _saveGiveCause() {
+    const d = this._dialog.data;
+    const name = String(d.name || "").trim();
+    if (!name) { this._showToast("err", this._t("panel.toast_name_required")); return; }
+    const target = Math.max(0, Math.round(Number(d.target) || 0));
+    const payload = { type: "taskmate/give_jar/save_cause", name, icon: String(d.icon || "").trim(), target };
+    if (d.id) payload.cause_id = d.id;
+    const { ok, err } = await this._callWS(payload);
+    if (!ok) { this._showToast("err", this._t("panel.toast_save_failed", { error: err })); return; }
+    this._closeDialog(true);
+    await this._fetchState();
+    this._showToast("ok", this._t("panel.givejar_saved"));
   }
 
   _num(v, fallback = 0) {
@@ -21615,6 +21750,9 @@ class TaskMatePanel extends HTMLElement {
       .tm-petshop-cat .tm-toolbar { flex-wrap: wrap; gap: 8px; }
       .tm-petshop-tools { display: flex; gap: 8px; flex-wrap: wrap; }
       .tm-petshop-emoji { font-size: 1.25rem; }
+      .tm-givejar .tm-petshop-acts { align-items: center; flex-wrap: wrap; gap: 6px; }
+      .tm-givejar-log { margin: 6px 0 4px; padding-inline-start: 18px; display: flex; flex-direction: column; gap: 4px; font-size: .9rem; }
+      .tm-givejar-log ha-icon { --mdc-icon-size: 18px; }
       .tm-petshop-swatch { display: inline-block; width: 12px; height: 12px; border-radius: 50%; vertical-align: middle; margin-inline-start: 6px; border: 1px solid var(--divider-color); }
       .tm-petshop-pendings { display: flex; flex-direction: column; gap: 8px; flex: 1; min-width: 0; }
       .tm-petshop-pending { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; border: 1px solid var(--divider-color); border-radius: 10px; padding: 8px 12px; }

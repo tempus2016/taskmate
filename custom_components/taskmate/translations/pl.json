@@ -1793,6 +1793,24 @@
         }
       }
     },
+    "give_points": {
+      "name": "Przekaż punkty",
+      "description": "Dziecko przenosi punkty ze swojego salda na jeden z celów w rodzinnym słoiku na dary. Przekazane punkty nie wracają.",
+      "fields": {
+        "child_id": {
+          "name": "ID dziecka",
+          "description": "Dziecko, które daje"
+        },
+        "cause_id": {
+          "name": "ID celu",
+          "description": "Cel, na który trafiają punkty"
+        },
+        "points": {
+          "name": "Punkty",
+          "description": "Ile punktów przekazać"
+        }
+      }
+    },
     "reset_family_goal": {
       "name": "Zresetuj cel rodzinny",
       "description": "Zaczyna cel rodzinny od nowa od 0. Liczą się tylko punkty zdobyte od teraz; salda punktów dzieci się nie zmieniają."
@@ -2317,6 +2335,7 @@
               "chore_auto_approved": "Zadanie zatwierdzone automatycznie",
               "penalty_redeemed": "Odrobiono karę",
               "raffle_won": "Wygrano losowanie",
+              "points_given": "Przekazano punkty",
               "pet_evolved": "Zwierzak urósł",
               "pet_item_bought": "Kupiono rzecz dla zwierzaka",
               "reward_delivered": "Nagroda wręczona",
@@ -2676,6 +2695,36 @@
     },
     "gift_not_enough_points": {
       "message": "Za mało punktów: {child} ma {points}, prezent {gift}"
+    },
+    "give_jar_off": {
+      "message": "Słoik na dary jest wyłączony."
+    },
+    "give_cause_not_found": {
+      "message": "Nie znaleziono tego celu."
+    },
+    "give_amount_positive": {
+      "message": "Przekaż co najmniej 1 punkt."
+    },
+    "give_amount_max": {
+      "message": "Jednorazowo można przekazać najwyżej {max} pkt."
+    },
+    "give_not_enough_points": {
+      "message": "Za mało punktów: {child} może przekazać {points}, a nie {give}."
+    },
+    "give_cause_name_required": {
+      "message": "Nadaj celowi nazwę."
+    },
+    "give_cause_limit": {
+      "message": "Można mieć najwyżej {max} celów."
+    },
+    "give_cause_has_points": {
+      "message": "Cel {name} nadal ma punkty. Najpierw oznacz go jako przekazany."
+    },
+    "give_nothing_to_donate": {
+      "message": "Cel {name} nie ma jeszcze punktów do przekazania."
+    },
+    "give_undo_donated": {
+      "message": "Ten dar został już przekazany, więc nie da się go cofnąć."
     },
     "reward_jackpot_pool_short": {
       "message": "„{name}” to wspólna pula, która nie jest jeszcze pełna. Potrzeba {cost}, odłożono {saved}"

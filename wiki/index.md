@@ -90,6 +90,7 @@ Welcome to the TaskMate documentation. TaskMate is a Home Assistant integration 
 | [Bounty Board](Bounty-Board.md) | Post one-off jobs for a fixed number of points; first to claim gets it |
 | [Wishlist](Wishlist.md) | Children save towards things they want, with pledges from family |
 | [Raffles](Raffles.md) | Children buy tickets with points for a chance at a big prize |
+| [Give Jar](Give-Jar.md) | Children give points to causes the family picks, and parents can match them |
 
 ## Gamification
 
@@ -132,7 +133,7 @@ Welcome to the TaskMate documentation. TaskMate is a Home Assistant integration 
 
 | Topic | Description |
 |-------|-------------|
-| [Dashboard Cards](Dashboard-Cards.md) | All 33 Lovelace cards |
+| [Dashboard Cards](Dashboard-Cards.md) | All 34 Lovelace cards |
 | [Routine Mode](Routine-Mode.md) | Guided one-task-at-a-time flow for morning and bedtime |
 | [Kiosk Mode](Kiosk-Mode.md) | A full-screen card for a shared wall tablet, with optional PINs and bounties |
 | [Sticker Chart Card](Sticker-Chart-Card.md) | Today's jobs as stickers to tap, with stars filling towards a reward |

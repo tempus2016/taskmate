@@ -1793,6 +1793,24 @@
         }
       }
     },
+    "give_points": {
+      "name": "Donar puntos",
+      "description": "Un niño pasa puntos de su saldo a una de las causas del bote solidario de la familia. Los puntos donados no vuelven.",
+      "fields": {
+        "child_id": {
+          "name": "ID del niño",
+          "description": "El niño que dona"
+        },
+        "cause_id": {
+          "name": "ID de la causa",
+          "description": "La causa a la que se dona"
+        },
+        "points": {
+          "name": "Puntos",
+          "description": "Cuántos puntos se donan"
+        }
+      }
+    },
     "reset_family_goal": {
       "name": "Reiniciar meta familiar",
       "description": "Empieza la meta familiar de nuevo desde 0. Solo cuentan los puntos ganados a partir de ahora; los saldos de puntos de los niños no cambian."
@@ -2317,6 +2335,7 @@
               "chore_auto_approved": "Tarea aprobada automáticamente",
               "penalty_redeemed": "Penalización recuperada",
               "raffle_won": "Sorteo ganado",
+              "points_given": "Puntos donados",
               "pet_evolved": "La mascota ha crecido",
               "pet_item_bought": "Artículo de mascota comprado",
               "reward_delivered": "Premio entregado",
@@ -2676,6 +2695,36 @@
     },
     "gift_not_enough_points": {
       "message": "No hay puntos suficientes: {child} tiene {points}, regalo {gift}"
+    },
+    "give_jar_off": {
+      "message": "El bote solidario está desactivado."
+    },
+    "give_cause_not_found": {
+      "message": "No se encontró esa causa."
+    },
+    "give_amount_positive": {
+      "message": "Dona al menos 1 punto."
+    },
+    "give_amount_max": {
+      "message": "Puedes donar como máximo {max} puntos cada vez."
+    },
+    "give_not_enough_points": {
+      "message": "No hay suficientes puntos: {child} puede donar {points}, no {give}."
+    },
+    "give_cause_name_required": {
+      "message": "Ponle un nombre a la causa."
+    },
+    "give_cause_limit": {
+      "message": "Puedes tener como máximo {max} causas."
+    },
+    "give_cause_has_points": {
+      "message": "{name} todavía tiene puntos. Márcala primero como donada."
+    },
+    "give_nothing_to_donate": {
+      "message": "{name} aún no tiene puntos para donar."
+    },
+    "give_undo_donated": {
+      "message": "Esta donación ya se ha entregado, así que no se puede deshacer."
     },
     "reward_jackpot_pool_short": {
       "message": "“{name}” es un bote compartido y su hucha no está llena. Hacen falta {cost}, hay {saved} ahorrados"

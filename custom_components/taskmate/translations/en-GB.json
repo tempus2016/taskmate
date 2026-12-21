@@ -1793,6 +1793,24 @@
         }
       }
     },
+    "give_points": {
+      "name": "Give points",
+      "description": "A child moves points from their balance into one of the family's give jar causes. Given points do not come back.",
+      "fields": {
+        "child_id": {
+          "name": "Child ID",
+          "description": "The child giving"
+        },
+        "cause_id": {
+          "name": "Cause ID",
+          "description": "The cause to give to"
+        },
+        "points": {
+          "name": "Points",
+          "description": "How many points to give"
+        }
+      }
+    },
     "reset_family_goal": {
       "name": "Reset family goal",
       "description": "Start the family goal again at 0. Only points earned from now on count; the children's point balances don't change."
@@ -2317,6 +2335,7 @@
               "chore_auto_approved": "Chore auto-approved",
               "penalty_redeemed": "Penalty earned back",
               "raffle_won": "Raffle won",
+              "points_given": "Points given",
               "pet_evolved": "Pet grew up",
               "pet_item_bought": "Pet item bought",
               "reward_delivered": "Reward handed over",
@@ -2676,6 +2695,36 @@
     },
     "gift_not_enough_points": {
       "message": "Not enough points: {child} has {points}, gift {gift}"
+    },
+    "give_jar_off": {
+      "message": "The give jar is switched off."
+    },
+    "give_cause_not_found": {
+      "message": "That cause was not found."
+    },
+    "give_amount_positive": {
+      "message": "Give at least 1 point."
+    },
+    "give_amount_max": {
+      "message": "You can give at most {max} points at a time."
+    },
+    "give_not_enough_points": {
+      "message": "Not enough points: {child} has {points} to give, not {give}."
+    },
+    "give_cause_name_required": {
+      "message": "Give the cause a name."
+    },
+    "give_cause_limit": {
+      "message": "You can have at most {max} causes."
+    },
+    "give_cause_has_points": {
+      "message": "{name} still holds points. Mark it as donated first."
+    },
+    "give_nothing_to_donate": {
+      "message": "{name} has no points to donate yet."
+    },
+    "give_undo_donated": {
+      "message": "This gift has already been donated, so it can't be undone."
     },
     "reward_jackpot_pool_short": {
       "message": "“{name}” is a shared jackpot and its pool is not full. Need {cost}, have {saved} saved up"

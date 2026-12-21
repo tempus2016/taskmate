@@ -1793,6 +1793,24 @@
         }
       }
     },
+    "give_points": {
+      "name": "Gje poeng",
+      "description": "Eit barn flyttar poeng frå saldoen sin til eitt av føremåla til familien i gåvekrukka. Poeng som er gjevne, kjem ikkje tilbake.",
+      "fields": {
+        "child_id": {
+          "name": "Barne-ID",
+          "description": "Barnet som gjev"
+        },
+        "cause_id": {
+          "name": "Føremåls-ID",
+          "description": "Føremålet det blir gjeve til"
+        },
+        "points": {
+          "name": "Poeng",
+          "description": "Kor mange poeng som blir gjevne"
+        }
+      }
+    },
     "reset_family_goal": {
       "name": "Nullstill familiemål",
       "description": "Start familiemålet på nytt frå 0. Berre poeng som vert tente frå no av tel; poengsaldoen til barna vert ikkje endra."
@@ -2317,6 +2335,7 @@
               "chore_auto_approved": "Oppgåve godkjend automatisk",
               "penalty_redeemed": "Straff tent inn att",
               "raffle_won": "Loddtrekning vunnen",
+              "points_given": "Poeng gjevne",
               "pet_evolved": "Kjæledyret voks",
               "pet_item_bought": "Kjæledyrting kjøpt",
               "reward_delivered": "Løning gjeven",
@@ -2676,6 +2695,36 @@
     },
     "gift_not_enough_points": {
       "message": "Ikkje nok poeng: {child} har {points}, gåve {gift}"
+    },
+    "give_jar_off": {
+      "message": "Gåvekrukka er slått av."
+    },
+    "give_cause_not_found": {
+      "message": "Fann ikkje føremålet."
+    },
+    "give_amount_positive": {
+      "message": "Gje minst 1 poeng."
+    },
+    "give_amount_max": {
+      "message": "Du kan gje høgst {max} poeng om gongen."
+    },
+    "give_not_enough_points": {
+      "message": "Ikkje nok poeng: {child} har {points} å gje, ikkje {give}."
+    },
+    "give_cause_name_required": {
+      "message": "Gje føremålet eit namn."
+    },
+    "give_cause_limit": {
+      "message": "Du kan ha høgst {max} føremål."
+    },
+    "give_cause_has_points": {
+      "message": "{name} inneheld framleis poeng. Merk det som donert først."
+    },
+    "give_nothing_to_donate": {
+      "message": "{name} har ingen poeng å donere enno."
+    },
+    "give_undo_donated": {
+      "message": "Denne gåva er allereie donert og kan ikkje angrast."
     },
     "reward_jackpot_pool_short": {
       "message": "«{name}» er ein felles jackpot, og potten er ikkje full. Treng {cost}, har spart {saved}"
