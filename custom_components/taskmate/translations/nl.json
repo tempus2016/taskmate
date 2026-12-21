@@ -2575,6 +2575,24 @@
     "export_range_invalid": {
       "message": "De begindatum ligt na de einddatum."
     },
+    "outgoing_url_invalid": {
+      "message": "Het webhookadres moet beginnen met http:// of https:// en een host noemen."
+    },
+    "outgoing_url_credentials": {
+      "message": "Zet geen gebruikersnaam of wachtwoord in het webhookadres. Gebruik in plaats daarvan het ondertekeningsgeheim."
+    },
+    "outgoing_url_required": {
+      "message": "Vul een webhookadres in voordat je de webhook inschakelt."
+    },
+    "outgoing_prefix_invalid": {
+      "message": "Het topicvoorvoegsel mag alleen letters, cijfers, - en _ bevatten, met / tussen de niveaus."
+    },
+    "outgoing_mqtt_not_set_up": {
+      "message": "De MQTT-integratie van Home Assistant is niet ingesteld, dus MQTT kan niet worden ingeschakeld."
+    },
+    "outgoing_nothing_enabled": {
+      "message": "Schakel MQTT of de webhook in en sla op voordat je een test verstuurt."
+    },
     "chore_not_found": {
       "message": "Taak {chore_id} niet gevonden"
     },

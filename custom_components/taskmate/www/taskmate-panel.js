@@ -1564,6 +1564,10 @@ class TaskMatePanel extends HTMLElement {
     if (act === "save-settings") { this._doSaveSettings(); return; }
     if (act === "config-export") { this._doExportConfig(); return; }
     if (act === "csv-export") { this._doExportCsv(); return; }
+    if (act === "outgoing-event") { this._outgoingToggleEvent(t.dataset.id); return; }
+    if (act === "outgoing-clear-secret") { this._outgoingClearSecret(); return; }
+    if (act === "outgoing-save") { this._doSaveOutgoing(); return; }
+    if (act === "outgoing-test") { this._doTestOutgoing(); return; }
     if (act === "family-goal-reset") { this._doResetFamilyGoal(); return; }
     if (act === "config-import") { this.querySelector("[data-role='config-import-file']")?.click(); return; }
     if (act === "ics-show") { this._icsShow(); return; }
@@ -1729,6 +1733,7 @@ class TaskMatePanel extends HTMLElement {
     if (t.dataset.manQ != null) { this._manualSearchInput(t); return; }
     if (t.dataset.wzIn) { this._wizardInput(t); return; }
     if (t.dataset.libIn) { this._libInput(t, false); return; }
+    if (t.dataset.outgoing) { this._outgoingChanged(t); return; }
     if (t.dataset.palette === "q" && this._palette) {
       this._palette.q = t.value || "";
       this._palette.hi = 0;
@@ -1880,6 +1885,7 @@ class TaskMatePanel extends HTMLElement {
       (this._exportDraft || (this._exportDraft = this._exportDefaults()))[t.dataset.export] = t.value || "";
       return;
     }
+    if (t.dataset.outgoing) { this._outgoingChanged(t); return; }
     // Phones hide the table headings, so the same sort is a select there.
     if (t.dataset.role === "chore-sort-select") {
       const [key, dir] = (t.value || "").split(":");
@@ -4839,6 +4845,173 @@ class TaskMatePanel extends HTMLElement {
     } catch (e) {
       this._showToast("err", String(e));
     }
+  }
+
+  // ---- Outgoing events (MQTT / webhook) --------------------------------
+  // Stored apart from the other settings (it holds an address and a signing
+  // secret), so it has its own load, its own Save and no part in the
+  // unsaved-changes bar. The secret is write-only: the server only ever says
+  // whether one is set.
+  async _loadOutgoing() {
+    this._outgoingLoading = true;
+    const { ok, err, res } = await this._callWS({ type: "taskmate/outgoing_events/get" });
+    this._outgoingLoading = false;
+    this._outgoing = ok && res ? res : { error: err || "", events: [], event_types: [] };
+    this._outgoingDraft = null;
+    if (this._activeTab === "settings") this._render();
+  }
+
+  _outgoingDraftNow() {
+    if (!this._outgoingDraft) {
+      const o = this._outgoing || {};
+      this._outgoingDraft = {
+        mqtt_enabled: !!o.mqtt_enabled,
+        mqtt_prefix: o.mqtt_prefix || "taskmate",
+        webhook_enabled: !!o.webhook_enabled,
+        webhook_url: o.webhook_url || "",
+        events: [...(o.events || [])],
+        secret: "",
+        clear_secret: false,
+      };
+    }
+    return this._outgoingDraft;
+  }
+
+  _outgoingExample(d) {
+    const kind = (d.events || [])[0] || "chore_approved";
+    const child = (this._state?.children || [])[0];
+    const sample = { event: kind, at: "2026-12-20T16:02:11+00:00", child_id: child?.id || "a1b2c3", child: child?.name || "Mia" };
+    if (kind === "reward_claimed") Object.assign(sample, { reward_id: "d4e5f6", reward: "Ice cream", cost: 30 });
+    else if (kind === "points_changed") Object.assign(sample, { points: 5, cause: "bonus" });
+    else Object.assign(sample, { chore_id: "d4e5f6", chore: "Feed the cat" }, kind === "chore_rejected" ? {} : { points: 5 });
+    return `${d.mqtt_prefix || "taskmate"}/${kind}\n${JSON.stringify(sample)}`;
+  }
+
+  _renderOutgoingSection() {
+    if (!this._outgoing && !this._outgoingLoading) this._loadOutgoing();
+    const o = this._outgoing;
+    const head = `<div class="tm-section-head"><div><h3>${this._t("panel.outgoing_title")}</h3><p class="tm-meta">${this._t("panel.outgoing_hint")}</p></div></div>`;
+    if (!o) return `<div class="tm-section">${head}</div>`;
+    if (o.error) return `<div class="tm-section">${head}<div class="tm-section-body"><p class="tm-meta">${this._esc(o.error)}</p></div></div>`;
+    const d = this._outgoingDraftNow();
+    // Without HA's MQTT there is nothing to publish through: the switch says
+    // why. One that is already on can still be turned off.
+    const mqttBlocked = !o.mqtt_available && !d.mqtt_enabled;
+    const mqttHint = o.mqtt_available
+      ? this._t("panel.outgoing_mqtt_hint", { topic: `${this._esc(d.mqtt_prefix || "taskmate")}/…` })
+      : this._t("panel.outgoing_mqtt_missing");
+    const secretHint = d.clear_secret
+      ? this._t("panel.outgoing_secret_removing")
+      : this._t(o.secret_set ? "panel.outgoing_secret_set" : "panel.outgoing_secret_hint");
+    return `
+        <div class="tm-section tm-outgoing">
+          ${head}
+          <div class="tm-section-body">
+            <div class="tm-setting-row">
+              <div class="tm-setting-label">${this._t("panel.outgoing_mqtt")}<small>${mqttHint}</small></div>
+              <ha-switch data-outgoing="mqtt_enabled" ${d.mqtt_enabled ? "checked" : ""} ${mqttBlocked ? "disabled" : ""}></ha-switch>
+            </div>
+            <div class="tm-setting-row">
+              <div class="tm-setting-label">${this._t("panel.outgoing_prefix")}</div>
+              <input type="text" class="tm-input" data-outgoing="mqtt_prefix" maxlength="64" autocomplete="off" spellcheck="false" value="${this._esc(d.mqtt_prefix)}" ${mqttBlocked ? "disabled" : ""}>
+            </div>
+            <div class="tm-setting-row">
+              <div class="tm-setting-label">${this._t("panel.outgoing_webhook")}<small>${this._t("panel.outgoing_webhook_hint")}</small></div>
+              <ha-switch data-outgoing="webhook_enabled" ${d.webhook_enabled ? "checked" : ""}></ha-switch>
+            </div>
+            <div class="tm-setting-row">
+              <div class="tm-setting-label">${this._t("panel.outgoing_url")}</div>
+              <input type="url" class="tm-input" data-outgoing="webhook_url" maxlength="2000" autocomplete="off" spellcheck="false" placeholder="https://" value="${this._esc(d.webhook_url)}">
+            </div>
+            <div class="tm-setting-row">
+              <div class="tm-setting-label">${this._t("panel.outgoing_secret")}<small>${secretHint}</small></div>
+              <input type="password" class="tm-input" data-outgoing="secret" maxlength="200" autocomplete="new-password" value="${this._esc(d.secret)}" placeholder="${o.secret_set && !d.clear_secret ? "••••••••" : ""}">
+            </div>
+            ${o.secret_set && !d.clear_secret ? `
+            <div class="tm-period-actions">
+              <button type="button" class="tm-btn tm-btn-sm" data-act="outgoing-clear-secret">${this._t("panel.outgoing_secret_remove")}</button>
+            </div>` : ""}
+            <div class="tm-setting-row">
+              <div class="tm-setting-label">${this._t("panel.outgoing_events_label")}<small>${this._t("panel.outgoing_payload_note")}</small></div>
+            </div>
+            <div class="tm-chip-row">
+              ${(o.event_types || []).map(k => {
+                const on = d.events.includes(k);
+                return `<button type="button" class="tm-chip-btn ${on ? "tm-chip-on" : ""}" aria-pressed="${on}" data-act="outgoing-event" data-id="${this._esc(k)}">${this._esc(this._t(`panel.outgoing_event_${k}`))}</button>`;
+              }).join("")}
+            </div>
+            <div class="tm-setting-row">
+              <div class="tm-setting-label">${this._t("panel.outgoing_example")}</div>
+            </div>
+            <pre class="tm-outgoing-example">${this._esc(this._outgoingExample(d))}</pre>
+            <div class="tm-period-actions">
+              <button type="button" class="tm-btn tm-btn-raised" data-act="outgoing-save">${this._t("panel.btn_save")}</button>
+              <button type="button" class="tm-btn" data-act="outgoing-test"><ha-icon icon="mdi:send-outline"></ha-icon> ${this._t("panel.outgoing_test")}</button>
+            </div>
+          </div>
+        </div>`;
+  }
+
+  _outgoingChanged(t) {
+    const d = this._outgoingDraftNow();
+    const key = t.dataset.outgoing;
+    if (key === "mqtt_enabled" || key === "webhook_enabled") d[key] = !!t.checked;
+    else d[key] = t.value || "";
+    // A newly typed secret wins over "remove".
+    if (key === "secret" && d.secret) d.clear_secret = false;
+  }
+
+  _outgoingToggleEvent(kind) {
+    const d = this._outgoingDraftNow();
+    d.events = d.events.includes(kind) ? d.events.filter(k => k !== kind) : [...d.events, kind];
+    this._render();
+  }
+
+  _outgoingClearSecret() {
+    const d = this._outgoingDraftNow();
+    d.clear_secret = true;
+    d.secret = "";
+    this._render();
+  }
+
+  async _doSaveOutgoing() {
+    const d = this._outgoingDraftNow();
+    const msg = {
+      type: "taskmate/outgoing_events/set",
+      mqtt_enabled: !!d.mqtt_enabled,
+      mqtt_prefix: (d.mqtt_prefix || "").trim(),
+      webhook_enabled: !!d.webhook_enabled,
+      webhook_url: (d.webhook_url || "").trim(),
+      events: [...d.events],
+    };
+    if (d.secret) msg.webhook_secret = d.secret;
+    else if (d.clear_secret) msg.clear_secret = true;
+    const { ok, err, res } = await this._callWS(msg);
+    if (!ok || !res) { this._showToast("err", err); return false; }
+    this._outgoing = res;
+    // The typed secret is dropped from the page as soon as it is saved.
+    this._outgoingDraft = null;
+    this._showToast("ok", this._t("panel.outgoing_saved"));
+    this._render();
+    return true;
+  }
+
+  async _doTestOutgoing() {
+    const { ok, err, res } = await this._callWS({ type: "taskmate/outgoing_events/test" });
+    if (!ok || !res) { this._showToast("err", err); return; }
+    const lines = [];
+    let good = true;
+    if (res.mqtt != null) {
+      good = good && res.mqtt === true;
+      lines.push(this._t(res.mqtt === true ? "panel.outgoing_test_mqtt_ok" : "panel.outgoing_test_mqtt_failed", { topic: res.topic || "" }));
+    }
+    if (res.webhook) {
+      good = good && res.webhook.ok === true;
+      const key = res.webhook.ok ? "panel.outgoing_test_webhook_ok"
+        : res.webhook.status ? "panel.outgoing_test_webhook_status" : "panel.outgoing_test_webhook_failed";
+      lines.push(this._t(key, { status: res.webhook.status || 0 }));
+    }
+    this._showToast(good ? "ok" : "err", lines.join(" · "));
   }
 
   // ---- Import chores and rewards (CSV) ---------------------------------
@@ -16420,14 +16593,17 @@ class TaskMatePanel extends HTMLElement {
     if (!this._setSecCache || this._setSecCache.state !== this._state) {
       // A dry render: it must not start the recap fetch or seed the drafts
       // the Settings page builds when it is really shown.
+      const keptOutgoing = [this._outgoingLoading, this._outgoingDraft];
       const kept = [this._recapScheduleLoading, this._timePeriodsDraft, this._vacationDraft, this._schoolDraft];
       this._recapScheduleLoading = true;
+      this._outgoingLoading = true;
       let sections = [];
       try {
         sections = this._settingsSectionsFrom(this._renderSettingsTab()).sections;
       } catch (err) {
         console.warn("TaskMate: settings sections unavailable for search", err);
       } finally {
+        [this._outgoingLoading, this._outgoingDraft] = keptOutgoing;
         [this._recapScheduleLoading, this._timePeriodsDraft, this._vacationDraft, this._schoolDraft] = kept;
       }
       this._setSecCache = { state: this._state, sections };
@@ -17350,6 +17526,8 @@ class TaskMatePanel extends HTMLElement {
             `}
           </div>
         </div>
+
+        ${this._renderOutgoingSection()}
 
         ${this._renderRecentlyDeletedSection()}
 
@@ -23390,6 +23568,8 @@ class TaskMatePanel extends HTMLElement {
         .tm-lib-edit { min-height: 36px; }
         .tm-dialog-body .tm-field-row { grid-template-columns: 1fr; }
         .tm-setting-row { grid-template-columns: 1fr; gap: 6px; padding: 12px 16px; }
+        .tm-outgoing .tm-chip-row { padding: 0 16px 12px; }
+        .tm-outgoing-example { margin: 0 16px 12px; }
         .tm-section-head, .tm-setting-row { padding-inline-start: 16px; padding-inline-end: 16px; }
         .tm-timeline-row { grid-template-columns: 1fr auto; }
         .tm-timeline-time, .tm-timeline-icon { display: none; }
@@ -23437,6 +23617,8 @@ class TaskMatePanel extends HTMLElement {
       .tm-topbar .tm-crumbs strong { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
       .tm-notif-parent-name { flex: 1; min-width: 60px; background: transparent; border: none; color: inherit; font-size: 14px; font-weight: 500; }
       .tm-ics-url { width: 100%; font-family: monospace; font-size: 12px; padding: 6px; margin-bottom: 8px; }
+      .tm-outgoing .tm-chip-row { padding: 0 20px 14px; }
+      .tm-outgoing-example { margin: 0 20px 14px; padding: 8px 10px; border-radius: 8px; background: var(--secondary-background-color); font-family: monospace; font-size: 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
       .tm-search-btn {
         flex: 1 1 auto; max-width: 420px; margin: 0 auto;
         display: flex; align-items: center; gap: 8px;

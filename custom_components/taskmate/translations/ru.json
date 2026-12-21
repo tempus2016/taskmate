@@ -2575,6 +2575,24 @@
     "export_range_invalid": {
       "message": "Дата «С» позже даты «По»."
     },
+    "outgoing_url_invalid": {
+      "message": "Адрес вебхука должен начинаться с http:// или https:// и содержать имя хоста."
+    },
+    "outgoing_url_credentials": {
+      "message": "Не указывайте имя пользователя и пароль в адресе вебхука. Используйте секрет для подписи."
+    },
+    "outgoing_url_required": {
+      "message": "Введите адрес вебхука, прежде чем включать его."
+    },
+    "outgoing_prefix_invalid": {
+      "message": "В префиксе топика допустимы только латинские буквы, цифры, - и _, уровни разделяются знаком /."
+    },
+    "outgoing_mqtt_not_set_up": {
+      "message": "Интеграция MQTT в Home Assistant не настроена, поэтому MQTT нельзя включить."
+    },
+    "outgoing_nothing_enabled": {
+      "message": "Включите MQTT или вебхук и сохраните, прежде чем отправлять тест."
+    },
     "chore_not_found": {
       "message": "Задание {chore_id} не найдено"
     },

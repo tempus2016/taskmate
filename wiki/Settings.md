@@ -485,6 +485,10 @@ Set under **Children → Edit** for each child, not globally.
 | **Colour** (`color`) | `#rrggbb`, or *Automatic* | (v7.0.0) Marks this child's avatar and name in the admin panel. *Automatic* picks one from the child's place in the list |
 | **Kiosk PIN** | 4 digits | Asked for on a shared [kiosk](Kiosk-Mode.md) tablet. Stored hashed, so it can't be read back; leave blank to keep the current PIN |
 
+### Outgoing Events
+
+**Settings → Outgoing events** sends chosen events (chore done, approved, rejected, reward claimed, points changed) to MQTT or a webhook. Off by default, with its own **Save** button, and not part of a backup. See [Outgoing Events](Outgoing-Events.md).
+
 ### Setup Wizard (v6.0.0)
 
 **Settings → Run setup wizard** opens the [Setup Wizard](Setup-Wizard.md) again at any time (it is also in the command search, **Ctrl K**). It only ever adds children, chores, rewards and dashboards; it never deletes anything.

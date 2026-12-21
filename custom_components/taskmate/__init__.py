@@ -217,6 +217,15 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
 
+    # Outgoing events (MQTT / webhook). Listens to nothing until an admin
+    # switches it on; never let it block setup.
+    try:
+        from .outgoing_events import async_setup_outgoing_events
+
+        async_setup_outgoing_events(hass, entry.entry_id, coordinator)
+    except Exception:  # noqa: BLE001
+        _LOGGER.exception("Could not start outgoing events")
+
     # Entities of children deleted before #946 stayed in the registry. Never
     # let the sweep block setup.
     try:
@@ -247,6 +256,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Unload a config entry."""
     coordinator = hass.data[DOMAIN].get(entry.entry_id)
+    from .outgoing_events import async_unload_outgoing_events
+
+    async_unload_outgoing_events(hass, entry.entry_id)
     if coordinator:
         if hasattr(coordinator, "_unsub_mobile_action") and coordinator._unsub_mobile_action:
             coordinator._unsub_mobile_action()

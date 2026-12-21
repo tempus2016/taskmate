@@ -2575,6 +2575,24 @@
     "export_range_invalid": {
       "message": "Başlangıç tarihi bitiş tarihinden sonra."
     },
+    "outgoing_url_invalid": {
+      "message": "Webhook adresi http:// veya https:// ile başlamalı ve bir sunucu adı içermelidir."
+    },
+    "outgoing_url_credentials": {
+      "message": "Webhook adresine kullanıcı adı veya parola yazmayın. Bunun yerine imza anahtarını kullanın."
+    },
+    "outgoing_url_required": {
+      "message": "Webhook'u açmadan önce bir webhook adresi girin."
+    },
+    "outgoing_prefix_invalid": {
+      "message": "Konu önekinde yalnızca harf, rakam, - ve _ kullanılabilir; düzeyler / ile ayrılır."
+    },
+    "outgoing_mqtt_not_set_up": {
+      "message": "Home Assistant'ın MQTT entegrasyonu kurulu değil, bu yüzden MQTT açılamaz."
+    },
+    "outgoing_nothing_enabled": {
+      "message": "Test göndermeden önce MQTT'yi veya webhook'u açıp kaydedin."
+    },
     "chore_not_found": {
       "message": "Görev bulunamadı: {chore_id}"
     },

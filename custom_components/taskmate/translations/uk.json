@@ -2575,6 +2575,24 @@
     "export_range_invalid": {
       "message": "Дата «З» пізніша за дату «По»."
     },
+    "outgoing_url_invalid": {
+      "message": "Адреса вебхука має починатися з http:// або https:// і містити назву хоста."
+    },
+    "outgoing_url_credentials": {
+      "message": "Не вказуйте ім'я користувача чи пароль в адресі вебхука. Використовуйте секрет для підпису."
+    },
+    "outgoing_url_required": {
+      "message": "Введіть адресу вебхука, перш ніж вмикати його."
+    },
+    "outgoing_prefix_invalid": {
+      "message": "У префіксі топіка дозволені лише латинські літери, цифри, - та _, рівні розділяються знаком /."
+    },
+    "outgoing_mqtt_not_set_up": {
+      "message": "Інтеграцію MQTT у Home Assistant не налаштовано, тож MQTT не можна ввімкнути."
+    },
+    "outgoing_nothing_enabled": {
+      "message": "Увімкніть MQTT або вебхук і збережіть, перш ніж надсилати тест."
+    },
     "chore_not_found": {
       "message": "Завдання {chore_id} не знайдено"
     },

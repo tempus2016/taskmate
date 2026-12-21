@@ -2575,6 +2575,24 @@
     "export_range_invalid": {
       "message": "Fra-datoen er etter Til-datoen."
     },
+    "outgoing_url_invalid": {
+      "message": "Webhook-adressen må begynne med http:// eller https:// og oppgi en vert."
+    },
+    "outgoing_url_credentials": {
+      "message": "Ikke skriv brukernavn eller passord i webhook-adressen. Bruk signeringsnøkkelen i stedet."
+    },
+    "outgoing_url_required": {
+      "message": "Skriv inn en webhook-adresse før du slår på webhooken."
+    },
+    "outgoing_prefix_invalid": {
+      "message": "Emneprefikset kan bare bruke bokstaver, tall, - og _, med / mellom nivåene."
+    },
+    "outgoing_mqtt_not_set_up": {
+      "message": "Home Assistants MQTT-integrasjon er ikke satt opp, så MQTT kan ikke slås på."
+    },
+    "outgoing_nothing_enabled": {
+      "message": "Slå på MQTT eller webhooken og lagre før du sender en test."
+    },
     "chore_not_found": {
       "message": "Oppgave {chore_id} ikke funnet"
     },
