@@ -96,7 +96,7 @@ test("no pre-fill when the entity is set and present, or when there are two cand
 test("every card editor's entity field uses the shared selector", () => {
   const dir = path.join(WWW, "editors");
   const files = readdirSync(dir).filter((f) => f.endsWith("-editor.js"));
-  assert.equal(files.length, 34);
+  assert.equal(files.length, 35);
   for (const f of files) {
     const src = readFileSync(path.join(dir, f), "utf8");
     const role = f === "taskmate-photo-gallery-card-editor.js" ? `, "activity"` : "";
