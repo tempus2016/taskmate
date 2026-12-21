@@ -120,6 +120,11 @@ const __tmCombo = (attrs, childId, nowMs) => {
   if (isNaN(endsMs) || now >= endsMs || count < 1 || length <= count || bonus <= 0) return null;
   return { count, length, bonus, endsMs, minsLeft: Math.ceil((endsMs - now) / 60000) };
 };
+// Green bonus to be had on a chore right now: its points, or 0. "Green now" is
+// TaskMate's own flag on the chores sensor, present only while a green source
+// is chosen in Settings; the cards never read that source themselves.
+const __tmGreenBonus = (attrs, chore) => (attrs && attrs.green_now === true
+  ? Math.max(0, Number(chore && chore.green_bonus_points) || 0) : 0);
 
 const __tmPct = (hass, n) => (window.__taskmate_numbers && window.__taskmate_numbers.percent ? window.__taskmate_numbers.percent(hass, n) : `${n}%`);
 const LitElement = customElements.get("hui-masonry-view")
@@ -2163,6 +2168,23 @@ class TaskMateKioskCard extends LitElement {
     `;
   }
 
+  /**
+   * Handover note: what the child who last did a shared chore left for
+   * whoever has it now. Shown while the chore is still this child's to do,
+   * never to the child who wrote it. The tablet only shows notes; writing
+   * one is done on the child's own card. Drawn as a Lit text binding, so the
+   * note is always plain text.
+   */
+  _renderHandoverNote(child, row) {
+    const chore = row.chore;
+    const note = chore && chore.handover === true ? chore.handover_note : null;
+    if (!note || typeof note.text !== "string" || !note.text.trim()) return "";
+    if (!["todo", "elsewhere", "later"].includes(row.state) || String(note.from) === String(child.id)) return "";
+    const author = (this._attrs().children || []).find(c => String(c.id) === String(note.from));
+    if (!author) return "";
+    return html`<div class="km-row-handover" role="note">📝 ${this._t("child.handover_from", { name: author.name || "", note: note.text.slice(0, 140) })}</div>`;
+  }
+
   _renderRow(child, row, icon) {
     const { chore, state, completion, team } = row;
     const visual = window.__taskmate_chore_visual ? window.__taskmate_chore_visual(chore) : { kind: "none" };
@@ -2179,6 +2201,9 @@ class TaskMateKioskCard extends LitElement {
     // time passes (the card re-renders on the minute) or the chore is ticked.
     const earlyBird = (state === "todo" || state === "elsewhere") && !dimMissed && !completion && !row.setTime
       ? __tmEarlyBird(this.hass, chore, this._now) : null;
+    // Green bonus: on the same rows, only while the green window is open.
+    const greenBonus = (state === "todo" || state === "elsewhere") && !dimMissed && !completion && !row.setTime
+      ? __tmGreenBonus(this._attrs(), chore) : 0;
     let action;
     if (dimMissed) {
       action = html`<div class="km-done is-elsewhere"><ha-icon icon="mdi:clock-alert-outline"></ha-icon><span>${this._t("kiosk.missed")}</span></div>`;
@@ -2216,6 +2241,7 @@ class TaskMateKioskCard extends LitElement {
         <div class="km-row-body">
           <div class="km-row-name">${chore.name}</div>
           ${this._showDescription() && chore.description ? html`<div class="km-row-desc">${chore.description}</div>` : ""}
+          ${this._renderHandoverNote(child, row)}
           ${row.setTime && this._setTimeLayout() === "rows" ? html`<div class="km-st-sub">🕑 <b>${row.setTime.entry.time.name || __tmClock(this.hass, row.setTime.entry.opens)}</b>
             <span>${_ltrNums(this._t("child.set_time_of", { n: row.setTime.all.indexOf(row.setTime.entry) + 1, total: __tmNum(this.hass, row.setTime.all.length) }))}</span></div>` : ""}
           ${row.setTime && this._setTimeLayout() === "pills" ? this._renderSetTimePills(child, row) : ""}
@@ -2225,6 +2251,7 @@ class TaskMateKioskCard extends LitElement {
             ${this._boostMult(chore, child.id) ? html`<span class="km-boost-x">×${this._fmtMult(this._boostMult(chore, child.id))}</span>` : ""}
             ${earlyBird ? html`<span class="km-tag km-early-bird-tag">🐦 ${_ltrNums(this._t("child.early_bird_tag", { points: __tmNum(this.hass, earlyBird.points), time: __tmClock(this.hass, earlyBird.time) })
               + (earlyBird.minsLeft <= 60 ? ` · ${this._t("child.deadline_minutes", { mins: earlyBird.minsLeft })}` : ""))}</span>` : ""}
+            ${greenBonus ? html`<span class="km-tag km-green-bonus-tag" title="${this._t("child.green_bonus_title", { points: __tmNum(this.hass, greenBonus) })}">🌱 ${_ltrNums(this._t("child.green_bonus_tag", { points: __tmNum(this.hass, greenBonus) }))}</span>` : ""}
             ${upForGrabs ? html`<span class="km-tag km-grab-tag"><ha-icon icon="mdi:hand-back-right"></ha-icon>${this._t("kiosk.up_for_grabs")}${grabsLeft !== null
               ? html`<span class="km-grab-left">${_ltrNums(this._tn("kiosk.left_today", grabsLeft, { count: __tmNum(this.hass, grabsLeft) }))}</span>` : ""}</span>` : ""}
             ${needsCheck ? html`<span class="km-tag"><ha-icon icon="mdi:account-check-outline"></ha-icon>${this._t("kiosk.needs_check")}</span>` : ""}
@@ -2964,6 +2991,10 @@ class TaskMateKioskCard extends LitElement {
       .km-row-desc {
         font-size: 0.95rem; color: var(--tmd-dim, var(--secondary-text-color)); margin-top: 2px;
         overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+      }
+      .km-row-handover {
+        margin-top: 4px; padding: 4px 8px; border-radius: 8px; font-size: 0.9rem; font-weight: 600; line-height: 1.3;
+        overflow-wrap: anywhere; background: rgba(33, 150, 243, 0.12);
       }
       .km-row-meta .km-tag { display: inline-flex; align-items: center; gap: 4px; }
       .km-row-meta .km-tag ha-icon { --mdc-icon-size: 14px; }

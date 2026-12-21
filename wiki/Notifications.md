@@ -169,6 +169,8 @@ Tells the child a chore or reward claim was sent back, including the parent's [r
 
 Announces a new [recap](Recaps.md): one message per child, plus one grouped message for parents. Recaps are built at midnight, and this waits for the **Send at** time in **Settings → Recaps** (default 08:00). It is switched on for you the first time you turn recaps on; the per-audience switches live in **Settings → Recaps**.
 
+On 1 January the same notification also tells each child, and parents in one message, that last year's [year in review](Recaps.md#year-in-review) is ready. Nothing is sent to a family with recaps switched off.
+
 ### Bounty Posted / Bounty Claim Lapsing *(v6.0.0)*
 
 For the [Bounty Board](Bounty-Board.md). **Bounty Posted** goes to the children a new bounty is open to, when the parent leaves **Notify children** ticked. **Bounty Claim Lapsing** warns the child holding a claim 15 minutes before it runs out and the bounty goes back on the board.
@@ -236,6 +238,7 @@ Changing Home Assistant's language takes effect straight away, with no restart. 
 | Arrived Home | `"🏠 You're home, {child_name} — {count} chores left today."` |
 | Item Rejected | `"↩️ {child_name}, '{item_name}' was sent back{reason_text}"` |
 | Recap Ready | `"✨ Your {period} recap is ready, {child_name}! Tap to watch it."` |
+| Recap Ready (1 January) | `"🎉 Your {year} year in review is ready, {child_name}! Tap to see it."` |
 | Bounty Posted | `"🏁 New bounty: {bounty_name} — {points} {points_name}. First to claim it gets it!"` |
 | Bounty Claim Lapsing | `"⏳ {child_name}, {minutes} minutes left to finish '{bounty_name}' before it goes back on the board."` |
 | Wish Requested | `"{child_name} wished for '{wish_name}' ({target} {points_name}) — waiting for your approval."` |
@@ -288,6 +291,18 @@ Action identifiers follow the format `TASKMATE_APPROVE_{entry_id}` and `TASKMATE
 **Reject with a reason (v6.0.0).** Tapping **Reject** opens a text box on the phone ("Reason (optional)"). Whatever you type is saved as the [reject reason](Reject-Reasons.md) and shown to the child; sending it empty is a plain reject.
 
 **Star ratings (v6.0.0).** With [quality ratings](Quality-Ratings.md) switched on, a chore approval push shows **★**, **★★** and **★★★** buttons instead of **Approve**, so you can rate from the lock screen (action IDs `TASKMATE_RATE_{n}_{entry_id}`). Android shows at most three buttons, so there the stars take priority and Reject is done from the panel or the approvals card. Reward claims always keep Approve / Reject.
+
+**With a proof photo.** When the push carries a [proof photo](#evidence-photos-in-the-approval-push), Reject is split in two so the common case is one tap:
+
+- **Approve**
+- **Send back** — sends the chore back straight away, with no reason (`TASKMATE_SENDBACK_{entry_id}`)
+- **Send back with a reason…** — opens the text box, exactly like Reject (`TASKMATE_REJECT_{entry_id}`)
+
+With star ratings on, the stars and Reject stay as they are. A reason typed on the phone gets the same treatment as one typed in the panel: one line, at most 200 characters.
+
+**Buttons work once.** If the chore or claim has already been approved or sent back, by you, by the other parent or from the panel, a press does nothing and the phone shows *"Already handled. Nothing was changed."* A late **Send back** can no longer undo a chore somebody approved a minute ago.
+
+**Who can press.** A press only counts when it comes from a Home Assistant user who is an admin or a TaskMate parent, **and** from a phone the approval was sent to. So with [parent routing](Multi-Parent-Approval-Routing.md) set to *home* or *round-robin*, only the parent who was told can answer from the notification; anyone else gets *"This approval was not sent to this phone"* and can still review it in TaskMate. After a Home Assistant restart TaskMate no longer remembers who was told, so a press counts from any parent phone that has the notification ticked on the Notifications tab.
 
 > **Requirement:** The HA Companion app must be installed on the parent's device and the notify service must be a `mobile_app` service.
 
@@ -572,6 +587,24 @@ the lock screen without opening the app.
 through the Home Assistant companion app's own push payload, so a persistent
 notification, a Telegram bridge or an e-mail notifier receives the usual text
 message with no picture.
+
+The same payload works on Android and iPhone. With the photo on it, the push
+offers **Approve**, **Send back** and **Send back with a reason…**; see
+[Actionable Notifications](#actionable-notifications-mobile).
+
+**The link is signed and expires.** The phone loads the picture from your own
+Home Assistant through a signed link that stops working after 24 hours. The
+photo is never copied anywhere else and never made public. That also means the
+picture only shows when the phone can reach Home Assistant: at home, or away
+from home if you have remote access set up. If it can't, the notification
+still arrives with its text and buttons, just without the picture.
+
+**Turning it off.** On the **Notifications** tab, under **Pending chore
+approval**, untick **Show the proof photo in the notification, with Approve
+and Send back buttons**. The push then carries no picture (useful if you would
+rather photos never appear on a lock screen) and goes back to **Approve** and
+**Reject**. It is on by default and only changes notifications for chores that
+have a photo.
 
 ---
 

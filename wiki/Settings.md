@@ -103,6 +103,17 @@ Limit how many points a child can spend on rewards per period. Enforced at rewar
 | **Cap period** (`spend_cap_period`) | `weekly` | `weekly` / `monthly` | `weekly` resets Mondays, `monthly` resets on the 1st |
 | **Cap amount** (`spend_cap_amount`) | `0` | 0–1000000 | Max points spendable per period (0 = unlimited) |
 
+### Give Jar
+
+A third place for points beside spending and saving: children give points to causes the family picks. Off by default. See [Give Jar](Give-Jar.md).
+
+| Setting | Default | Range | Description |
+|---------|---------|-------|-------------|
+| **Turn on the give jar** (`give_jar_enabled`) | `false` (off) | on / off | Master switch |
+| **Parents match (%)** (`give_jar_match_percent`) | `0` | 0–200 | What the family adds on top of each gift. Matched points go to the cause, never to the child |
+
+The same section lists the causes (add, edit, remove, **Mark as donated**) and the donations already made.
+
 ### Celebrations (v4.0.0)
 
 Optional celebratory notifications for big moments (level-ups, streak milestones, perfect weeks, quest/challenge completions). The `taskmate_celebration` event always fires regardless of these settings; these control whether a **notification** is sent. See [Celebrations](Celebrations.md).
@@ -111,6 +122,19 @@ Optional celebratory notifications for big moments (level-ups, streak milestones
 |---------|---------|-------|-------------|
 | **Celebration notifications** (`celebration_notify`) | `false` (off) | on / off | Send a notification on celebration moments |
 | **Minimum celebration tier** (`celebration_notify_min_tier`) | `2` | 1–3 | Only notify for moments at this tier or higher: 1 = small, 2 = medium, 3 = epic |
+
+### Around the House
+
+In **Settings → Around the house**. Chosen lights flash twice and a speaker says well done when a chore is approved, a badge is earned, a reward is approved or the family goal is reached. Everything is off until you switch it on, and each change saves at once. See [Around the House](Around-the-House.md).
+
+| Setting | Default | Description |
+|---------|---------|-------------|
+| **Light and speaker celebrations** | off | Master switch |
+| **Lights** | none | Up to 20 lights. Only `light` entities can be chosen |
+| **Speaker** | none | One `media_player`. Empty means lights only |
+| **When** (four rows) | all on | A switch and a flash colour for each moment |
+| **Use each child's own colour** | off | Flash in the child's colour when they have one |
+| **Not during quiet hours** | on | Skip while any child is inside their quiet hours |
 
 ### Time-of-Day Boundaries (v3.6.0+)
 
@@ -213,6 +237,10 @@ Set per child (in the child editor), not globally. During a child's quiet-hours 
 
 Define named **vacation periods** (`vacation_periods`) — each with `id`, `name`, `start`, and `end` (inclusive ISO dates). While today falls inside a vacation period, streaks are frozen (missed days don't break the streak) and the daily streak check is skipped. The overview sensor exposes `vacation_active`, `vacation_name`, `vacation_end`, and the full `vacation_periods` list. See [Vacation Mode](Vacation-Mode.md).
 
+### School Terms
+
+Enter the school holidays (`school_holidays`, each with `id`, `name`, `start` and `end`) and, if you like, pick a calendar to read more from (`school_calendar`). Any day outside a holiday is term time. Each chore can then show always, in term time only or in the school holidays only, and `binary_sensor.taskmate_school_holiday` appears for automations. Empty by default, which leaves everything as it was. See [School Terms](School-Terms.md).
+
 ---
 
 ### Chore Roulette (v5.0.0)
@@ -257,6 +285,14 @@ Who gets buzzed when an approval is waiting. See [Multi-Parent Approval Routing]
 | Setting | Default | Range | Description |
 |---------|---------|-------|-------------|
 | **Parent routing** (`parent_routing`) | `all` | `all` / `home` / `round_robin` | `all` notifies every enabled parent; `home` only those whose presence entity says they're here; `round_robin` one parent per notification, rotating. Every fallback errs towards over-notifying. |
+
+### Photo in the Approval Notification
+
+On the **Notifications** tab, under the **Pending chore approval** type. See [Notifications](Notifications.md#evidence-photos-in-the-approval-push).
+
+| Setting | Default | Range | Description |
+|---------|---------|-------|-------------|
+| **Show the proof photo in the notification, with Approve and Send back buttons** (`notification_photo_approval`) | `on` | on / off | Only changes notifications for chores that have a [proof photo](Photo-Proof.md). Off: no picture in the notification, and the buttons go back to Approve and Reject |
 
 ### Streak Freezes (v6.0.0)
 
@@ -410,6 +446,16 @@ In **Settings → Seasons & events** (it used to be called *Seasonal themes*; th
 
 **Preview** lists everything a pack holds with its points. **Remove pack** deletes what it installed (chores, reward and quest via [Recently Deleted](Recently-Deleted.md)) and switches it off. A badge a child has already earned is kept for the children who have it.
 
+### Green Window
+
+One family-wide source that says when electricity is "green" (cheap, or spare solar power), so chosen chores can pay a [green bonus](Green-Bonus.md) while it is. Off until a source is chosen.
+
+| Setting | Default | Description |
+|---------|---------|-------------|
+| **Green when** (`green_source_entity`) | empty | A `binary_sensor` (on = green) or a number `sensor`. Empty = off, and the green bonus is hidden everywhere |
+| **Green while the reading is** (`green_source_direction`) | `below` | For a number sensor: `below` or `above` the value |
+| **This value** (`green_source_threshold`) | `0` | For a number sensor: the value to compare with |
+
 ### Children
 
 | Setting | Default | Options | Description |
@@ -480,6 +526,7 @@ Set under **Children → Edit** for each child, not globally.
 - [Points Economy](Points-Economy.md) — surprise bonus, points decay, savings interest, and the spending cap
 - [Levels and XP](Levels-and-XP.md) — the XP-per-level setting
 - [Celebrations](Celebrations.md) — celebration notification tiers
+- [Around the House](Around-the-House.md) — light and speaker celebrations
 - [Vacation Mode](Vacation-Mode.md) — vacation periods and streak freezing
 - [Card Design Styles](Card-Design-Styles.md) — the global **Default card design** selector and per-card overrides
 - [Allowance](Allowance.md) — converting points into a real-money allowance

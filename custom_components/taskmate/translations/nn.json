@@ -266,6 +266,10 @@
         "completed_date": {
           "name": "Gjort den",
           "description": "Registrer oppgåva på ein tidlegare dag (opptil 7 dagar attende, ikkje i dag) då ho vart gjort, men ikkje kryssa av. Berre foreldre; vert godkjend med ein gong. Dagsgrensa gjeld framleis."
+        },
+        "handover_note": {
+          "name": "Overleveringsmelding",
+          "description": "Ei kort melding frå barnet til den som har oppgåva neste gong, opptil 140 teikn rein tekst. Blir berre brukt på ei oppgåve som går på omgang eller er førstemann til mølla, der overleveringsmeldingar er slått på."
         }
       }
     },
@@ -1359,6 +1363,16 @@
         }
       }
     },
+    "clear_handover_note": {
+      "name": "Fjern overleveringsmelding",
+      "description": "Fjern meldinga eit barn har lagt att på ei oppgåve til den som har ho neste gong. Berre foreldre.",
+      "fields": {
+        "chore_id": {
+          "name": "Oppgåve-ID",
+          "description": "ID-en til oppgåva som meldinga skal fjernast frå"
+        }
+      }
+    },
     "gift_points": {
       "name": "Gi bort poeng",
       "description": "Overfør brukbare poeng frå eitt barn til eit anna (foreldrestyrt).",
@@ -1456,6 +1470,36 @@
         "points": {
           "name": "Poeng",
           "description": "Poeng som skal reknast om til pengar og trekkjast frå"
+        }
+      }
+    },
+    "record_money_entry": {
+      "name": "Registrer pengeføring",
+      "description": "Rekneskap over ekte pengar: registrerer pengar gjevne til eit barn, eller legg til eller trekkjer frå det barnet har til gode. Berre pengar: poeng endrar seg ikkje. Berre for administratorar, og rekneskapen må vere slått på.",
+      "fields": {
+        "child_id": {
+          "name": "Barne-ID",
+          "description": "ID-en til barnet pengane gjeld"
+        },
+        "type": {
+          "name": "Type",
+          "description": "paid (pengar gjevne), add (skuldar meir) eller subtract (skuldar mindre)."
+        },
+        "amount": {
+          "name": "Beløp",
+          "description": "Kor mykje, i din valuta, med høgst to desimalar. Alltid over null."
+        },
+        "method": {
+          "name": "Metode",
+          "description": "Korleis det vart betalt: cash, bank eller other. Berre brukt med paid."
+        },
+        "note": {
+          "name": "Notat",
+          "description": "Eit kort notat som vert lagra med føringa."
+        },
+        "date": {
+          "name": "Dato",
+          "description": "Dagen det skjedde. Utelat for i dag."
         }
       }
     },
@@ -1613,6 +1657,24 @@
         }
       }
     },
+    "set_wish_match": {
+      "name": "Set tilskot på ønske",
+      "description": "Lov eit eingongstilskot til eit ønske: Når det når grensa for første gong, blir poenga lagde i ønsket. Målet blir ikkje endra.",
+      "fields": {
+        "wish_id": {
+          "name": "Ønske-ID",
+          "description": "ID-en til ønsket"
+        },
+        "match_percent": {
+          "name": "Grense (%)",
+          "description": "Delen av målet ønsket må nå, 1 til 99. Bruk 0 og 0 poeng for å fjerne tilskotet."
+        },
+        "match_points": {
+          "name": "Poeng som blir lagde til",
+          "description": "Poeng foreldra legg i ønsket når det når grensa"
+        }
+      }
+    },
     "remove_wish": {
       "name": "Fjern ønske",
       "description": "Slett eit ønske. Sparte poeng går tilbake til barnet, og tilsegn blir annullerte.",
@@ -1751,6 +1813,28 @@
         }
       }
     },
+    "set_away_day": {
+      "name": "Set bortedag",
+      "description": "Byt éin dag i planen for heime og borte til eit barn. På ein bortedag blir oppgåvene gøymde, ingenting blir rekna som gløymt og rekkja blir halden.",
+      "fields": {
+        "child_id": {
+          "name": "Barne-ID",
+          "description": "Barnet dagen gjeld for"
+        },
+        "date": {
+          "name": "Dato",
+          "description": "Dagen (standard i dag). Frå ei veke tilbake til eit år fram."
+        },
+        "away": {
+          "name": "Borte",
+          "description": "På for borte, av for her."
+        },
+        "clear": {
+          "name": "Tilbake til mønsteret",
+          "description": "Slå på for å fjerne bytet, så dagen følgjer mønsteret igjen."
+        }
+      }
+    },
     "set_weekly_goal": {
       "name": "Set vekesmål",
       "description": "Set eit barn sitt eige poengmål for veka. Når det blir nådd, blir familien sin vekesmålbonus betalt éin gong per veke. 0 fjernar det.",
@@ -1790,6 +1874,24 @@
         "raffle_id": {
           "name": "Loddtreknings-ID",
           "description": "Loddtrekninga som skal trekkjast"
+        }
+      }
+    },
+    "give_points": {
+      "name": "Gje poeng",
+      "description": "Eit barn flyttar poeng frå saldoen sin til eitt av føremåla til familien i gåvekrukka. Poeng som er gjevne, kjem ikkje tilbake.",
+      "fields": {
+        "child_id": {
+          "name": "Barne-ID",
+          "description": "Barnet som gjev"
+        },
+        "cause_id": {
+          "name": "Føremåls-ID",
+          "description": "Føremålet det blir gjeve til"
+        },
+        "points": {
+          "name": "Poeng",
+          "description": "Kor mange poeng som blir gjevne"
         }
       }
     },
@@ -1871,7 +1973,7 @@
       "fields": {
         "kind": {
           "name": "Kva",
-          "description": "Kva fil: transactions (poenghistorikk), completions (fullførte oppgåver) eller payouts (lommepengeutbetalingar)."
+          "description": "Kva fil: transactions (poenghistorikk), completions (fullførte oppgåver) eller payouts (lommepengeutbetalingar). ledger er rekneskapen over ekte pengar."
         },
         "start_date": {
           "name": "Frå",
@@ -2317,6 +2419,7 @@
               "chore_auto_approved": "Oppgåve godkjend automatisk",
               "penalty_redeemed": "Straff tent inn att",
               "raffle_won": "Loddtrekning vunnen",
+              "points_given": "Poeng gjevne",
               "pet_evolved": "Kjæledyret voks",
               "pet_item_bought": "Kjæledyrting kjøpt",
               "reward_delivered": "Løning gjeven",
@@ -2359,6 +2462,9 @@
     "binary_sensor": {
       "has_pending_approvals": {
         "name": "Har ventande godkjenningar"
+      },
+      "school_holiday": {
+        "name": "TaskMate Skuleferie"
       }
     },
     "button": {
@@ -2563,6 +2669,9 @@
     "backdate_sick_day": {
       "message": "{child} var sjuk {weekday, select, Monday {på måndag} Tuesday {på tysdag} Wednesday {på onsdag} Thursday {på torsdag} Friday {på fredag} Saturday {på laurdag} Sunday {på sundag} other {på {weekday}}}, så ingen oppgåver skulle gjerast."
     },
+    "backdate_away_day": {
+      "message": "{child} var borte den dagen, så ingen oppgåver skulle gjerast."
+    },
     "backdate_birthday": {
       "message": "{child} hadde bursdag {weekday, select, Monday {på måndag} Tuesday {på tysdag} Wednesday {på onsdag} Thursday {på torsdag} Friday {på fredag} Saturday {på laurdag} Sunday {på sundag} other {på {weekday}}}, ein fridag frå oppgåver."
     },
@@ -2679,6 +2788,36 @@
     },
     "gift_not_enough_points": {
       "message": "Ikkje nok poeng: {child} har {points}, gåve {gift}"
+    },
+    "give_jar_off": {
+      "message": "Gåvekrukka er slått av."
+    },
+    "give_cause_not_found": {
+      "message": "Fann ikkje føremålet."
+    },
+    "give_amount_positive": {
+      "message": "Gje minst 1 poeng."
+    },
+    "give_amount_max": {
+      "message": "Du kan gje høgst {max} poeng om gongen."
+    },
+    "give_not_enough_points": {
+      "message": "Ikkje nok poeng: {child} har {points} å gje, ikkje {give}."
+    },
+    "give_cause_name_required": {
+      "message": "Gje føremålet eit namn."
+    },
+    "give_cause_limit": {
+      "message": "Du kan ha høgst {max} føremål."
+    },
+    "give_cause_has_points": {
+      "message": "{name} inneheld framleis poeng. Merk det som donert først."
+    },
+    "give_nothing_to_donate": {
+      "message": "{name} har ingen poeng å donere enno."
+    },
+    "give_undo_donated": {
+      "message": "Denne gåva er allereie donert og kan ikkje angrast."
     },
     "reward_jackpot_pool_short": {
       "message": "«{name}» er ein felles jackpot, og potten er ikkje full. Treng {cost}, har spart {saved}"
@@ -2845,6 +2984,15 @@
     "sick_day_range": {
       "message": "Vel ein dag frå ei veke sidan til ein månad fram."
     },
+    "home_away_invalid": {
+      "message": "Planen for heime og borte er ikkje gyldig."
+    },
+    "home_away_too_many_swaps": {
+      "message": "Eit barn kan ha opptil {max} enkeltbyte."
+    },
+    "home_away_swap_range": {
+      "message": "Vel ein dag frå ei veke sidan til eit år fram."
+    },
     "trash_nothing_to_restore": {
       "message": "Ingenting å gjenopprette: det vart aldri sletta eller er fjerna for godt"
     },
@@ -2928,6 +3076,27 @@
     },
     "wish_pledge_not_found": {
       "message": "Fann ikkje tilsegnet"
+    },
+    "match_incomplete": {
+      "message": "Eit foreldretilskot treng både ei grense og eit tal poeng"
+    },
+    "match_too_big": {
+      "message": "Eit tilskot på {points} ved {mark} går over dei {target} som «{name}» treng. Senk tilskotet eller grensa"
+    },
+    "reward_match_not_jackpot": {
+      "message": "«{name}» er ein felles jackpot. Foreldretilskot verkar berre på eit barn si eiga sparebøsse"
+    },
+    "reward_match_needs_pool": {
+      "message": "«{name}» er ikkje ei sparebøsse. Slå på sparemodus før du legg til eit foreldretilskot"
+    },
+    "wish_match_not_open": {
+      "message": "Det går ikkje an å spare til «{name}», så det kan ikkje setjast tilskot på det"
+    },
+    "wish_match_already_paid": {
+      "message": "Tilskotet til «{name}» er alt utbetalt ({points}) og kan ikkje endrast"
+    },
+    "wish_match_mark_passed": {
+      "message": "«{name}» har alt {saved} og har nådd grensa på {mark}. Vel ei høgare grense"
     },
     "wish_claim_missing": {
       "message": "Fann ikkje ønsket eller barnet for førespurnad {claim_id}"
@@ -3346,6 +3515,18 @@
     "vacation_periods_bad_dates": {
       "message": "kvar ferieperiode må ha gyldige start- og sluttdatoar (ÅÅÅÅ-MM-DD)"
     },
+    "school_holidays_too_many": {
+      "message": "for mange skuleferiar (maks. {max})"
+    },
+    "school_holidays_bad_dates": {
+      "message": "kvar skuleferie må ha gyldige start- og sluttdatoar (ÅÅÅÅ-MM-DD)"
+    },
+    "chore_term_time_only": {
+      "message": "«{name}» gjeld berre i skuletida, og i dag er det skuleferie"
+    },
+    "chore_holidays_only": {
+      "message": "«{name}» gjeld berre i skuleferiane, og i dag er det skuledag"
+    },
     "template_apply_empty": {
       "message": "Ein mal utan oppgåver kan ikkje brukast"
     },
@@ -3465,6 +3646,15 @@
     },
     "allowance_not_enough_points": {
       "message": "{name} har berre {points} {points_name} å betale ut."
+    },
+    "money_ledger_not_enabled": {
+      "message": "Pengerekneskapen er slått av."
+    },
+    "money_amount_invalid": {
+      "message": "Skriv eit beløp over null med høgst to desimalar."
+    },
+    "money_date_future": {
+      "message": "Datoen kan ikkje vere i framtida."
     },
     "appeals_off": {
       "message": "Klager er slått av."

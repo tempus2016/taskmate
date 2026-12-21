@@ -14,12 +14,15 @@ from __future__ import annotations
 
 import contextlib
 import logging
+import re
+from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 from typing import Any
 
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.event import async_track_state_change_event, async_track_time_change
+from homeassistant.util import slugify
 
 from . import authz, notify_strings
 from .const import (
@@ -87,6 +90,22 @@ DEFAULT_MORNING_NOTIFY_TIME = "08:00"
 # original Approve/Reject ids keep working unchanged when ratings are off.
 _RATE_ACTION_PREFIX = "TASKMATE_RATE_"
 
+# Mobile action id for a plain "Send back" (no reason) on a photo approval
+# push. The older TASKMATE_REJECT_ id stays the one that carries the reply box,
+# so pushes already on a phone, and automations listening for it, keep working.
+_SEND_BACK_ACTION_PREFIX = "TASKMATE_SENDBACK_"
+
+# Setting behind the "proof photo and quick buttons" switch. Absent means on:
+# it only changes a push that carries a photo, so an install that never uses
+# photo proof sends exactly what it always did.
+SETTING_PHOTO_APPROVAL = "notification_photo_approval"
+
+# How many pending approvals to remember the recipients of (see _approval_sent).
+_APPROVAL_SENT_MAX = 500
+
+# An entry id as TaskMate generates them. Anything else never reaches a tag.
+_ENTRY_ID_RE = re.compile(r"[A-Za-z0-9_-]{1,64}")
+
 # Stand-in names for a test push, translated like the rest (notify.sample_*).
 _SAMPLE_KEYS = (
     "chore",
@@ -115,6 +134,25 @@ def _reject_action(hass: HomeAssistant, entry_id: str) -> dict[str, str]:
         "textInputButtonTitle": reject,
         "textInputPlaceholder": notify_strings.text(hass, "action_reject_placeholder"),
     }
+
+
+def _send_back_actions(hass: HomeAssistant, entry_id: str) -> list[dict[str, str]]:
+    """The two "send back" buttons of a photo approval push.
+
+    A plain **Send back** for the common case, and **Send back with a reason…**
+    which opens the companion app's reply box, the same one Reject uses (#976).
+    """
+    send_back = notify_strings.text(hass, "action_send_back")
+    return [
+        {"action": f"{_SEND_BACK_ACTION_PREFIX}{entry_id}", "title": send_back},
+        {
+            "action": f"TASKMATE_REJECT_{entry_id}",
+            "title": notify_strings.text(hass, "action_send_back_reason"),
+            "behavior": "textInput",
+            "textInputButtonTitle": send_back,
+            "textInputPlaceholder": notify_strings.text(hass, "action_reject_placeholder"),
+        },
+    ]
 
 
 def _approval_tag(entry_id: str) -> str:
@@ -344,6 +382,20 @@ class NotificationCoordinator:
         self._presence_entities: dict[str, str] = {}
         self._presence_away_since: dict[str, datetime] = {}
         self._presence_deferred: set[str] = set()
+        # Approval buttons. Runtime-only: entry id -> the mobile_app services
+        # its push went to (so a press can be matched to a phone that really
+        # got it), and the ids being reviewed right now (so two presses that
+        # land together can't both act).
+        self._approval_sent: dict[str, set[str]] = {}
+        self._reviewing: set[str] = set()
+
+    def photo_approval_enabled(self) -> bool:
+        """True unless a parent switched the proof photo off for notifications."""
+        return self.storage.get_setting(SETTING_PHOTO_APPROVAL, True) is not False
+
+    async def set_photo_approval(self, enabled: bool) -> None:
+        self.storage.set_setting(SETTING_PHOTO_APPROVAL, bool(enabled))
+        await self.storage.async_save()
 
     async def fire(
         self,
@@ -640,7 +692,7 @@ class NotificationCoordinator:
         # pre-signed by the caller, because the companion app fetches
         # attachments without the user's bearer token.
         photo_url = context.get("photo_url") or ""
-        attach_photo = bool(photo_url) and service.startswith("mobile_app")
+        attach_photo = bool(photo_url) and service.startswith("mobile_app") and self.photo_approval_enabled()
 
         # Build the mobile-app payload once: the action buttons and the photo
         # are independent, so a completion with no entry id still gets its
@@ -656,7 +708,8 @@ class NotificationCoordinator:
                     # `tag` lets us dismiss this push later (clear_approval) once
                     # the item is reviewed — see _approval_tag.
                     push["tag"] = _approval_tag(entry_id)
-                    push["actions"] = self._approval_actions(meta.id, entry_id)
+                    push["actions"] = self._approval_actions(meta.id, entry_id, with_photo=attach_photo)
+                    self._remember_approval_sent(entry_id, service)
             else:
                 data["message"] = f"{message} {notify_strings.text(self.hass, 'approve_in_panel_hint')}"
 
@@ -694,7 +747,7 @@ class NotificationCoordinator:
         except Exception as err:  # noqa: BLE001
             _LOGGER.warning("notify call failed for %s: %s", notify_service, err)
 
-    def _approval_actions(self, type_id: str, entry_id: str) -> list[dict[str, str]]:
+    def _approval_actions(self, type_id: str, entry_id: str, with_photo: bool = False) -> list[dict[str, str]]:
         """Mobile action buttons for a pending-approval push.
 
         With quality ratings on (#927) a chore approval offers the three star
@@ -708,6 +761,11 @@ class NotificationCoordinator:
         ``textInput`` behaviour opens a reply box and returns what was typed
         as ``reply_text`` on the action event. The id is unchanged, and an
         empty reply (or an older push without the box) is a plain reject.
+
+        A chore approval that carries its proof photo (``with_photo``) splits
+        Reject in two: **Send back**, and **Send back with a reason…** which
+        opens the same reply box. Three buttons is what Android shows, so with
+        ratings on the stars keep their place and the push is unchanged.
         """
         coordinator = getattr(self, "coordinator", None)
         rated = (
@@ -720,10 +778,17 @@ class NotificationCoordinator:
                 *({"action": f"{_RATE_ACTION_PREFIX}{n}_{entry_id}", "title": "★" * n} for n in QUALITY_RATINGS),
                 _reject_action(self.hass, entry_id),
             ]
-        return [
-            {"action": f"TASKMATE_APPROVE_{entry_id}", "title": notify_strings.text(self.hass, "action_approve")},
-            _reject_action(self.hass, entry_id),
-        ]
+        approve = {"action": f"TASKMATE_APPROVE_{entry_id}", "title": notify_strings.text(self.hass, "action_approve")}
+        if with_photo and type_id == NOTIF_TYPE_PENDING_CHORE_APPROVAL:
+            return [approve, *_send_back_actions(self.hass, entry_id)]
+        return [approve, _reject_action(self.hass, entry_id)]
+
+    def _remember_approval_sent(self, entry_id: str, service: str) -> None:
+        """Note that ``service`` (a mobile_app notify service) got this approval push."""
+        self._approval_sent.setdefault(entry_id, set()).add(service)
+        while len(self._approval_sent) > _APPROVAL_SENT_MAX:
+            # Oldest first; a forgotten entry falls back to the route check.
+            self._approval_sent.pop(next(iter(self._approval_sent)))
 
     async def clear_approval(self, type_id: str, entry_id: str) -> None:
         """Dismiss the mobile push for a reviewed approval (chore or reward).
@@ -741,6 +806,7 @@ class NotificationCoordinator:
         """
         if not entry_id:
             return
+        self._approval_sent.pop(entry_id, None)
         cfg = self.storage.get_notification_config(type_id)
         if not cfg.master_enabled:
             return
@@ -786,9 +852,16 @@ class NotificationCoordinator:
         self.hass.bus.async_fire(notification_event_name(type_id), payload)
 
     async def handle_mobile_action(self, event) -> None:
-        """Route TASKMATE_APPROVE_<id> / TASKMATE_REJECT_<id> mobile actions."""
+        """Route the TASKMATE_* buttons of an approval push to the right review.
+
+        ``TASKMATE_APPROVE_<id>``, ``TASKMATE_RATE_<n>_<id>``,
+        ``TASKMATE_SENDBACK_<id>`` (plain) and ``TASKMATE_REJECT_<id>`` (with
+        the reply box's text as the reason). The id is only ever used to look
+        a record up: which kind it is, whether it is still waiting and who may
+        review it all come from storage, never from the action string.
+        """
         action = (event.data or {}).get("action", "")
-        if not action.startswith("TASKMATE_"):
+        if not isinstance(action, str) or not action.startswith("TASKMATE_"):
             return
         coordinator = getattr(self, "coordinator", None)
         if coordinator is None:
@@ -800,6 +873,7 @@ class NotificationCoordinator:
         if not await authz.async_context_is_parent(self.hass, coordinator, getattr(event, "context", None)):
             _LOGGER.warning("Ignoring TaskMate mobile action from a non-parent user")
             return
+        source = self._action_source_service(event)
 
         if action.startswith(_RATE_ACTION_PREFIX):
             # TASKMATE_RATE_<n>_<completion id> (#927): approve with a rating.
@@ -813,17 +887,23 @@ class NotificationCoordinator:
             async def _approve_rated(completion_id: str) -> None:
                 await coordinator.async_approve_chore(completion_id, rating=rating)
 
-            await self._review_from_mobile(action, entry_id, _approve_rated, coordinator.async_approve_reward)
+            await self._review_from_mobile(action, entry_id, _approve_rated, coordinator.async_approve_reward, source)
         elif action.startswith("TASKMATE_APPROVE_"):
             await self._review_from_mobile(
                 action,
                 action[len("TASKMATE_APPROVE_") :],
                 coordinator.async_approve_chore,
                 coordinator.async_approve_reward,
+                source,
             )
-        elif action.startswith("TASKMATE_REJECT_"):
-            # The reply box's text (#976); absent on a plain tap or an old push.
-            reason = str((event.data or {}).get("reply_text") or "")
+        elif action.startswith(("TASKMATE_REJECT_", _SEND_BACK_ACTION_PREFIX)):
+            plain = action.startswith(_SEND_BACK_ACTION_PREFIX)
+            # The reply box's text (#976); absent on a plain tap or an old
+            # push, and never read for the plain Send back button. It goes
+            # through clean_reject_reason in the coordinator, the same one-line
+            # trim and length cap a reason typed in the panel gets.
+            reply = "" if plain else (event.data or {}).get("reply_text")
+            reason = reply if isinstance(reply, str) else ""
 
             async def _reject_chore(completion_id: str) -> None:
                 await coordinator.async_reject_chore(completion_id, reason=reason)
@@ -833,12 +913,15 @@ class NotificationCoordinator:
 
             await self._review_from_mobile(
                 action,
-                action[len("TASKMATE_REJECT_") :],
+                action[len(_SEND_BACK_ACTION_PREFIX if plain else "TASKMATE_REJECT_") :],
                 _reject_chore,
                 _reject_reward,
+                source,
             )
 
-    async def _review_from_mobile(self, action: str, entry_id: str, review_chore, review_reward) -> None:
+    async def _review_from_mobile(
+        self, action: str, entry_id: str, review_chore, review_reward, source: str = ""
+    ) -> None:
         """Send a mobile review to whichever record the id belongs to.
 
         A chore completion id and a reward claim id look alike, so this used to
@@ -846,20 +929,98 @@ class NotificationCoordinator:
         never does: approving or rejecting an unknown completion is a no-op,
         not an error, so the fallback was unreachable and every reward push
         button did nothing at all. The id itself decides.
+
+        The buttons work once. A press for something that is no longer waiting
+        (approved, sent back, deleted, or being reviewed this very moment by
+        another press) does nothing and answers "already handled" on the phone
+        it came from. Without this a stale Reject would take back a chore the
+        other parent approved a minute ago.
+
+        ``source`` is the pressing phone's notify service when it is known. A
+        press only counts from a phone the push was sent to (so "whoever is
+        home" and round-robin routing hold for the buttons too); after a
+        restart, when that is no longer remembered, from a phone that is an
+        enabled parent recipient of this notification.
         """
-        if any(c.id == entry_id for c in self.storage.get_completions()):
-            review = review_chore
-        elif any(c.id == entry_id for c in self.storage.get_reward_claims()):
-            review = review_reward
-        else:
-            _LOGGER.info("Mobile action %s — entry not found", action)
+        completion = next((c for c in self.storage.get_completions() if c.id == entry_id), None)
+        claim = None
+        if completion is None:
+            claim = next((c for c in self.storage.get_reward_claims() if c.id == entry_id), None)
+        record = completion if completion is not None else claim
+        if record is None or getattr(record, "approved", False) or entry_id in self._reviewing:
+            _LOGGER.info("Mobile action %s — already handled", action)
+            await self._reply_to_phone(source, entry_id, "action_already_handled")
             return
+        type_id = NOTIF_TYPE_PENDING_CHORE_APPROVAL if completion is not None else NOTIF_TYPE_PENDING_REWARD_CLAIM
+        if source and not self._phone_may_review(type_id, entry_id, source):
+            _LOGGER.warning("Ignoring TaskMate mobile action from %s: the approval was not sent to it", source)
+            await self._reply_to_phone(source, "", "action_not_this_phone")
+            return
+        self._reviewing.add(entry_id)
         try:
-            await review(entry_id)
+            await (review_chore if completion is not None else review_reward)(entry_id)
         except (ValueError, KeyError) as err:
             # A stale push: the item was reviewed elsewhere, or the reward has
             # since sold out. Nothing to do, but say why in the log.
             _LOGGER.info("Mobile action %s could not be applied: %s", action, err)
+        finally:
+            self._reviewing.discard(entry_id)
+
+    def _action_source_service(self, event) -> str:
+        """The notify service of the phone a button press came from, or "".
+
+        The companion app's events are stamped by Home Assistant with the
+        phone's own ``device_id``; that names its mobile_app registration, and
+        the registration's device name is what the ``notify.mobile_app_*``
+        service is called. "" when the event has no device (an automation or a
+        script fired it), or the service can't be found: those fall back to
+        the parent check alone, as before.
+        """
+        device_id = (getattr(event, "data", None) or {}).get("device_id")
+        if not device_id or not isinstance(device_id, str):
+            return ""
+        try:
+            for entry in self.hass.config_entries.async_entries("mobile_app"):
+                data = entry.data
+                if not isinstance(data, Mapping) or data.get("device_id") != device_id:
+                    continue
+                name = data.get("device_name")
+                service = slugify(f"mobile_app_{name}") if isinstance(name, str) and name else ""
+                return service if service and self.hass.services.has_service("notify", service) else ""
+        except Exception:  # noqa: BLE001 - an unreadable registry must not break approvals
+            _LOGGER.debug("Could not resolve the phone behind a mobile action", exc_info=True)
+        return ""
+
+    def _phone_may_review(self, type_id: str, entry_id: str, service: str) -> bool:
+        """Whether a press from ``service`` (a mobile_app notify service) counts."""
+        sent = self._approval_sent.get(entry_id)
+        if sent is not None:
+            return service in sent
+        cfg = self.storage.get_notification_config(type_id)
+        for recipient_id, route in cfg.routes.items():
+            if not recipient_id.startswith("parent:") or not route.enabled:
+                continue
+            notify_service = self._resolve_notify_service(recipient_id)
+            if notify_service.split(".", 1)[-1] == service:
+                return True
+        return False
+
+    async def _reply_to_phone(self, service: str, entry_id: str, key: str) -> None:
+        """Answer a button press on the phone it came from (no-op if unknown).
+
+        With an entry id the answer reuses the approval's tag, so it takes the
+        place of the stale push instead of sitting next to it.
+        """
+        if not service:
+            return
+        await notify_strings.async_load(self.hass)
+        data: dict[str, Any] = {"title": "TaskMate", "message": notify_strings.text(self.hass, key)}
+        if entry_id and _ENTRY_ID_RE.fullmatch(entry_id):
+            data["data"] = {"tag": _approval_tag(entry_id)}
+        try:
+            await self.hass.services.async_call("notify", service, data, blocking=False)
+        except Exception as err:  # noqa: BLE001
+            _LOGGER.warning("notify call failed for notify.%s: %s", service, err)
 
     async def send_recap_ready(
         self,

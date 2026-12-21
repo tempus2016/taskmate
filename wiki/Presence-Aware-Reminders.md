@@ -71,7 +71,7 @@ If the presence entity is `unavailable` or `unknown`, TaskMate treats the child 
 
 Presence **only affects notifications**. The child's chores stay visible on their card while they're out, so they can still tick things off from wherever they are.
 
-If you want chores themselves to disappear while a child is away (at their other parent's house, for example), use the **Availability sensor** on the child instead. See [Vacation Mode](Vacation-Mode.md) and [Children](Children.md).
+If you want chores themselves to disappear while a child is away, use the **Availability sensor** on the child instead. See [Vacation Mode](Vacation-Mode.md) and [Children](Children.md). For a child who spends set days at their other parent's house, use a [Home and Away](Home-and-Away.md) schedule.
 
 ---
 
