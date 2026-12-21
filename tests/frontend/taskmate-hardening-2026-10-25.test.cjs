@@ -34,7 +34,7 @@ function loadPanel(extraSandbox = {}, transform) {
 // on its own would leave the thing it paid for (a raffle, a quest, a payout)
 // in place, so neither side offers undo for them.
 const DERIVED_REASON_PREFIXES = [
-  "Raffle tickets", "Raffle called off", "Allowance payout", "Made it right",
+  "Raffle tickets", "Raffle called off", "Duel stake", "Duel won", "Allowance payout", "Made it right",
   "Quest complete", "Quest reversed", "Challenge complete", "Challenge reversed",
   "Weekly goal reached", "Weekly goal reversed", "All times done",
   "Appeal:", "Sibling check:", "Surprise bonus",

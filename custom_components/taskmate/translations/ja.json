@@ -224,6 +224,12 @@
         "done": "できてるよ",
         "not_yet": "まだだよ"
       }
+    },
+    "duel_length": {
+      "options": {
+        "today": "今日",
+        "week": "今週"
+      }
     }
   },
   "services": {
@@ -2196,6 +2202,76 @@
           "description": "えらべるセットのID"
         }
       }
+    },
+    "start_duel": {
+      "name": "対決を始める",
+      "description": "子どもがほかの子どもに挑戦し、今日または今週の終わりまでにお手伝いを多く終えたほうが勝ちます。2人が同じかけ分を出し、勝ったほうが両方をもらいます。挑戦した子どものかけ分はすぐに預かり、相手の子どもが受ける必要があります。",
+      "fields": {
+        "child_id": {
+          "name": "子どもID",
+          "description": "挑戦を送る子ども"
+        },
+        "opponent_id": {
+          "name": "相手の子どもID",
+          "description": "挑戦される子ども"
+        },
+        "length": {
+          "name": "期間",
+          "description": "today（今夜12時に終了）または week（日曜の夜12時に終了）"
+        },
+        "stake": {
+          "name": "かけ分",
+          "description": "子ども1人が出すポイント。0 から TaskMate の設定で決めた上限まで"
+        }
+      }
+    },
+    "accept_duel": {
+      "name": "対決を受ける",
+      "description": "挑戦された子どもが受けます。その子どものかけ分を預かって対決が始まります。対決ごとに承認が必要な場合は、保護者を待ちます。",
+      "fields": {
+        "duel_id": {
+          "name": "対決ID",
+          "description": "sensor.taskmate_rewards の duels 属性にある対決"
+        },
+        "child_id": {
+          "name": "子どもID",
+          "description": "挑戦された子ども"
+        }
+      }
+    },
+    "decline_duel": {
+      "name": "対決をことわる",
+      "description": "対決が始まる前に、どちらかの子どもがことわります。預かっていたかけ分は返却されます。",
+      "fields": {
+        "duel_id": {
+          "name": "対決ID",
+          "description": "sensor.taskmate_rewards の duels 属性にある対決"
+        },
+        "child_id": {
+          "name": "子どもID",
+          "description": "ことわる子ども（対決の2人のどちらか）"
+        }
+      }
+    },
+    "approve_duel": {
+      "name": "対決を承認する",
+      "description": "2人とも同意した対決を、保護者が始めさせます。対決ごとに保護者の承認が必要な場合だけ使います。",
+      "fields": {
+        "duel_id": {
+          "name": "対決ID",
+          "description": "保護者を待っている対決"
+        }
+      }
+    },
+    "cancel_duel": {
+      "name": "対決を中止する",
+      "description": "まだ決着がついていない対決を保護者が中止します。両方のかけ分が返却されます。",
+      "fields": {
+        "duel_id": {
+          "name": "対決ID",
+          "description": "中止する対決"
+        }
+      }
     }
   },
   "entity": {
@@ -3759,6 +3835,45 @@
     },
     "choice_set_not_found": {
       "message": "えらべるセット {set_id} が見つかりません"
+    },
+    "duels_off": {
+      "message": "対決はオフです"
+    },
+    "duel_not_found": {
+      "message": "その対決はもうありません。カードを更新してください。"
+    },
+    "duel_self": {
+      "message": "自分自身とは対決できません"
+    },
+    "duel_children_only": {
+      "message": "対決は子ども用です。{name}は参加できません"
+    },
+    "duel_stake_range": {
+      "message": "かけ分は 0 から {max} の間にしてください"
+    },
+    "duel_already_in_one": {
+      "message": "{name}はすでに対決中です。対決は一度に1つまでです。"
+    },
+    "duel_away": {
+      "message": "{name}はお休み中のため、対決を始められません"
+    },
+    "duel_not_enough_points": {
+      "message": "{name}はかけ分に必要なポイントが足りません"
+    },
+    "duel_not_part": {
+      "message": "{name}はこの対決の参加者ではありません"
+    },
+    "duel_accept_other": {
+      "message": "対決を受けられるのは、挑戦された子どもだけです"
+    },
+    "duel_not_waiting": {
+      "message": "この対決はもう返事待ちではありません"
+    },
+    "duel_not_awaiting_approval": {
+      "message": "この対決は保護者の承認待ちではありません"
+    },
+    "duel_already_over": {
+      "message": "この対決はすでに終わっています"
     }
   },
   "issues": {

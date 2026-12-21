@@ -107,6 +107,7 @@ from .coord_bin_days import BIN_DAY_MAX_CALENDARS, BIN_DAY_MAX_POINTS, BIN_DAY_M
 from .coord_birthdays import normalize_birthday
 from .coord_boosts import BOOST_STACKING_MODES
 from .coord_choice_sets import MISS_REVIEW_LOCATIONS
+from .coord_duels import DUEL_STAKE_MAX
 from .coord_inspections import INSPECTION_BONUS_MAX, INSPECTION_FAIL_MODES, INSPECTION_WINDOWS
 from .coord_pets import PET_BOOL_SETTINGS, PET_INT_SETTINGS
 from .coord_points_expiry import POINTS_EXPIRY_MAX_DAYS, POINTS_EXPIRY_MAX_WARN
@@ -657,6 +658,8 @@ def _build_state_snapshot(coordinator: TaskMateCoordinator) -> dict[str, Any]:
         "sick_today": [c.id for c in coordinator.storage.get_children() if coordinator.is_sick_day(c.id)],
         "moods_today": {c.id: m for c in coordinator.storage.get_children() if (m := coordinator.mood_on(c.id))},
         "raffles": coordinator.all_raffles(),
+        # Sibling duels still running or waiting, for Settings → Duels.
+        "duels": coordinator.open_duels(),
         # Pet shop: the catalogue and purchases waiting for a parent.
         "pet_shop": {"items": coordinator.pet_shop_items(), "pending": coordinator.pet_shop_pending_state()},
         # Settings → Seasons & events: each pack's state, window and contents.
@@ -2538,6 +2541,10 @@ _SUBKEY_SETTINGS = {
     "leaderboard_enabled",
     "penalties_enabled",
     "raffles_enabled",
+    # Sibling duels: off by default.
+    "duels_enabled",
+    "duel_max_stake",
+    "duel_parent_approval",
     "style_hide_scope",
     "notify_service",
     "calendar_projection_days",
@@ -2937,6 +2944,9 @@ _UPDATE_SETTINGS_SCHEMA = {
     vol.Optional("leaderboard_enabled"): bool,
     vol.Optional("penalties_enabled"): bool,
     vol.Optional("raffles_enabled"): bool,
+    vol.Optional("duels_enabled"): bool,
+    vol.Optional("duel_max_stake"): vol.All(vol.Coerce(int), vol.Range(min=0, max=DUEL_STAKE_MAX)),
+    vol.Optional("duel_parent_approval"): bool,
     vol.Optional("style_hide_scope"): vol.In(STYLE_HIDE_SCOPES),
     vol.Optional("streak_milestones"): str,
     # Comma-separated quick point-adjust amounts, e.g. "5, 10, 20" (#746). Kept a

@@ -1,6 +1,6 @@
 # Dashboard Cards
 
-TaskMate includes 33 Lovelace cards. They are automatically registered as resources when the integration loads.
+TaskMate includes 34 Lovelace cards. They are automatically registered as resources when the integration loads.
 
 All cards support a `header_color` config option — a hex colour for the card header background. Each card has its own vibrant default. The header text follows the colour you pick: white on darker colours, near-black on light ones (yellow, pastels, light green) so the title stays readable. The colour itself is never changed.
 
@@ -54,6 +54,7 @@ Everything else is optional and can be added later as you explore:
 | Sticker Chart Card | A young child's whole day as stickers to tap, with stars filling towards a reward |
 | Pet Card | A virtual pet that hatches and grows as the child does chores |
 | Raffle Card | Children buy raffle tickets with points, and watch the draw |
+| Duel Card | Two children race to finish more chores; the winner takes both stakes |
 | Personal Bests Card | A child's own records — longest streak, best day, best week, biggest award — with today's new ones marked |
 | Heatmap Card | A calendar of the last six weeks for each child — darker green for busier days |
 | Trophy Cabinet Card | The whole family's season wins, personal bests, badges, quests and perfect weeks on shelves, newest marked New |
@@ -1057,6 +1058,30 @@ header_color: "#8e44ad"
 - A drawn raffle stays on the card for a day with its winner; a called-off one says the tickets were refunded
 - The draw animation plays once per browser, when a raffle is drawn while the card is on screen or within the last ten minutes
 - Raffles are set up by parents on the admin panel's **Raffles** tab. A raffle limited to some children is only shown on their cards
+
+---
+
+## Duel Card
+
+**Purpose:** [Sibling duels](Sibling-Duels.md): one child challenges another to finish more chores by the end of today or of this week. Each puts the same stake in and the winner takes both. With a `child_id` it is that child's card, for sending and answering challenges. Without one it is a family view for a wall tablet: every duel, no buttons.
+
+**Default header colour:** Red `#c0392b`
+
+```yaml
+type: custom:taskmate-duel-card
+entity: sensor.taskmate_overview
+child_id: a8c8376a            # optional — leave out for the family view (no buttons)
+title: Duel                   # optional
+header_color: "#c0392b"
+```
+
+**Behaviour:**
+- **Challenge someone** — pick a brother or sister who is not already in a duel, *Today* or *This week*, and a stake from 0 up to the parents' largest stake (and never more than the child can spend). **Send** calls `taskmate.start_duel`
+- A challenge sent to the child shows **Accept** and **No thanks**; one they sent shows **Take it back** until it is answered
+- A running duel shows both scores, who is in front, when it ends and the pot. Only approved chores done since the duel started count
+- A finished duel stays on the card for a day with the winner, or "A draw!", or why it was called off
+- Shows "Duels are turned off" until a parent turns duels on in **Settings → Duels**
+- Grown-up and guest profiles are never offered as opponents
 
 ---
 

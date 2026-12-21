@@ -111,7 +111,7 @@ Applied the wrong penalty, awarded a bonus to the wrong child, or approved a cho
 | Points decay | ❌ |
 | Savings interest | ❌ |
 | Badge awards | ❌ |
-| Raffle tickets, allowance payouts, quest / challenge / weekly-goal bonuses, make-it-right refunds, appeals, sibling checks, surprise bonuses | ❌ — each has its own way back (or none) |
+| Raffle tickets, [duel](Sibling-Duels.md) stakes and pots, allowance payouts, quest / challenge / weekly-goal bonuses, make-it-right refunds, appeals, sibling checks, surprise bonuses | ❌ — each has its own way back (or none) |
 
 Auto-derived events have no clean inverse, so undo is deliberately scoped to the discrete actions an admin (or child) took. The card's deny-list mirrors the backend, so the button simply never appears on a non-reversible row.
 

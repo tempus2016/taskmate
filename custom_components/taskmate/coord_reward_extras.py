@@ -36,7 +36,7 @@ _LOGGER = logging.getLogger(__name__)
 REWARD_RATING_DAYS = 3
 EARN_RATE_DAYS = 14
 # Positive transactions that hand points back rather than earn new ones.
-_NOT_EARNINGS = ("Pool refund", "Wish", "Gift from", "Raffle called off")
+_NOT_EARNINGS = ("Pool refund", "Wish", "Gift from", "Raffle called off", "Duel stake returned", "Duel won")
 
 
 def reward_limit_window(period: str, today: date) -> tuple[date, date]:

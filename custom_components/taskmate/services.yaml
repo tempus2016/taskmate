@@ -2988,3 +2988,96 @@ set_chore_reminder:
       required: false
       selector:
         text:
+
+start_duel:
+  name: Start a duel
+  description: One child challenges another to finish more chores by the end of today or of this week. Each puts the same stake in and the winner takes both. The challenger's stake is held straight away; the other child must accept. Needs duels switched on in TaskMate's settings.
+  fields:
+    child_id:
+      name: Child ID
+      description: The child sending the challenge
+      required: true
+      selector:
+        text:
+    opponent_id:
+      name: Opponent child ID
+      description: The child being challenged
+      required: true
+      selector:
+        text:
+    length:
+      name: Length
+      description: today (ends at midnight tonight) or week (ends at midnight on Sunday night)
+      required: false
+      default: today
+      selector:
+        select:
+          translation_key: duel_length
+          options:
+            - today
+            - week
+    stake:
+      name: Stake
+      description: Points each child puts in, from 0 up to the largest stake set in TaskMate's settings
+      required: false
+      default: 0
+      selector:
+        number:
+          min: 0
+          max: 1000
+
+accept_duel:
+  name: Accept a duel
+  description: The challenged child says yes. Their stake is held and the duel starts, or waits for a parent when each duel needs approving.
+  fields:
+    duel_id:
+      name: Duel ID
+      description: The duel, from the duels attribute of sensor.taskmate_rewards
+      required: true
+      selector:
+        text:
+    child_id:
+      name: Child ID
+      description: The child who was challenged
+      required: true
+      selector:
+        text:
+
+decline_duel:
+  name: Decline a duel
+  description: Either child says no before the duel has started. Any stake already held is returned.
+  fields:
+    duel_id:
+      name: Duel ID
+      description: The duel, from the duels attribute of sensor.taskmate_rewards
+      required: true
+      selector:
+        text:
+    child_id:
+      name: Child ID
+      description: The child saying no, one of the two in the duel
+      required: true
+      selector:
+        text:
+
+approve_duel:
+  name: Approve a duel
+  description: A parent lets a duel both children agreed to start. Only needed while "a parent must approve each duel" is on.
+  fields:
+    duel_id:
+      name: Duel ID
+      description: The duel waiting for a parent
+      required: true
+      selector:
+        text:
+
+cancel_duel:
+  name: Cancel a duel
+  description: A parent calls off a duel that has not been settled yet. Both stakes are returned.
+  fields:
+    duel_id:
+      name: Duel ID
+      description: The duel to call off
+      required: true
+      selector:
+        text:

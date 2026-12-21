@@ -713,7 +713,7 @@ class TaskMatePanel extends HTMLElement {
       "Allocated to pool:", "Pool refund", "Points decay", "Points expired",
       "Savings interest", "Badge", "Streak freeze",
       "Wish savings", "Wish refund", "Wish pledge", "Wish redeemed",
-      "Raffle tickets", "Raffle called off", "Allowance payout", "Made it right",
+      "Raffle tickets", "Raffle called off", "Duel stake", "Duel won", "Allowance payout", "Made it right",
       "Quest complete", "Quest reversed", "Challenge complete", "Challenge reversed",
       "Weekly goal reached", "Weekly goal reversed", "All times done", "Early-bird bonus",
       "Appeal:", "Sibling check:", "Surprise bonus",
@@ -767,6 +767,9 @@ class TaskMatePanel extends HTMLElement {
       ['Badge:', 'activity.reason_badge'],
       ['Appeal:', 'activity.reason_appeal'],
       ['Raffle called off:', 'activity.reason_raffle_called_off'],
+      ['Duel stake returned:', 'activity.reason_duel_stake_returned'],
+      ['Duel stake:', 'activity.reason_duel_stake'],
+      ['Duel won:', 'activity.reason_duel_won'],
       ['Made it right undone:', 'activity.reason_made_it_right_undone'],
       ['Made it right:', 'activity.reason_made_it_right'],
       ['Early-bird bonus reversed:', 'activity.reason_early_bird_bonus_reversed'],
@@ -1146,6 +1149,9 @@ class TaskMatePanel extends HTMLElement {
     if (act === "adjust-points-custom") { this._openAdjustDialog(t.dataset.id); return; }
     if (act === "answer-help") { this._answerHelp(t.dataset.id); return; }
     if (act && act.startsWith("boost-") && this._boostClick(act, t)) return;
+    // Settings → Duels: a parent approves or calls off an open duel.
+    if (act === "duel-approve") { this._duelAction("approve_duel", t.dataset.id, "panel.duels_approved"); return; }
+    if (act === "duel-cancel") { this._duelAction("cancel_duel", t.dataset.id, "panel.duels_cancelled"); return; }
     if (act && act.startsWith("qr-") && this._qrClick(act, t)) return;
     if (act && act.startsWith("petshop-") && this._petShopClick(act, t)) return;
     if (act && (act.startsWith("st-") || act.startsWith("bin-") || act.startsWith("shop-")) && this._householdClick(act, t)) return;
@@ -7125,6 +7131,52 @@ class TaskMatePanel extends HTMLElement {
             </div>`).join("")}
           </div>
         </div>`;
+  }
+
+  // ── Sibling duels ────────────────────────────────────────────────────
+  _renderDuelSettings(s) {
+    const open = Array.isArray(this._state.duels) ? this._state.duels : [];
+    const name = (id) => {
+      const c = (this._state.children || []).find(k => k.id === id);
+      return this._esc(c ? c.name : "?");
+    };
+    return `
+        <div class="tm-section">
+          <div class="tm-section-head"><div><h3>${this._t("panel.duels_title")}</h3><p class="tm-meta">${this._t("panel.duels_hint")}</p></div></div>
+          <div class="tm-section-body">
+            <div class="tm-setting-row">
+              <div class="tm-setting-label">${this._t("panel.duels_enabled")}</div>
+              <ha-switch data-setting="duels_enabled" ${s.duels_enabled === true || s.duels_enabled === "true" ? "checked" : ""}></ha-switch>
+            </div>
+            <div class="tm-setting-row">
+              <div class="tm-setting-label">${this._t("panel.duels_max_stake", { points_name: this._esc(this._pointsName()) })}<small>${this._t("panel.duels_max_stake_hint")}</small></div>
+              <input type="number" class="tm-input" min="0" max="1000" step="1" data-setting="duel_max_stake" value="${this._num(s.duel_max_stake, 20)}">
+            </div>
+            <div class="tm-setting-row">
+              <div class="tm-setting-label">${this._t("panel.duels_parent_approval")}<small>${this._t("panel.duels_parent_approval_hint")}</small></div>
+              <ha-switch data-setting="duel_parent_approval" ${s.duel_parent_approval === true || s.duel_parent_approval === "true" ? "checked" : ""}></ha-switch>
+            </div>
+            ${open.length ? `
+            <div class="tm-setting-row tm-setting-stack">
+              <div class="tm-setting-label">${this._t("panel.duels_open")}</div>
+              ${open.map(d => `
+              <div class="tm-setting-row tm-duel-row">
+                <div class="tm-setting-label">${name(d.challenger_id)} ⚔ ${name(d.opponent_id)}<small>${this._t(`panel.duels_status_${["pending", "approval", "active"].includes(d.status) ? d.status : "active"}`)}${d.stake ? ` · ${this._t("panel.duels_stake", { stake: this._esc(String(d.stake)) })}` : ""}</small></div>
+                <div class="tm-chip-row">
+                  ${d.status === "approval" ? `<button type="button" class="tm-btn tm-btn-sm" data-act="duel-approve" data-id="${this._esc(d.id)}">${this._t("panel.duels_approve")}</button>` : ""}
+                  <button type="button" class="tm-btn tm-btn-sm" data-act="duel-cancel" data-id="${this._esc(d.id)}">${this._t("panel.duels_cancel")}</button>
+                </div>
+              </div>`).join("")}
+            </div>` : ""}
+          </div>
+        </div>`;
+  }
+
+  async _duelAction(service, id, doneKey) {
+    const { ok, err } = await this._callService(service, { duel_id: id });
+    if (!ok) { this._showToast("err", err); return; }
+    await this._fetchState();
+    this._showToast("ok", this._t(doneKey));
   }
 
   _renderChoreReminderSettings(s) {
@@ -16168,6 +16220,7 @@ class TaskMatePanel extends HTMLElement {
         ${this._renderBinDaySettings(s)}
         ${this._renderShoppingJobsSettings(s)}
         ${this._renderSiblingCheckSettings(s)}
+        ${this._renderDuelSettings(s)}
         ${this._renderChoreReminderSettings(s)}
         ${this._renderTourSettings(s)}
 
