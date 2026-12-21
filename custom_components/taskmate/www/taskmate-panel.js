@@ -21936,6 +21936,8 @@ class TaskMatePanel extends HTMLElement {
         .tm-lib-edit { min-height: 36px; }
         .tm-dialog-body .tm-field-row { grid-template-columns: 1fr; }
         .tm-setting-row { grid-template-columns: 1fr; gap: 6px; padding: 12px 16px; }
+        .tm-outgoing .tm-chip-row { padding: 0 16px 12px; }
+        .tm-outgoing-example { margin: 0 16px 12px; }
         .tm-section-head, .tm-setting-row { padding-inline-start: 16px; padding-inline-end: 16px; }
         .tm-timeline-row { grid-template-columns: 1fr auto; }
         .tm-timeline-time, .tm-timeline-icon { display: none; }
@@ -21982,7 +21984,8 @@ class TaskMatePanel extends HTMLElement {
       .tm-topbar .tm-crumbs strong { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
       .tm-notif-parent-name { flex: 1; min-width: 60px; background: transparent; border: none; color: inherit; font-size: 14px; font-weight: 500; }
       .tm-ics-url { width: 100%; font-family: monospace; font-size: 12px; padding: 6px; margin-bottom: 8px; }
-      .tm-outgoing-example { margin: 0 0 12px; padding: 8px 10px; border-radius: 8px; background: var(--secondary-background-color); font-family: monospace; font-size: 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
+      .tm-outgoing .tm-chip-row { padding: 0 20px 14px; }
+      .tm-outgoing-example { margin: 0 20px 14px; padding: 8px 10px; border-radius: 8px; background: var(--secondary-background-color); font-family: monospace; font-size: 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
       .tm-search-btn {
         flex: 1 1 auto; max-width: 420px; margin: 0 auto;
         display: flex; align-items: center; gap: 8px;
