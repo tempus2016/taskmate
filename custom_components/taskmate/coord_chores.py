@@ -1219,6 +1219,9 @@ class ChoresMixin:
             # Nor does a won auction or an inspection redo earn the early-bird bonus.
             # (The green bonus follows the same switch.)
             early_bird=auction_price is None and redo is None,
+            # A redo is the same chore again, and a parent ticking it for the
+            # child is not the child working through their list.
+            combo=redo is None and not as_parent,
         )
         if redo is not None:
             self._inspection_on_redo_recorded(redo, completion.id)
@@ -1314,6 +1317,7 @@ class ChoresMixin:
         time_id: str = "",
         handover_note: str = "",
         early_bird: bool = True,
+        combo: bool = True,
     ) -> ChoreCompletion:
         """Store one completion and, when auto-approved, pay it.
 
@@ -1324,6 +1328,10 @@ class ChoresMixin:
         when ``now`` is before its time. Never for a job logged afterwards for
         an earlier day: nobody marked that one done early. The green bonus
         follows the same rule, judged by the green source at ``now``.
+
+        ``combo`` lets the completion be a link in the child's combo chain.
+        Never for a parent's tick on the child's behalf or a job logged
+        afterwards: the chain is for chores the child marks done themselves.
 
         The part of completing a chore that is per child. The caller has already
         run every eligibility gate and then calls _async_after_completions once
@@ -1368,6 +1376,8 @@ class ChoresMixin:
                 else 0
             ),
         )
+        if combo and not as_parent and not backdated and hasattr(self, "combo_stamp"):
+            completion.combo_id, completion.combo_points = self.combo_stamp(chore, child, now)
         # Training mode: a go made while the child is still learning the chore.
         self.training_on_submitted(chore, child, completion)
 
@@ -1403,11 +1413,15 @@ class ChoresMixin:
             completion.approved = True
             completion.approved_at = dt_util.now()
             completion.points_awarded = total_awarded
+            # An open loan takes its share of the chore's points.
+            self._loan_repay_from_completion(child, completion, chore)
             self.storage.update_completion(completion)
             await self._async_pay_weekly_target_bonus(chore, child, completion)
             await self._async_pay_set_times_bonus(chore, child, completion)
             if completion.early_bird_points:
                 await self._async_pay_early_bird_bonus(chore, child, completion)
+            if completion.combo_id:
+                await self._async_pay_combo_bonus(child, completion)
             if completion.green_bonus_points:
                 await self._async_pay_green_bonus(chore, child, completion)
             await self._async_redeem_penalty(chore, child, completion)
@@ -1844,6 +1858,7 @@ class ChoresMixin:
             completion.approved = True
             completion.approved_at = dt_util.now()
             completion.points_awarded = total_awarded
+            self._loan_repay_from_completion(child, completion, chore)
             self.storage.update_completion(completion)
         await self.storage.async_save()
 
@@ -2002,6 +2017,8 @@ class ChoresMixin:
                         ),
                     )
                     completion.points_awarded = total_awarded
+                    # An open loan takes its share of the chore's points.
+                    self._loan_repay_from_completion(child, completion, chore)
                     self.storage.update_completion(completion)
                     if getattr(completion, "bounty_id", ""):
                         self._bounty_on_approved(completion)
@@ -2009,6 +2026,8 @@ class ChoresMixin:
                     await self._async_pay_set_times_bonus(chore, child, completion)
                     if getattr(completion, "early_bird_points", 0):
                         await self._async_pay_early_bird_bonus(chore, child, completion)
+                    if getattr(completion, "combo_id", ""):
+                        await self._async_pay_combo_bonus(child, completion)
                     if getattr(completion, "green_bonus_points", 0):
                         await self._async_pay_green_bonus(chore, child, completion)
                     await self._async_redeem_penalty(chore, child, completion)
@@ -2109,6 +2128,9 @@ class ChoresMixin:
         # Pending submissions have been awarded nothing yet.
         if completion.approved:
             if child:
+                # What it paid towards a loan comes back first, so the child
+                # ends where they were before the chore.
+                self._loan_reverse_repayment(completion, child)
                 child.points = max(0, child.points - completion.points_awarded)
                 child.total_points_earned = max(0, child.total_points_earned - completion.points_awarded)
                 child.total_chores_completed = max(0, child.total_chores_completed - 1)
@@ -2199,6 +2221,9 @@ class ChoresMixin:
                 # Its own early-bird bonus.
                 if getattr(completion, "early_bird_points", 0):
                     self._reverse_early_bird_bonus(completion, child)
+                # The combo chain bonus it was a link of.
+                if getattr(completion, "combo_id", ""):
+                    self._reverse_combo_bonus(completion, child)
                 # And its green bonus.
                 if getattr(completion, "green_bonus_points", 0):
                     self._reverse_green_bonus(completion, child)
@@ -2224,6 +2249,7 @@ class ChoresMixin:
             ]
             for bc in bonus_completions:
                 if bc.approved and child:
+                    self._loan_reverse_repayment(bc, child)
                     child.points = max(0, child.points - bc.points_awarded)
                     child.total_points_earned = max(0, child.total_points_earned - bc.points_awarded)
                     child.total_chores_completed = max(0, child.total_chores_completed - 1)
@@ -2297,6 +2323,10 @@ class ChoresMixin:
         """
         affected = affected_completions(completion, completions)
         owed = sum(int(getattr(c, "points_awarded", 0) or 0) for c in affected if c.approved)
+        # The part that went to a loan was never the child's to spend; the
+        # reversal hands it back before taking the award off.
+        owed -= sum(int(getattr(c, "loan_repaid", 0) or 0) for c in affected if c.approved)
+        owed = max(0, owed)
         if not completion.approved or completion.bonus_subtask_id:
             return owed
         child = self.get_child(completion.child_id)
@@ -2306,6 +2336,8 @@ class ChoresMixin:
         owed += self._set_times_bonus_refund_owed(completion, child)
         if getattr(completion, "early_bird_points", 0):
             owed += self._early_bird_refund_owed(completion)
+        if getattr(completion, "combo_id", ""):
+            owed += self._combo_refund_owed(completion)
         if getattr(completion, "green_bonus_points", 0):
             owed += self._green_bonus_refund_owed(completion)
         if hasattr(self, "_quest_refund_owed"):
@@ -2339,6 +2371,9 @@ class ChoresMixin:
                 self.storage.remove_completion(bc.id)
 
         self.storage.remove_completion(completion_id)
+        if target_completion and getattr(target_completion, "combo_id", ""):
+            # Its combo chain is a chore short now.
+            self._combo_on_completion_removed(target_completion)
         # A handover note written with it goes too.
         self.storage.remove_handover_note_of_completion(completion_id)
         if target_completion and not rejected:

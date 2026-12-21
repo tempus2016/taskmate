@@ -48,6 +48,15 @@ ECONOMY_RATIO = 1.5
 ECONOMY_MIN_EARNED = 50
 ECONOMY_CANDIDATES = 3
 
+# Simulator (what-if): weekly income is the week-ahead projection's scheduled
+# points times how often the child really did chores over the history window.
+# With nothing to measure, SIMULATOR_DEFAULT_RATE percent is assumed. A reward
+# that takes longer than SIMULATOR_SLOW_WEEKS is flagged slow, one that takes
+# less than SIMULATOR_QUICK_DAYS is flagged quick.
+SIMULATOR_HISTORY_DAYS = 30
+SIMULATOR_DEFAULT_RATE = 80
+SIMULATOR_SLOW_WEEKS = 12
+SIMULATOR_QUICK_DAYS = 2
 # Load balancer (Fairness suggestions): the week ahead in estimated minutes.
 # A child's fair share is weighted by stage, so a five-year-old isn't measured
 # against a teenager's load; a child with no stage set (and a grown-up) counts
@@ -936,7 +945,12 @@ class ReportsMixin:
         for txn in self.storage.get_points_transactions():
             points = int(getattr(txn, "points", 0) or 0)
             reason = str(getattr(txn, "reason", "") or "")
-            if points <= 0 or txn.child_id not in kids or reason.startswith("Gift from") or "refund" in reason.lower():
+            if (
+                points <= 0
+                or txn.child_id not in kids
+                or reason.startswith(("Gift from", "Loan"))
+                or "refund" in reason.lower()
+            ):
                 continue
             week = week_of(txn.created_at)
             if week is not None:
@@ -986,4 +1000,86 @@ class ReportsMixin:
             ]
             if inflating
             else [],
+        }
+
+    def simulator_report(self) -> dict[str, Any]:
+        """Base figures for the what-if simulator: reads only, stores nothing.
+
+        Scheduled points and chores per child are the seven-day projection's
+        own figures, so the two views can never disagree. The completion rate
+        is approved chores in the history window against that same scheduled
+        count, which also corrects the projection's ceiling: a chore open to
+        everyone is scheduled for each child but only one of them does it.
+        Reward costs are passed through exactly as stored. The panel does the
+        what-if arithmetic itself, so moving a slider never calls back here.
+        """
+        today = dt_util.as_local(dt_util.now()).date()
+        window_start = today - timedelta(days=SIMULATOR_HISTORY_DAYS - 1)
+        kids = [c for c in self.storage.get_children() if not getattr(c, "is_adult", False)]
+        kid_ids = {c.id for c in kids}
+        scheduled = {row["id"]: row for row in self.projection_report(PROJECTION_DAYS)["children"]}
+
+        done: dict[str, int] = {}
+        first: dict[str, date] = {}
+        for comp in self._completions_in_window(date.min, today):
+            if comp.child_id not in kid_ids:
+                continue
+            when = dt_util.as_local(comp.completed_at).date()
+            if comp.child_id not in first or when < first[comp.child_id]:
+                first[comp.child_id] = when
+            if when >= window_start:
+                done[comp.child_id] = done.get(comp.child_id, 0) + 1
+
+        children = []
+        for child in kids:
+            row = scheduled.get(child.id, {})
+            per_week = int(row.get("chores", 0) or 0)
+            completed = done.get(child.id, 0)
+            # A child who started part-way through the window is judged on the
+            # days since their first chore, not on a month they weren't there for.
+            since = max(window_start, first.get(child.id, window_start))
+            expected = per_week * ((today - since).days + 1) / PROJECTION_DAYS
+            has_history = completed > 0 and expected > 0
+            children.append(
+                {
+                    "id": child.id,
+                    "name": child.name,
+                    "scheduled_points": int(row.get("points", 0) or 0),
+                    "scheduled_chores": per_week,
+                    "completed": completed,
+                    "has_history": has_history,
+                    "rate": min(100, round(completed * 100 / expected)) if has_history else SIMULATOR_DEFAULT_RATE,
+                }
+            )
+
+        rewards = []
+        for reward in self.storage.get_rewards():
+            expires = getattr(reward, "expires_at", None)
+            try:
+                if expires and date.fromisoformat(expires) < today:
+                    continue
+            except (TypeError, ValueError):
+                pass
+            rewards.append(
+                {
+                    "id": reward.id,
+                    "name": reward.name,
+                    "cost": int(getattr(reward, "cost", 0) or 0),
+                    # Empty means every child, as on the reward itself.
+                    "assigned_to": [cid for cid in (getattr(reward, "assigned_to", []) or []) if cid in kid_ids],
+                    "restricted": bool(getattr(reward, "assigned_to", []) or []),
+                    # A jackpot is saved for together, so everyone's income counts.
+                    "shared": bool(getattr(reward, "is_jackpot", False)),
+                }
+            )
+        rewards.sort(key=lambda r: (r["cost"], r["name"].lower()))
+
+        return {
+            "generated_at": dt_util.now().isoformat(),
+            "history_days": SIMULATOR_HISTORY_DAYS,
+            "default_rate": SIMULATOR_DEFAULT_RATE,
+            "slow_weeks": SIMULATOR_SLOW_WEEKS,
+            "quick_days": SIMULATOR_QUICK_DAYS,
+            "children": children,
+            "rewards": rewards,
         }

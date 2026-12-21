@@ -1,6 +1,6 @@
 # Dashboard Cards
 
-TaskMate includes 34 Lovelace cards. They are automatically registered as resources when the integration loads.
+TaskMate includes 35 Lovelace cards. They are automatically registered as resources when the integration loads.
 
 All cards support a `header_color` config option — a hex colour for the card header background. Each card has its own vibrant default. The header text follows the colour you pick: white on darker colours, near-black on light ones (yellow, pastels, light green) so the title stays readable. The colour itself is never changed.
 
@@ -58,6 +58,7 @@ Everything else is optional and can be added later as you explore:
 | Personal Bests Card | A child's own records — longest streak, best day, best week, biggest award — with today's new ones marked |
 | Heatmap Card | A calendar of the last six weeks for each child — darker green for busier days |
 | Trophy Cabinet Card | The whole family's season wins, personal bests, badges, quests and perfect weeks on shelves, newest marked New |
+| Boss Card | The family's co-op boss: a health bar that approved chores bring down before a deadline |
 
 ---
 
@@ -182,6 +183,7 @@ header_color: "#9b59b6"       # leave unset to use the child's own colour
 - **`include_anytime_chores` (v5.5.0+)** — Anytime chores normally appear under *every* `time_category`. Set this to `false` to hide them, leaving only the chores belonging to the selected period. Defaults to `true`, so existing cards are unaffected. Pairs well with `time_category: current` for a strict "what's due right now" view
 - **Difficulty badge** — each chore shows a small badge for its difficulty tier (easy / medium / hard). See [Difficulty Tiers](Difficulty-Tiers.md)
 - **Mandatory badge** — chores marked mandatory show a **⚠ Mandatory** badge
+- **Combo strip** — while the child has a [combo chain](Combo-Chain.md) running, a strip above the chores shows **Combo: 2 of 3 🔥** and how long is left for the next chore. It goes when the time runs out. Only when the combo chain is switched on in Settings
 - **Early-bird tag** — a chore with an [early-bird bonus](Early-Bird-Bonus.md) shows **🐦 +3 before 08:00** until that time passes or the chore is ticked, with a countdown in the last hour
 - **Green tag** — a chore with a [green bonus](Green-Bonus.md) shows **🌱 +4 now** while your green source says green, until the chore is ticked
 - **Take over a chore** — an optional swap section lets a child take over a chore assigned to someone else. Controlled by `show_swaps` (default on). See [Chore Swaps](Chore-Swaps.md)
@@ -1158,6 +1160,28 @@ header_color: "#8d6e63"
 - Under 480 pixels wide: three tiles a shelf, short labels, no spotlight
 - Grown-up profiles are left out unless `show_adults: true`
 - Available in every [design style](Card-Design-Styles.md)
+
+---
+
+## Boss Card
+
+**Purpose:** The co-op [boss week](Boss-Week.md): one boss for the whole family, with a health bar that every approved chore brings down. Beat it before the last day and everyone gets the prize.
+
+**Default header colour:** Purple `#6c3483`
+
+```yaml
+type: custom:taskmate-boss-card
+entity: sensor.taskmate_overview
+title: Boss week              # optional — shown while there is no boss
+header_color: "#6c3483"
+```
+
+**Behaviour:**
+- The header shows the boss's emoji and name, how many days are left and the prize
+- The health bar empties as chores are approved; undoing or rejecting a chore during the fight puts the health back. Nothing on the card animates in a loop
+- **Biggest hits** lists up to five chores with who did them and how much health each took
+- Before its first day the card says when the boss arrives; afterwards it says whether it was beaten or got away
+- A parent starts, changes and calls off the boss in the admin panel under **Challenges**. With no boss the card keeps its header and shows a short note
 
 ---
 

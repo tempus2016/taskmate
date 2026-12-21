@@ -2298,6 +2298,50 @@
           "description": "ID набора на выбор"
         }
       }
+    },
+    "request_loan": {
+      "name": "Попросить заём очков",
+      "description": "Ребёнок просит в долг очки, которых награда стоит больше, чем он может потратить. Родитель одобряет или отклоняет. Займы очков должны быть включены в настройках.",
+      "fields": {
+        "child_id": {
+          "name": "ID ребёнка",
+          "description": "Ребёнок, который просит"
+        },
+        "reward_id": {
+          "name": "ID награды",
+          "description": "Награда, на которую ребёнку пока не хватает"
+        }
+      }
+    },
+    "approve_loan": {
+      "name": "Одобрить заём очков",
+      "description": "Согласиться на просьбу ребёнка о займе. Очки зачисляются на баланс, и часть очков за каждое дело идёт на возврат долга.",
+      "fields": {
+        "child_id": {
+          "name": "ID ребёнка",
+          "description": "Ребёнок, который просил"
+        }
+      }
+    },
+    "decline_loan": {
+      "name": "Отклонить заём очков",
+      "description": "Отказать ребёнку в займе. Ничего не меняется.",
+      "fields": {
+        "child_id": {
+          "name": "ID ребёнка",
+          "description": "Ребёнок, который просил"
+        }
+      }
+    },
+    "forgive_loan": {
+      "name": "Простить заём очков",
+      "description": "Списать то, что ребёнок ещё должен по займу. Его баланс не меняется.",
+      "fields": {
+        "child_id": {
+          "name": "ID ребёнка",
+          "description": "Ребёнок с займом"
+        }
+      }
     }
   },
   "entity": {
@@ -2530,6 +2574,24 @@
     },
     "export_range_invalid": {
       "message": "Дата «С» позже даты «По»."
+    },
+    "outgoing_url_invalid": {
+      "message": "Адрес вебхука должен начинаться с http:// или https:// и содержать имя хоста."
+    },
+    "outgoing_url_credentials": {
+      "message": "Не указывайте имя пользователя и пароль в адресе вебхука. Используйте секрет для подписи."
+    },
+    "outgoing_url_required": {
+      "message": "Введите адрес вебхука, прежде чем включать его."
+    },
+    "outgoing_prefix_invalid": {
+      "message": "В префиксе топика допустимы только латинские буквы, цифры, - и _, уровни разделяются знаком /."
+    },
+    "outgoing_mqtt_not_set_up": {
+      "message": "Интеграция MQTT в Home Assistant не настроена, поэтому MQTT нельзя включить."
+    },
+    "outgoing_nothing_enabled": {
+      "message": "Включите MQTT или вебхук и сохраните, прежде чем отправлять тест."
     },
     "chore_not_found": {
       "message": "Задание {chore_id} не найдено"
@@ -2893,6 +2955,15 @@
     },
     "reward_gift_not_giftable": {
       "message": "«{name}» нельзя купить для другого"
+    },
+    "mystery_box_empty": {
+      "message": "«{name}»: пока нет призов. Попроси родителей добавить их."
+    },
+    "mystery_box_prizes_count": {
+      "message": "В коробке-сюрпризе должно быть от {min} до {max} призов."
+    },
+    "mystery_box_prize_invalid": {
+      "message": "Каждому призу нужны название, шансы от 1 до {max} и возврат очков от 0 до {max_points}."
     },
     "reward_rating_stars": {
       "message": "Выбери от 1 до 3 звёзд"
@@ -3949,6 +4020,57 @@
     },
     "choice_set_not_found": {
       "message": "Набор на выбор {set_id} не найден"
+    },
+    "loans_off": {
+      "message": "Займы очков выключены"
+    },
+    "loan_children_only": {
+      "message": "Занимать очки могут только дети"
+    },
+    "loan_already_asked": {
+      "message": "{child} уже просит заём"
+    },
+    "loan_already_open": {
+      "message": "{child} ещё должен {owed} по займу"
+    },
+    "loan_reward_not_borrowable": {
+      "message": "«{name}» оплачивается из копилки, поэтому занять на неё очки нельзя"
+    },
+    "loan_not_short": {
+      "message": "На «{name}» очков уже хватает"
+    },
+    "loan_over_max": {
+      "message": "Не хватает {short} очков, а занять можно не больше {max}"
+    },
+    "loan_none_waiting": {
+      "message": "У {child} нет просьбы о займе, ждущей ответа"
+    },
+    "loan_none_open": {
+      "message": "У {child} нет займа, который можно простить"
+    },
+    "gift_loan_open": {
+      "message": "{child} сначала должен вернуть заём"
+    },
+    "boss_already_running": {
+      "message": "Бой с боссом «{name}» ещё идёт. Отмените его или дождитесь конца, прежде чем запускать нового босса."
+    },
+    "boss_not_found": {
+      "message": "Нет босса, которого можно изменить. Обновите страницу."
+    },
+    "boss_finished": {
+      "message": "Этот босс уже завершён. Запустите нового."
+    },
+    "boss_name_required": {
+      "message": "Дайте боссу имя."
+    },
+    "boss_health_range": {
+      "message": "Здоровье босса должно быть от 1 до {max}."
+    },
+    "boss_dates_invalid": {
+      "message": "Последний день босса не может быть раньше первого, и ни один из них не может быть в прошлом."
+    },
+    "boss_too_long": {
+      "message": "Бой с боссом может длиться не больше стольких дней: {days}."
     }
   },
   "issues": {

@@ -48,6 +48,10 @@ If a child has asked to take over today's turn of a rotation chore from a siblin
 
 Tapping ✓ calls `taskmate.approve_swap`, which moves today's turn to the child who asked. Tapping ✗ calls `taskmate.reject_swap` and leaves the turn where it is. Both are parent actions, so a non-admin parent can use them too. A card filtered to one child shows the swaps that child is on either side of. See [Chore Swaps](Chore-Swaps.md).
 
+### Loan requests section
+
+Only while [points loans](Points-Loans.md) are on and a child has asked to borrow points. Each row names the child, the amount and the reward it is for, with a cross to decline and a tick to approve. Approving adds the points to the child's balance and opens the loan.
+
 ### Reward claims section (v3.0+)
 If any reward claims are pending, they appear at the top of the content, under a header labelled **"Reward claims"**. Each row shows:
 - Red ✗ button (reject) on the left

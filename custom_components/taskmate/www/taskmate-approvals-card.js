@@ -886,8 +886,10 @@ class TaskMateApprovalsCard extends LitElement {
     const owed = this._owedRewards(entity, attrs);
     // Chore swap requests (#1275): a child asking to take over today's turn.
     const swaps = this._swapRequests(attrs);
+    // Points loans: a child asking to borrow what a reward is short by.
+    const loans = this._loanRequests(attrs);
 
-    const totalPending = filteredCompletions.length + filteredClaims.length + misses.length + swaps.length;
+    const totalPending = filteredCompletions.length + filteredClaims.length + misses.length + swaps.length + loans.length;
 
     return html`
       <ha-card>
@@ -913,6 +915,7 @@ class TaskMateApprovalsCard extends LitElement {
             ? this._renderEmptyState()
             : html`
                 ${swaps.length > 0 ? this._renderSwapRequests(swaps) : ''}
+                ${loans.length > 0 ? this._renderLoanRequests(loans) : ''}
                 ${misses.length > 0 ? this._renderMandatoryMisses(misses) : ''}
                 ${filteredClaims.length > 0 ? this._renderRewardClaims(filteredClaims) : ''}
                 ${filteredCompletions.length > 0 ? this._renderApprovals(groupedByDay) : ''}
@@ -996,6 +999,21 @@ class TaskMateApprovalsCard extends LitElement {
         childId: swap.child_id,
         sub: this._swapFrom(swap),
         icon: "mdi:swap-horizontal",
+        sortTime: 0,
+      });
+    });
+
+    // Points loans ride the swap row: one sentence, a yes and a no.
+    this._loanRequests(attrs).forEach((loan) => {
+      items.push({
+        kind: "swap",
+        id: this._loanKey(loan),
+        loanChildId: loan.child_id,
+        title: this._loanText(loan),
+        childName: loan.child_name || "",
+        childId: loan.child_id,
+        sub: this._loanFor(loan),
+        icon: "mdi:bank-outline",
         sortTime: 0,
       });
     });
@@ -1167,6 +1185,11 @@ class TaskMateApprovalsCard extends LitElement {
       const approve = () => this._handleApprove(it.completion);
       const reject = () => this._handleReject(it.completion);
       return this._apActionPair(approve, reject, isLoading, shape, it.completion);
+    }
+    if (it.kind === "swap" && it.loanChildId) {
+      const approve = () => this._callLoanService("approve_loan", it.loanChildId);
+      const reject = () => this._callLoanService("decline_loan", it.loanChildId);
+      return this._apActionPair(approve, reject, isLoading, shape);
     }
     if (it.kind === "swap") {
       const approve = () => this._callSwapService("approve_swap", it.id);
@@ -1468,6 +1491,104 @@ class TaskMateApprovalsCard extends LitElement {
         </div>
       </div>
     `;
+  }
+
+  // ---- points loans ----------------------------------------------------
+  /** Loan requests waiting for a parent, limited to the configured child. */
+  _loanRequests(attrs) {
+    const list = Array.isArray(attrs.loan_requests) ? attrs.loan_requests : [];
+    const only = this.config.child_id;
+    return only ? list.filter((r) => r.child_id === only) : list;
+  }
+
+  /** One per child, so the child is the key (prefixed: ids share _loading). */
+  _loanKey(loan) {
+    return `loan_${loan.child_id}`;
+  }
+
+  _loanText(loan) {
+    return this._t('approvals.loan_request_text', {
+      child: loan.child_name || "",
+      points: __tmNum(this.hass, loan.amount || 0),
+      points_name: this._pointsName(),
+    });
+  }
+
+  _loanFor(loan) {
+    return loan.reward_name ? this._t('approvals.loan_for', { reward: loan.reward_name }) : "";
+  }
+
+  _renderLoanRequests(loans) {
+    return html`
+      <div class="day-group">
+        <div class="day-header">
+          <ha-icon icon="mdi:bank-outline" style="--mdc-icon-size: 18px; vertical-align: -3px; margin-inline-end: 6px;"></ha-icon>
+          ${this._t('approvals.loan_section')}
+        </div>
+        ${loans.map((loan) => this._renderLoanItem(loan))}
+      </div>
+    `;
+  }
+
+  _renderLoanItem(loan) {
+    const key = this._loanKey(loan);
+    const isLoading = this._loading[key];
+    const why = this._loanFor(loan);
+    return html`
+      <div class="approval-item ${isLoading ? 'loading' : ''}">
+        <div class="action-buttons left">
+          <button
+            class="action-button reject ${isLoading ? 'loading' : ''}"
+            @click="${() => this._callLoanService('decline_loan', loan.child_id)}"
+            title="${this._t('approvals.reject')}"
+            ?disabled="${isLoading}"
+          >
+            <ha-icon icon="mdi:close"></ha-icon>
+          </button>
+        </div>
+        <div class="item-info">
+          <span class="chore-name swap-text">${this._loanText(loan)}</span>
+          <div class="item-details">
+            <span class="child-name">
+              <ha-icon icon="mdi:bank-outline"></ha-icon>
+              ${why || (loan.child_name || '')}
+            </span>
+          </div>
+        </div>
+        <div class="action-buttons right">
+          <button
+            class="action-button approve ${isLoading ? 'loading' : ''}"
+            @click="${() => this._callLoanService('approve_loan', loan.child_id)}"
+            title="${this._t('approvals.approve')}"
+            ?disabled="${isLoading}"
+          >
+            <ha-icon icon="mdi:check"></ha-icon>
+          </button>
+        </div>
+      </div>
+    `;
+  }
+
+  async _callLoanService(service, childId) {
+    const key = `loan_${childId}`;
+    if (this._loading[key]) return;
+    this._loading = { ...this._loading, [key]: true };
+    this.requestUpdate();
+    try {
+      await this.hass.callService('taskmate', service, { child_id: childId });
+    } catch (error) {
+      console.error(`Failed to call ${service}:`, error);
+      if (this.hass.callService) {
+        this.hass.callService('persistent_notification', 'create', {
+          title: this._t('approvals.error_title'),
+          message: this._t('approvals.error_failed', { message: this._errText(error) }),
+          notification_id: `taskmate_error_${key}`,
+        });
+      }
+    } finally {
+      this._loading = { ...this._loading, [key]: false };
+      this.requestUpdate();
+    }
   }
 
   async _callSwapService(service, requestId) {

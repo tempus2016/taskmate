@@ -11,6 +11,7 @@
 | [Health](#health--is-anything-broken) | Is anything misconfigured? |
 | [Moods](#moods--how-the-days-felt) | *(v7.0.0)* How have the children's days felt lately? |
 | [Economy](#economy--are-rewards-too-cheap) | Are points piling up because rewards have got too cheap? |
+| [Simulator](#simulator--how-long-does-each-reward-take) | How long does each reward take each child to earn, and what if I changed the numbers? |
 | [Calendar](#calendar--which-days-got-done) | Which days did each child actually get chores done? |
 
 All of them are computed **on demand and never cached**. A stale report is worse than a slow one.
@@ -195,6 +196,45 @@ Adult profiles aren't counted.
 **The warning.** When, over the last 4 weeks, the children earned **at least 1.5 times** what they spent on rewards, and at least 50 points in all, balances are piling up faster than they come down. The view then says so, says how much earning has grown on the 4 weeks before, and names the **most-claimed rewards** (up to three) as the first candidates for a price review. Below 50 points it never warns, so a quiet month or a new install stays quiet.
 
 Bonus awards come from the points log, which keeps the latest 200 entries, so on a busy family's install the oldest weeks can under-count them.
+
+---
+
+## Simulator — how long does each reward take?
+
+**Insights → Simulator** shows how many days or weeks each child needs to earn each reward with the chores set up now, and lets you try other numbers before you change anything.
+
+**Weekly income.** For each child:
+
+> points their scheduled chores are worth in a week × how often they really did their chores
+
+- **Scheduled points** are the same figures as [Week ahead](#week-ahead--whats-coming-up) for the next 7 days, so the two views always agree.
+- **How often** is the child's approved chores over the last 30 days, against the number scheduled for them in that time. It can't go above 100%. A child whose first chore was less than 30 days ago is judged on the days since then.
+- A child with **no chores done in the last 30 days** has nothing to measure, so **80%** is assumed. The view names those children.
+
+Because a chore open to everyone is scheduled for each child but only one of them does it, the measured rate for those children comes out lower. That is what keeps the income honest.
+
+**The sliders.**
+
+| Slider | What it tries |
+|--------|---------------|
+| **Chore points** | Every chore's points multiplied by ×0.5 to ×2 |
+| **Chores actually done** | One completion rate for every child, from 0% to 100%, in place of the measured ones |
+
+The numbers update as you drag. **Reset** goes back to ×1.0 and the measured rates.
+
+**The table.** One row per reward, cheapest first, with its cost and a column per child: the time to earn it starting from nothing (the child's current balance isn't counted).
+
+| Tag | Meaning |
+|-----|---------|
+| **quick** | Under 2 days. The reward may be too cheap. |
+| **slow** | Over 12 weeks, or never if the income is zero. The reward may be out of reach. |
+| **shared** | A jackpot reward. Everyone it is for saves together, so their incomes are added up. |
+
+A dash means the reward isn't offered to that child. Expired rewards and adult profiles are left out. On a phone each reward becomes its own card with a line per child.
+
+**It is only a calculator.** Nothing is saved, no chore or reward is changed, and reward costs are shown exactly as you set them. TaskMate never changes a reward's price for you. If the table tells you something is off, change the chore points or the reward cost yourself on the Chores or Rewards page.
+
+**What it can't know.** Bonus points, streak and weekly bonuses, interest, penalties and gifts aren't in the income, and neither are weather, dependencies or availability. Treat it as a guide to whether your prices are in the right range, not a promise.
 
 ---
 

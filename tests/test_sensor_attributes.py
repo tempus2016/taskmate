@@ -744,6 +744,34 @@ def _wired_stress_coordinator():
             for i in range(20)
         ]
     )
+    # Points loans: every child owing on the largest loan, and every child
+    # with a request waiting (the two never coincide for real; this is the
+    # most either slice can carry).
+    coord.loan_state = MagicMock(
+        return_value={
+            "status": "open",
+            "amount": 100000,
+            "owed": 99999,
+            "last_points": 1000,
+            "last_repaid": 500,
+            "reward_id": "reward-000-0123456789abcdef",
+            "reward_name": "R" * 60,
+        }
+    )
+    coord.loan_card_settings = MagicMock(return_value={"max": 100000, "share": 100})
+    coord.loan_requests = MagicMock(
+        return_value=[
+            {
+                "type": "loan",
+                "child_id": f"child-{i}",
+                "child_name": f"Child {i}",
+                "amount": 100000,
+                "requested_at": "2026-04-20T20:00:00.123456+00:00",
+                "reward_name": "R" * 60,
+            }
+            for i in range(4)
+        ]
+    )
     return coord
 
 

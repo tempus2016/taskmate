@@ -88,8 +88,10 @@ Welcome to the TaskMate documentation. TaskMate is a Home Assistant integration 
 | [Gifting Points](Gifting-Points.md) | Parent-controlled child-to-child point transfers |
 | [Allowance](Allowance.md) | Convert points into a real-money allowance with a payout ledger |
 | [Family Goals](Family-Goals.md) | A shared co-op target the whole family works toward together |
+| [Boss Week](Boss-Week.md) | The family fights one boss before a deadline; approved chores take its health |
 | [Timed Unlock Rewards](Timed-Unlock-Rewards.md) | Spend points to unlock a device for a while, on a parent allowlist |
 | [Time-Locked Rewards](Time-Locked-Rewards.md) | Limit a reward to certain days or hours, without hiding it the rest of the week |
+| [Mystery Box Rewards](Mystery-Box-Rewards.md) | A reward with a fixed cost and a random prize from a list you set |
 | [External Lock-Screen Shops](External-Lock-Screen-Shops.md) | Let a kiosk or parental-control system present the shop, safely |
 | [Bounty Board](Bounty-Board.md) | Post one-off jobs for a fixed number of points; first to claim gets it |
 | [Wishlist](Wishlist.md) | Children save towards things they want, with pledges from family |
@@ -137,7 +139,7 @@ Welcome to the TaskMate documentation. TaskMate is a Home Assistant integration 
 
 | Topic | Description |
 |-------|-------------|
-| [Dashboard Cards](Dashboard-Cards.md) | All 34 Lovelace cards |
+| [Dashboard Cards](Dashboard-Cards.md) | All 35 Lovelace cards |
 | [Routine Mode](Routine-Mode.md) | Guided one-task-at-a-time flow for morning and bedtime |
 | [Kiosk Mode](Kiosk-Mode.md) | A full-screen card for a shared wall tablet, with optional PINs and bounties |
 | [Sticker Chart Card](Sticker-Chart-Card.md) | Today's jobs as stickers to tap, with stars filling towards a reward |
