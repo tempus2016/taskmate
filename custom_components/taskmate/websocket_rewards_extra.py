@@ -13,6 +13,7 @@ from homeassistant.util import dt as dt_util
 
 from . import voucher
 from .errors import send_translated_error
+from .mystery_box import claim_reward_name
 from .websocket import _admin_only
 
 WS_PRINT_VOUCHER = "taskmate/print/reward_voucher"
@@ -43,7 +44,7 @@ async def ws_print_reward_voucher(hass, connection, msg, coordinator):
     buyer = coordinator.get_child(claim.child_id) if claim.recipient_id else None
     when = dt_util.as_local(claim.approved_at or claim.claimed_at)
     html = voucher.build_voucher(
-        reward_name=reward.name,
+        reward_name=claim_reward_name(reward.name, claim),
         child_name=holder.name,
         cost=claim.approved_cost if claim.approved_cost is not None else reward.cost,
         date_text=msg.get("date_text") or when.strftime("%d %b %Y"),

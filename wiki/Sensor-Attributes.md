@@ -127,6 +127,7 @@ This is the main sensor. Its `extra_state_attributes` contain everything most ca
 | `is_available` | bool | `true` when not sold out and not expired |
 | `days_until_expiry` | int \| null | Days remaining until expiry (`null` if no expiry set) |
 | `streak_freeze` | bool | (v6.0.0) `true` on a **Streak freeze** reward. Only present when set |
+| `mystery` | object | [Mystery box](Mystery-Box-Rewards.md) rewards only. `count` is how many prizes can be won; `empty: true` replaces it when none can (and `is_available` is then `false`). `prizes` (a list of `name`, `tier` and, for points back, `points`) is only present when the parent chose to show children what is inside; `tier` is `common`, `rare` or `very_rare`. The chances themselves are never in the sensor |
 
 ### `chores[]` entries
 
@@ -186,6 +187,7 @@ This is the main sensor. Its `extra_state_attributes` contain everything most ca
 | `reward_icon` | string | MDI icon |
 | `cost` | int | Points cost |
 | `claimed_at` | string | ISO datetime |
+| `prize` | object | [Mystery box](Mystery-Box-Rewards.md) claims only: the prize that was drawn, as `name` and (for points back) `points`. `reward_name` on such a claim reads `Box name: Prize name` |
 
 ## `sensor.taskmate_pending_approvals`
 

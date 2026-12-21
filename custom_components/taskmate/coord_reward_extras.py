@@ -30,6 +30,7 @@ from typing import Any
 from homeassistant.util import dt as dt_util
 
 from .errors import TaskMateError
+from .mystery_box import claim_reward_name
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -71,7 +72,14 @@ class RewardExtrasMixin:
             raise TaskMateError("reward_gift_children_only")
         if not self._reward_is_for_child(reward, recipient.id):
             raise TaskMateError("reward_not_available_to", name=reward.name, child=recipient.name)
-        if reward.is_jackpot or reward.pool_enabled or getattr(reward, "streak_freeze", False):
+        # A mystery box is opened by the child who pays: the draw, the held
+        # prize and the no-repeats tally are all theirs.
+        if (
+            reward.is_jackpot
+            or reward.pool_enabled
+            or getattr(reward, "streak_freeze", False)
+            or getattr(reward, "mystery_box", False)
+        ):
             raise TaskMateError("reward_gift_not_giftable", name=reward.name)
         return recipient
 
@@ -169,7 +177,7 @@ class RewardExtrasMixin:
             out.append(
                 {
                     "claim_id": claim.id,
-                    "reward_name": reward.name,
+                    "reward_name": claim_reward_name(reward.name, claim),
                     "reward_icon": reward.icon or "mdi:gift",
                     "_at": opened,
                 }

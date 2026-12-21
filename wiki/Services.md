@@ -422,6 +422,8 @@ For **pool-mode** rewards: the child's pool allocation must equal or exceed the 
 | `child_id` | ✅ | ID of the claiming child |
 | `recipient_id` | ❌ | Buy it for a brother or sister instead: `child_id` pays, the recipient gets it. Needs **Children can buy rewards for each other**. See [Reward extras](Reward-Extras.md#buying-a-reward-for-a-sibling) |
 
+Claiming a [mystery box](Mystery-Box-Rewards.md) draws its prize on the server and records it on the claim. The cost is the reward's fixed cost. A box with no prizes to win is refused, and a box cannot be bought for someone else.
+
 ### `taskmate.approve_reward`
 Approve a pending reward claim. For wallet rewards, deducts cost from the child's balance. For pool rewards, clears the allocation (points were already deducted at deposit time).
 
@@ -1466,7 +1468,7 @@ Several services trigger additional actions beyond their primary purpose:
 - Applies the **weekend multiplier** if the current day is Saturday or Sunday (see [Bonus Points](Bonus-Points.md))
 - Applies **time incentives** when the chore sets `due_time` — `+early_bonus` if completed at/before it, `−late_penalty` if after
 - Pays the chore's [early-bird bonus](Early-Bird-Bonus.md) as its own transaction when the completion was marked done before the chore's early-bird time
-- Pays the chore's [green bonus](Green-Bonus.md) as its own transaction when the completion was marked done while the green source read green
+- Adds a link to the child's [combo chain](Combo-Chain.md) when that is switched on, and pays the chain's bonus as its own transaction once every chore in a finished chain is approved, - Pays the chore's [green bonus](Green-Bonus.md) as its own transaction when the completion was marked done while the green source read green
 - Checks and awards **streak milestone bonuses** if the child hits a configured milestone
 - Records the child as a **perfect week candidate** (checked Monday at midnight)
 - Updates the child's **current streak** and **best streak**
@@ -1493,6 +1495,7 @@ Several services trigger additional actions beyond their primary purpose:
 - For **wallet rewards**: child's balance must cover the cost
 - For **pool rewards**: child's allocation must equal or exceed the cost
 - Blocked if the reward is **sold out** or **expired**
+- For a **mystery box**: the prize is drawn now and kept for that child until a claim carrying it is approved, so a rejected claim gives the same prize again
 
 ### `apply_penalty` / `apply_bonus`
 - Creates a `PointsTransaction` record logged to the activity feed
