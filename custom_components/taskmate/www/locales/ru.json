@@ -5696,5 +5696,18 @@
   "child.editor.summary_debug": "Отладка",
   "child.editor.pre_reader_labels_helper": "Показывается, когда включён режим картинок.",
   "kiosk.editor.summary_done": "Сделанные: {value}",
-  "kiosk.editor.summary_timeout": "Возврат к выбору через {seconds} с"
+  "kiosk.editor.summary_timeout": "Возврат к выбору через {seconds} с",
+  "child.handover_from": "От {name}: «{note}»",
+  "child.handover_title": "Оставить записку?",
+  "child.handover_label": "Записка тому, у кого оно будет следующим (необязательно)",
+  "child.handover_label_named": "Записка для {name} — следующая очередь (необязательно)",
+  "child.handover_placeholder": "Что нужно знать следующему?",
+  "panel.chore_handover_label": "Записки при передаче",
+  "panel.chore_handover_hint": "Закончив, ребёнок может оставить короткую записку тому, у кого это задание будет следующим.",
+  "panel.handover_title": "Записки при передаче",
+  "panel.handover_from": "От {name}",
+  "panel.handover_remove": "Убрать",
+  "panel.handover_removed": "Записка убрана",
+  "panel.handover_left": "Записка следующему ребёнку:",
+  "notify.read_aloud_handover": "{from_name} оставляет тебе записку к заданию «{chore}»."
 }

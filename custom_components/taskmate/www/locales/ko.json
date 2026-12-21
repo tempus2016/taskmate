@@ -5696,5 +5696,18 @@
   "child.editor.summary_debug": "디버그",
   "child.editor.pre_reader_labels_helper": "그림 전용 모드가 켜지면 표시됩니다.",
   "kiosk.editor.summary_done": "완료: {value}",
-  "kiosk.editor.summary_timeout": "{seconds}초 후 선택 화면으로"
+  "kiosk.editor.summary_timeout": "{seconds}초 후 선택 화면으로",
+  "child.handover_from": "{name}: “{note}”",
+  "child.handover_title": "메모를 남길까요?",
+  "child.handover_label": "다음 사람에게 남기는 메모 (선택)",
+  "child.handover_label_named": "다음 차례인 {name}에게 남기는 메모 (선택)",
+  "child.handover_placeholder": "알려 줄 것이 있나요?",
+  "panel.chore_handover_label": "인계 메모",
+  "panel.chore_handover_hint": "끝낸 아이가 다음에 이 집안일을 맡는 사람에게 짧은 메모를 남길 수 있어요.",
+  "panel.handover_title": "인계 메모",
+  "panel.handover_from": "{name}의 메모",
+  "panel.handover_remove": "삭제",
+  "panel.handover_removed": "메모를 삭제했어요",
+  "panel.handover_left": "다음 아이에게 남긴 메모:",
+  "notify.read_aloud_handover": "{chore}에 {from_name}의 메모가 있어요."
 }

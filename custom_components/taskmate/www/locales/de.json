@@ -5696,5 +5696,18 @@
   "child.editor.summary_debug": "Fehlersuche",
   "child.editor.pre_reader_labels_helper": "Wird angezeigt, sobald der Bildmodus an ist.",
   "kiosk.editor.summary_done": "Erledigt: {value}",
-  "kiosk.editor.summary_timeout": "Zurück zur Auswahl nach {seconds} s"
+  "kiosk.editor.summary_timeout": "Zurück zur Auswahl nach {seconds} s",
+  "child.handover_from": "Von {name}: „{note}“",
+  "child.handover_title": "Eine Notiz hinterlassen?",
+  "child.handover_label": "Notiz für das Kind, das als Nächstes dran ist (optional)",
+  "child.handover_label_named": "Notiz für {name}, als Nächstes dran (optional)",
+  "child.handover_placeholder": "Etwas, das man wissen sollte?",
+  "panel.chore_handover_label": "Übergabenotizen",
+  "panel.chore_handover_hint": "Das Kind, das fertig ist, kann eine kurze Notiz für das Kind hinterlassen, das diese Aufgabe als Nächstes hat.",
+  "panel.handover_title": "Übergabenotizen",
+  "panel.handover_from": "Von {name}",
+  "panel.handover_remove": "Entfernen",
+  "panel.handover_removed": "Notiz entfernt",
+  "panel.handover_left": "Notiz für das nächste Kind:",
+  "notify.read_aloud_handover": "{from_name} hat dir bei {chore} eine Notiz hinterlassen."
 }

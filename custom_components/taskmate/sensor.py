@@ -24,6 +24,7 @@ from .chore_undo import child_undo_metadata, undo_window_seconds
 from .const import BOUNTY_RECENT_HOURS, DOMAIN, WISH_MAX_OPEN_PER_CHILD
 from .coord_early_bird import early_bird_config
 from .coord_green_bonus import green_bonus_of
+from .coord_handover import chore_hands_over
 from .coord_rewards import reward_is_time_locked
 from .coord_school_terms import chore_term_mode, term_hidden
 from .coord_set_times import set_time_label, set_time_of
@@ -601,6 +602,13 @@ def _build_chores_list(coordinator: TaskMateCoordinator, common: dict) -> list[d
             record["green_bonus_points"] = green_bonus
         if getattr(c, "require_photo", False):
             record["require_photo"] = True
+        # Handover notes: only chores with the switch on carry the flag, and
+        # the note itself ({text, from: child id}) only while one is waiting.
+        if chore_hands_over(c):
+            record["handover"] = True
+            handover_note = coordinator.handover_note_for(c)
+            if handover_note:
+                record["handover_note"] = {"text": handover_note["text"], "from": handover_note["from"]}
         # Open-ended chores (#832): the child card asks for a description and a
         # suggested point value instead of completing on a single tap.
         if getattr(c, "open_ended", False):

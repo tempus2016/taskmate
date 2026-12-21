@@ -5696,5 +5696,18 @@
   "child.editor.summary_debug": "调试",
   "child.editor.pre_reader_labels_helper": "开启纯图片模式后显示。",
   "kiosk.editor.summary_done": "已完成：{value}",
-  "kiosk.editor.summary_timeout": "{seconds} 秒后返回选择界面"
+  "kiosk.editor.summary_timeout": "{seconds} 秒后返回选择界面",
+  "child.handover_from": "来自{name}：“{note}”",
+  "child.handover_title": "要留个便条吗？",
+  "child.handover_label": "给下一个人的便条（可选）",
+  "child.handover_label_named": "给下一个轮到的{name}的便条（可选）",
+  "child.handover_placeholder": "有什么要告诉对方的吗？",
+  "panel.chore_handover_label": "交接便条",
+  "panel.chore_handover_hint": "做完的孩子可以给下一个做这项家务的人留一张简短的便条。",
+  "panel.handover_title": "交接便条",
+  "panel.handover_from": "来自{name}",
+  "panel.handover_remove": "移除",
+  "panel.handover_removed": "便条已移除",
+  "panel.handover_left": "给下一个孩子的便条：",
+  "notify.read_aloud_handover": "{from_name}在“{chore}”上给你留了一张便条。"
 }

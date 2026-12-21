@@ -39,6 +39,8 @@ The sentence comes from **parent-editable templates in Settings**, not from Task
 | `read_aloud_done_template` | `{name}, you're all done. Nice one!` | same |
 | `read_aloud_joiner` | `and` | joins the last two chores |
 
+When a sibling left a [handover note](Handover-Notes.md) on one of the chores, a sentence is added after the list: *"Mia left you a note on Take the bins out."* It is in Home Assistant's language and says only that there is a note, never the note's own words.
+
 A template with a bad placeholder **logs a warning and falls back to the built-in wording** rather than silencing the feature. A typo in a sentence should not mean the speaker goes quiet with no explanation.
 
 ---

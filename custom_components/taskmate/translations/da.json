@@ -266,6 +266,10 @@
         "completed_date": {
           "name": "Udført den",
           "description": "Registrér pligten på en tidligere dag (op til 7 dage tilbage, ikke i dag), hvor den blev lavet men ikke krydset af. Kun forældre; godkendes med det samme. Dagens grænse gælder stadig."
+        },
+        "handover_note": {
+          "name": "Overleveringsbesked",
+          "description": "En kort besked fra barnet til den, der har pligten næste gang, op til 140 tegn ren tekst. Bruges kun på en pligt, der går på skift eller er først til mølle, og hvor overleveringsbeskeder er slået til."
         }
       }
     },
@@ -1356,6 +1360,16 @@
         "miss_id": {
           "name": "Mangel-ID",
           "description": "ID'et på gennemgangspunktet for den missede obligatoriske pligt"
+        }
+      }
+    },
+    "clear_handover_note": {
+      "name": "Fjern overleveringsbesked",
+      "description": "Fjern den besked, et barn har efterladt på en pligt til den, der har den næste gang. Kun forældre.",
+      "fields": {
+        "chore_id": {
+          "name": "Pligt-ID",
+          "description": "ID'et på den pligt, hvis besked skal fjernes"
         }
       }
     },

@@ -266,6 +266,10 @@
         "completed_date": {
           "name": "完成日期",
           "description": "为之前某天（最多 7 天前，不含今天）已完成但未勾选的任务补记。仅限家长；立即批准。当天的每日次数上限仍然适用。"
+        },
+        "handover_note": {
+          "name": "交接便条",
+          "description": "孩子留给下一个做这项家务的人的简短便条，最多 140 个字符的纯文本。仅用于开启了交接便条的轮流或先到先得家务。"
         }
       }
     },
@@ -1356,6 +1360,16 @@
         "miss_id": {
           "name": "错过记录 ID",
           "description": "必做家务错过审核项的 ID"
+        }
+      }
+    },
+    "clear_handover_note": {
+      "name": "移除交接便条",
+      "description": "移除孩子在家务上留给下一个人的便条。仅限家长。",
+      "fields": {
+        "chore_id": {
+          "name": "家务 ID",
+          "description": "要移除便条的家务的 ID"
         }
       }
     },

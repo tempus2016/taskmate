@@ -128,6 +128,8 @@ DEFAULTS: dict[str, str] = {
     "read_aloud_many": "{name}, you have {count} things left: {chores}.",
     "read_aloud_one": "{name}, you have one thing left: {chores}.",
     "read_aloud_done": "{name}, you're all done. Nice one!",
+    # Added after the list when a sibling left a handover note on a chore.
+    "read_aloud_handover": "{from_name} left you a note on {chore}.",
     # Around the house (coord_house_celebrations.py): what the speaker says.
     # Fixed sentences; only the child's name and a badge or reward name go in.
     "house_approved": "Well done, {name}!",

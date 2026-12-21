@@ -5696,5 +5696,18 @@
   "child.editor.summary_debug": "Foutopsporing",
   "child.editor.pre_reader_labels_helper": "Zichtbaar zodra de plaatjesmodus aan staat.",
   "kiosk.editor.summary_done": "Klaar: {value}",
-  "kiosk.editor.summary_timeout": "Terug naar de kiezer na {seconds} s"
+  "kiosk.editor.summary_timeout": "Terug naar de kiezer na {seconds} s",
+  "child.handover_from": "Van {name}: “{note}”",
+  "child.handover_title": "Een briefje achterlaten?",
+  "child.handover_label": "Briefje voor wie hem hierna heeft (optioneel)",
+  "child.handover_label_named": "Briefje voor {name}, die hem hierna heeft (optioneel)",
+  "child.handover_placeholder": "Iets wat diegene moet weten?",
+  "panel.chore_handover_label": "Overdrachtsbriefjes",
+  "panel.chore_handover_hint": "Het kind dat klaar is, kan een kort briefje achterlaten voor wie deze taak hierna heeft.",
+  "panel.handover_title": "Overdrachtsbriefjes",
+  "panel.handover_from": "Van {name}",
+  "panel.handover_remove": "Verwijderen",
+  "panel.handover_removed": "Briefje verwijderd",
+  "panel.handover_left": "Briefje voor het volgende kind:",
+  "notify.read_aloud_handover": "{from_name} heeft een briefje voor je achtergelaten bij {chore}."
 }

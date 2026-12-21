@@ -5696,5 +5696,18 @@
   "child.editor.summary_debug": "Feilsøking",
   "child.editor.pre_reader_labels_helper": "Vises når bildemodus er på.",
   "kiosk.editor.summary_done": "Ferdige: {value}",
-  "kiosk.editor.summary_timeout": "Tilbake til velgeren etter {seconds} s"
+  "kiosk.editor.summary_timeout": "Tilbake til velgeren etter {seconds} s",
+  "child.handover_from": "Fra {name}: «{note}»",
+  "child.handover_title": "Vil du legge igjen en beskjed?",
+  "child.handover_label": "Beskjed til den som har den neste gang (valgfritt)",
+  "child.handover_label_named": "Beskjed til {name}, som har den neste gang (valgfritt)",
+  "child.handover_placeholder": "Noe de bør vite?",
+  "panel.chore_handover_label": "Overleveringsbeskjeder",
+  "panel.chore_handover_hint": "Barnet som blir ferdig, kan legge igjen en kort beskjed til den som har oppgaven neste gang.",
+  "panel.handover_title": "Overleveringsbeskjeder",
+  "panel.handover_from": "Fra {name}",
+  "panel.handover_remove": "Fjern",
+  "panel.handover_removed": "Beskjeden er fjernet",
+  "panel.handover_left": "Beskjed til neste barn:",
+  "notify.read_aloud_handover": "{from_name} har lagt igjen en beskjed til deg på {chore}."
 }

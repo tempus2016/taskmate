@@ -5696,5 +5696,18 @@
   "child.editor.summary_debug": "デバッグ",
   "child.editor.pre_reader_labels_helper": "絵だけモードがオンのときに表示されます。",
   "kiosk.editor.summary_done": "完了: {value}",
-  "kiosk.editor.summary_timeout": "{seconds} 秒後に選択画面へ戻る"
+  "kiosk.editor.summary_timeout": "{seconds} 秒後に選択画面へ戻る",
+  "child.handover_from": "{name}より:「{note}」",
+  "child.handover_title": "メモを残す?",
+  "child.handover_label": "次の人へのメモ(任意)",
+  "child.handover_label_named": "次の{name}へのメモ(任意)",
+  "child.handover_placeholder": "伝えておきたいことは?",
+  "panel.chore_handover_label": "引き継ぎメモ",
+  "panel.chore_handover_hint": "終わった子どもが、次にこのお手伝いをする人へ短いメモを残せます。",
+  "panel.handover_title": "引き継ぎメモ",
+  "panel.handover_from": "{name}より",
+  "panel.handover_remove": "削除",
+  "panel.handover_removed": "メモを削除しました",
+  "panel.handover_left": "次の子どもへのメモ:",
+  "notify.read_aloud_handover": "{chore}に{from_name}からのメモがあります。"
 }

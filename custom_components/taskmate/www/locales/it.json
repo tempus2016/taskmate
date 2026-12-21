@@ -5696,5 +5696,18 @@
   "child.editor.summary_debug": "Diagnostica",
   "child.editor.pre_reader_labels_helper": "Visibile quando la modalità immagini è attiva.",
   "kiosk.editor.summary_done": "Fatte: {value}",
-  "kiosk.editor.summary_timeout": "Torna alla scelta dopo {seconds} s"
+  "kiosk.editor.summary_timeout": "Torna alla scelta dopo {seconds} s",
+  "child.handover_from": "Da {name}: «{note}»",
+  "child.handover_title": "Vuoi lasciare un biglietto?",
+  "child.handover_label": "Biglietto per chi ce l'ha dopo (facoltativo)",
+  "child.handover_label_named": "Biglietto per {name}, che ce l'ha dopo (facoltativo)",
+  "child.handover_placeholder": "Qualcosa da sapere?",
+  "panel.chore_handover_label": "Biglietti di passaggio",
+  "panel.chore_handover_hint": "Chi finisce può lasciare un breve biglietto per chi avrà questa faccenda dopo.",
+  "panel.handover_title": "Biglietti di passaggio",
+  "panel.handover_from": "Da {name}",
+  "panel.handover_remove": "Rimuovi",
+  "panel.handover_removed": "Biglietto rimosso",
+  "panel.handover_left": "Biglietto per il prossimo:",
+  "notify.read_aloud_handover": "{from_name} ti ha lasciato un biglietto per {chore}."
 }

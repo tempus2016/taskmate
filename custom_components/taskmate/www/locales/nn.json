@@ -5696,5 +5696,18 @@
   "child.editor.summary_debug": "Feilsøking",
   "child.editor.pre_reader_labels_helper": "Blir vist når biletmodus er på.",
   "kiosk.editor.summary_done": "Ferdige: {value}",
-  "kiosk.editor.summary_timeout": "Tilbake til veljaren etter {seconds} s"
+  "kiosk.editor.summary_timeout": "Tilbake til veljaren etter {seconds} s",
+  "child.handover_from": "Frå {name}: «{note}»",
+  "child.handover_title": "Vil du leggje att ei melding?",
+  "child.handover_label": "Melding til den som har ho neste gong (valfritt)",
+  "child.handover_label_named": "Melding til {name}, som har ho neste gong (valfritt)",
+  "child.handover_placeholder": "Noko dei bør vite?",
+  "panel.chore_handover_label": "Overleveringsmeldingar",
+  "panel.chore_handover_hint": "Barnet som blir ferdig, kan leggje att ei kort melding til den som har oppgåva neste gong.",
+  "panel.handover_title": "Overleveringsmeldingar",
+  "panel.handover_from": "Frå {name}",
+  "panel.handover_remove": "Fjern",
+  "panel.handover_removed": "Meldinga er fjerna",
+  "panel.handover_left": "Melding til neste barn:",
+  "notify.read_aloud_handover": "{from_name} har lagt att ei melding til deg på {chore}."
 }

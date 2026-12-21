@@ -266,6 +266,10 @@
         "completed_date": {
           "name": "Fatta il",
           "description": "Registra il lavoretto per un giorno precedente (fino a 7 giorni fa, non oggi) in cui è stato fatto ma non spuntato. Solo genitori; approvato subito. Il limite giornaliero di quel giorno vale comunque."
+        },
+        "handover_note": {
+          "name": "Biglietto di passaggio",
+          "description": "Un breve biglietto del bambino per chi avrà la faccenda dopo, fino a 140 caratteri di testo semplice. Usato solo su una faccenda a rotazione o a chi arriva prima con i biglietti di passaggio attivati."
         }
       }
     },
@@ -1356,6 +1360,16 @@
         "miss_id": {
           "name": "ID mancanza",
           "description": "L'ID dell'elemento da verificare per la faccenda obbligatoria saltata"
+        }
+      }
+    },
+    "clear_handover_note": {
+      "name": "Rimuovi biglietto di passaggio",
+      "description": "Rimuove il biglietto che un bambino ha lasciato su una faccenda per chi ce l'ha dopo. Solo per i genitori.",
+      "fields": {
+        "chore_id": {
+          "name": "ID faccenda",
+          "description": "L'ID della faccenda di cui rimuovere il biglietto"
         }
       }
     },

@@ -5696,5 +5696,18 @@
   "child.editor.summary_debug": "Depuração",
   "child.editor.pre_reader_labels_helper": "Aparece quando o modo de imagens está ligado.",
   "kiosk.editor.summary_done": "Feitas: {value}",
-  "kiosk.editor.summary_timeout": "Voltar ao seletor após {seconds} s"
+  "kiosk.editor.summary_timeout": "Voltar ao seletor após {seconds} s",
+  "child.handover_from": "De {name}: “{note}”",
+  "child.handover_title": "Deixar um recado?",
+  "child.handover_label": "Recado para quem ficar com ela depois (opcional)",
+  "child.handover_label_named": "Recado para {name}, que fica com ela depois (opcional)",
+  "child.handover_placeholder": "Algo que precise saber?",
+  "panel.chore_handover_label": "Recados de passagem",
+  "panel.chore_handover_hint": "Quem termina pode deixar um recado curto para quem ficar com esta tarefa depois.",
+  "panel.handover_title": "Recados de passagem",
+  "panel.handover_from": "De {name}",
+  "panel.handover_remove": "Remover",
+  "panel.handover_removed": "Recado removido",
+  "panel.handover_left": "Recado para a próxima criança:",
+  "notify.read_aloud_handover": "{from_name} deixou um recado para você em {chore}."
 }

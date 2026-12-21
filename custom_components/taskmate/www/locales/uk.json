@@ -5696,5 +5696,18 @@
   "child.editor.summary_debug": "Налагодження",
   "child.editor.pre_reader_labels_helper": "Показується, коли ввімкнено режим картинок.",
   "kiosk.editor.summary_done": "Виконані: {value}",
-  "kiosk.editor.summary_timeout": "Повернення до вибору через {seconds} с"
+  "kiosk.editor.summary_timeout": "Повернення до вибору через {seconds} с",
+  "child.handover_from": "Від {name}: «{note}»",
+  "child.handover_title": "Залишити записку?",
+  "child.handover_label": "Записка тому, у кого воно буде наступним (необов'язково)",
+  "child.handover_label_named": "Записка для {name} — наступна черга (необов'язково)",
+  "child.handover_placeholder": "Що варто знати наступному?",
+  "panel.chore_handover_label": "Записки при передачі",
+  "panel.chore_handover_hint": "Закінчивши, дитина може залишити коротку записку тому, у кого це завдання буде наступним.",
+  "panel.handover_title": "Записки при передачі",
+  "panel.handover_from": "Від {name}",
+  "panel.handover_remove": "Прибрати",
+  "panel.handover_removed": "Записку прибрано",
+  "panel.handover_left": "Записка наступній дитині:",
+  "notify.read_aloud_handover": "{from_name} залишає тобі записку до завдання «{chore}»."
 }

@@ -5696,5 +5696,18 @@
   "child.editor.summary_debug": "Fejlsøgning",
   "child.editor.pre_reader_labels_helper": "Vises, når billedtilstand er slået til.",
   "kiosk.editor.summary_done": "Færdige: {value}",
-  "kiosk.editor.summary_timeout": "Tilbage til vælgeren efter {seconds} s"
+  "kiosk.editor.summary_timeout": "Tilbage til vælgeren efter {seconds} s",
+  "child.handover_from": "Fra {name}: “{note}”",
+  "child.handover_title": "Vil du efterlade en besked?",
+  "child.handover_label": "Besked til den, der har den næste gang (valgfrit)",
+  "child.handover_label_named": "Besked til {name}, som har den næste gang (valgfrit)",
+  "child.handover_placeholder": "Noget, de skal vide?",
+  "panel.chore_handover_label": "Overleveringsbeskeder",
+  "panel.chore_handover_hint": "Barnet, der bliver færdigt, kan efterlade en kort besked til den, der har pligten næste gang.",
+  "panel.handover_title": "Overleveringsbeskeder",
+  "panel.handover_from": "Fra {name}",
+  "panel.handover_remove": "Fjern",
+  "panel.handover_removed": "Beskeden er fjernet",
+  "panel.handover_left": "Besked til det næste barn:",
+  "notify.read_aloud_handover": "{from_name} har efterladt en besked til dig ved {chore}."
 }

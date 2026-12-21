@@ -5696,5 +5696,18 @@
   "child.editor.summary_debug": "Depuración",
   "child.editor.pre_reader_labels_helper": "Se muestra cuando el modo imágenes está activado.",
   "kiosk.editor.summary_done": "Hechas: {value}",
-  "kiosk.editor.summary_timeout": "Volver al selector tras {seconds} s"
+  "kiosk.editor.summary_timeout": "Volver al selector tras {seconds} s",
+  "child.handover_from": "De {name}: «{note}»",
+  "child.handover_title": "¿Dejar una nota?",
+  "child.handover_label": "Nota para quien la tenga después (opcional)",
+  "child.handover_label_named": "Nota para {name}, que la tiene después (opcional)",
+  "child.handover_placeholder": "¿Algo que deba saber?",
+  "panel.chore_handover_label": "Notas de relevo",
+  "panel.chore_handover_hint": "Quien termina puede dejar una nota breve para quien tenga esta tarea después.",
+  "panel.handover_title": "Notas de relevo",
+  "panel.handover_from": "De {name}",
+  "panel.handover_remove": "Quitar",
+  "panel.handover_removed": "Nota quitada",
+  "panel.handover_left": "Nota para el siguiente:",
+  "notify.read_aloud_handover": "{from_name} te ha dejado una nota en {chore}."
 }

@@ -266,6 +266,10 @@
         "completed_date": {
           "name": "Gjord den",
           "description": "Logga jobbet för en tidigare dag (upp till 7 dagar bakåt, inte idag) som gjordes men inte bockades av. Bara föräldrar; godkänns direkt. Dagens dagliga gräns gäller fortfarande."
+        },
+        "handover_note": {
+          "name": "Överlämningslapp",
+          "description": "En kort lapp från barnet till den som har sysslan nästa gång, upp till 140 tecken ren text. Används bara på en syssla som roterar eller är först till kvarn, där överlämningslappar är påslagna."
         }
       }
     },
@@ -1356,6 +1360,16 @@
         "miss_id": {
           "name": "Miss-ID",
           "description": "ID för granskningsposten för den missade obligatoriska sysslan"
+        }
+      }
+    },
+    "clear_handover_note": {
+      "name": "Ta bort överlämningslapp",
+      "description": "Ta bort lappen som ett barn har lämnat på en syssla till den som har den nästa gång. Endast föräldrar.",
+      "fields": {
+        "chore_id": {
+          "name": "Syssla-ID",
+          "description": "ID för sysslan vars lapp ska tas bort"
         }
       }
     },

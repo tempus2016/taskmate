@@ -266,6 +266,10 @@
         "completed_date": {
           "name": "Hecha el",
           "description": "Registra la tarea en un día anterior (hasta 7 días atrás, no hoy) en que se hizo pero no se marcó. Solo adultos; se aprueba al momento. Se sigue aplicando el límite diario de ese día."
+        },
+        "handover_note": {
+          "name": "Nota de relevo",
+          "description": "Una nota breve del niño para quien tenga la tarea después, de hasta 140 caracteres de texto sin formato. Solo se usa en una tarea rotativa o por orden de llegada con las notas de relevo activadas."
         }
       }
     },
@@ -1356,6 +1360,16 @@
         "miss_id": {
           "name": "ID de la tarea no hecha",
           "description": "El ID del elemento de revisión de la tarea obligatoria no hecha"
+        }
+      }
+    },
+    "clear_handover_note": {
+      "name": "Quitar nota de relevo",
+      "description": "Quita la nota que un niño dejó en una tarea para quien la tenga después. Solo para padres.",
+      "fields": {
+        "chore_id": {
+          "name": "ID de la tarea",
+          "description": "El ID de la tarea cuya nota se quita"
         }
       }
     },

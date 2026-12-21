@@ -5696,5 +5696,18 @@
   "child.editor.summary_debug": "Debugowanie",
   "child.editor.pre_reader_labels_helper": "Widoczne po włączeniu trybu obrazkowego.",
   "kiosk.editor.summary_done": "Zrobione: {value}",
-  "kiosk.editor.summary_timeout": "Powrót do wyboru po {seconds} s"
+  "kiosk.editor.summary_timeout": "Powrót do wyboru po {seconds} s",
+  "child.handover_from": "Od {name}: „{note}”",
+  "child.handover_title": "Zostawić notatkę?",
+  "child.handover_label": "Notatka dla osoby, która ma go następna (opcjonalnie)",
+  "child.handover_label_named": "Notatka dla {name}, następnej osoby w kolejce (opcjonalnie)",
+  "child.handover_placeholder": "Coś, o czym powinna wiedzieć?",
+  "panel.chore_handover_label": "Notatki przy przekazaniu",
+  "panel.chore_handover_hint": "Dziecko, które kończy, może zostawić krótką notatkę dla osoby, która ma ten obowiązek następna.",
+  "panel.handover_title": "Notatki przy przekazaniu",
+  "panel.handover_from": "Od {name}",
+  "panel.handover_remove": "Usuń",
+  "panel.handover_removed": "Notatka usunięta",
+  "panel.handover_left": "Notatka dla następnego dziecka:",
+  "notify.read_aloud_handover": "{from_name} zostawia ci notatkę przy obowiązku {chore}."
 }

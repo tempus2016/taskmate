@@ -64,6 +64,12 @@ complete_chore:
       required: false
       selector:
         text:
+    handover_note:
+      name: Handover note
+      description: A short note from the child for whoever has the chore next, up to 140 characters of plain text. Only used on a rotating or first-come chore with handover notes switched on.
+      required: false
+      selector:
+        text:
 
 complete_bonus_subtask:
   name: Complete Bonus Sub-task
@@ -178,6 +184,17 @@ postpone_mandatory_chore:
     miss_id:
       name: Miss ID
       description: The ID of the mandatory-miss review item
+      required: true
+      selector:
+        text:
+
+clear_handover_note:
+  name: Clear Handover Note
+  description: Remove the note a child left on a chore for whoever has it next. Parents only.
+  fields:
+    chore_id:
+      name: Chore ID
+      description: The ID of the chore whose note to remove
       required: true
       selector:
         text:

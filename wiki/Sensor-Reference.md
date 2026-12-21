@@ -181,6 +181,8 @@ Each entry in the `chores` array (from `sensor.taskmate_chores`):
 | `early_bird_points` | int | The early-bird bonus. Only emitted together with `early_bird_time` |
 | `green_bonus_points` | int | The chore's [green bonus](Green-Bonus.md). Only emitted while a green source is chosen in Settings, on a chore with a bonus above 0 that is not timed and has no set times |
 | `require_photo` | bool | `true` when the chore requires a [photo proof](Photo-Proof.md) — only emitted when set |
+| `handover` | bool | `true` when the chore has [handover notes](Handover-Notes.md) switched on and is a rotating or first-come chore — only emitted then |
+| `handover_note` | object | The note waiting on the chore: `{text, from}`, where `from` is the id of the child who wrote it — only emitted while a note is waiting |
 | `time_category` | string | morning / afternoon / evening / night / anytime |
 | `schedule_mode` | string | `specific_days` / `recurring` / `one_shot` |
 | `daily_limit` | int | Max completions per day (omitted when 1) |

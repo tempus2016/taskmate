@@ -5696,5 +5696,18 @@
   "child.editor.summary_debug": "Hata ayıklama",
   "child.editor.pre_reader_labels_helper": "Yalnızca resim modu açıkken gösterilir.",
   "kiosk.editor.summary_done": "Biten: {value}",
-  "kiosk.editor.summary_timeout": "{seconds} sn sonra seçiciye dön"
+  "kiosk.editor.summary_timeout": "{seconds} sn sonra seçiciye dön",
+  "child.handover_from": "{name} yazdı: “{note}”",
+  "child.handover_title": "Not bırakmak ister misin?",
+  "child.handover_label": "Sıradaki kişiye not (isteğe bağlı)",
+  "child.handover_label_named": "Sıradaki {name} için not (isteğe bağlı)",
+  "child.handover_placeholder": "Bilmesi gereken bir şey var mı?",
+  "panel.chore_handover_label": "Devir notları",
+  "panel.chore_handover_hint": "Görevi bitiren çocuk, bu görevi bir sonraki yapacak kişiye kısa bir not bırakabilir.",
+  "panel.handover_title": "Devir notları",
+  "panel.handover_from": "{name} yazdı",
+  "panel.handover_remove": "Kaldır",
+  "panel.handover_removed": "Not kaldırıldı",
+  "panel.handover_left": "Sıradaki çocuğa not:",
+  "notify.read_aloud_handover": "{from_name}, {chore} görevinde sana bir not bıraktı."
 }

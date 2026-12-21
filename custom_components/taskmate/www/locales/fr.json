@@ -5696,5 +5696,18 @@
   "child.editor.summary_debug": "Débogage",
   "child.editor.pre_reader_labels_helper": "Affiché quand le mode images est activé.",
   "kiosk.editor.summary_done": "Faites : {value}",
-  "kiosk.editor.summary_timeout": "Retour au sélecteur après {seconds} s"
+  "kiosk.editor.summary_timeout": "Retour au sélecteur après {seconds} s",
+  "child.handover_from": "De {name} : « {note} »",
+  "child.handover_title": "Laisser un mot ?",
+  "child.handover_label": "Mot pour la personne qui l'aura ensuite (facultatif)",
+  "child.handover_label_named": "Mot pour {name}, qui l'aura ensuite (facultatif)",
+  "child.handover_placeholder": "Quelque chose à lui dire ?",
+  "panel.chore_handover_label": "Mots de passage",
+  "panel.chore_handover_hint": "L'enfant qui termine peut laisser un petit mot à celui qui aura cette corvée ensuite.",
+  "panel.handover_title": "Mots de passage",
+  "panel.handover_from": "De {name}",
+  "panel.handover_remove": "Retirer",
+  "panel.handover_removed": "Mot retiré",
+  "panel.handover_left": "Mot pour l'enfant suivant :",
+  "notify.read_aloud_handover": "{from_name} t'a laissé un mot pour {chore}."
 }

@@ -5696,5 +5696,18 @@
   "child.editor.summary_debug": "Felsökning",
   "child.editor.pre_reader_labels_helper": "Visas när bildläget är på.",
   "kiosk.editor.summary_done": "Klara: {value}",
-  "kiosk.editor.summary_timeout": "Tillbaka till väljaren efter {seconds} s"
+  "kiosk.editor.summary_timeout": "Tillbaka till väljaren efter {seconds} s",
+  "child.handover_from": "Från {name}: ”{note}”",
+  "child.handover_title": "Vill du lämna en lapp?",
+  "child.handover_label": "Lapp till den som har den nästa gång (valfritt)",
+  "child.handover_label_named": "Lapp till {name}, som har den nästa gång (valfritt)",
+  "child.handover_placeholder": "Något de behöver veta?",
+  "panel.chore_handover_label": "Överlämningslappar",
+  "panel.chore_handover_hint": "Barnet som blir klart kan lämna en kort lapp till den som har sysslan nästa gång.",
+  "panel.handover_title": "Överlämningslappar",
+  "panel.handover_from": "Från {name}",
+  "panel.handover_remove": "Ta bort",
+  "panel.handover_removed": "Lappen togs bort",
+  "panel.handover_left": "Lapp till nästa barn:",
+  "notify.read_aloud_handover": "{from_name} har lämnat en lapp till dig på {chore}."
 }

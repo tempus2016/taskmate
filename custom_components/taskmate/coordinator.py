@@ -40,6 +40,7 @@ from .coord_fulfilment import FulfilmentMixin
 from .coord_goals import WeeklyGoalsMixin
 from .coord_green_bonus import GreenBonusMixin
 from .coord_guests import GuestsMixin
+from .coord_handover import HandoverMixin
 from .coord_house_celebrations import HouseCelebrationsMixin
 from .coord_inspections import InspectionsMixin
 from .coord_mandatory import MandatoryMixin
@@ -142,6 +143,7 @@ class TaskMateCoordinator(
     TagsMixin,
     TeamworkMixin,
     StepsMixin,
+    HandoverMixin,
     TrainingMixin,
     WishlistMixin,
     FulfilmentMixin,
@@ -1221,6 +1223,8 @@ class TaskMateCoordinator(
         self.storage.remove_team_joins_for_child(child_id)
         # And their ticked steps on multipart chores (#1253).
         self.storage.remove_step_progress_for_child(child_id)
+        # And any handover note they left on a shared chore.
+        self.storage.remove_handover_notes_from_child(child_id)
         # And how far they had got with any chore they were learning.
         self.storage.remove_training_for_child(child_id)
         # Their wishes (#932) go too — and the pictures stored for them.

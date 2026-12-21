@@ -5696,5 +5696,18 @@
   "child.editor.summary_debug": "Debug",
   "child.editor.pre_reader_labels_helper": "Shown once picture-only mode is on.",
   "kiosk.editor.summary_done": "Done: {value}",
-  "kiosk.editor.summary_timeout": "Back to the picker after {seconds} s"
+  "kiosk.editor.summary_timeout": "Back to the picker after {seconds} s",
+  "child.handover_from": "From {name}: “{note}”",
+  "child.handover_title": "Leave a note?",
+  "child.handover_label": "Note for whoever has it next (optional)",
+  "child.handover_label_named": "Note for {name}, who has it next (optional)",
+  "child.handover_placeholder": "Anything they should know?",
+  "panel.chore_handover_label": "Handover notes",
+  "panel.chore_handover_hint": "The child finishing can leave a short note for whoever has this chore next.",
+  "panel.handover_title": "Handover notes",
+  "panel.handover_from": "From {name}",
+  "panel.handover_remove": "Remove",
+  "panel.handover_removed": "Note removed",
+  "panel.handover_left": "Note for the next child:",
+  "notify.read_aloud_handover": "{from_name} left you a note on {chore}."
 }

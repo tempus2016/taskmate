@@ -266,6 +266,10 @@
         "completed_date": {
           "name": "Feita em",
           "description": "Regista a tarefa num dia anterior (até 7 dias atrás, não hoje) em que foi feita mas não marcada. Só progenitores; aprovada de imediato. O limite diário desse dia continua a aplicar-se."
+        },
+        "handover_note": {
+          "name": "Recado de passagem",
+          "description": "Um recado curto da criança para quem tiver a tarefa a seguir, até 140 caracteres de texto simples. Só é usado numa tarefa rotativa ou por ordem de chegada com os recados de passagem ligados."
         }
       }
     },
@@ -1356,6 +1360,16 @@
         "miss_id": {
           "name": "ID da falha",
           "description": "O ID do item de revisão da tarefa obrigatória falhada"
+        }
+      }
+    },
+    "clear_handover_note": {
+      "name": "Remover recado de passagem",
+      "description": "Remove o recado que uma criança deixou numa tarefa para quem a tiver a seguir. Apenas pais.",
+      "fields": {
+        "chore_id": {
+          "name": "ID da tarefa",
+          "description": "O ID da tarefa cujo recado se remove"
         }
       }
     },
