@@ -227,6 +227,7 @@ The **Raffles** tab, under **Spend**, lists every raffle with its ticket price, 
 ### Insights (v5.0.0+)
 - **Fairness** — each child's share of the work over 7 / 14 / 30 days, flagged when someone is more than 15 percentage points off an even split
 - **Friction** — which chores actually get done versus how often they come up, with a suggested action per chore
+- **Needs attention** — chores from the last 30 days that were never done, mostly missed or mostly sent back, each with Edit, Pause, Ignore and Delete
 - **Week ahead** — chores and points projected across the next 7 / 14 / 28 days, including rotation
 - **Health** — configuration problems (broken dependencies, deleted children, missing entities) with a **Show me** jump to each
 - **Moods** (v7.0.0) — each child's end-of-day mood check-ins, with a count of tough days. The fairness view also shows [estimated minutes](Estimated-Minutes.md) when chores have them
@@ -274,6 +275,7 @@ The **Settings** tab includes a **Backup & restore** section:
 
 - **Export backup** downloads a full JSON snapshot of your TaskMate setup (`taskmate-backup.json`).
 - **Restore backup** uploads a backup file and, after a confirmation prompt, **replaces all current data**.
+- **Export data** downloads points history, chore completions or allowance payouts as a CSV file for a date range. See [CSV Export](CSV-Export.md).
 
 Restoring is destructive and cannot be undone — reload the integration afterwards so per-child entities refresh. See [Backup and Restore](Backup-and-Restore.md) for full details and cautions.
 
@@ -374,6 +376,7 @@ All management — children, chores, rewards, penalties/bonuses, task groups, se
 - [Raffles](Raffles.md), [Help Requests](Help-Requests.md), [Sick Days](Sick-Days.md), [Make-It-Right Penalties](Make-It-Right-Penalties.md) — v7.0.0 features run from the panel
 - [Repairs & Diagnostics](Repairs-and-Diagnostics.md) — setup problems raised in Home Assistant's Settings → Repairs
 - [Printable Weekly Chart](Printable-Weekly-Chart.md) — a fridge-ready A4 chore chart
+- [QR Chore Sheet](QR-Chore-Sheet.md) — a printed QR code for each chore
 - [Week Planner](Week-Planner.md) — drag chores between days and children for the week
 - [Chore & Reward Library](Chore-Library.md) — ready-made chores and rewards to add in one go
 - [Template Packs](Template-Packs.md) — export and import shareable chore-template packs

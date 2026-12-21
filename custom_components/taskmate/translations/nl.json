@@ -1879,6 +1879,28 @@
         }
       }
     },
+    "export_csv": {
+      "name": "CSV exporteren",
+      "description": "Schrijft de puntengeschiedenis, voltooide taken of zakgelduitbetalingen naar een CSV-bestand in de map taskmate_exports van je Home Assistant-configuratiemap en geeft het pad van het bestand terug. Alleen voor beheerders.",
+      "fields": {
+        "kind": {
+          "name": "Wat",
+          "description": "Welk bestand: transactions (puntengeschiedenis), completions (voltooide taken) of payouts (zakgelduitbetalingen)."
+        },
+        "start_date": {
+          "name": "Van",
+          "description": "Eerste dag die meetelt. Laat leeg voor geen begingrens."
+        },
+        "end_date": {
+          "name": "Tot en met",
+          "description": "Laatste dag die meetelt. Laat leeg voor geen eindgrens."
+        },
+        "child_id": {
+          "name": "Kind-ID",
+          "description": "Alleen de rijen van dit kind. Laat leeg voor iedereen."
+        }
+      }
+    },
     "mark_reward_delivered": {
       "name": "Beloning als gegeven markeren",
       "description": "Een ingewisselde beloning is overhandigd en verdwijnt van de lijst met nog te geven beloningen. Geef child_id op als het kind het zelf bevestigt.",
@@ -2414,6 +2436,9 @@
     "child_not_found": {
       "message": "Kind {child_id} niet gevonden"
     },
+    "export_range_invalid": {
+      "message": "De begindatum ligt na de einddatum."
+    },
     "chore_not_found": {
       "message": "Taak {chore_id} niet gevonden"
     },
@@ -2458,6 +2483,9 @@
     },
     "chore_steps_none": {
       "message": "Taak “{name}” heeft geen stappen."
+    },
+    "chore_training_off": {
+      "message": "De oefenmodus staat uit voor taak “{name}”."
     },
     "chore_step_not_found": {
       "message": "Stap {step_id} niet gevonden in taak “{name}”."

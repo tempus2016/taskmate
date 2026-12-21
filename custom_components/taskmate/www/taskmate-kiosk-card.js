@@ -82,6 +82,28 @@ const __tmNum = (hass, value, opts) => (window.__taskmate_numbers
   ? window.__taskmate_numbers.format(hass, value, opts)
   : (typeof value === "number" ? (value === 0 ? 0 : value).toLocaleString((hass && hass.locale && hass.locale.language) || (hass && hass.language) || undefined, opts) : (value == null ? "" : String(value))));
 
+// Early-bird bonus still to be had on a chore: { points, time, minsLeft }, or
+// null once its time has passed. Judged by Home Assistant's clock, not the
+// browser's: the backend decides the bonus by its own local time.
+const __tmEarlyBird = (hass, chore, now) => {
+  const points = Number(chore && chore.early_bird_points) || 0;
+  const m = /^(\d{1,2}):(\d{2})$/.exec(String((chore && chore.early_bird_time) || ""));
+  if (points <= 0 || !m) return null;
+  const at = now ? new Date(now) : new Date();
+  let mins;
+  try {
+    const parts = new Intl.DateTimeFormat("en-US", {
+      timeZone: (hass && hass.config && hass.config.time_zone) || undefined, hour: "numeric", minute: "numeric", hourCycle: "h23",
+    }).formatToParts(at);
+    const get = (t) => Number((parts.find((p) => p.type === t) || {}).value || 0);
+    mins = (get("hour") % 24) * 60 + get("minute");
+  } catch (_e) {
+    mins = at.getHours() * 60 + at.getMinutes();
+  }
+  const minsLeft = Number(m[1]) * 60 + Number(m[2]) - mins;
+  return minsLeft > 0 ? { points, time: `${m[1].padStart(2, "0")}:${m[2]}`, minsLeft } : null;
+};
+
 const __tmPct = (hass, n) => (window.__taskmate_numbers && window.__taskmate_numbers.percent ? window.__taskmate_numbers.percent(hass, n) : `${n}%`);
 const LitElement = customElements.get("hui-masonry-view")
   ? Object.getPrototypeOf(customElements.get("hui-masonry-view"))
@@ -287,7 +309,26 @@ class TaskMateKioskCard extends LitElement {
     }
     this._scheduleUndoExpiry();
     this._maybeCelebrate();
+    this._revealScanned();
     if (changedProps.has("hass")) this._maybeRaffleReveal(this._attrs());
+  }
+
+  /** Whether a printed QR code opened this page for this chore (see
+   *  __taskmate_scanned_chore). It only points the chore out: the child still
+   *  picks themselves and taps Done. */
+  _scanned(chore) {
+    const id = window.__taskmate_scanned_chore ? window.__taskmate_scanned_chore() : "";
+    return !!id && !!chore && chore.id === id;
+  }
+
+  /** Bring the scanned chore into view, once per visit to a child's screen. */
+  _revealScanned() {
+    if (!window.__taskmate_scanned_chore || !window.__taskmate_scanned_chore()) return;
+    const row = this.renderRoot && this.renderRoot.querySelector && this.renderRoot.querySelector(".km-row.tm-scanned");
+    if (!row) { this._scanShown = false; return; }
+    if (this._scanShown) return;
+    this._scanShown = true;
+    try { row.scrollIntoView({ block: "center" }); } catch (_e) { /* old WebView */ }
   }
 
   // ── Helpers ──────────────────────────────────────────────────────────────
@@ -2111,6 +2152,10 @@ class TaskMateKioskCard extends LitElement {
     // or already missed; a done or waiting time, or one to come, is not.
     const stState = row.setTime ? row.setTime.entry.state : null;
     const mandatory = chore.mandatory === true && (!row.setTime || stState === "now" || stState === "missed");
+    // Early-bird bonus: while it can still be had. The tag goes when its
+    // time passes (the card re-renders on the minute) or the chore is ticked.
+    const earlyBird = (state === "todo" || state === "elsewhere") && !dimMissed && !completion && !row.setTime
+      ? __tmEarlyBird(this.hass, chore, this._now) : null;
     let action;
     if (dimMissed) {
       action = html`<div class="km-done is-elsewhere"><ha-icon icon="mdi:clock-alert-outline"></ha-icon><span>${this._t("kiosk.missed")}</span></div>`;
@@ -2139,7 +2184,7 @@ class TaskMateKioskCard extends LitElement {
       action = html`<div class="km-done is-elsewhere"><ha-icon icon="mdi:cellphone"></ha-icon><span>${this._t("kiosk.do_on_phone")}</span></div>`;
     }
     return html`
-      <div class="km-row ${dimMissed ? "missed" : state}${upForGrabs ? " grab" : ""}${mandatory ? " mandatory" : ""}">
+      <div class="km-row ${dimMissed ? "missed" : state}${upForGrabs ? " grab" : ""}${mandatory ? " mandatory" : ""}${this._scanned(chore) ? " tm-scanned" : ""}">
         <div class="km-row-icon">
           ${visual.kind === "image"
             ? html`<img src="${visual.url}" alt="" loading="lazy">`
@@ -2156,6 +2201,8 @@ class TaskMateKioskCard extends LitElement {
             ${mandatory ? html`<span class="km-tag km-mandatory-tag"><ha-icon icon="mdi:alert"></ha-icon>${this._t("child.mandatory")}</span>` : ""}
             <span class="km-row-pts"><ha-icon icon="${icon}"></ha-icon> ${__tmNum(this.hass, this._pointsFor(chore, child.id))}</span>
             ${this._boostMult(chore, child.id) ? html`<span class="km-boost-x">×${this._fmtMult(this._boostMult(chore, child.id))}</span>` : ""}
+            ${earlyBird ? html`<span class="km-tag km-early-bird-tag">🐦 ${_ltrNums(this._t("child.early_bird_tag", { points: __tmNum(this.hass, earlyBird.points), time: __tmClock(this.hass, earlyBird.time) })
+              + (earlyBird.minsLeft <= 60 ? ` · ${this._t("child.deadline_minutes", { mins: earlyBird.minsLeft })}` : ""))}</span>` : ""}
             ${upForGrabs ? html`<span class="km-tag km-grab-tag"><ha-icon icon="mdi:hand-back-right"></ha-icon>${this._t("kiosk.up_for_grabs")}${grabsLeft !== null
               ? html`<span class="km-grab-left">${_ltrNums(this._tn("kiosk.left_today", grabsLeft, { count: __tmNum(this.hass, grabsLeft) }))}</span>` : ""}</span>` : ""}
             ${needsCheck ? html`<span class="km-tag"><ha-icon icon="mdi:account-check-outline"></ha-icon>${this._t("kiosk.needs_check")}</span>` : ""}
@@ -2733,6 +2780,8 @@ class TaskMateKioskCard extends LitElement {
         border-radius: var(--tmd-radius, 16px);
         box-shadow: var(--tmd-shadow, none);
       }
+      /* The chore a printed QR code opened this page for: a still ring. */
+      .km-row.tm-scanned { outline: 4px solid var(--tmd-accent, var(--primary-color, #03a9f4)); outline-offset: -4px; }
       .km-row.done { opacity: 0.72; }
       .km-row.done .km-row-name { text-decoration: line-through; text-decoration-thickness: 2px; }
       .km-row.elsewhere { opacity: 0.55; }

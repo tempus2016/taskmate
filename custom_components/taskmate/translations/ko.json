@@ -1879,6 +1879,28 @@
         }
       }
     },
+    "export_csv": {
+      "name": "CSV 내보내기",
+      "description": "포인트 내역, 집안일 완료 기록, 용돈 지급 내역을 Home Assistant 설정 폴더의 taskmate_exports 폴더에 CSV 파일로 저장하고 파일 경로를 돌려줘요. 관리자 전용.",
+      "fields": {
+        "kind": {
+          "name": "내보낼 내용",
+          "description": "내보낼 파일: transactions(포인트 내역), completions(집안일 완료 기록), payouts(용돈 지급 내역)."
+        },
+        "start_date": {
+          "name": "시작일",
+          "description": "포함할 첫 날. 비워 두면 시작 제한이 없어요."
+        },
+        "end_date": {
+          "name": "종료일",
+          "description": "포함할 마지막 날. 비워 두면 끝 제한이 없어요."
+        },
+        "child_id": {
+          "name": "아이 ID",
+          "description": "이 아이의 행만. 비워 두면 모두."
+        }
+      }
+    },
     "mark_reward_delivered": {
       "name": "보상 전달 표시",
       "description": "교환한 보상을 건네줘서 줄 것 목록에서 빠져요. 아이가 직접 확인할 때는 child_id를 넣으세요.",
@@ -2414,6 +2436,9 @@
     "child_not_found": {
       "message": "아이 {child_id} 찾을 수 없음"
     },
+    "export_range_invalid": {
+      "message": "시작일이 종료일보다 늦어요."
+    },
     "chore_not_found": {
       "message": "집안일 {chore_id} 찾을 수 없음"
     },
@@ -2458,6 +2483,9 @@
     },
     "chore_steps_none": {
       "message": "집안일 “{name}”에는 단계가 없습니다."
+    },
+    "chore_training_off": {
+      "message": "집안일 “{name}”의 연습 모드가 꺼져 있습니다."
     },
     "chore_step_not_found": {
       "message": "집안일 “{name}”에서 단계 {step_id}을(를) 찾을 수 없습니다."

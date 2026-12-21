@@ -58,7 +58,7 @@ class TaskMateActivityCard extends LitElement {
       "Wish savings", "Wish refund", "Wish pledge", "Wish redeemed",
       "Raffle tickets", "Raffle called off", "Allowance payout", "Made it right",
       "Quest complete", "Quest reversed", "Challenge complete", "Challenge reversed",
-      "Weekly goal reached", "Weekly goal reversed", "All times done",
+      "Weekly goal reached", "Weekly goal reversed", "All times done", "Early-bird bonus",
       "Appeal:", "Sibling check:", "Surprise bonus",
       "Perfect week bonus reversed", "Streak milestone reversed", "Pet shop:",
     ];
@@ -147,6 +147,8 @@ class TaskMateActivityCard extends LitElement {
       ['Raffle called off:', 'activity.reason_raffle_called_off'],
       ['Made it right undone:', 'activity.reason_made_it_right_undone'],
       ['Made it right:', 'activity.reason_made_it_right'],
+      ['Early-bird bonus reversed:', 'activity.reason_early_bird_bonus_reversed'],
+      ['Early-bird bonus:', 'activity.reason_early_bird_bonus'],
       ['All times done reversed:', 'activity.reason_all_times_done_reversed'],
       ['All times done:', 'activity.reason_all_times_done'],
       ['Weekly target bonus reversed:', 'activity.reason_weekly_target_bonus_reversed'],

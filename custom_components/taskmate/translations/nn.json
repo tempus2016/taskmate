@@ -1879,6 +1879,28 @@
         }
       }
     },
+    "export_csv": {
+      "name": "Eksporter CSV",
+      "description": "Skriv poenghistorikk, fullførte oppgåver eller lommepengeutbetalingar til ei CSV-fil i mappa taskmate_exports i konfigurasjonsmappa til Home Assistant, og returnerer filbana. Berre for administratorar.",
+      "fields": {
+        "kind": {
+          "name": "Kva",
+          "description": "Kva fil: transactions (poenghistorikk), completions (fullførte oppgåver) eller payouts (lommepengeutbetalingar)."
+        },
+        "start_date": {
+          "name": "Frå",
+          "description": "Første dag som skal med. Utelat for inga startgrense."
+        },
+        "end_date": {
+          "name": "Til",
+          "description": "Siste dag som skal med. Utelat for inga sluttgrense."
+        },
+        "child_id": {
+          "name": "Barne-ID",
+          "description": "Berre radene til dette barnet. Utelat for alle."
+        }
+      }
+    },
     "mark_reward_delivered": {
       "name": "Merk løning som gjeven",
       "description": "Ei innløyst løning er gjeven og forlèt lista over uteståande. Oppgje child_id når barnet sjølv stadfestar.",
@@ -2414,6 +2436,9 @@
     "child_not_found": {
       "message": "Born {child_id} ikkje funne"
     },
+    "export_range_invalid": {
+      "message": "Frå-datoen er etter Til-datoen."
+    },
     "chore_not_found": {
       "message": "Oppgåve {chore_id} ikkje funnen"
     },
@@ -2458,6 +2483,9 @@
     },
     "chore_steps_none": {
       "message": "Oppgåva «{name}» har ingen steg."
+    },
+    "chore_training_off": {
+      "message": "Øvemodus er slått av for oppgåva «{name}»."
     },
     "chore_step_not_found": {
       "message": "Fann ikkje steg {step_id} i oppgåva «{name}»."

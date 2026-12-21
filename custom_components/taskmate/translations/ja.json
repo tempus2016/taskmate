@@ -1879,6 +1879,28 @@
         }
       }
     },
+    "export_csv": {
+      "name": "CSVを書き出す",
+      "description": "ポイントの履歴、お手伝いの完了記録、おこづかいの支払いを、Home Assistantの設定フォルダー内の taskmate_exports フォルダーにCSVファイルとして書き出し、ファイルのパスを返します。管理者のみ。",
+      "fields": {
+        "kind": {
+          "name": "書き出す内容",
+          "description": "書き出すファイル: transactions（ポイントの履歴）、completions（お手伝いの完了記録）、payouts（おこづかいの支払い）。"
+        },
+        "start_date": {
+          "name": "開始日",
+          "description": "含める最初の日。省略すると開始の制限なし。"
+        },
+        "end_date": {
+          "name": "終了日",
+          "description": "含める最後の日。省略すると終了の制限なし。"
+        },
+        "child_id": {
+          "name": "子どもID",
+          "description": "この子どもの行だけ。省略すると全員。"
+        }
+      }
+    },
     "mark_reward_delivered": {
       "name": "ごほうびを渡し済みにする",
       "description": "交換済みのごほうびを渡したので、未渡しリストから外します。子ども自身が確認する場合は child_id を指定します。",
@@ -2414,6 +2436,9 @@
     "child_not_found": {
       "message": "子ども {child_id} が見つかりません"
     },
+    "export_range_invalid": {
+      "message": "開始日が終了日より後になっています。"
+    },
     "chore_not_found": {
       "message": "お手伝い {chore_id} が見つかりません"
     },
@@ -2458,6 +2483,9 @@
     },
     "chore_steps_none": {
       "message": "お手伝い「{name}」にはステップがありません。"
+    },
+    "chore_training_off": {
+      "message": "お手伝い「{name}」の練習モードはオフです。"
     },
     "chore_step_not_found": {
       "message": "お手伝い「{name}」にステップ {step_id} が見つかりません。"

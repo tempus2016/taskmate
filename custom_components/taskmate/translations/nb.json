@@ -1879,6 +1879,28 @@
         }
       }
     },
+    "export_csv": {
+      "name": "Eksporter CSV",
+      "description": "Skriver poenghistorikk, fullførte oppgaver eller lommepengeutbetalinger til en CSV-fil i mappen taskmate_exports i konfigurasjonsmappen til Home Assistant, og returnerer filbanen. Kun for administratorer.",
+      "fields": {
+        "kind": {
+          "name": "Hva",
+          "description": "Hvilken fil: transactions (poenghistorikk), completions (fullførte oppgaver) eller payouts (lommepengeutbetalinger)."
+        },
+        "start_date": {
+          "name": "Fra",
+          "description": "Første dag som skal med. Utelat for ingen startgrense."
+        },
+        "end_date": {
+          "name": "Til",
+          "description": "Siste dag som skal med. Utelat for ingen sluttgrense."
+        },
+        "child_id": {
+          "name": "Barne-ID",
+          "description": "Bare radene til dette barnet. Utelat for alle."
+        }
+      }
+    },
     "mark_reward_delivered": {
       "name": "Merk belønning som gitt",
       "description": "En innløst belønning er gitt og forlater listen over utestående. Oppgi child_id når barnet selv bekrefter.",
@@ -2414,6 +2436,9 @@
     "child_not_found": {
       "message": "Barn {child_id} ikke funnet"
     },
+    "export_range_invalid": {
+      "message": "Fra-datoen er etter Til-datoen."
+    },
     "chore_not_found": {
       "message": "Oppgave {chore_id} ikke funnet"
     },
@@ -2458,6 +2483,9 @@
     },
     "chore_steps_none": {
       "message": "Oppgaven «{name}» har ingen trinn."
+    },
+    "chore_training_off": {
+      "message": "Øvemodus er slått av for oppgaven «{name}»."
     },
     "chore_step_not_found": {
       "message": "Fant ikke trinn {step_id} i oppgaven «{name}»."

@@ -35,6 +35,7 @@ from .coord_choice_sets import ChoiceSetsMixin
 from .coord_chore_insights import ChoreInsightsMixin
 from .coord_chore_reminders import ChoreRemindersMixin
 from .coord_chores import ChoresMixin
+from .coord_early_bird import EarlyBirdMixin
 from .coord_fulfilment import FulfilmentMixin
 from .coord_goals import WeeklyGoalsMixin
 from .coord_guests import GuestsMixin
@@ -73,6 +74,7 @@ from .coord_teamwork import TeamworkMixin
 from .coord_templates import TemplatesMixin
 from .coord_timed import TimedMixin
 from .coord_tour import KidTourMixin
+from .coord_training import TrainingMixin
 from .coord_trash import RecentlyDeletedMixin
 from .coord_tts import ReadAloudMixin
 from .coord_unlocks import UnlocksMixin
@@ -111,6 +113,7 @@ def button_keys(children: list, chores: list, rewards: list) -> set[str]:
 class TaskMateCoordinator(
     ChoresMixin,
     SetTimesMixin,
+    EarlyBirdMixin,
     MandatoryMixin,
     AssignmentsMixin,
     RewardsMixin,
@@ -136,6 +139,7 @@ class TaskMateCoordinator(
     TeamworkMixin,
     StepsMixin,
     HandoverMixin,
+    TrainingMixin,
     WishlistMixin,
     FulfilmentMixin,
     PersonalBestsMixin,
@@ -1206,6 +1210,8 @@ class TaskMateCoordinator(
         self.storage.remove_step_progress_for_child(child_id)
         # And any handover note they left on a shared chore.
         self.storage.remove_handover_notes_from_child(child_id)
+        # And how far they had got with any chore they were learning.
+        self.storage.remove_training_for_child(child_id)
         # Their wishes (#932) go too — and the pictures stored for them.
         await self._async_remove_wishes_for_child(child_id)
         # Free any bounty they had claimed and take them off eligibility (#931).

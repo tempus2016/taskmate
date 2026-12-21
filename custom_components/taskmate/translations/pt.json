@@ -1879,6 +1879,28 @@
         }
       }
     },
+    "export_csv": {
+      "name": "Exportar CSV",
+      "description": "Grava o histórico de pontos, as tarefas concluídas ou os pagamentos de mesada num ficheiro CSV na pasta taskmate_exports da pasta de configuração do Home Assistant e devolve o caminho do ficheiro. Apenas administradores.",
+      "fields": {
+        "kind": {
+          "name": "O quê",
+          "description": "Qual ficheiro: transactions (histórico de pontos), completions (tarefas concluídas) ou payouts (pagamentos de mesada)."
+        },
+        "start_date": {
+          "name": "De",
+          "description": "Primeiro dia a incluir. Deixe em branco para não limitar o início."
+        },
+        "end_date": {
+          "name": "Até",
+          "description": "Último dia a incluir. Deixe em branco para não limitar o fim."
+        },
+        "child_id": {
+          "name": "ID da criança",
+          "description": "Apenas as linhas desta criança. Deixe em branco para todos."
+        }
+      }
+    },
     "mark_reward_delivered": {
       "name": "Marcar recompensa como entregue",
       "description": "Uma recompensa resgatada foi entregue e sai da lista de pendentes. Indica child_id quando é a criança a confirmar.",
@@ -2414,6 +2436,9 @@
     "child_not_found": {
       "message": "Criança {child_id} não encontrada"
     },
+    "export_range_invalid": {
+      "message": "A data inicial é posterior à data final."
+    },
     "chore_not_found": {
       "message": "Tarefa {chore_id} não encontrada"
     },
@@ -2458,6 +2483,9 @@
     },
     "chore_steps_none": {
       "message": "A tarefa “{name}” não tem passos."
+    },
+    "chore_training_off": {
+      "message": "O modo de aprendizagem está desligado para a tarefa “{name}”."
     },
     "chore_step_not_found": {
       "message": "Passo {step_id} não encontrado na tarefa “{name}”."

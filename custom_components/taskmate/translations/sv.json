@@ -1879,6 +1879,28 @@
         }
       }
     },
+    "export_csv": {
+      "name": "Exportera CSV",
+      "description": "Skriver poänghistorik, utförda sysslor eller veckopengsutbetalningar till en CSV-fil i mappen taskmate_exports i Home Assistants konfigurationsmapp och returnerar filens sökväg. Endast administratörer.",
+      "fields": {
+        "kind": {
+          "name": "Vad",
+          "description": "Vilken fil: transactions (poänghistorik), completions (utförda sysslor) eller payouts (veckopengsutbetalningar)."
+        },
+        "start_date": {
+          "name": "Från",
+          "description": "Första dagen som ska med. Utelämna för ingen startgräns."
+        },
+        "end_date": {
+          "name": "Till",
+          "description": "Sista dagen som ska med. Utelämna för ingen slutgräns."
+        },
+        "child_id": {
+          "name": "Barn-ID",
+          "description": "Bara det här barnets rader. Utelämna för alla."
+        }
+      }
+    },
     "mark_reward_delivered": {
       "name": "Markera belöning som utlämnad",
       "description": "En inlöst belöning har lämnats ut, så den försvinner från listan över skulder. Ange child_id när barnet själv bekräftar.",
@@ -2414,6 +2436,9 @@
     "child_not_found": {
       "message": "Barnet {child_id} hittades inte"
     },
+    "export_range_invalid": {
+      "message": "Från-datumet ligger efter Till-datumet."
+    },
     "chore_not_found": {
       "message": "Sysslan {chore_id} hittades inte"
     },
@@ -2458,6 +2483,9 @@
     },
     "chore_steps_none": {
       "message": "Sysslan ”{name}” har inga steg."
+    },
+    "chore_training_off": {
+      "message": "Övningsläget är avstängt för sysslan ”{name}”."
     },
     "chore_step_not_found": {
       "message": "Steg {step_id} hittades inte i sysslan ”{name}”."

@@ -494,6 +494,8 @@ class TaskMateStorage:
             self._data["rejections"] = [r for r in self.get_rejections() if r.get("child_id") != child_id]
         if self.get_inspections():
             self.set_inspections([i for i in self.get_inspections() if i.get("child_id") != child_id])
+        if self.get_attention_rejections():
+            self.set_attention_rejections([r for r in self.get_attention_rejections() if r.get("k") != child_id])
         # Per-child maps kept in settings (#946): the birthday guard and a
         # Custom recap schedule would otherwise outlive the child.
         settings = self._data.get("settings", {})
@@ -545,6 +547,11 @@ class TaskMateStorage:
         if "chores" not in self._data:
             self._data["chores"] = []
         self._data["chores"].append(chore.to_dict())
+        # The day it joined the list, so the Needs attention report judges a
+        # new chore from then and not over the whole 30 days.
+        added = self._attention_section().setdefault("added", {})
+        if isinstance(added, dict):
+            added[chore.id] = dt_util.as_local(dt_util.now()).date().isoformat()
 
     def update_chore(self, chore: Chore) -> None:
         """Update a chore."""
@@ -565,6 +572,12 @@ class TaskMateStorage:
         for cs in self._data.get("choice_sets", []) or []:
             if isinstance(cs, dict) and chore_id in (cs.get("chore_ids") or []):
                 cs["chore_ids"] = [c for c in cs["chore_ids"] if c != chore_id]
+        # So does the Needs attention report.
+        attention = self._data.get("needs_attention")
+        if isinstance(attention, dict):
+            for key in ("added", "ignored"):
+                if isinstance(attention.get(key), dict):
+                    attention[key].pop(chore_id, None)
 
     def set_chore_display_order(self, order: list[str]) -> None:
         """Set the global chore display order."""
@@ -1422,6 +1435,35 @@ class TaskMateStorage:
     def set_rejections(self, rows: list[dict]) -> None:
         self._data["rejections"] = list(rows)
 
+    # ── Needs attention report ───────────────────────────────────────────
+    # One section, absent until something is written to it:
+    #   added     {chore_id: ISO day the chore joined the list}
+    #   rejected  [{"c": chore_id, "k": child_id, "d": ISO day, "r": reason}]
+    #   ignored   {chore_id: ISO day the chore comes back to the report}
+    # Reading never creates it, so opening the report writes nothing.
+    def _attention_section(self) -> dict:
+        return self.get_section("needs_attention", dict)
+
+    def _attention_value(self, key: str, kind: type):
+        section = self._data.get("needs_attention")
+        value = section.get(key) if isinstance(section, dict) else None
+        return value if isinstance(value, kind) else kind()
+
+    def get_attention_added(self) -> dict[str, str]:
+        return dict(self._attention_value("added", dict))
+
+    def get_attention_rejections(self) -> list[dict]:
+        return [r for r in self._attention_value("rejected", list) if isinstance(r, dict)]
+
+    def set_attention_rejections(self, rows: list[dict]) -> None:
+        self._attention_section()["rejected"] = list(rows)
+
+    def get_attention_ignored(self) -> dict[str, str]:
+        return dict(self._attention_value("ignored", dict))
+
+    def set_attention_ignored(self, ignored: dict[str, str]) -> None:
+        self._attention_section()["ignored"] = dict(ignored)
+
     # ── Surprise inspections (#981) ──────────────────────────────────────
     # Their own key: {"items": [inspection dicts, see coord_inspections],
     # "last_pick": ISO date of the last random daily pick, "last_pick_child"}.
@@ -1650,6 +1692,72 @@ class TaskMateStorage:
             return
         for chore_id in [cid for cid, n in store.items() if isinstance(n, dict) and n.get("from") == child_id]:
             store.pop(chore_id, None)
+
+    # ── Training mode ───────────────────────────────────────────────────
+    # {chore_id: {child_id: {"done": n, "tries": ["YYYY-MM-DD", ...]}}}.
+    # ``done`` is how many of the child's goes at the chore a parent has
+    # approved while training was on; ``tries`` are the days the child had a
+    # go while still learning (those days never count as missed). Only
+    # chores with training switched on ever get an entry, and the key is
+    # absent altogether on an install that never used it.
+    def get_training(self, chore_id: str, child_id: str) -> dict:
+        entry = (self._data.get("chore_training", {}).get(chore_id) or {}).get(child_id)
+        if not isinstance(entry, dict):
+            return {"done": 0, "tries": []}
+        try:
+            done = max(0, int(entry.get("done", 0) or 0))
+        except (TypeError, ValueError):
+            done = 0
+        tries = entry.get("tries")
+        return {
+            "done": done,
+            "tries": [d for d in tries if isinstance(d, str) and d] if isinstance(tries, list) else [],
+        }
+
+    def set_training(self, chore_id: str, child_id: str, done: int, tries: list[str]) -> None:
+        store = self._data.setdefault("chore_training", {})
+        kids = store.setdefault(chore_id, {})
+        entry: dict = {}
+        if done > 0:
+            entry["done"] = int(done)
+        if tries:
+            entry["tries"] = list(tries)
+        if entry:
+            kids[child_id] = entry
+        else:
+            kids.pop(child_id, None)
+        if not kids:
+            store.pop(chore_id, None)
+        if not store:
+            self._data.pop("chore_training", None)
+
+    def get_training_children(self, chore_id: str) -> list[str]:
+        kids = self._data.get("chore_training", {}).get(chore_id)
+        return list(kids) if isinstance(kids, dict) else []
+
+    def get_training_chores(self) -> list[str]:
+        store = self._data.get("chore_training", {})
+        return list(store) if isinstance(store, dict) else []
+
+    def remove_training_for_chore(self, chore_id: str) -> None:
+        store = self._data.get("chore_training")
+        if isinstance(store, dict):
+            store.pop(chore_id, None)
+            if not store:
+                self._data.pop("chore_training", None)
+
+    def remove_training_for_child(self, child_id: str) -> None:
+        store = self._data.get("chore_training")
+        if not isinstance(store, dict):
+            return
+        for chore_id in list(store):
+            kids = store[chore_id]
+            if isinstance(kids, dict):
+                kids.pop(child_id, None)
+            if not kids:
+                store.pop(chore_id, None)
+        if not store:
+            self._data.pop("chore_training", None)
 
     def remove_step_progress_for_chore(self, chore_id: str) -> None:
         self._data.get("chore_steps", {}).pop(chore_id, None)

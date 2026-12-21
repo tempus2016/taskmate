@@ -1879,6 +1879,28 @@
         }
       }
     },
+    "export_csv": {
+      "name": "Export CSV",
+      "description": "Write points history, chore completions or allowance payouts to a CSV file in the taskmate_exports folder of your Home Assistant config folder, and return the file's path. Admin only.",
+      "fields": {
+        "kind": {
+          "name": "What",
+          "description": "Which file: transactions (points history), completions (chore completions) or payouts (allowance payouts)."
+        },
+        "start_date": {
+          "name": "From",
+          "description": "First day to include. Leave it out for no start limit."
+        },
+        "end_date": {
+          "name": "To",
+          "description": "Last day to include. Leave it out for no end limit."
+        },
+        "child_id": {
+          "name": "Child ID",
+          "description": "Only this child's rows. Leave it out for everyone."
+        }
+      }
+    },
     "mark_reward_delivered": {
       "name": "Mark reward delivered",
       "description": "A redeemed reward has been handed over, so it leaves the owed list. Give child_id when the child is confirming their own.",
@@ -2414,6 +2436,9 @@
     "child_not_found": {
       "message": "Child {child_id} not found"
     },
+    "export_range_invalid": {
+      "message": "The From date is after the To date."
+    },
     "chore_not_found": {
       "message": "Chore {chore_id} not found"
     },
@@ -2458,6 +2483,9 @@
     },
     "chore_steps_none": {
       "message": "Chore “{name}” has no steps."
+    },
+    "chore_training_off": {
+      "message": "Training mode is off for chore “{name}”."
     },
     "chore_step_not_found": {
       "message": "Step {step_id} not found on chore “{name}”."

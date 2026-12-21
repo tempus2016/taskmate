@@ -163,6 +163,7 @@ This is the main sensor. Its `extra_state_attributes` contain everything most ca
 | `moved_occurrences` | `{iso: iso}` | (v6.0.0) Calendar moves, original date → new date (empty = skipped) |
 | `auction_wins` / `auction_prices` / `auction` | dict / dict / object | (v6.0.0) [Auction](Chore-Auctions.md) results this week: winner and price per day, and today's `{child_id, points}` |
 | `estimated_minutes` | int | (v7.0.0) [Estimated minutes](Estimated-Minutes.md). Only present when set |
+| `training` | object | [Training mode](Training-Mode.md): `times`, `done` (`{child_id: approved goes}`, only children still learning) and `reference_image_url` when the chore has a reference photo. Only present while somebody is still learning the chore |
 | `quantity_unit` / `quantity_max` / `unit_points` | string / int / float | (v7.0.0) [Quantity chores](Quantity-Chores.md): the unit, the per-completion cap (when set) and the unrounded per-unit worth (when it differs from `effective_points`) |
 
 ### `pending_reward_claims[]` entries

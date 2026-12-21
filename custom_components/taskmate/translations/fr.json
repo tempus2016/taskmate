@@ -1879,6 +1879,28 @@
         }
       }
     },
+    "export_csv": {
+      "name": "Exporter en CSV",
+      "description": "Écrit l’historique des points, les tâches accomplies ou les versements d’argent de poche dans un fichier CSV du dossier taskmate_exports de votre dossier de configuration Home Assistant, et renvoie le chemin du fichier. Réservé aux administrateurs.",
+      "fields": {
+        "kind": {
+          "name": "Quoi",
+          "description": "Quel fichier : transactions (historique des points), completions (tâches accomplies) ou payouts (versements d’argent de poche)."
+        },
+        "start_date": {
+          "name": "Du",
+          "description": "Premier jour à inclure. Laissez vide pour ne pas limiter le début."
+        },
+        "end_date": {
+          "name": "Au",
+          "description": "Dernier jour à inclure. Laissez vide pour ne pas limiter la fin."
+        },
+        "child_id": {
+          "name": "ID de l’enfant",
+          "description": "Uniquement les lignes de cet enfant. Laissez vide pour tout le monde."
+        }
+      }
+    },
     "mark_reward_delivered": {
       "name": "Marquer la récompense comme remise",
       "description": "Une récompense échangée a été remise : elle quitte la liste des récompenses dues. Indiquez child_id quand c’est l’enfant qui confirme.",
@@ -2414,6 +2436,9 @@
     "child_not_found": {
       "message": "Enfant {child_id} introuvable"
     },
+    "export_range_invalid": {
+      "message": "La date de début est postérieure à la date de fin."
+    },
     "chore_not_found": {
       "message": "Tâche {chore_id} introuvable"
     },
@@ -2458,6 +2483,9 @@
     },
     "chore_steps_none": {
       "message": "La tâche « {name} » n'a pas d'étapes."
+    },
+    "chore_training_off": {
+      "message": "Le mode apprentissage est désactivé pour la tâche « {name} »."
     },
     "chore_step_not_found": {
       "message": "Étape {step_id} introuvable dans la tâche « {name} »."

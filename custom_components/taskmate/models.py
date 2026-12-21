@@ -724,6 +724,11 @@ class Chore:
     due_time: str = ""
     early_bonus: int = 0
     late_penalty: int = 0
+    # Early-bird bonus: marked done before early_bird_time (HH:MM, local) earns
+    # early_bird_points on top, paid on approval as its own transaction line.
+    # Off unless both are set.
+    early_bird_time: str = ""
+    early_bird_points: int = 0
     # Mandatory chores (#532): when True, a missed completion at the chore's
     # time-period end raises a parent review item (Apply Penalty / Postpone /
     # Dismiss). mandatory_penalty_points is the fixed deduction Apply Penalty applies.
@@ -819,6 +824,11 @@ class Chore:
     # chore. Which steps a child has ticked today is runtime state, kept in
     # storage["chore_steps"], not on the chore.
     steps: list[ChoreStep] = field(default_factory=list)
+    # Training mode: a child's first N approved goes at this chore are for
+    # learning (always checked by a parent, a rejection costs nothing).
+    # 0 = off. How many each child has had approved is runtime state, kept in
+    # storage["chore_training"], not on the chore.
+    training_times: int = 0
     id: str = field(default_factory=generate_id)
 
     @classmethod
@@ -871,6 +881,8 @@ class Chore:
             due_time=data.get("due_time", ""),
             early_bonus=int(data.get("early_bonus", 0) or 0),
             late_penalty=int(data.get("late_penalty", 0) or 0),
+            early_bird_time=str(data.get("early_bird_time", "") or ""),
+            early_bird_points=_clamp_int(data.get("early_bird_points"), 0, MAX_EARLY_BIRD_POINTS),
             mandatory=bool(data.get("mandatory", False)),
             mandatory_penalty_points=max(0, int(data.get("mandatory_penalty_points", 0) or 0)),
             require_photo=data.get("require_photo", False),
@@ -914,6 +926,7 @@ class Chore:
             times=clean_chore_times(data.get("times")),
             times_bonus=_clamp_int(data.get("times_bonus"), 0, MAX_CHORE_TIME_POINTS),
             steps=clean_chore_steps(data.get("steps")),
+            training_times=_clamp_int(data.get("training_times"), 0, MAX_TRAINING_TIMES),
             id=data.get("id") or generate_id(),
         )
 
@@ -959,6 +972,8 @@ class Chore:
             "due_time": self.due_time,
             "early_bonus": self.early_bonus,
             "late_penalty": self.late_penalty,
+            "early_bird_time": self.early_bird_time,
+            "early_bird_points": self.early_bird_points,
             "mandatory": self.mandatory,
             "mandatory_penalty_points": self.mandatory_penalty_points,
             "require_photo": self.require_photo,
@@ -996,14 +1011,23 @@ class Chore:
             "times": [t.to_dict() for t in self.times],
             "times_bonus": self.times_bonus,
             "steps": [step.to_dict() for step in self.steps],
+            # Written only when training is on, so a chore that never used it
+            # is stored exactly as before.
+            **({"training_times": self.training_times} if self.training_times else {}),
             "id": self.id,
         }
 
 
 # Bounds for the per-chore estimate and quantity fields.
 MAX_ESTIMATED_MINUTES = 600
+# Training mode: the most "first N times" a chore can ask for, and the
+# number the editor starts from.
+MAX_TRAINING_TIMES = 10
+DEFAULT_TRAINING_TIMES = 3
 MAX_QUANTITY = 10000
 QUANTITY_UNIT_MAX_LENGTH = 30
+# The most an early-bird bonus can be worth.
+MAX_EARLY_BIRD_POINTS = 1000
 
 
 def _clamp_int(value: Any, lo: int, hi: int) -> int:
@@ -1616,6 +1640,10 @@ class ChoreCompletion:
     # True when nobody reviewed it in time and the auto-approve timeout
     # approved it instead.
     auto_approved: bool = False
+    # True on a completion made while the child was still learning the chore
+    # (training mode): its approval counts towards the chore's training total,
+    # and rejecting it never raises a mandatory miss.
+    training: bool = False
     # Set on a parent completion (child_id "__parent__") that dismisses the
     # chore for this one child only (#1096). Empty = the whole pool.
     for_child_id: str = ""
@@ -1639,6 +1667,10 @@ class ChoreCompletion:
     # The note this child left for whoever has the chore next; "" on every
     # completion of a chore without handover notes.
     handover_note: str = ""
+    # Early-bird bonus this completion earned by being marked done before the
+    # chore's early-bird time; 0 on every other completion. Paid as its own
+    # line when the completion is approved, taken back when that is reversed.
+    early_bird_points: int = 0
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> ChoreCompletion:
@@ -1666,6 +1698,7 @@ class ChoreCompletion:
             backdated=data.get("backdated") is True,
             quantity=_clamp_int(data.get("quantity"), 0, MAX_QUANTITY),
             auto_approved=data.get("auto_approved") is True,
+            training=data.get("training") is True,
             for_child_id=str(data.get("for_child_id", "") or ""),
             boost_multiplier=float(data.get("boost_multiplier", 0) or 0),
             boost_stacked=bool(data.get("boost_stacked", False)),
@@ -1675,6 +1708,7 @@ class ChoreCompletion:
             checked_by=str(data.get("checked_by", "") or ""),
             check_note=clean_label(data.get("check_note", ""), PRAISE_NOTE_MAX),
             handover_note=clean_handover_note(data.get("handover_note", "")),
+            early_bird_points=_clamp_int(data.get("early_bird_points"), 0, MAX_EARLY_BIRD_POINTS),
         )
 
     def child_note_fields(self) -> dict[str, Any]:
@@ -1722,6 +1756,8 @@ class ChoreCompletion:
             data["quantity"] = self.quantity
         if self.auto_approved:
             data["auto_approved"] = True
+        if self.training:
+            data["training"] = True
         if self.for_child_id:
             data["for_child_id"] = self.for_child_id
         if self.boost_multiplier:
@@ -1740,6 +1776,8 @@ class ChoreCompletion:
                 data["check_note"] = self.check_note
         if self.handover_note:
             data["handover_note"] = self.handover_note
+        if self.early_bird_points:
+            data["early_bird_points"] = self.early_bird_points
         return data
 
 
