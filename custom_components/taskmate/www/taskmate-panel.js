@@ -1521,6 +1521,7 @@ class TaskMatePanel extends HTMLElement {
 
     // Notifications tab
     if (act === "notif-set-master")       { this._notifSetMaster(t.dataset.typeId, t.checked); return; }
+    if (act === "notif-set-photo-approval") { this._notifSetPhotoApproval(t.checked); return; }
     if (act === "notif-send-test")        { this._doSendTestNotif(t.dataset.typeId); return; }
     if (act === "notif-set-route")        { this._notifSetRoute(t.dataset.typeId, t.dataset.recipientId, t.checked, t.dataset.time || null); return; }
     if (act === "notif-set-route-time")   { /* handled in _onChange */ return; }
@@ -5304,6 +5305,12 @@ class TaskMatePanel extends HTMLElement {
   async _notifSetPresenceArrival(value) {
     const n = Math.max(0, Math.min(1440, Math.round(Number(value))));
     const { ok, err } = await this._callWS({ type: "taskmate/notifications/set_presence_arrival", min_away_minutes: Number.isFinite(n) ? n : 30 });
+    if (!ok) this._showToast("err", this._t("panel.toast_save_failed", { error: err }));
+    await this._fetchState();
+  }
+
+  async _notifSetPhotoApproval(enabled) {
+    const { ok, err } = await this._callWS({ type: "taskmate/notifications/set_photo_approval", enabled: !!enabled });
     if (!ok) this._showToast("err", this._t("panel.toast_save_failed", { error: err }));
     await this._fetchState();
   }
@@ -17165,6 +17172,12 @@ class TaskMatePanel extends HTMLElement {
                   <input type="number" min="1" max="1440" class="tm-notif-time-input" value="${this._esc(String(settings.mandatory_escalation_reminder_minutes || 30))}" data-act="notif-set-escalation" data-esc-field="reminder_minutes" style="display:inline;margin:0;width:70px">
                   ${this._t("panel.notif_escalation_minutes_suffix")}
                 </div>
+              ` : ""}
+              ${t.id === "pending_chore_approval" ? `
+                <label class="tm-meta" style="margin-top:6px;display:flex;align-items:flex-start;gap:10px;cursor:pointer">
+                  <input type="checkbox" class="tm-notif-switch" data-act="notif-set-photo-approval" ${settings.notification_photo_approval === false ? "" : "checked"}>
+                  <span>${this._t("panel.notif_photo_approval_label")}</span>
+                </label>
               ` : ""}
               ${t.id === "presence_arrival" ? `
                 <div class="tm-meta" style="margin-top:6px;display:flex;align-items:center;gap:8px">

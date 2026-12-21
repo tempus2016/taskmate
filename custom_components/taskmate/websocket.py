@@ -278,6 +278,7 @@ WS_NOTIF_SET_PRESENCE_ARRIVAL: Final = "taskmate/notifications/set_presence_arri
 WS_NOTIF_SEND_TEST: Final = "taskmate/notifications/send_test"
 WS_NOTIF_SET_NAV_URL: Final = "taskmate/notifications/set_nav_url"
 WS_NOTIF_SET_GROUP: Final = "taskmate/notifications/set_group"
+WS_NOTIF_SET_PHOTO_APPROVAL: Final = "taskmate/notifications/set_photo_approval"
 
 # Calendar ICS feed (FEAT-10)
 WS_CAL_GET_URL: Final = "taskmate/calendar/get_ics_url"
@@ -3600,6 +3601,7 @@ async def ws_notif_get_state(hass, connection, msg, coordinator):
             "presence_arrival_min_away": c.storage.get_presence_arrival_min_away(),
             "notification_nav_url": c.storage.get_setting("notification_nav_url", DEFAULT_NOTIFICATION_NAV_URL),
             "notification_group": c.storage.get_setting("notification_group", DEFAULT_NOTIFICATION_GROUP),
+            "notification_photo_approval": c.notifications.photo_approval_enabled(),
         },
     }
     connection.send_result(msg["id"], state)
@@ -3828,6 +3830,19 @@ async def ws_notif_set_escalation(hass, connection, msg, coordinator):
 @_admin_only
 async def ws_notif_set_presence_arrival(hass, connection, msg, coordinator):
     await coordinator.notifications.set_presence_arrival_min_away(msg["min_away_minutes"])
+    connection.send_result(msg["id"], {"ok": True})
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): WS_NOTIF_SET_PHOTO_APPROVAL,
+        vol.Required("enabled"): bool,
+    }
+)
+@websocket_api.async_response
+@_admin_only
+async def ws_notif_set_photo_approval(hass, connection, msg, coordinator):
+    await coordinator.notifications.set_photo_approval(msg["enabled"])
     connection.send_result(msg["id"], {"ok": True})
 
 
@@ -4195,6 +4210,7 @@ _COMMANDS = (
     ws_notif_set_presence_arrival,
     ws_notif_set_nav_url,
     ws_notif_set_group,
+    ws_notif_set_photo_approval,
     ws_cal_get_url,
     ws_cal_regen_token,
 )

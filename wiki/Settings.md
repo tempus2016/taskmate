@@ -263,6 +263,14 @@ Who gets buzzed when an approval is waiting. See [Multi-Parent Approval Routing]
 |---------|---------|-------|-------------|
 | **Parent routing** (`parent_routing`) | `all` | `all` / `home` / `round_robin` | `all` notifies every enabled parent; `home` only those whose presence entity says they're here; `round_robin` one parent per notification, rotating. Every fallback errs towards over-notifying. |
 
+### Photo in the Approval Notification
+
+On the **Notifications** tab, under the **Pending chore approval** type. See [Notifications](Notifications.md#evidence-photos-in-the-approval-push).
+
+| Setting | Default | Range | Description |
+|---------|---------|-------|-------------|
+| **Show the proof photo in the notification, with Approve and Send back buttons** (`notification_photo_approval`) | `on` | on / off | Only changes notifications for chores that have a [proof photo](Photo-Proof.md). Off: no picture in the notification, and the buttons go back to Approve and Reject |
+
 ### Streak Freezes (v6.0.0)
 
 In **Settings → History & streaks**. A token saves a child's streak on one missed day. See [Streak Freezes](Streak-Freezes.md).
