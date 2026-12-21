@@ -22,6 +22,7 @@ const SHARED = { "taskmate-incentive-card-editor.js": ["taskmate-bonuses-card.js
 
 test("there is one editor module per card editor", () => {
   assert.equal(editorFiles.length, 33);
+  assert.equal(editorFiles.length, 34);
   for (const f of editorFiles) assert.ok(readdirSync(WWW).includes(cardOf(f)), `${f} has no card ${cardOf(f)}`);
 });
 

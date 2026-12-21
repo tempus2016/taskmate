@@ -30,7 +30,7 @@ from custom_components.taskmate.websocket import (
     _build_state_snapshot,
     _validate_chore_undo_seconds,
 )
-from tests.conftest import FakeHass, FakeServiceValidationError, FakeStore, FakeUnauthorized, dt_util_mock
+from tests.conftest import FakeHass, FakeServiceValidationError, FakeStates, FakeStore, FakeUnauthorized, dt_util_mock
 
 START = dt_util_mock._now
 
@@ -64,7 +64,7 @@ async def _make_system(window: int | None = None):
 
     coord = object.__new__(TaskMateCoordinator)
     coord.hass = FakeHass()
-    coord.hass.states = type("FakeStates", (), {"get": lambda self, entity_id: None})()
+    coord.hass.states = FakeStates()
     coord.data = {}
     coord.storage = storage
     coord.async_refresh = AsyncMock()

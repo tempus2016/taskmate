@@ -176,6 +176,13 @@ This also fixed the wide-screen horizontal scrolling the old inline button row c
 - **Wishlists** — approve or decline children's wishes, record family pledges and fulfil funded wishes. See [Wishlist](Wishlist.md)
 - **Auctions** — put one day of an unpopular chore up for sealed bids. See [Chore Auctions](Chore-Auctions.md)
 
+### Boss week
+The **Boss week** block at the top of the **Challenges** tab, under **Earn**, runs the family's co-op boss.
+- **Start a boss week** — name, emoji, health, first and last day, and a prize: points each, a treat, or both. One boss at a time
+- **Edit** changes a boss that is waiting or being fought. Once the fight has begun its first day is fixed
+- **Call it off** removes it with no prize and nothing taken; **Clear** removes a finished one
+- The family follows the fight on the [Boss card](Dashboard-Cards.md#boss-card). See [Boss Week](Boss-Week.md)
+
 ### Raffles (v7.0.0+)
 The **Raffles** tab, under **Spend**, lists every raffle with its ticket price, tickets bought per child and the result.
 - **New raffle** — name, prize, a fixed ticket price, the most tickets per child (0 = no limit), when it is drawn, and which children may take part (empty = everyone). Once anyone has bought a ticket the price can't change
@@ -233,6 +240,7 @@ The **Raffles** tab, under **Spend**, lists every raffle with its ticket price, 
 - **Health** — configuration problems (broken dependencies, deleted children, missing entities) with a **Show me** jump to each
 - **Moods** (v7.0.0) — each child's end-of-day mood check-ins, with a count of tough days. The fairness view also shows [estimated minutes](Estimated-Minutes.md) when chores have them
 - **Economy** — points earned against points spent over 8 weeks, with a warning when rewards have got too cheap
+- **Simulator** — how long each reward takes each child to earn, with sliders to try other chore points and completion rates. A calculator only: it saves nothing
 - See [Insights](Insights.md)
 
 ### Templates (v4.0.0+)
@@ -277,6 +285,9 @@ The **Settings** tab includes a **Backup & restore** section:
 - **Export backup** downloads a full JSON snapshot of your TaskMate setup (`taskmate-backup.json`).
 - **Restore backup** uploads a backup file and, after a confirmation prompt, **replaces all current data**.
 - **Export data** downloads points history, chore completions or allowance payouts as a CSV file for a date range. See [CSV Export](CSV-Export.md).
+- **Import chores and rewards** adds chores or rewards from a CSV file made in a spreadsheet or another chore app. You check every row before anything is saved. See [CSV Import](CSV-Import.md).
+
+Further down, the **Outgoing events** section sends chosen events to MQTT or a webhook, for other systems to use. It has its own Save button and only an administrator can change it. See [Outgoing Events](Outgoing-Events.md).
 
 Restoring is destructive and cannot be undone — reload the integration afterwards so per-child entities refresh. See [Backup and Restore](Backup-and-Restore.md) for full details and cautions.
 
@@ -374,7 +385,7 @@ All management — children, chores, rewards, penalties/bonuses, task groups, se
 - [Setup Wizard](Setup-Wizard.md) — the guided setup with chores suggested by age
 - [Settings](Settings.md) — all configurable settings
 - [Insights](Insights.md) — fairness, friction, week-ahead, health and mood reports
-- [Raffles](Raffles.md), [Help Requests](Help-Requests.md), [Sick Days](Sick-Days.md), [Make-It-Right Penalties](Make-It-Right-Penalties.md) — v7.0.0 features run from the panel
+- [Raffles](Raffles.md), [Help Requests](Help-Requests.md), [Sick Days](Sick-Days.md), [Home and Away](Home-and-Away.md), [Make-It-Right Penalties](Make-It-Right-Penalties.md) — v7.0.0 features run from the panel
 - [Repairs & Diagnostics](Repairs-and-Diagnostics.md) — setup problems raised in Home Assistant's Settings → Repairs
 - [Printable Weekly Chart](Printable-Weekly-Chart.md) — a fridge-ready A4 chore chart
 - [QR Chore Sheet](QR-Chore-Sheet.md) — a printed QR code for each chore

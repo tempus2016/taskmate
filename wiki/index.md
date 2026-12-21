@@ -41,6 +41,7 @@ Welcome to the TaskMate documentation. TaskMate is a Home Assistant integration 
 | [Chore Dependencies](Chore-Dependencies.md) | Lock a chore until its prerequisite chores are approved that day |
 | [To-Do Lists](To-Do-Lists.md) | Each child's due chores as a native HA To-do list entity |
 | [Vacation Mode](Vacation-Mode.md) | Pause chores and freeze streaks during time off |
+| [School Terms](School-Terms.md) | Show a chore in term time only, or in the school holidays only |
 | [Calendar](Calendar.md) | Per-child HA calendar entities, plus an ICS subscription feed |
 | [Dynamic Chore Visibility](Dynamic-Chore-Visibility.md) | Show/hide chores based on HA entity state |
 | [Weather-Aware Chores](Weather-Aware-Chores.md) | Hide outdoor chores when the weather is unsuitable |
@@ -64,9 +65,11 @@ Welcome to the TaskMate documentation. TaskMate is a Home Assistant integration 
 | [Auto-Approve](Auto-Approve.md) | Approve chores nobody reviewed within a set number of hours |
 | [Help Requests](Help-Requests.md) | An "I'm stuck" button that asks a parent for help without skipping the chore |
 | [Sick Days](Sick-Days.md) | One tap gives a child the day off: chores hidden, streak frozen |
+| [Home and Away](Home-and-Away.md) | A repeating schedule for a child who lives in two homes: away days are days off |
 | [Tomorrow Preview](Tomorrow-Preview.md) | A Today / Tomorrow switch on the child card to see what's coming |
 | [Sibling Checks](Sibling-Checks.md) | An older child checks a younger one's chore, for a small bonus |
 | [Praise Notes](Praise-Notes.md) | Approve with a short message the child sees on their card |
+| [Handover Notes](Handover-Notes.md) | On a shared chore, the child finishing leaves a short note for whoever has it next |
 | [Child-Chosen Reminders](Child-Chosen-Reminders.md) | A child picks when to be reminded about a chore |
 
 ## Points, Rewards & Economy
@@ -85,12 +88,15 @@ Welcome to the TaskMate documentation. TaskMate is a Home Assistant integration 
 | [Gifting Points](Gifting-Points.md) | Parent-controlled child-to-child point transfers |
 | [Allowance](Allowance.md) | Convert points into a real-money allowance with a payout ledger |
 | [Family Goals](Family-Goals.md) | A shared co-op target the whole family works toward together |
+| [Boss Week](Boss-Week.md) | The family fights one boss before a deadline; approved chores take its health |
 | [Timed Unlock Rewards](Timed-Unlock-Rewards.md) | Spend points to unlock a device for a while, on a parent allowlist |
 | [Time-Locked Rewards](Time-Locked-Rewards.md) | Limit a reward to certain days or hours, without hiding it the rest of the week |
+| [Mystery Box Rewards](Mystery-Box-Rewards.md) | A reward with a fixed cost and a random prize from a list you set |
 | [External Lock-Screen Shops](External-Lock-Screen-Shops.md) | Let a kiosk or parental-control system present the shop, safely |
 | [Bounty Board](Bounty-Board.md) | Post one-off jobs for a fixed number of points; first to claim gets it |
 | [Wishlist](Wishlist.md) | Children save towards things they want, with pledges from family |
 | [Raffles](Raffles.md) | Children buy tickets with points for a chance at a big prize |
+| [Give Jar](Give-Jar.md) | Children give points to causes the family picks, and parents can match them |
 
 ## Gamification
 
@@ -135,6 +141,7 @@ Welcome to the TaskMate documentation. TaskMate is a Home Assistant integration 
 | Topic | Description |
 |-------|-------------|
 | [Dashboard Cards](Dashboard-Cards.md) | All 34 Lovelace cards |
+| [Dashboard Cards](Dashboard-Cards.md) | All 35 Lovelace cards |
 | [Routine Mode](Routine-Mode.md) | Guided one-task-at-a-time flow for morning and bedtime |
 | [Kiosk Mode](Kiosk-Mode.md) | A full-screen card for a shared wall tablet, with optional PINs and bounties |
 | [Sticker Chart Card](Sticker-Chart-Card.md) | Today's jobs as stickers to tap, with stars filling towards a reward |

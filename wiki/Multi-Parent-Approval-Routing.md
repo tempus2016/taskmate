@@ -35,6 +35,14 @@ Round-robin position is tracked **per notification type**, so a reward claim doe
 
 ---
 
+## The Buttons Follow the Routing
+
+The **Approve** and **Send back** buttons on an approval notification only work on a phone the notification was sent to. In `round_robin`, the parent whose turn it was is the one who can answer from the notification. Every parent can still approve in the TaskMate panel or on the approvals card, whatever the routing says.
+
+After a Home Assistant restart TaskMate no longer remembers which phones were told, so the buttons then work on any parent phone that has the notification ticked.
+
+---
+
 ## Children Are Never Affected
 
 None of this touches child notifications. A reminder for a child must always reach that child — routing applies only to the parent-facing approvals.

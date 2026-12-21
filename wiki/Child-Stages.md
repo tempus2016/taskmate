@@ -91,6 +91,8 @@ Every chore the child can see gets a three-way switch:
 | **Practising** | Shown first, in its own **Practising** section with a "With help counts too" tag. In Pre-Reader Mode the chores still come first, without the words |
 | **Later** | Hidden from this child's card |
 
+**Later** also keeps a chore out of the [Fairness suggestions](Insights.md#suggestions--evening-out-the-week-ahead): a chore is never suggested for a child it is marked Later for. The child's stage sets how big their fair share of the week is there.
+
 Two or three practising chores at a time works best. The marks are saved with the child (press **Save**), stored only for chores that aren't "Can do", and removed when a chore is deleted. They're per child: the same chore can be "Practising" for one child and "Can do" for another.
 
 ---
@@ -101,6 +103,7 @@ Two or three practising chores at a time works best. The marks are saved with th
 - `taskmate/update_child` accepts `chore_stage` (the whole map; chores left out are "Can do").
 - `taskmate/apply_child_stage` (admin): `child_id`, `stage`, `apply` (bool), `preview` (bool). It returns the plan: `card`, `chore_items`, `tips`, `chores` (each with `changes: {field: [old, new]}`), `skipped_shared` and `applied`.
 - The global setting is `stage_scope`: `cards` or `all`.
+- `taskmate/reports/fairness` (admin) with `suggestions: true` adds `load`: the next 7 days in estimated minutes, each child's stage-weighted `fair_minutes` and `gap`, and up to 3 `suggestions` (each with the `assigned_to` to send to `taskmate/update_chore`). Without the flag the reply is unchanged.
 
 ---
 

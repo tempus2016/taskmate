@@ -75,6 +75,7 @@ When a [guest profile](Guest-Child-Profiles.md) reaches its end date it is **arc
 
 ## Related
 
+- [School Terms](School-Terms.md) — show single chores in term time only or in the school holidays only, without pausing anything else
 - [Calendar](Calendar.md) — "Away" events on the per-child calendars
 - [Chores](Chores.md) — chore availability
 - [Bonus Points](Bonus-Points.md) — streak milestones and perfect-week bonuses that vacations protect

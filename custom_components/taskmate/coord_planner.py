@@ -68,7 +68,12 @@ class PlannerMixin:
                 winner = self.auction_winner(chore, day)
                 if winner:
                     picks[chore.id] = winner
-            days.append({"date": day.isoformat(), "picks": picks})
+            entry = {"date": day.isoformat(), "picks": picks}
+            # Home and away: who is scheduled away that day, only when anyone is.
+            away = self.scheduled_away_ids(day)
+            if away:
+                entry["away"] = away
+            days.append(entry)
         return {"start": start.isoformat(), "today": today.isoformat(), "days": days}
 
     async def async_apply_week_plan(self, changes: list[dict]) -> dict[str, Any]:

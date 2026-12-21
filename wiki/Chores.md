@@ -34,6 +34,7 @@ You can add chores one at a time or in bulk (multiple chores with the same setti
 | **Late Penalty** | `0` | Points subtracted when completed after the due time |
 | **Early-bird bonus: done before** | none | Optional `HH:MM` time (`early_bird_time`). Marked done before it, the chore earns the early-bird bonus. See [Early-Bird Bonus](Early-Bird-Bonus.md). |
 | **Early-bird bonus points** | `0` | The fixed bonus (`early_bird_points`), paid on approval as its own line and shown to the child as a tag until the time passes |
+| **Green bonus points** | `0` | The fixed bonus (`green_bonus_points`) for marking the chore done while electricity is green. Only shown once a green source is chosen in Settings. See [Green Bonus](Green-Bonus.md). |
 | **Daily Limit** | `1` | How many times per day this chore can be completed |
 | **Weekly Target** | `0` | How many times a *week* this must be done, on any of its days. `0` = off — see [Weekly Targets](Weekly-Targets.md) |
 | **Weekly Target Bonus** | `0` | *(v6.2.0)* Extra points paid once a week when the weekly target is reached. `0` = no bonus — see [Weekly Target Bonus](Weekly-Targets.md#weekly-target-bonus) |
@@ -50,11 +51,13 @@ You can add chores one at a time or in bulk (multiple chores with the same setti
 | **Minutes (estimate)** | `0` | *(v7.0.0)* Roughly how long it takes, 0–600. Cards add these up into "About 25 min left". `0` = not set — see [Estimated Minutes](Estimated-Minutes.md) |
 | **Reference photo** | none | *(v7.0.0)* A picture of the job done well, shown next to the child's photo when you approve — see [Reference Photos](Reference-Photos.md) |
 | **Training mode** | off | The first few goes (1–10, starting at 3) are for learning: a grown-up always checks it and a "not quite" costs nothing — see [Training Mode](Training-Mode.md) |
+| **AI photo check** | off | Home Assistant's AI looks at the photo first and tells you what it sees; you still decide. Only with **Require photo proof**, and only shown once an AI entity is chosen in Settings — see [AI Photo Check](AI-Photo-Check.md) |
 | **Count in (unit)** | empty | *(v7.0.0)* Makes it a quantity chore ("pages", "laps"): the child says how many and **Points** become points per unit — see [Quantity Chores](Quantity-Chores.md) |
 | **Most per go** | `0` | *(v7.0.0)* Caps how many units one completion counts. `0` = no cap, and a parent approves each one |
 | **Steps** | none | Required steps the child ticks off one by one; the points come only once every step is done — see [Multipart Chores](Multipart-Chores.md) |
 | **Bonus Subtasks** | none | Optional extra-credit tasks within this chore — see [Bonus Subtasks](Bonus-Subtasks.md) |
 | **Weather conditions** | none | Hide the chore in unsuitable weather — see [Weather-Aware Chores](Weather-Aware-Chores.md) |
+| **School terms** | Always | Show the chore always, in term time only or in the school holidays only — see [School Terms](School-Terms.md) |
 | **Scheduled changes** | none | Queue a field change for a future date — see [Scheduled Config Changes](Scheduled-Config-Changes.md) |
 | **Visibility entity / operator / value** | none | Gate the chore on a Home Assistant entity — see [Dynamic Chore Visibility](Dynamic-Chore-Visibility.md) |
 

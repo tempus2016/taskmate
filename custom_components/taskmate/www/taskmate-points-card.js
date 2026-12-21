@@ -30,6 +30,7 @@ class TaskMatePointsCard extends LitElement {
       _loading: { type: Object },
       _dialog: { type: Object },
       _notification: { type: Object },
+      _forgiveAsk: { type: String },
     };
   }
 
@@ -60,6 +61,8 @@ class TaskMatePointsCard extends LitElement {
     this._dialog = null;
     this._notification = null;
     this._notificationTimer = null;
+    // Points loans: the child whose "Forgive?" is waiting for a second tap.
+    this._forgiveAsk = "";
   }
 
   static get styles() {
@@ -184,6 +187,19 @@ class TaskMatePointsCard extends LitElement {
         --mdc-icon-size: 18px;
         color: #ca8a04;
       }
+
+      /* Points loans: what the child still owes, under the balance. */
+      .tm-owes {
+        display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+        margin-top: 2px; font-size: 0.8rem; font-weight: 600;
+        color: var(--tmd-warn, #b45309);
+      }
+      .tm-owes button {
+        padding: 2px 8px; border-radius: 999px; cursor: pointer;
+        font: inherit; font-size: 0.74rem; font-weight: 700;
+        border: 1px solid currentColor; background: transparent; color: inherit;
+      }
+      .tm-owes button:disabled { opacity: 0.5; cursor: default; }
 
       /* Action buttons */
       .action-buttons {
@@ -901,6 +917,7 @@ class TaskMatePointsCard extends LitElement {
               <div class="pc-mid">
                 <div class="pc-name">${child.name}</div>
                 <div class="pc-pts">${__tmNum(this.hass, child.points)}<ha-icon icon="${pointsIcon}"></ha-icon></div>
+                ${this._renderOwes(child)}
               </div>
               ${this._designQuickActions(child, pointsName, pointsIcon, isLoading)}
             </div>`;
@@ -920,6 +937,7 @@ class TaskMatePointsCard extends LitElement {
               <div class="pc-mid">
                 <div class="cn-name">${child.name}</div>
                 <div class="num muted cn-cur">${(__tmNum(this.hass, child.points) + ' ' + pointsName).toUpperCase()}</div>
+                ${this._renderOwes(child)}
               </div>
               ${this._designQuickActions(child, pointsName, pointsIcon, isLoading)}
             </div>`;
@@ -936,7 +954,7 @@ class TaskMatePointsCard extends LitElement {
           return html`
             <div class="pc-row cp-row ${isLoading ? "loading" : ""}" style="--ac:${tone}">
               ${this._av(child, tone, 38)}
-              <div class="cp-name">${child.name}</div>
+              <div class="cp-name">${child.name}${this._renderOwes(child)}</div>
               <div class="num cp-num">${__tmNum(this.hass, child.points)}</div>
               ${this._designQuickActions(child, pointsName, pointsIcon, isLoading)}
             </div>`;
@@ -964,6 +982,7 @@ class TaskMatePointsCard extends LitElement {
               <ha-icon icon="${pointsIcon}"></ha-icon>
               ${__tmNum(this.hass, child.points)} ${pointsName}
             </div>
+            ${this._renderOwes(child)}
           </div>
         </div>
         <div class="quick-buttons">
@@ -1086,6 +1105,55 @@ class TaskMatePointsCard extends LitElement {
         ${message}
       </div>
     `;
+  }
+
+  // ---- points loans ----------------------------------------------------
+  /** Points the child still owes on an open loan, or 0. Sent only while loans are on. */
+  _owed(child) {
+    const loan = child && child.loan;
+    if (!loan || loan.status !== "open") return 0;
+    return Math.max(0, Number(loan.owed) || 0);
+  }
+
+  /**
+   * "Owes 60" under the balance, with a two-tap Forgive. Called from the
+   * classic row AND every designed layout.
+   */
+  _renderOwes(child) {
+    const owed = this._owed(child);
+    if (!owed) return "";
+    const isLoading = this._loading[`forgive_${child.id}`];
+    const asking = this._forgiveAsk === child.id;
+    return html`
+      <div class="tm-owes">
+        <span>${this._t('points_card.loan_owes', { points: __tmNum(this.hass, owed) })}</span>
+        <button ?disabled="${isLoading}"
+          @click="${(e) => { e.stopPropagation(); return this._forgiveTap(child); }}"
+        >${asking
+          ? this._t('points_card.loan_forgive_confirm', { points: __tmNum(this.hass, owed) })
+          : this._t('points_card.loan_forgive')}</button>
+      </div>`;
+  }
+
+  /** First tap asks, second tap forgives. */
+  async _forgiveTap(child) {
+    if (this._forgiveAsk !== child.id) {
+      this._forgiveAsk = child.id;
+      return;
+    }
+    const key = `forgive_${child.id}`;
+    if (this._loading[key]) return;
+    this._loading = { ...this._loading, [key]: true };
+    this._forgiveAsk = "";
+    this.requestUpdate();
+    try {
+      await this.hass.callService('taskmate', 'forgive_loan', { child_id: child.id });
+    } catch (error) {
+      this._showNotification(this._t('points_card.notification_failed', { message: this._errText(error) }), 'error');
+    } finally {
+      this._loading = { ...this._loading, [key]: false };
+      this.requestUpdate();
+    }
   }
 
   async _quickAdjust(child, action, amount) {
