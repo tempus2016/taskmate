@@ -6,6 +6,8 @@ TaskMate has three bonus point systems on top of regular chore completion. All a
 
 > **See also:** From v4.0.0 TaskMate also runs a set of **automatic point mechanics** — a random daily **surprise bonus**, periodic **savings interest**, and optional **points decay**. These award (or remove) points independently of chores and are documented on the [Points Economy](Points-Economy.md) page. The surprise bonus is the automatic cousin of the manual bonuses described here.
 
+> **Also:** the [Combo Chain](Combo-Chain.md) pays a fixed bonus for finishing several chores close together, and the [Early-Bird Bonus](Early-Bird-Bonus.md) pays one for finishing a chore before a set time. Both are off until you set them up, and neither is multiplied by anything on this page.
+
 ---
 
 ## Weekend Points Multiplier
