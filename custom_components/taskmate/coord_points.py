@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING
 from homeassistant.util import dt as dt_util
 
 from . import notify_strings, photos
+from .coord_give_jar import GIVE_REASON_PREFIX
 from .errors import TaskMateError
 from .models import Bonus, Child, Penalty, PointsTransaction, generate_id
 
@@ -29,8 +30,9 @@ class PointsMixin:
         they are extras on top of the jobs). ``available`` is every scheduled
         job's points at its daily limit across all seven days, with the weekend
         multiplier on Saturday and Sunday and the family's planned vacation days
-        left out (a child's live away-sensor is not used: it says nothing about
-        the rest of the week). Rotation
+        and the child's scheduled away days (home and away) left out (a child's
+        live away-sensor is not used: it says nothing about the rest of the
+        week). Rotation
         chores are skipped — who is active on a future day can't be known — so
         ``earned`` may run past ``available``; cards cap the display.
 
@@ -85,6 +87,9 @@ class PointsMixin:
                 for day in days:
                     if self.is_vacation_day(day) or not self._is_chore_scheduled_for_date(chore, day):
                         continue
+                    # Home and away: nothing can be earned on a scheduled away day.
+                    if self.is_scheduled_away(child.id, day):
+                        continue
                     # A birthday off (#924) only excuses non-mandatory chores.
                     birthday = self.is_birthday(child, day)
                     if birthday and not getattr(chore, "mandatory", False) and self.birthday_chores_off():
@@ -112,7 +117,7 @@ class PointsMixin:
         checked yet, and seven of them would otherwise pay a bonus a parent
         may still reject every one of. A day with nothing scheduled isn't
         required (weekends for weekday-only chores); a birthday day off never
-        is (#924); rotation-mode chores are skipped because who was active on
+        is (#924), nor is a scheduled away day (home and away); rotation-mode chores are skipped because who was active on
         a past day can't be reconstructed. When no scheduled day can be
         derived (rotation-only setups) every day of the week is required.
         With ``perfect_week_requires_all_chores`` (#563) a day counts only
@@ -133,7 +138,8 @@ class PointsMixin:
         required: set[str] = set()
         for d_str in week_dates:
             day = date.fromisoformat(d_str)
-            if self.is_birthday_day_off(child, day):
+            # A birthday day off or a scheduled away day (home and away) is not required.
+            if self.is_birthday_day_off(child, day) or self.is_scheduled_away(child.id, day):
                 continue
             for chore in chores:
                 assigned = chore.assigned_to or []
@@ -301,7 +307,8 @@ class PointsMixin:
     def _unprotected_missed_days(self, last_date_str: str, today: date, child: Child | None = None) -> list[date]:
         """Days strictly between the last completion and today that nothing covers.
 
-        A day is covered by a vacation period, a birthday day off (#924) or by
+        A day is covered by a vacation period, a sick or scheduled away day, a
+        birthday day off (#924) or by
         a streak-freeze token the child already spent on it. Anything left is a genuinely missed day.
         """
         try:
@@ -316,6 +323,7 @@ class PointsMixin:
                 not self.is_vacation_day(d)
                 and d.isoformat() not in frozen
                 and not self.is_birthday_day_off(child, d)
+                and not (child is not None and self.is_child_day_off(child.id, d))
                 and not (child is not None and self.is_sick_day(child.id, d))
                 and not (child is not None and self.is_training_try_day(child.id, d))
             ):
@@ -342,6 +350,7 @@ class PointsMixin:
             elif (
                 not self.is_vacation_day(d)
                 and not self.is_birthday_day_off(child, d)
+                and not self.is_child_day_off(child.id, d)
                 and not self.is_sick_day(child.id, d)
                 and not self.is_training_try_day(child.id, d)
             ):
@@ -685,6 +694,9 @@ class PointsMixin:
         "All times done",
         # Its completion owns it: undo or reject that instead.
         "Early-bird bonus",
+        # The chain's chores own it: undo or reject one of those instead.
+        "Combo bonus",
+        "Green bonus",
         "Appeal:",
         "Sibling check:",
         "Surprise bonus",
@@ -692,13 +704,16 @@ class PointsMixin:
         "Streak milestone reversed",
         # The item stays bought; a parent sorts out a mistaken purchase by hand.
         "Pet shop:",
+        # Points loans: the credit, each repayment and its return all belong
+        # to the loan. Forgive the loan, or undo the chore, instead.
+        "Loan",
     )
 
     async def async_undo_transaction(self, transaction_id: str) -> None:
         """Reverse a discrete points transaction (the inverse of an admin action).
 
-        Reversible: penalties, bonuses, manual add/remove adjustments, and gifts
-        (both legs, via ``link_id``). Refused: derived/automatic transactions
+        Reversible: penalties, bonuses, manual add/remove adjustments, gifts
+        (both legs, via ``link_id``) and give-jar gifts not yet donated. Refused: derived/automatic transactions
         (see ``_UNDO_DENY_PREFIXES``) — reversing them alone would desync state.
         """
         txns = self.storage.get_points_transactions()
@@ -709,6 +724,12 @@ class PointsMixin:
 
         if reason.startswith(self._UNDO_DENY_PREFIXES):
             raise TaskMateError("undo_not_undoable")
+
+        # Give jar: the points go back to the child and come off the cause,
+        # unless the cause has since been marked as donated.
+        if reason.startswith(GIVE_REASON_PREFIX):
+            await self._async_undo_give(target)
+            return
 
         # Gifts move spendable balance between two children — reverse every leg
         # sharing the gift's link_id (neither child's earned/penalty totals
@@ -878,6 +899,9 @@ class PointsMixin:
         recipient = self.get_child(to_child_id)
         if not sender or not recipient:
             raise TaskMateError("gift_child_not_found")
+        # Points loans: a child who still owes points pays those back first.
+        if self.child_has_open_loan(sender.id):
+            raise TaskMateError("gift_loan_open", child=sender.name)
         if (sender.points or 0) < points:
             raise TaskMateError("gift_not_enough_points", child=sender.name, points=sender.points, gift=points)
         now = dt_util.now()

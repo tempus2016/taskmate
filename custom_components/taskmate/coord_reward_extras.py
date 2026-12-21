@@ -30,13 +30,14 @@ from typing import Any
 from homeassistant.util import dt as dt_util
 
 from .errors import TaskMateError
+from .mystery_box import claim_reward_name
 
 _LOGGER = logging.getLogger(__name__)
 
 REWARD_RATING_DAYS = 3
 EARN_RATE_DAYS = 14
 # Positive transactions that hand points back rather than earn new ones.
-_NOT_EARNINGS = ("Pool refund", "Wish", "Gift from", "Raffle called off")
+_NOT_EARNINGS = ("Pool refund", "Wish", "Gift from", "Raffle called off", "Loan")
 
 
 def reward_limit_window(period: str, today: date) -> tuple[date, date]:
@@ -64,6 +65,9 @@ class RewardExtrasMixin:
         """Check a gift may go to ``recipient_id``; returns the recipient."""
         if not self.reward_gifting_enabled():
             raise TaskMateError("reward_gift_off")
+        # Points loans: a child who still owes points pays those back first.
+        if buyer is not None and self.child_has_open_loan(buyer.id):
+            raise TaskMateError("gift_loan_open", child=buyer.name)
         recipient = self.get_child(recipient_id)
         if recipient is None:
             raise TaskMateError("child_not_found", child_id=recipient_id)
@@ -71,7 +75,14 @@ class RewardExtrasMixin:
             raise TaskMateError("reward_gift_children_only")
         if not self._reward_is_for_child(reward, recipient.id):
             raise TaskMateError("reward_not_available_to", name=reward.name, child=recipient.name)
-        if reward.is_jackpot or reward.pool_enabled or getattr(reward, "streak_freeze", False):
+        # A mystery box is opened by the child who pays: the draw, the held
+        # prize and the no-repeats tally are all theirs.
+        if (
+            reward.is_jackpot
+            or reward.pool_enabled
+            or getattr(reward, "streak_freeze", False)
+            or getattr(reward, "mystery_box", False)
+        ):
             raise TaskMateError("reward_gift_not_giftable", name=reward.name)
         return recipient
 
@@ -169,7 +180,7 @@ class RewardExtrasMixin:
             out.append(
                 {
                     "claim_id": claim.id,
-                    "reward_name": reward.name,
+                    "reward_name": claim_reward_name(reward.name, claim),
                     "reward_icon": reward.icon or "mdi:gift",
                     "_at": opened,
                 }

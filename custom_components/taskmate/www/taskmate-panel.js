@@ -138,6 +138,7 @@ const FIRST_OCCURRENCE = [
   { v: "wait_for_first_occurrence", lk: "panel.first_occ_wait" },
 ];
 
+const HANDOVER_MODES = ["alternating", "random", "balanced", "first_come"];
 const ASSIGNMENT_MODES = [
   { v: "everyone",    lk: "panel.assign_everyone" },
   { v: "alternating", lk: "panel.assign_alternating" },
@@ -232,6 +233,11 @@ const ROTATION_PERIODS = [
 const ROTATION_EVERY_MAX = 12;
 // Multipart chores (#1253): models.MAX_CHORE_STEPS.
 const CHORE_STEPS_MAX = 20;
+
+// Home and away: the icons that tell "here" from "away" without colour.
+const HA_HERE_ICON = "mdi:home";
+const HA_AWAY_ICON = "mdi:bag-suitcase-outline";
+const HA_MAX_WEEKS = 4;
 
 // The week planner's weekdays (Monday first, like the backend) and the edge
 // colour of a chore that belongs to more than one child.
@@ -731,9 +737,10 @@ class TaskMatePanel extends HTMLElement {
       "Wish match", "Pool match",
       "Raffle tickets", "Raffle called off", "Allowance payout", "Made it right",
       "Quest complete", "Quest reversed", "Challenge complete", "Challenge reversed",
-      "Weekly goal reached", "Weekly goal reversed", "All times done", "Early-bird bonus",
+      "Weekly goal reached", "Weekly goal reversed", "All times done", "Early-bird bonus", "Combo bonus", "Green bonus",
       "Appeal:", "Sibling check:", "Surprise bonus",
       "Perfect week bonus reversed", "Streak milestone reversed", "Pet shop:",
+      "Loan",
     ];
   }
 
@@ -787,11 +794,14 @@ class TaskMatePanel extends HTMLElement {
       ['Made it right:', 'activity.reason_made_it_right'],
       ['Early-bird bonus reversed:', 'activity.reason_early_bird_bonus_reversed'],
       ['Early-bird bonus:', 'activity.reason_early_bird_bonus'],
+      ['Green bonus reversed:', 'activity.reason_green_bonus_reversed'],
+      ['Green bonus:', 'activity.reason_green_bonus'],
       ['All times done reversed:', 'activity.reason_all_times_done_reversed'],
       ['All times done:', 'activity.reason_all_times_done'],
       ['Weekly target bonus reversed:', 'activity.reason_weekly_target_bonus_reversed'],
       ['Weekly target bonus:', 'activity.reason_weekly_target_bonus'],
       ['Pet shop:', 'activity.reason_pet_shop'],
+      ['Give jar: ', 'activity.reason_give_jar'],
       ['Gift to ', 'activity.reason_gift_to'],
       ['Gift from ', 'activity.reason_gift_from'],
       ['Penalty:', 'activity.reason_penalty'],
@@ -1165,12 +1175,15 @@ class TaskMatePanel extends HTMLElement {
     if (act && act.startsWith("qr-") && this._qrClick(act, t)) return;
     if (act && act.startsWith("csvi-") && this._csvImportClick(act, t)) return;
     if (act && act.startsWith("petshop-") && this._petShopClick(act, t)) return;
+    if (act && act.startsWith("givejar-") && this._giveJarClick(act, t)) return;
     if (act && (act.startsWith("st-") || act.startsWith("bin-") || act.startsWith("shop-")) && this._householdClick(act, t)) return;
+    if (act === "house-try") { this._houseTry(t); return; }
     if (act && act.startsWith("spack-") && this._seasonPackClick(act, t)) return;
     if (act === "appeal-overturn" || act === "appeal-uphold") { this._decideAppeal(t.dataset.id, act === "appeal-overturn"); return; }
     if (act === "reward-delivered") { this._markRewardDelivered(t.dataset.id); return; }
     if (act === "print-voucher") { this._printVoucher(t.dataset.id); return; }
     if (act === "toggle-sick") { this._toggleSickDay(t.dataset.id); return; }
+    if (act && act.startsWith("homeaway-") && this._homeAwayClick(act, t)) return;
     if (act === "backdate-open") { this._openBackdateDialog(t.dataset.id); return; }
     if (act === "save-backdate") { this._saveBackdateDialog(); return; }
     if (act === "close-backdate") { this._closeDialog(true); this._fetchState(); return; }
@@ -1360,6 +1373,8 @@ class TaskMatePanel extends HTMLElement {
     if (act === "save-reward")   { this._doSaveReward(); return; }
     if (act === "toggle-reward-assigned") { this._toggleArrayField("assigned_to", t.dataset.id); return; }
     if (act === "toggle-reward-day") { this._toggleArrayField("available_days", Number(t.dataset.day)); return; }
+    if (act === "mystery-add-prize") { this._mysteryAddPrize(); return; }
+    if (act === "mystery-del-prize") { this._mysteryDelPrize(Number(t.dataset.idx)); return; }
 
     // Quests (chore chains)
     if (act === "add-quest")    { this._openQuestDialog(null); return; }
@@ -1389,6 +1404,7 @@ class TaskMatePanel extends HTMLElement {
     if (act === "miss-penalty")  { this._doResolveMiss("apply_mandatory_penalty", t.dataset.id); return; }
     if (act === "miss-postpone") { this._doResolveMiss("postpone_mandatory_chore", t.dataset.id); return; }
     if (act === "miss-dismiss")  { this._doResolveMiss("dismiss_mandatory_chore", t.dataset.id); return; }
+    if (act === "handover-remove") { this._doRemoveHandoverNote(t.dataset.id); return; }
 
     // Bounty board (#931)
     if (act === "bounty-subtab")    { this._bountySubTab = t.dataset.id; this._render(); return; }
@@ -1468,6 +1484,10 @@ class TaskMatePanel extends HTMLElement {
     if (act === "do-apply-bonus") { this._doApplyPenBon("bonus", t.dataset.id, t.dataset.child); return; }
 
     if (act === "toggle-penbon-assigned") { this._toggleArrayField("assigned_to", t.dataset.id); return; }
+    if (act === "add-boss")      { this._openBossDialog(false); return; }
+    if (act === "edit-boss")     { this._openBossDialog(true); return; }
+    if (act === "save-boss")     { this._doSaveBoss(); return; }
+    if (act === "clear-boss")    { this._doClearBoss(); return; }
     if (act === "add-raffle")    { this._openRaffleDialog(null); return; }
     if (act === "edit-raffle")   { this._openRaffleDialog(t.dataset.id); return; }
     if (act === "save-raffle")   { this._doSaveRaffle(); return; }
@@ -1520,6 +1540,7 @@ class TaskMatePanel extends HTMLElement {
 
     // Notifications tab
     if (act === "notif-set-master")       { this._notifSetMaster(t.dataset.typeId, t.checked); return; }
+    if (act === "notif-set-photo-approval") { this._notifSetPhotoApproval(t.checked); return; }
     if (act === "notif-send-test")        { this._doSendTestNotif(t.dataset.typeId); return; }
     if (act === "notif-set-route")        { this._notifSetRoute(t.dataset.typeId, t.dataset.recipientId, t.checked, t.dataset.time || null); return; }
     if (act === "notif-set-route-time")   { /* handled in _onChange */ return; }
@@ -1549,6 +1570,10 @@ class TaskMatePanel extends HTMLElement {
     if (act === "save-settings") { this._doSaveSettings(); return; }
     if (act === "config-export") { this._doExportConfig(); return; }
     if (act === "csv-export") { this._doExportCsv(); return; }
+    if (act === "outgoing-event") { this._outgoingToggleEvent(t.dataset.id); return; }
+    if (act === "outgoing-clear-secret") { this._outgoingClearSecret(); return; }
+    if (act === "outgoing-save") { this._doSaveOutgoing(); return; }
+    if (act === "outgoing-test") { this._doTestOutgoing(); return; }
     if (act === "family-goal-reset") { this._doResetFamilyGoal(); return; }
     if (act === "config-import") { this.querySelector("[data-role='config-import-file']")?.click(); return; }
     if (act === "ics-show") { this._icsShow(); return; }
@@ -1715,6 +1740,7 @@ class TaskMatePanel extends HTMLElement {
     if (t.dataset.manQ != null) { this._manualSearchInput(t); return; }
     if (t.dataset.wzIn) { this._wizardInput(t); return; }
     if (t.dataset.libIn) { this._libInput(t, false); return; }
+    if (t.dataset.outgoing) { this._outgoingChanged(t); return; }
     if (t.dataset.palette === "q" && this._palette) {
       this._palette.q = t.value || "";
       this._palette.hi = 0;
@@ -1858,6 +1884,7 @@ class TaskMatePanel extends HTMLElement {
     if (!t.dataset) return;
     if (this._activeTab === "settings") setTimeout(() => this._paintUnsavedBar(), 0);
     if ("viewAsDesign" in t.dataset) { this._setViewAs("design", t.value); return; }
+    if (t.dataset.houseSwitch || t.dataset.houseEvent || t.dataset.houseColor) { this._houseChanged(t); return; }
     if (t.dataset.fbField) { this._fbInput(t); return; }
     if (t.dataset.libIn) { this._libInput(t, true); return; }
     if (t.dataset.csviMap) { this._csvImportRemap(t.dataset.csviMap, Number(t.value)); return; }
@@ -1865,6 +1892,7 @@ class TaskMatePanel extends HTMLElement {
       (this._exportDraft || (this._exportDraft = this._exportDefaults()))[t.dataset.export] = t.value || "";
       return;
     }
+    if (t.dataset.outgoing) { this._outgoingChanged(t); return; }
     // Phones hide the table headings, so the same sort is a select there.
     if (t.dataset.role === "chore-sort-select") {
       const [key, dir] = (t.value || "").split(":");
@@ -3187,6 +3215,7 @@ class TaskMatePanel extends HTMLElement {
       assignment_rotation_weekday: "monday", assignment_rotation_month_day: 1,
       manual_start_child_id: "",
       require_availability: false,
+      handover_notes: false,
       icon: "",
       visibility_entity: "", visibility_state: "on", visibility_operator: "none",
       weather_entity: "", weather_block_conditions: [],
@@ -3197,6 +3226,7 @@ class TaskMatePanel extends HTMLElement {
       created_date: "",
       due_time: "", early_bonus: 0, late_penalty: 0,
       early_bird_time: "", early_bird_points: 0,
+      green_bonus_points: 0,
       mandatory: false, mandatory_penalty_points: 0,
       require_photo: false,
       open_ended: false,
@@ -3522,6 +3552,8 @@ class TaskMatePanel extends HTMLElement {
       assignment_rotation_weekday: DAYS.some(x => x.v === d.assignment_rotation_weekday) ? d.assignment_rotation_weekday : "monday",
       assignment_rotation_month_day: Math.min(31, Math.max(1, Math.round(Number(d.assignment_rotation_month_day) || 1))),
       require_availability: !!d.require_availability,
+      // Handover notes only mean something on a chore that passes between children.
+      handover_notes: !!d.handover_notes && HANDOVER_MODES.includes(d.assignment_mode || "everyone") && !(Number(d.team_size) >= 2),
       visibility_entity: d.visibility_entity || "",
       visibility_state: d.visibility_state || "on",
       visibility_operator: d.visibility_operator || "none",
@@ -3542,6 +3574,9 @@ class TaskMatePanel extends HTMLElement {
       // Early-bird bonus: not for set times or a timed chore; no time = off.
       early_bird_time: setTimes || (d.task_type || "standard") === "timed" ? "" : (d.early_bird_time || "").trim(),
       early_bird_points: Math.min(1000, Math.max(0, Math.round(Number(d.early_bird_points) || 0))),
+      // Green bonus: the same kinds of chore; 0 = off.
+      green_bonus_points: setTimes || (d.task_type || "standard") === "timed" ? 0
+        : Math.min(1000, Math.max(0, Math.round(Number(d.green_bonus_points) || 0))),
       mandatory: !!d.mandatory,
       mandatory_penalty_points: Math.max(0, Number(d.mandatory_penalty_points) || 0),
       require_photo: !!d.require_photo,
@@ -3651,12 +3686,15 @@ class TaskMatePanel extends HTMLElement {
       unlock_entity: "", unlock_minutes: 30,
       time_lock_enabled: false, available_days: [], available_from: "", available_until: "",
       streak_freeze: false, screen_minutes: 0, limit_count: 0, limit_period: "week", image_url: "",
-      match_pct: 0, match_points: 0 };
+      match_pct: 0, match_points: 0,
+      mystery_box: false, mystery_prizes: [], mystery_show_odds: false, mystery_no_repeats: false };
     if (id) {
       const r = (this._state.rewards || []).find(x => x.id === id);
       if (!r) return;
       this._openDialog({ kind: "reward", mode: "edit", data: {
         ...blank, ...r,
+        // Rows are edited in place, so they must not be the stored ones.
+        mystery_prizes: (r.mystery_prizes || []).map(p => ({ ...p })),
         assigned_to: [...(r.assigned_to || [])],
         quantity_str: r.quantity == null ? "" : String(r.quantity),
         expires_at: r.expires_at || "",
@@ -3673,6 +3711,9 @@ class TaskMatePanel extends HTMLElement {
     if (!d.name || !d.name.trim()) { this._showToast("err", this._t("panel.toast_name_required")); return; }
     const wasAdd = this._dialog.mode === "add";
     const qty = (d.quantity_str === "" || d.quantity_str == null) ? null : Math.max(0, Number(d.quantity_str));
+    // Mystery box: TaskMate grants a streak freeze or screen time itself, so
+    // neither can also be a box of prizes.
+    const mysteryOn = !!d.mystery_box && !d.streak_freeze && !(Number(d.screen_minutes) > 0);
     const base = {
       name: d.name.trim(),
       cost: Number(d.cost) || 0,
@@ -3680,7 +3721,19 @@ class TaskMatePanel extends HTMLElement {
       icon: d.icon || "mdi:gift",
       assigned_to: d.assigned_to || [],
       // A streak freeze (#925) or screen time is one child's own, never a shared jackpot.
-      is_jackpot: !d.streak_freeze && !(Number(d.screen_minutes) > 0) && !!d.is_jackpot,
+      // Nor is a mystery box: one child opens it and the prize is theirs.
+      is_jackpot: !d.streak_freeze && !(Number(d.screen_minutes) > 0) && !mysteryOn && !!d.is_jackpot,
+      mystery_box: mysteryOn,
+      // The server checks the list (2 to 10 prizes, chances 1 to 100) and
+      // names what is wrong; rows keep their id so a held prize survives an edit.
+      mystery_prizes: (d.mystery_prizes || []).map(p => ({
+        ...(p.id ? { id: String(p.id) } : {}),
+        name: String(p.name || "").trim(),
+        weight: Math.round(Number(p.weight) || 0),
+        points: Math.max(0, Math.round(Number(p.points) || 0)),
+      })),
+      mystery_show_odds: !!d.mystery_show_odds,
+      mystery_no_repeats: !!d.mystery_no_repeats,
       screen_minutes: Math.max(0, Math.min(1440, Math.round(Number(d.screen_minutes) || 0))),
       pool_enabled: !!d.pool_enabled,
       streak_freeze: !!d.streak_freeze,
@@ -3708,6 +3761,26 @@ class TaskMatePanel extends HTMLElement {
     this._closeDialog(true);
     await this._fetchState();
     this._showToast("ok", wasAdd ? this._t("panel.toast_reward_added") : this._t("panel.toast_reward_updated"));
+  }
+
+  // Mystery box prize rows in the reward dialog.
+  _mysteryAddPrize() {
+    if (!this._dialog || !this._dialog.data) return;
+    const rows = [...(this._dialog.data.mystery_prizes || [])];
+    if (rows.length >= 10) return;
+    rows.push({ name: "", weight: 10, points: 0 });
+    this._dialog.data.mystery_prizes = rows;
+    (this._dialog._openAdvanced = this._dialog._openAdvanced || new Set()).add("mystery");
+    this._render();
+  }
+
+  _mysteryDelPrize(idx) {
+    if (!this._dialog || !this._dialog.data) return;
+    const rows = [...(this._dialog.data.mystery_prizes || [])];
+    if (idx < 0 || idx >= rows.length) return;
+    rows.splice(idx, 1);
+    this._dialog.data.mystery_prizes = rows;
+    this._render();
   }
 
   // ---- Quests (chore chains) -------------------------------------------
@@ -4061,6 +4134,46 @@ class TaskMatePanel extends HTMLElement {
           ${penalty > 0 ? `<button type="button" class="tm-btn tm-btn-sm tm-btn-danger" data-act="miss-penalty" data-id="${this._esc(m.id)}">${this._t("panel.miss_apply_penalty")}</button>` : ""}
         </div>
       </div>`;
+  }
+
+  // ---- Handover notes ----------------------------------------------------
+  // The note a child left on a shared chore for whoever has it next. Listed
+  // on the Activity page while it is waiting; a parent can take it down.
+
+  _handoverNotesCard() {
+    const notes = this._state.handover_notes || [];
+    if (!notes.length) return "";
+    const { childById, choreById } = this._activityMaps();
+    return `
+      <div class="tm-card">
+        <h3 class="tm-section-title">📝 ${this._esc(this._t("panel.handover_title"))} <span class="tm-pill">${notes.length}</span></h3>
+        <div class="tm-handover-list">
+          ${notes.map(n => `
+            <div class="tm-handover-row">
+              <div class="tm-handover-body">
+                <div><strong>${this._esc((choreById[n.chore_id] || {}).name || this._t("panel.activity_deleted_chore"))}</strong>
+                  <span class="tm-meta">· ${this._esc(this._t("panel.handover_from", { name: (childById[n.from] || {}).name || "?" }))}${n.at ? ` · ${this._esc(this._timeAgo(n.at))}` : ""}</span></div>
+                <div class="tm-child-note">“${this._esc(n.text)}”</div>
+              </div>
+              <button type="button" class="tm-btn tm-btn-sm" data-act="handover-remove" data-id="${this._esc(n.chore_id)}">${this._esc(this._t("panel.handover_remove"))}</button>
+            </div>`).join("")}
+        </div>
+      </div>`;
+  }
+
+  // The note a completion carried for the next child, on its activity row.
+  _handoverNoteLine(text) {
+    const note = String(text || "");
+    if (!note) return "";
+    return `<div class="tm-child-note" title="${this._esc(note)}"><span class="tm-child-note-lbl">📝 ${this._esc(this._t("panel.handover_left"))}</span> “${this._esc(note)}”</div>`;
+  }
+
+  async _doRemoveHandoverNote(choreId) {
+    if (!choreId) return;
+    const { ok, err } = await this._callService("clear_handover_note", { chore_id: choreId });
+    if (!ok) { this._showToast("err", this._t("panel.toast_save_failed", { error: err })); return; }
+    await this._fetchState();
+    this._showToast("ok", this._t("panel.handover_removed"));
   }
 
   async _doResolveMiss(service, missId) {
@@ -4741,6 +4854,173 @@ class TaskMatePanel extends HTMLElement {
     }
   }
 
+  // ---- Outgoing events (MQTT / webhook) --------------------------------
+  // Stored apart from the other settings (it holds an address and a signing
+  // secret), so it has its own load, its own Save and no part in the
+  // unsaved-changes bar. The secret is write-only: the server only ever says
+  // whether one is set.
+  async _loadOutgoing() {
+    this._outgoingLoading = true;
+    const { ok, err, res } = await this._callWS({ type: "taskmate/outgoing_events/get" });
+    this._outgoingLoading = false;
+    this._outgoing = ok && res ? res : { error: err || "", events: [], event_types: [] };
+    this._outgoingDraft = null;
+    if (this._activeTab === "settings") this._render();
+  }
+
+  _outgoingDraftNow() {
+    if (!this._outgoingDraft) {
+      const o = this._outgoing || {};
+      this._outgoingDraft = {
+        mqtt_enabled: !!o.mqtt_enabled,
+        mqtt_prefix: o.mqtt_prefix || "taskmate",
+        webhook_enabled: !!o.webhook_enabled,
+        webhook_url: o.webhook_url || "",
+        events: [...(o.events || [])],
+        secret: "",
+        clear_secret: false,
+      };
+    }
+    return this._outgoingDraft;
+  }
+
+  _outgoingExample(d) {
+    const kind = (d.events || [])[0] || "chore_approved";
+    const child = (this._state?.children || [])[0];
+    const sample = { event: kind, at: "2026-12-20T16:02:11+00:00", child_id: child?.id || "a1b2c3", child: child?.name || "Mia" };
+    if (kind === "reward_claimed") Object.assign(sample, { reward_id: "d4e5f6", reward: "Ice cream", cost: 30 });
+    else if (kind === "points_changed") Object.assign(sample, { points: 5, cause: "bonus" });
+    else Object.assign(sample, { chore_id: "d4e5f6", chore: "Feed the cat" }, kind === "chore_rejected" ? {} : { points: 5 });
+    return `${d.mqtt_prefix || "taskmate"}/${kind}\n${JSON.stringify(sample)}`;
+  }
+
+  _renderOutgoingSection() {
+    if (!this._outgoing && !this._outgoingLoading) this._loadOutgoing();
+    const o = this._outgoing;
+    const head = `<div class="tm-section-head"><div><h3>${this._t("panel.outgoing_title")}</h3><p class="tm-meta">${this._t("panel.outgoing_hint")}</p></div></div>`;
+    if (!o) return `<div class="tm-section">${head}</div>`;
+    if (o.error) return `<div class="tm-section">${head}<div class="tm-section-body"><p class="tm-meta">${this._esc(o.error)}</p></div></div>`;
+    const d = this._outgoingDraftNow();
+    // Without HA's MQTT there is nothing to publish through: the switch says
+    // why. One that is already on can still be turned off.
+    const mqttBlocked = !o.mqtt_available && !d.mqtt_enabled;
+    const mqttHint = o.mqtt_available
+      ? this._t("panel.outgoing_mqtt_hint", { topic: `${this._esc(d.mqtt_prefix || "taskmate")}/…` })
+      : this._t("panel.outgoing_mqtt_missing");
+    const secretHint = d.clear_secret
+      ? this._t("panel.outgoing_secret_removing")
+      : this._t(o.secret_set ? "panel.outgoing_secret_set" : "panel.outgoing_secret_hint");
+    return `
+        <div class="tm-section tm-outgoing">
+          ${head}
+          <div class="tm-section-body">
+            <div class="tm-setting-row">
+              <div class="tm-setting-label">${this._t("panel.outgoing_mqtt")}<small>${mqttHint}</small></div>
+              <ha-switch data-outgoing="mqtt_enabled" ${d.mqtt_enabled ? "checked" : ""} ${mqttBlocked ? "disabled" : ""}></ha-switch>
+            </div>
+            <div class="tm-setting-row">
+              <div class="tm-setting-label">${this._t("panel.outgoing_prefix")}</div>
+              <input type="text" class="tm-input" data-outgoing="mqtt_prefix" maxlength="64" autocomplete="off" spellcheck="false" value="${this._esc(d.mqtt_prefix)}" ${mqttBlocked ? "disabled" : ""}>
+            </div>
+            <div class="tm-setting-row">
+              <div class="tm-setting-label">${this._t("panel.outgoing_webhook")}<small>${this._t("panel.outgoing_webhook_hint")}</small></div>
+              <ha-switch data-outgoing="webhook_enabled" ${d.webhook_enabled ? "checked" : ""}></ha-switch>
+            </div>
+            <div class="tm-setting-row">
+              <div class="tm-setting-label">${this._t("panel.outgoing_url")}</div>
+              <input type="url" class="tm-input" data-outgoing="webhook_url" maxlength="2000" autocomplete="off" spellcheck="false" placeholder="https://" value="${this._esc(d.webhook_url)}">
+            </div>
+            <div class="tm-setting-row">
+              <div class="tm-setting-label">${this._t("panel.outgoing_secret")}<small>${secretHint}</small></div>
+              <input type="password" class="tm-input" data-outgoing="secret" maxlength="200" autocomplete="new-password" value="${this._esc(d.secret)}" placeholder="${o.secret_set && !d.clear_secret ? "••••••••" : ""}">
+            </div>
+            ${o.secret_set && !d.clear_secret ? `
+            <div class="tm-period-actions">
+              <button type="button" class="tm-btn tm-btn-sm" data-act="outgoing-clear-secret">${this._t("panel.outgoing_secret_remove")}</button>
+            </div>` : ""}
+            <div class="tm-setting-row">
+              <div class="tm-setting-label">${this._t("panel.outgoing_events_label")}<small>${this._t("panel.outgoing_payload_note")}</small></div>
+            </div>
+            <div class="tm-chip-row">
+              ${(o.event_types || []).map(k => {
+                const on = d.events.includes(k);
+                return `<button type="button" class="tm-chip-btn ${on ? "tm-chip-on" : ""}" aria-pressed="${on}" data-act="outgoing-event" data-id="${this._esc(k)}">${this._esc(this._t(`panel.outgoing_event_${k}`))}</button>`;
+              }).join("")}
+            </div>
+            <div class="tm-setting-row">
+              <div class="tm-setting-label">${this._t("panel.outgoing_example")}</div>
+            </div>
+            <pre class="tm-outgoing-example">${this._esc(this._outgoingExample(d))}</pre>
+            <div class="tm-period-actions">
+              <button type="button" class="tm-btn tm-btn-raised" data-act="outgoing-save">${this._t("panel.btn_save")}</button>
+              <button type="button" class="tm-btn" data-act="outgoing-test"><ha-icon icon="mdi:send-outline"></ha-icon> ${this._t("panel.outgoing_test")}</button>
+            </div>
+          </div>
+        </div>`;
+  }
+
+  _outgoingChanged(t) {
+    const d = this._outgoingDraftNow();
+    const key = t.dataset.outgoing;
+    if (key === "mqtt_enabled" || key === "webhook_enabled") d[key] = !!t.checked;
+    else d[key] = t.value || "";
+    // A newly typed secret wins over "remove".
+    if (key === "secret" && d.secret) d.clear_secret = false;
+  }
+
+  _outgoingToggleEvent(kind) {
+    const d = this._outgoingDraftNow();
+    d.events = d.events.includes(kind) ? d.events.filter(k => k !== kind) : [...d.events, kind];
+    this._render();
+  }
+
+  _outgoingClearSecret() {
+    const d = this._outgoingDraftNow();
+    d.clear_secret = true;
+    d.secret = "";
+    this._render();
+  }
+
+  async _doSaveOutgoing() {
+    const d = this._outgoingDraftNow();
+    const msg = {
+      type: "taskmate/outgoing_events/set",
+      mqtt_enabled: !!d.mqtt_enabled,
+      mqtt_prefix: (d.mqtt_prefix || "").trim(),
+      webhook_enabled: !!d.webhook_enabled,
+      webhook_url: (d.webhook_url || "").trim(),
+      events: [...d.events],
+    };
+    if (d.secret) msg.webhook_secret = d.secret;
+    else if (d.clear_secret) msg.clear_secret = true;
+    const { ok, err, res } = await this._callWS(msg);
+    if (!ok || !res) { this._showToast("err", err); return false; }
+    this._outgoing = res;
+    // The typed secret is dropped from the page as soon as it is saved.
+    this._outgoingDraft = null;
+    this._showToast("ok", this._t("panel.outgoing_saved"));
+    this._render();
+    return true;
+  }
+
+  async _doTestOutgoing() {
+    const { ok, err, res } = await this._callWS({ type: "taskmate/outgoing_events/test" });
+    if (!ok || !res) { this._showToast("err", err); return; }
+    const lines = [];
+    let good = true;
+    if (res.mqtt != null) {
+      good = good && res.mqtt === true;
+      lines.push(this._t(res.mqtt === true ? "panel.outgoing_test_mqtt_ok" : "panel.outgoing_test_mqtt_failed", { topic: res.topic || "" }));
+    }
+    if (res.webhook) {
+      good = good && res.webhook.ok === true;
+      const key = res.webhook.ok ? "panel.outgoing_test_webhook_ok"
+        : res.webhook.status ? "panel.outgoing_test_webhook_status" : "panel.outgoing_test_webhook_failed";
+      lines.push(this._t(key, { status: res.webhook.status || 0 }));
+    }
+    this._showToast(good ? "ok" : "err", lines.join(" · "));
+  }
+
   // ---- Import chores and rewards (CSV) ---------------------------------
   // Two steps in one dialog: the file, then a check of every row. The check
   // comes from the server and writes nothing; only "Import" saves, and the
@@ -5299,6 +5579,12 @@ class TaskMatePanel extends HTMLElement {
   async _notifSetPresenceArrival(value) {
     const n = Math.max(0, Math.min(1440, Math.round(Number(value))));
     const { ok, err } = await this._callWS({ type: "taskmate/notifications/set_presence_arrival", min_away_minutes: Number.isFinite(n) ? n : 30 });
+    if (!ok) this._showToast("err", this._t("panel.toast_save_failed", { error: err }));
+    await this._fetchState();
+  }
+
+  async _notifSetPhotoApproval(enabled) {
+    const { ok, err } = await this._callWS({ type: "taskmate/notifications/set_photo_approval", enabled: !!enabled });
     if (!ok) this._showToast("err", this._t("panel.toast_save_failed", { error: err }));
     await this._fetchState();
   }
@@ -6544,7 +6830,8 @@ class TaskMatePanel extends HTMLElement {
     }
 
     const windows = [7, 14, 30];
-    const maxShare = Math.max(1, ...report.children.map(c => c.share_completions));
+    // Home and away: a child's own fair share follows their days at home.
+    const maxShare = Math.max(1, ...report.children.map(c => Math.max(c.share_completions, c.fair_share || 0)));
 
     return `
       <div class="tm-card">
@@ -6577,7 +6864,7 @@ class TaskMatePanel extends HTMLElement {
                 <div class="tm-fair-name">${this._esc(c.name)}</div>
                 <div class="tm-fair-bar">
                   <i class="tm-fair-${c.status}" style="width:${Math.round(c.share_completions / maxShare * 100)}%"></i>
-                  <span class="tm-fair-target" style="inset-inline-start:${Math.round(report.fair_share / maxShare * 100)}%"></span>
+                  <span class="tm-fair-target" style="inset-inline-start:${Math.round((c.fair_share == null ? report.fair_share : c.fair_share) / maxShare * 100)}%"></span>
                 </div>
                 <div class="tm-fair-figs">
                   <strong>${__tmNum(this._hass, c.completions)}</strong> ${this._t(c.completions === 1 ? "panel.insights_chore" : "panel.insights_chores")}
@@ -6834,7 +7121,7 @@ class TaskMatePanel extends HTMLElement {
         <div class="tm-child-head">
           <div class="tm-avatar tm-avatar-kid" style="--kc:${this._childColor(child.id)}">${this._mdi(child.avatar)}</div>
           <div class="tm-child-name">
-            <h3>${this._esc(child.name || this._t("panel.child_unnamed"))}${child.is_adult ? ` <span class="tm-pill tm-pill-accent">${this._t("panel.child_adult_pill")}</span>` : ""}${this._num(child.current_streak) > 0 ? ` <span class="tm-pill"><ha-icon icon="mdi:fire"></ha-icon>${this._ltrNums(this._t("panel.today_streak", { count: this._num(child.current_streak) }))}</span>` : ""}</h3>
+            <h3>${this._esc(child.name || this._t("panel.child_unnamed"))}${child.is_adult ? ` <span class="tm-pill tm-pill-accent">${this._t("panel.child_adult_pill")}</span>` : ""}${this._num(child.current_streak) > 0 ? ` <span class="tm-pill"><ha-icon icon="mdi:fire"></ha-icon>${this._ltrNums(this._t("panel.today_streak", { count: this._num(child.current_streak) }))}</span>` : ""}${(this._state.away_today || []).includes(child.id) ? ` <span class="tm-pill tm-pill-away"><ha-icon icon="${HA_AWAY_ICON}"></ha-icon>${this._t("panel.home_away_away")}</span>` : ""}</h3>
             ${this._idBadge(child.id)}
             <div class="tm-meta">${child.availability_entity ? `<code title="${this._esc(child.availability_entity)}">${this._esc(child.availability_entity)}</code>${child.availability_inverted ? ` <em>${this._t("panel.child_inverted")}</em>` : ""}` : `${this._t("panel.child_no_availability")}`}${child.unavailability_entity ? ` · ${this._t("panel.child_busy_label")} <code title="${this._esc(child.unavailability_entity)}">${this._esc(child.unavailability_entity)}</code>` : ""}</div>
           </div>
@@ -6850,6 +7137,7 @@ class TaskMatePanel extends HTMLElement {
           <button type="button" class="tm-btn tm-btn-sm" data-act="edit-child" data-id="${this._esc(child.id)}">${this._t("panel.btn_edit")}</button>
           <button type="button" class="tm-btn tm-btn-sm" data-act="reorder-chores-for-child" data-id="${this._esc(child.id)}" title="${this._t("panel.chore_order_title")}">⇅ ${this._t("panel.chore_order_title")}</button>
           <button type="button" class="tm-btn tm-btn-sm" data-act="backdate-open" data-id="${this._esc(child.id)}" title="${this._esc(this._t("panel.backdate_hint"))}">📅 ${this._t("panel.backdate_button")}</button>
+          <button type="button" class="tm-btn tm-btn-sm tm-ha-open ${this._homeAwayOn(child.id) ? "tm-ha-btn-on" : ""}" data-act="homeaway-open" data-id="${this._esc(child.id)}"><ha-icon icon="mdi:home-switch-outline"></ha-icon>${this._t("panel.home_away_title")}</button>
           ${child.is_adult ? "" : `<button type="button" class="tm-btn tm-btn-sm" data-act="view-as" data-id="${this._esc(child.id)}">👁 ${this._t("panel.view_as_button")}</button>`}
           <button type="button" class="tm-btn tm-btn-sm tm-btn-danger" data-act="delete-child" data-id="${this._esc(child.id)}">${this._t("panel.btn_delete")}</button>
         </div>
@@ -6919,6 +7207,7 @@ class TaskMatePanel extends HTMLElement {
       points: c.points_awarded,
       // What the child wrote when they submitted it (#1283).
       child_note: c.note || "", suggested_points: c.suggested_points || 0,
+      handover_note: c.handover_note || "",
     }));
     claims.filter(c => c.approved && this._childInScope(c.child_id)).forEach(c => events.push({
       ts: c.approved_at || c.claimed_at, kind: "claim", child_id: c.child_id, claim_id: c.wish_id ? "" : c.id,
@@ -6951,6 +7240,7 @@ class TaskMatePanel extends HTMLElement {
               <div><strong>${this._esc(ev.child)}</strong> · ${this._esc(ev.label)}${ev.kind === "completion" && ev.completion_id ? ` ${this._inspSlot(ev.completion_id)}` : ""}${ev.kind === "claim" && ev.claim_id ? ` <button type="button" class="tm-btn tm-btn-sm tm-voucher-btn" data-act="print-voucher" data-id="${this._esc(ev.claim_id)}" title="${this._t("panel.voucher_print")}" aria-label="${this._t("panel.voucher_print")}">🖨️</button>` : ""}</div>
               ${ev.note ? `<div class="tm-meta tm-insp-note">“${this._esc(ev.note)}”</div>` : ""}
               ${ev.kind === "completion" ? this._childNoteLines({ note: ev.child_note, suggested_points: ev.suggested_points }) : ""}
+              ${ev.kind === "completion" ? this._handoverNoteLine(ev.handover_note) : ""}
             </div>
             <div class="tm-timeline-points ${ev.points >= 0 ? 'tm-pos' : 'tm-neg'} tm-numeric">${ev.points == null ? "" : `${ev.points >= 0 ? '+' : ''}${this._fmtNum(this._num(ev.points))}`}</div>
           </div>
@@ -7012,6 +7302,7 @@ class TaskMatePanel extends HTMLElement {
             <div class="tm-approval-line">${this._t("panel.activity_completed_text", {child: this._esc((child && child.name) || "?"), chore: this._esc(choreName)})}</div>
             <div class="tm-meta">${this._timeAgo(c.completed_at)} · ${this._fmtNum(chorePoints)} ${this._t("panel.activity_points")}${redoIds.has(c.id) ? ` · ${this._esc(this._t("panel.insp_redo_queue"))}` : ""}</div>
             ${this._childNoteLines(c)}
+            ${this._handoverNoteLine(c.handover_note)}
             ${this._siblingNoteLine(c, childById)}
             ${this._praiseRow(c.id)}
           </div>
@@ -7138,6 +7429,8 @@ class TaskMatePanel extends HTMLElement {
           <div class="tm-approval-list">${queue.html}</div>
         `}
       </div>
+
+      ${this._handoverNotesCard()}
 
       <!-- Recent activity feed -->
       <div class="tm-card">
@@ -7428,6 +7721,41 @@ class TaskMatePanel extends HTMLElement {
        <button type="button" class="tm-btn tm-btn-raised" data-act="boost-rule-save">${this._t("panel.btn_save")}</button>`);
   }
 
+  // Green bonus: is a "green now" source chosen (the feature is hidden without one).
+  _greenSourceSet() {
+    return /^(binary_sensor|sensor)\.[a-z0-9_]+$/.test((this._state && this._state.settings && this._state.settings.green_source_entity) || "");
+  }
+
+  // Green window: the one family-wide source that says "power is green now".
+  // A binary sensor needs nothing else; a number sensor needs a side and a value.
+  _renderGreenSettings(s) {
+    const entity = this._settingsEntityDraft?.green_source_entity ?? (s.green_source_entity || "");
+    const numeric = entity.startsWith("sensor.");
+    const direction = s.green_source_direction === "above" ? "above" : "below";
+    const threshold = Number.isFinite(Number(s.green_source_threshold)) ? Number(s.green_source_threshold) : 0;
+    const unit = numeric ? (this._hass?.states?.[entity]?.attributes?.unit_of_measurement || "") : "";
+    return `
+        <div class="tm-section">
+          <div class="tm-section-head"><div><h3>${this._t("panel.green_title")}</h3><p class="tm-meta">${this._t("panel.green_hint")}</p></div></div>
+          <div class="tm-section-body">
+            <div class="tm-tour-speaker">
+              ${this._entityPickerField(this._t("panel.green_source_label"), "green_source_entity", entity, ["binary_sensor", "sensor"], this._t("panel.green_source_hint"))}
+            </div>
+            ${numeric ? `
+            <div class="tm-setting-row">
+              <div class="tm-setting-label">${this._t("panel.green_direction_label")}</div>
+              <select class="tm-select" data-setting="green_source_direction">
+                ${["below", "above"].map(v => `<option value="${v}" ${v === direction ? "selected" : ""}>${this._esc(this._t("panel.green_direction_" + v))}</option>`).join("")}
+              </select>
+            </div>
+            <div class="tm-setting-row">
+              <div class="tm-setting-label">${this._t("panel.green_threshold_label")}${unit ? `<small>${this._esc(unit)}</small>` : ""}</div>
+              <input type="number" class="tm-input" step="any" data-setting="green_source_threshold" value="${threshold}">
+            </div>` : ""}
+          </div>
+        </div>`;
+  }
+
   _renderBoostSettings(s) {
     const cand = this._state.boost_wake_candidates || { screens: [], devices: [] };
     const screens = s.boost_wake_screens || [];
@@ -7702,6 +8030,130 @@ class TaskMatePanel extends HTMLElement {
         </div>`;
   }
 
+  // Around the house: chosen lights flash and a speaker says well done.
+  // Every change here saves at once (no Save button), so "Try it" always
+  // runs exactly what is on screen.
+  _houseEvents() { return ["approved", "badge", "reward", "family_goal"]; }
+
+  _houseConfig() {
+    const raw = (this._state && this._state.settings && this._state.settings.house_celebrations) || {};
+    const defaults = { approved: "#2ecc71", badge: "#f1c40f", reward: "#9b59b6", family_goal: "#3498db" };
+    const rawEvents = raw.events || {};
+    const events = {};
+    for (const k of this._houseEvents()) {
+      const row = rawEvents[k] || {};
+      events[k] = { on: row.on !== false, color: /^#[0-9a-f]{6}$/.test(row.color || "") ? row.color : defaults[k] };
+    }
+    return {
+      enabled: raw.enabled === true,
+      lights: Array.isArray(raw.lights) ? raw.lights.filter(e => typeof e === "string" && e.startsWith("light.")) : [],
+      speaker: typeof raw.speaker === "string" && raw.speaker.startsWith("media_player.") ? raw.speaker : "",
+      quiet_hours: raw.quiet_hours !== false,
+      child_colors: raw.child_colors === true,
+      events,
+    };
+  }
+
+  _renderHouseSettings() {
+    const c = this._houseConfig();
+    const colorLabel = this._esc(this._t("panel.house_color"));
+    const rows = this._houseEvents().map(k => `
+            <div class="tm-setting-row">
+              <div class="tm-setting-label">${this._t(`panel.house_event_${k}`)}<small>${this._t(`panel.house_event_${k}_hint`)}</small></div>
+              <span class="tm-house-ctl">
+                <input type="color" class="tm-house-color" data-house-color="${k}" value="${this._esc(c.events[k].color)}" aria-label="${colorLabel}" title="${colorLabel}">
+                <ha-switch data-house-event="${k}" ${c.events[k].on ? "checked" : ""}></ha-switch>
+              </span>
+            </div>`).join("");
+    return `
+        <div class="tm-section">
+          <div class="tm-section-head"><div><h3>${this._t("panel.house_title")}</h3><p class="tm-meta">${this._t("panel.house_hint")}</p></div></div>
+          <div class="tm-section-body">
+            <div class="tm-setting-row">
+              <div class="tm-setting-label">${this._t("panel.house_enabled")}</div>
+              <ha-switch data-house-switch="enabled" ${c.enabled ? "checked" : ""}></ha-switch>
+            </div>
+            <div class="tm-setting-row tm-setting-top">
+              <div class="tm-setting-label">${this._t("panel.house_lights")}<small>${this._t("panel.house_lights_hint")}</small></div>
+              <div class="tm-list-body">
+                <div class="tm-allowlist">${this._listChips("_list:house_lights", c.lights, "panel.house_no_lights")}</div>
+                ${this._entityPickerField("", "_list:house_lights", "", ["light"], this._t("panel.house_add_light"))}
+              </div>
+            </div>
+            <div class="tm-setting-row tm-setting-top">
+              <div class="tm-setting-label">${this._t("panel.house_speaker")}<small>${this._t("panel.house_speaker_hint")}</small></div>
+              <div class="tm-list-body">
+                ${c.speaker
+                  ? `<div class="tm-allowlist">${this._listChips("_list:house_speaker", [c.speaker], "panel.house_add_speaker")}</div>`
+                  : this._entityPickerField("", "_list:house_speaker", "", ["media_player"], this._t("panel.house_add_speaker"))}
+              </div>
+            </div>
+            <div class="tm-setting-row"><div class="tm-setting-label"><b>${this._t("panel.house_when")}</b></div></div>${rows}
+            <div class="tm-setting-row">
+              <div class="tm-setting-label">${this._t("panel.house_child_colors")}<small>${this._t("panel.house_child_colors_hint")}</small></div>
+              <ha-switch data-house-switch="child_colors" ${c.child_colors ? "checked" : ""}></ha-switch>
+            </div>
+            <div class="tm-setting-row">
+              <div class="tm-setting-label">${this._t("panel.house_quiet")}<small>${this._t("panel.house_quiet_hint")}</small></div>
+              <ha-switch data-house-switch="quiet_hours" ${c.quiet_hours ? "checked" : ""}></ha-switch>
+            </div>
+            <div class="tm-setting-row">
+              <div class="tm-setting-label"></div>
+              <button type="button" class="tm-btn" data-act="house-try">${this._t("panel.house_try")}</button>
+            </div>
+          </div>
+        </div>`;
+  }
+
+  async _houseSave(patch, rerender = false) {
+    const next = { ...this._houseConfig(), ...patch };
+    const { ok, err } = await this._callWS({ type: "taskmate/update_settings", house_celebrations: next });
+    if (!ok) {
+      // Put the switch or colour back to what is really saved.
+      this._showToast("err", this._t("panel.toast_save_failed", { error: err }));
+      this._render();
+      return false;
+    }
+    if (!this._state.settings) this._state.settings = {};
+    this._state.settings.house_celebrations = next;
+    if (rerender) this._render();
+    return true;
+  }
+
+  // A switch or a colour changed. Saved without a re-render, so unsaved
+  // edits elsewhere on the Settings page survive.
+  _houseChanged(t) {
+    const c = this._houseConfig();
+    if (t.dataset.houseSwitch) return this._houseSave({ [t.dataset.houseSwitch]: !!t.checked });
+    const kind = t.dataset.houseEvent || t.dataset.houseColor;
+    if (!c.events[kind]) return Promise.resolve(false);
+    const row = { ...c.events[kind] };
+    if (t.dataset.houseEvent) row.on = !!t.checked;
+    else if (/^#[0-9a-f]{6}$/i.test(t.value || "")) row.color = t.value.toLowerCase();
+    return this._houseSave({ events: { ...c.events, [kind]: row } });
+  }
+
+  _houseListEdit(which, value, add) {
+    const c = this._houseConfig();
+    if (which === "house_speaker") return this._houseSave({ speaker: add ? value : "" }, true);
+    const lights = c.lights.filter(e => e !== value);
+    if (add) lights.push(value);
+    return this._houseSave({ lights }, true);
+  }
+
+  async _houseTry(btn) {
+    if (btn) btn.disabled = true;
+    const { ok, res, err } = await this._callWS({ type: "taskmate/house_celebrations/try" });
+    if (btn) btn.disabled = false;
+    if (!ok) { this._showToast("err", this._t("panel.toast_save_failed", { error: err })); return; }
+    const r = res || {};
+    if (r.reason === "nothing_chosen") this._showToast("err", this._t("panel.house_try_nothing"));
+    else if (r.reason) this._showToast("err", this._t("panel.house_try_busy"));
+    else if (r.speech_error) this._showToast("err", this._t("panel.house_try_speech_failed", { error: r.speech_error }));
+    else if (!r.lights && !r.spoke) this._showToast("err", this._t("panel.house_try_none"));
+    else this._showToast("ok", this._t("panel.house_try_ok"));
+  }
+
   // Kid onboarding tour: the switches, the speaker the steps are read on,
   // and each child's status with a "Show again" that clears it.
   _renderTourSettings(s) {
@@ -7776,6 +8228,7 @@ class TaskMatePanel extends HTMLElement {
 
   async _editListSetting(field, value, add) {
     const parts = field.split(":");
+    if (parts[1] === "house_lights" || parts[1] === "house_speaker") { await this._houseListEdit(parts[1], value, add); return; }
     const settings = this._state.settings || {};
     let payload;
     if (parts[1] === "bin_day_calendars") {
@@ -8435,6 +8888,7 @@ class TaskMatePanel extends HTMLElement {
         </div>
         <div class="tm-kid-pills">
           ${sick ? `<span class="tm-pill tm-pill-info">🤒 ${this._t("panel.today_sick_pill")}</span>` : ""}
+          ${(this._state.away_today || []).includes(child.id) ? `<span class="tm-pill tm-pill-away"><ha-icon icon="${HA_AWAY_ICON}"></ha-icon>${this._t("panel.home_away_away")}</span>` : ""}
           ${mood ? `<span class="tm-pill" title="${this._esc(this._t("panel.today_mood_pill"))}">${MOOD_FACES[mood] || ""} ${this._t("panel.today_mood_pill")}</span>` : ""}
           ${streak > 0 ? `<span class="tm-pill"><ha-icon icon="mdi:fire"></ha-icon>${this._ltrNums(this._t("panel.today_streak", { count: streak }))}</span>` : ""}
           ${dayPill}
@@ -11582,6 +12036,181 @@ class TaskMatePanel extends HTMLElement {
     `;
   }
 
+  // -- Home and away -------------------------------------------------------
+  // A repeating pattern of 1 to 4 weeks for a child who lives in two homes,
+  // each day "here" or "away", plus one-off swaps. Saved in one go with
+  // taskmate/home_away/set. Day buttons are real buttons (Tab, then Enter or
+  // Space), and toggling one updates it in place so keyboard focus stays put.
+
+  _homeAwayOn(childId) {
+    const rec = (this._state.home_away || {})[childId];
+    return !!(rec && rec.enabled);
+  }
+
+  _openHomeAwayDialog(childId) {
+    const child = (this._state.children || []).find(c => c.id === childId);
+    if (!child) return;
+    const rec = (this._state.home_away || {})[childId] || {};
+    const away = Array.isArray(rec.away) ? rec.away : [];
+    const weeks = Math.min(HA_MAX_WEEKS, Math.max(1, away.length || 1));
+    this._openDialog({ kind: "home-away", data: {
+      child_id: childId,
+      child_name: child.name || this._t("panel.child_unnamed"),
+      enabled: !!rec.enabled,
+      weeks: String(weeks),
+      start: this._plValidIso(rec.start) ? rec.start : this._plWeekStart(this._plTodayIso()),
+      // Always four weeks in the draft, so shortening the pattern and
+      // lengthening it again brings the days back.
+      away: [0, 1, 2, 3].map(i => (Array.isArray(away[i]) ? away[i].filter(n => Number.isInteger(n) && n >= 0 && n <= 6) : [])),
+      swaps: { ...(rec.swaps || {}) },
+      swap_date: "",
+    } });
+  }
+
+  _haWeeks(d) {
+    return Math.min(HA_MAX_WEEKS, Math.max(1, Number(d.weeks) || 1));
+  }
+
+  // What the repeating pattern alone says about a day (mirrors coord_home_away.py).
+  _haPatternAway(d, iso) {
+    if (!this._plValidIso(d.start)) return false;
+    const delta = this._plDiff(this._plWeekStart(d.start), iso);
+    if (delta < 0) return false;
+    const week = Math.floor(delta / 7) % this._haWeeks(d);
+    return (d.away[week] || []).includes(this._plDow(iso));
+  }
+
+  _haDayLabel(week, day, away) {
+    const name = this._plFmt(this._plAddDays("2024-01-01", day), { weekday: "long" });
+    const state = this._t(away ? "panel.home_away_away" : "panel.home_away_here");
+    return `${name}, ${this._t("panel.home_away_week", { n: this._fmtNum(week + 1) })}: ${state}`;
+  }
+
+  _haDayInner(day, away) {
+    return `<span>${this._esc(this._plFmt(this._plAddDays("2024-01-01", day), { weekday: "short" }))}</span><ha-icon icon="${away ? HA_AWAY_ICON : HA_HERE_ICON}"></ha-icon>`;
+  }
+
+  _haSwapText(iso, state) {
+    return this._t(state === "away" ? "panel.home_away_swap_away" : "panel.home_away_swap_here",
+      { date: this._plFmt(iso, { weekday: "short", day: "numeric", month: "short" }) });
+  }
+
+  _haFocus(selector) {
+    requestAnimationFrame(() => {
+      const el = this.querySelector(selector);
+      if (el) el.focus({ preventScroll: true });
+    });
+  }
+
+  _renderHomeAwayDialog() {
+    const d = this._dialog.data;
+    const weeks = this._haWeeks(d);
+    const today = this._plTodayIso();
+    const swaps = Object.keys(d.swaps).sort();
+    const pill = (away) => `<span class="tm-pill ${away ? "tm-pill-away" : "tm-pill-info"}"><ha-icon icon="${away ? HA_AWAY_ICON : HA_HERE_ICON}"></ha-icon>${this._t(away ? "panel.home_away_away" : "panel.home_away_here")}</span>`;
+    const body = `
+      <p class="tm-meta">${this._esc(d.child_name)}</p>
+      ${this._switch(this._t("panel.home_away_enable"), "enabled", d.enabled, this._esc(this._t("panel.home_away_enable_hint")), true)}
+      ${d.enabled ? `
+        <div class="tm-ha-two">
+          ${this._select(this._t("panel.home_away_weeks"), "weeks", String(weeks),
+            [1, 2, 3, 4].map(n => ({ v: String(n), l: this._fmtNum(n) })), "", true)}
+          <div class="tm-field">
+            <label class="tm-field-label" for="tm-ha-start">${this._t("panel.home_away_start")}</label>
+            <input class="tm-input" id="tm-ha-start" type="date" data-field="start" value="${this._esc(d.start)}">
+            <span class="tm-field-hint">${this._t("panel.home_away_start_hint")}</span>
+          </div>
+        </div>
+        ${Array.from({ length: weeks }, (_, w) => `
+          <div class="tm-ha-sec" id="tm-ha-w${w}">${this._t("panel.home_away_week", { n: this._fmtNum(w + 1) })}</div>
+          <div class="tm-ha-days" role="group" aria-labelledby="tm-ha-w${w}">
+            ${[0, 1, 2, 3, 4, 5, 6].map(day => {
+              const away = (d.away[w] || []).includes(day);
+              return `<button type="button" class="tm-ha-day ${away ? "tm-ha-away" : "tm-ha-here"}" data-act="homeaway-day" data-week="${w}" data-day="${day}"
+                        aria-pressed="${away ? "true" : "false"}" aria-label="${this._esc(this._haDayLabel(w, day, away))}" title="${this._esc(this._haDayLabel(w, day, away))}">${this._haDayInner(day, away)}</button>`;
+            }).join("")}
+          </div>`).join("")}
+        <p class="tm-ha-legend">${pill(false)} ${pill(true)} <span>${this._t("panel.home_away_tap")}</span></p>
+        <div class="tm-ha-sec">${this._t("panel.home_away_swaps")}</div>
+        ${swaps.length ? `<ul class="tm-ha-swaps">${swaps.map(iso => `
+          <li><span>${this._esc(this._haSwapText(iso, d.swaps[iso]))}</span>
+            <button type="button" class="tm-icon-btn tm-ha-x" data-act="homeaway-swap-remove" data-iso="${iso}"
+                    title="${this._esc(this._t("panel.tooltip_remove"))}" aria-label="${this._esc(`${this._t("panel.tooltip_remove")}: ${this._haSwapText(iso, d.swaps[iso])}`)}">&times;</button></li>`).join("")}</ul>` : ""}
+        <div class="tm-ha-add">
+          <input class="tm-input" type="date" data-field="swap_date" min="${this._plAddDays(today, -7)}" max="${this._plAddDays(today, 366)}"
+                 value="${this._esc(d.swap_date || "")}" aria-label="${this._esc(this._t("panel.home_away_swap_date"))}">
+          <button type="button" class="tm-btn" data-act="homeaway-swap-add">${this._t("panel.home_away_swap_add")}</button>
+        </div>` : ""}`;
+    return this._dialogShell(this._t("panel.home_away_title"), body,
+      `<button type="button" class="tm-btn" data-act="close-dialog">${this._t("panel.btn_cancel")}</button>
+       <button type="button" class="tm-btn tm-btn-raised" data-act="homeaway-save">${this._t("panel.btn_save")}</button>`);
+  }
+
+  _homeAwayClick(act, t) {
+    if (act === "homeaway-open") { this._openHomeAwayDialog(t.dataset.id); return true; }
+    const d = this._dialog && this._dialog.kind === "home-away" ? this._dialog.data : null;
+    if (!d) return false;
+    if (act === "homeaway-day") {
+      const w = Number(t.dataset.week);
+      const day = Number(t.dataset.day);
+      const set = new Set(d.away[w] || []);
+      const away = !set.has(day);
+      if (away) set.add(day); else set.delete(day);
+      d.away[w] = [...set].sort((a, b) => a - b);
+      // Updated in place: a full redraw would drop keyboard focus.
+      t.classList.toggle("tm-ha-away", away);
+      t.classList.toggle("tm-ha-here", !away);
+      t.setAttribute("aria-pressed", away ? "true" : "false");
+      t.setAttribute("aria-label", this._haDayLabel(w, day, away));
+      t.setAttribute("title", this._haDayLabel(w, day, away));
+      t.innerHTML = this._haDayInner(day, away);
+      return true;
+    }
+    if (act === "homeaway-swap-add") {
+      const iso = d.swap_date;
+      const today = this._plTodayIso();
+      if (!this._plValidIso(iso) || iso < this._plAddDays(today, -7) || iso > this._plAddDays(today, 366)) {
+        this._showToast("err", this._t("panel.home_away_swap_bad_date"));
+        return true;
+      }
+      // A swap flips whatever the pattern says for that day.
+      d.swaps[iso] = this._haPatternAway(d, iso) ? "here" : "away";
+      d.swap_date = "";
+      this._render();
+      this._haFocus('.tm-ha-add input[data-field="swap_date"]');
+      return true;
+    }
+    if (act === "homeaway-swap-remove") {
+      delete d.swaps[t.dataset.iso];
+      this._render();
+      this._haFocus('.tm-ha-add input[data-field="swap_date"]');
+      return true;
+    }
+    if (act === "homeaway-save") { this._saveHomeAway(); return true; }
+    return false;
+  }
+
+  async _saveHomeAway() {
+    const d = this._dialog.data;
+    const weeks = this._haWeeks(d);
+    // A cleared start date falls back to this week.
+    const start = this._plValidIso(d.start) ? this._plWeekStart(d.start) : this._plWeekStart(this._plTodayIso());
+    // A swap that only repeats the pattern (after later edits) says nothing: drop it.
+    const draft = { ...d, start };
+    const swaps = Object.fromEntries(Object.entries(d.swaps)
+      .filter(([iso, state]) => (state === "away") !== this._haPatternAway(draft, iso)));
+    const { ok, err } = await this._callWS({
+      type: "taskmate/home_away/set", child_id: d.child_id, enabled: !!d.enabled, start,
+      away: d.away.slice(0, weeks), swaps,
+    });
+    if (!ok) { this._showToast("err", err); return; }
+    this._closeDialog(true);
+    // The week planner greys away days from its own cache: read it again.
+    if (this._pl) { this._pl.picks = {}; this._pl.away = {}; }
+    await this._fetchState();
+    this._showToast("ok", this._t(d.enabled ? "panel.home_away_saved" : "panel.home_away_saved_off", { name: d.child_name }));
+  }
+
   // -- Week planner ------------------------------------------------------
   // Seven day columns for a chosen week. Dragging a chore card plans a change
   // to its schedule or its assignee; nothing is saved until "Save week",
@@ -11592,7 +12221,7 @@ class TaskMatePanel extends HTMLElement {
   // taskmate/planner/week.
 
   _plS() {
-    if (!this._pl) this._pl = { week: "", day: "", ops: [], errors: {}, picks: {}, picksLoading: "", saving: false };
+    if (!this._pl) this._pl = { week: "", day: "", ops: [], errors: {}, picks: {}, away: {}, picksLoading: "", saving: false };
     return this._pl;
   }
 
@@ -11983,6 +12612,9 @@ class TaskMatePanel extends HTMLElement {
     const week = S.week || this._plWeekStart(today);
     if (!S.picks[week] && S.picksLoading !== week) this._plLoadPicks(week);
     const picks = S.picks[week] || {};
+    // Home and away: who is scheduled away on each day of this week.
+    const awayOn = (S.away && S.away[week]) || {};
+    const kidAway = (iso, id) => (awayOn[iso] || []).includes(id);
     const base = this._sortChoresByDisplayOrder(this._state.chores || []);
     const working = this._plWorking(base, S.ops);
     const kids = this._plKids();
@@ -12005,6 +12637,12 @@ class TaskMatePanel extends HTMLElement {
                 title="${this._esc(this._t(iso ? "planner.move_menu" : "planner.menu_add"))}" aria-label="${this._esc(this._t(iso ? "planner.move_menu" : "planner.menu_add"))}: ${this._esc(c.name)}"><ha-icon icon="mdi:dots-vertical"></ha-icon></button>
       </div>`;
     const railCard = c => card(c, "", this._plWho(c, "", {}, kids), !scope || this._plDoers(c, "", {}, kids).includes(scope));
+    // A day is greyed when the child in view (or every child) is away; a card
+    // is dimmed when everyone who could do it is.
+    const dayAway = iso => (awayOn[iso] || []).length > 0
+      && (scope ? kidAway(iso, scope) : kids.length > 0 && kids.every(k => kidAway(iso, k.id)));
+    const hereFor = (it, iso) => !it.doers.length || it.doers.some(id => !kidAway(iso, id));
+    const awayLabel = this._t("panel.home_away_away");
     const pointsName = this._pointsName();
     return `
       <div class="tm-toolbar tm-pl-bar-top">
@@ -12044,13 +12682,15 @@ class TaskMatePanel extends HTMLElement {
         </aside>
         <div class="tm-pl-grid">
           ${view.days.map(d => `
-            <section class="tm-pl-day ${d.iso === today ? "tm-pl-today" : ""} ${d.iso < today ? "tm-pl-past" : ""} ${d.iso === sel ? "tm-pl-sel" : ""}" data-pl-drop="day" data-iso="${d.iso}" aria-label="${this._esc(this._plFmt(d.iso, { weekday: "long", day: "numeric", month: "long" }))}">
-              <header class="tm-pl-dh"><b>${this._esc(this._plFmt(d.iso, { weekday: "short" }))}</b><span>${this._esc(this._plFmt(d.iso, { day: "numeric", month: "short" }))}${d.iso === today ? ` · ${this._t("planner.today")}` : ""}</span></header>
+            <section class="tm-pl-day ${d.iso === today ? "tm-pl-today" : ""} ${d.iso < today ? "tm-pl-past" : ""} ${d.iso === sel ? "tm-pl-sel" : ""} ${dayAway(d.iso) ? "tm-pl-away" : ""}" data-pl-drop="day" data-iso="${d.iso}" aria-label="${this._esc(this._plFmt(d.iso, { weekday: "long", day: "numeric", month: "long" }))}${dayAway(d.iso) ? ` · ${this._esc(awayLabel)}` : ""}">
+              <header class="tm-pl-dh"><b>${this._esc(this._plFmt(d.iso, { weekday: "short" }))}</b><span>${this._esc(this._plFmt(d.iso, { day: "numeric", month: "short" }))}${d.iso === today ? ` · ${this._t("planner.today")}` : ""}</span>${dayAway(d.iso) ? `<em class="tm-pl-awaytag"><ha-icon icon="${HA_AWAY_ICON}"></ha-icon>${this._esc(awayLabel)}</em>` : ""}</header>
               <div class="tm-pl-db">
-                ${d.items.map(it => card(it.c, d.iso, it.who, !scope || it.doers.includes(scope))).join("") || `<p class="tm-pl-none">${this._t("planner.empty_day")}</p>`}
+                ${d.items.map(it => card(it.c, d.iso, it.who, (!scope || it.doers.includes(scope)) && hereFor(it, d.iso))).join("") || `<p class="tm-pl-none">${this._t("planner.empty_day")}</p>`}
               </div>
               <footer class="tm-pl-df">
-                <span class="tm-pl-pts-kids">${kids.map(k => `<span class="tm-pl-kidpts" style="--kc:${this._childColor(k.id)}" data-pl-drop="kid" data-iso="${d.iso}" data-child="${this._esc(k.id)}" title="${this._esc(this._t("planner.day_points", { name: k.name, points: this._fmtNum(d.points[k.id] || 0), points_name: pointsName }))}">${this._esc(initials[k.id])} <b class="tm-numeric">${this._fmtNum(d.points[k.id] || 0)}</b></span>`).join("")}</span>
+                <span class="tm-pl-pts-kids">${kids.map(k => `${kidAway(d.iso, k.id)
+                  ? `<span class="tm-pl-kidpts tm-pl-kidaway" data-pl-drop="kid" data-iso="${d.iso}" data-child="${this._esc(k.id)}" title="${this._esc(`${k.name}: ${awayLabel}`)}" aria-label="${this._esc(`${k.name}: ${awayLabel}`)}"><ha-icon icon="${HA_AWAY_ICON}"></ha-icon>${this._esc(initials[k.id])}</span>`
+                  : `<span class="tm-pl-kidpts" style="--kc:${this._childColor(k.id)}" data-pl-drop="kid" data-iso="${d.iso}" data-child="${this._esc(k.id)}" title="${this._esc(this._t("planner.day_points", { name: k.name, points: this._fmtNum(d.points[k.id] || 0), points_name: pointsName }))}">${this._esc(initials[k.id])} <b class="tm-numeric">${this._fmtNum(d.points[k.id] || 0)}</b></span>`}`).join("")}</span>
                 <span class="tm-pl-mins tm-numeric">${this._t("panel.boost_minutes", { count: this._fmtNum(d.minutes) })}</span>
               </footer>
             </section>`).join("")}
@@ -12087,9 +12727,15 @@ class TaskMatePanel extends HTMLElement {
     const { ok, res, err } = await this._callWS({ type: "taskmate/planner/week", week_start: week });
     if (S.picksLoading === week) S.picksLoading = "";
     const map = {};
-    if (ok && res && Array.isArray(res.days)) for (const d of res.days) map[d.date] = d.picks || {};
-    else this._showToast("err", this._t("planner.load_failed", { error: err || "" }));
+    const away = {};
+    if (ok && res && Array.isArray(res.days)) {
+      for (const d of res.days) {
+        map[d.date] = d.picks || {};
+        if (Array.isArray(d.away) && d.away.length) away[d.date] = d.away;
+      }
+    } else this._showToast("err", this._t("planner.load_failed", { error: err || "" }));
     S.picks[week] = map;
+    S.away[week] = away;
     if (this._activeTab === "planner") this._render();
   }
 
@@ -12533,6 +13179,11 @@ class TaskMatePanel extends HTMLElement {
       .tm-pl-lifted { transform: scale(1.04); box-shadow: 0 6px 16px rgba(0,0,0,.25); background: var(--tm-surface-0); z-index: 2; }
       .tm-pl-series { background: repeating-linear-gradient(45deg, var(--tm-surface-2) 0 6px, color-mix(in srgb, var(--tm-text) 7%, var(--tm-surface-2)) 6px 12px); }
       .tm-pl-dim { opacity: .45; }
+      /* Home and away: a day the child in view is away is hatched and marked in words. */
+      .tm-pl-away { background: repeating-linear-gradient(135deg, var(--tm-surface-2) 0 8px, var(--tm-surface-0) 8px 16px); }
+      .tm-pl-away .tm-pl-db { opacity: .55; }
+      .tm-pl-awaytag { margin-inline-start: auto; flex: none; display: inline-flex; align-items: center; gap: 3px; font-style: normal; font-size: 11px; font-weight: 600; color: var(--tm-text-muted); --mdc-icon-size: 13px; }
+      .tm-pl-kidaway { color: var(--tm-text-muted); font-weight: 600; text-decoration: line-through; display: inline-flex; align-items: center; gap: 2px; --mdc-icon-size: 12px; }
       .tm-pl-changed { box-shadow: 0 0 0 1.5px var(--tm-accent); }
       .tm-pl-ic { --mdc-icon-size: 16px; color: var(--kc); flex: none; display: inline-flex; }
       .tm-pl-name { flex: 1; min-width: 0; overflow-wrap: break-word; hyphens: auto; -webkit-hyphens: auto; }
@@ -12702,7 +13353,7 @@ class TaskMatePanel extends HTMLElement {
           <span class="tm-reorder-handle" title="${this._esc(this._t("panel.reward_drag_hint"))}" aria-hidden="true"><ha-icon icon="mdi:drag"></ha-icon></span>
           <div class="tm-avatar tm-avatar-reward">${this._safeChoreImage(r.image_url) ? `<img class="tm-reward-thumb" src="${this._esc(this._safeChoreImage(r.image_url))}" alt="">` : this._mdi(r.icon || "mdi:gift")}</div>
           <div class="tm-child-name">
-            <h3>${this._esc(r.name)} ${r.is_jackpot ? `<span class="tm-pill tm-pill-jackpot">🏆 ${this._t("panel.reward_badge_jackpot")}</span>` : ""} ${r.pool_enabled ? `<span class="tm-pill tm-pill-pool">${this._t("panel.reward_badge_pool")}</span>` : ""} ${r.streak_freeze ? `<span class="tm-pill tm-pill-pool">❄️ ${this._t("panel.reward_badge_streak_freeze")}</span>` : ""} ${this._rewardTimeLockPill(r)} ${Number(r.limit_count) > 0 ? `<span class="tm-pill tm-pill-timelock">${this._esc(this._t(`panel.reward_limit_pill_${["day", "month"].includes(r.limit_period) ? r.limit_period : "week"}`, { count: Number(r.limit_count) }))}</span>` : ""}</h3>
+            <h3>${this._esc(r.name)} ${r.is_jackpot ? `<span class="tm-pill tm-pill-jackpot">🏆 ${this._t("panel.reward_badge_jackpot")}</span>` : ""} ${r.pool_enabled ? `<span class="tm-pill tm-pill-pool">${this._t("panel.reward_badge_pool")}</span>` : ""} ${r.streak_freeze ? `<span class="tm-pill tm-pill-pool">❄️ ${this._t("panel.reward_badge_streak_freeze")}</span>` : ""} ${r.mystery_box ? `<span class="tm-pill tm-pill-pool">📦 ${this._t("panel.reward_mystery_section")}</span>` : ""} ${this._rewardTimeLockPill(r)} ${Number(r.limit_count) > 0 ? `<span class="tm-pill tm-pill-timelock">${this._esc(this._t(`panel.reward_limit_pill_${["day", "month"].includes(r.limit_period) ? r.limit_period : "week"}`, { count: Number(r.limit_count) }))}</span>` : ""}</h3>
             ${this._idBadge(r.id)}
             <div class="tm-meta">${this._esc(r.description || "")}</div>
           </div>
@@ -13143,6 +13794,7 @@ class TaskMatePanel extends HTMLElement {
     const challenges = this._filterByName(all);
     const pointsName = this._state.settings.points_name || this._t("common.points");
     return `
+      ${this._renderBossSection()}
       <div class="tm-toolbar">
         <h2 class="tm-toolbar-title">${this._t("panel.challenge_title")} <span class="tm-toolbar-count">${all.length}</span></h2>
         ${all.length > 0 ? this._searchBox(this._t("panel.search_challenges")) : ""}
@@ -13191,6 +13843,152 @@ class TaskMatePanel extends HTMLElement {
         </div>
       </article>
     `;
+  }
+
+  // -- Boss week (co-op) ---------------------------------------------------
+  // One boss for the whole family, at the top of the Challenges tab. Approved
+  // chores take its health; the coordinator settles it (coord_boss.py).
+  _bossPrizeText(b) {
+    const parts = [];
+    if (Number(b.prize_points) > 0) {
+      parts.push(this._t("boss.prize_points", { points: `${this._fmtNum(this._num(b.prize_points))} ${this._pointsName()}` }));
+    }
+    if (b.prize_text) parts.push(this._t(parts.length ? "boss.prize_also" : "boss.prize_treat", { prize: b.prize_text }));
+    return parts.join(" ");
+  }
+
+  _renderBossSection() {
+    const b = this._state.boss;
+    const title = `<h2 class="tm-toolbar-title">${this._t("boss.default_title")}</h2>`;
+    const startBtn = `<button type="button" class="tm-btn tm-btn-raised" data-act="add-boss">${this._t("panel.boss_start")}</button>`;
+    if (!b || !b.id) {
+      return `
+        <div class="tm-toolbar">${title}${startBtn}</div>
+        <div class="tm-card tm-boss"><div class="tm-meta">${this._t("panel.boss_intro")}</div></div>`;
+    }
+    const open = b.status === "upcoming" || b.status === "active";
+    const pill = b.status === "won"
+      ? `<span class="tm-pill tm-pill-success">${this._t("boss.status_won")}</span>`
+      : b.status === "escaped"
+        ? `<span class="tm-pill tm-pill-muted">${this._t("boss.status_escaped")}</span>`
+        : b.status === "upcoming"
+          ? `<span class="tm-pill">${this._t("panel.boss_status_upcoming")}</span>`
+          : `<span class="tm-pill tm-pill-accent">${this._t("panel.boss_status_active")}</span>`;
+    const prize = this._bossPrizeText(b);
+    const health = Math.max(1, this._num(b.health));
+    const left = Math.max(0, Math.min(health, this._num(b.remaining)));
+    const healthText = this._esc(this._ltrNums(this._t("boss.health_left", { remaining: this._fmtNum(left), total: this._fmtNum(health) })));
+    return `
+      <div class="tm-toolbar">${title}${open ? "" : startBtn}</div>
+      <article class="tm-card tm-boss">
+        <div class="tm-child-head">
+          <div class="tm-avatar tm-boss-emoji" aria-hidden="true">${this._esc(b.emoji || "👾")}</div>
+          <div class="tm-child-name">
+            <h3>${this._esc(b.name)} ${pill}</h3>
+            <div class="tm-meta">🗓 ${this._esc(this._shortDateLabel(b.start))} – ${this._esc(this._shortDateLabel(b.end))}</div>
+          </div>
+        </div>
+        <div class="tm-boss-hp" role="img" aria-label="${healthText}"><i style="width:${Math.round((left / health) * 100)}%"></i></div>
+        <div class="tm-meta">${healthText}</div>
+        ${prize ? `<div class="tm-meta">🏆 ${this._esc(prize)}</div>` : ""}
+        ${b.include_adults ? `<div class="tm-meta">${this._t("panel.boss_adults")}</div>` : ""}
+        <div class="tm-card-foot">
+          ${open ? `<button type="button" class="tm-btn tm-btn-sm" data-act="edit-boss">${this._t("panel.btn_edit")}</button>` : ""}
+          <button type="button" class="tm-btn tm-btn-sm ${open ? "tm-btn-danger" : ""}" data-act="clear-boss">${this._t(open ? "panel.boss_call_off" : "panel.boss_clear")}</button>
+        </div>
+      </article>`;
+  }
+
+  _openBossDialog(edit) {
+    const today = this._haTodayKey();
+    const plusDays = (iso, n) => {
+      const d = new Date(`${iso}T12:00:00Z`);
+      d.setUTCDate(d.getUTCDate() + n);
+      return d.toISOString().slice(0, 10);
+    };
+    const b = edit ? this._state.boss : null;
+    if (edit && !(b && b.id)) return;
+    this._openDialog({ kind: "boss", mode: b ? "edit" : "add", data: b
+      ? { id: b.id, name: b.name || "", emoji: b.emoji || "", health: b.health, start: b.start, end: b.end,
+          prize_points: b.prize_points || 0, prize_text: b.prize_text || "", include_adults: !!b.include_adults,
+          started: b.status !== "upcoming" }
+      : { name: this._t("panel.boss_name_default"), emoji: "👾", health: 200, start: today, end: plusDays(today, 6),
+          prize_points: 0, prize_text: "", include_adults: false, started: false } });
+  }
+
+  _renderBossDialog() {
+    const d = this._dialog.data;
+    const pointsName = this._pointsName();
+    const adults = d.include_adults || (this._state.children || []).some(c => c.is_adult);
+    return this._dialogShell(this._dialog.mode === "add" ? this._t("panel.boss_start") : this._t("panel.boss_dialog_edit"), [
+      `<div class="tm-field-row">
+        ${this._field(this._t("panel.boss_name"), "name", d.name, "text")}
+        <div class="tm-field">
+          <span class="tm-field-label">${this._esc(this._t("panel.petshop_emoji"))}</span>
+          <input class="tm-input" type="text" maxlength="8" data-field="emoji" value="${this._esc(d.emoji || "")}" placeholder="👾">
+        </div>
+      </div>`,
+      this._field(this._t("panel.boss_health"), "health", d.health, "number", this._esc(this._t("panel.boss_health_hint", { points_name: pointsName }))),
+      `<div class="tm-field-row">
+        <div class="tm-field">
+          <span class="tm-field-label">${this._esc(this._t("panel.boss_first_day"))}</span>
+          <input class="tm-input" type="date" data-field="start" value="${this._esc(d.start || "")}" ${d.started ? "disabled" : ""}>
+        </div>
+        <div class="tm-field">
+          <span class="tm-field-label">${this._esc(this._t("panel.boss_last_day"))}</span>
+          <input class="tm-input" type="date" data-field="end" value="${this._esc(d.end || "")}">
+          <span class="tm-field-hint">${this._t("panel.boss_last_day_hint")}</span>
+        </div>
+      </div>`,
+      `<div class="tm-field-row">
+        ${this._field(this._t("panel.boss_prize_points", { points_name: pointsName }), "prize_points", d.prize_points || 0, "number", this._t("panel.boss_prize_points_hint"))}
+        ${this._field(this._t("panel.boss_prize_treat"), "prize_text", d.prize_text, "text", this._t("panel.boss_prize_treat_hint"))}
+      </div>`,
+      adults ? this._switch(this._t("panel.boss_adults"), "include_adults", !!d.include_adults, this._t("panel.boss_adults_hint")) : "",
+    ].join(""),
+    `<button type="button" class="tm-btn" data-act="close-dialog">${this._t("panel.btn_cancel")}</button>
+     <button type="button" class="tm-btn tm-btn-raised" data-act="save-boss">${this._t("panel.btn_save")}</button>`);
+  }
+
+  async _doSaveBoss() {
+    const d = this._dialog.data;
+    const name = (d.name || "").trim();
+    if (!name) { this._showToast("err", this._t("panel.toast_name_required")); return; }
+    const isDay = v => /^\d{4}-\d{2}-\d{2}$/.test(v || "");
+    const health = Math.round(Number(d.health) || 0);
+    if (health < 1 || !isDay(d.end) || !isDay(d.start) || d.end < d.start) {
+      this._showToast("err", this._t("panel.boss_invalid"));
+      return;
+    }
+    const payload = {
+      type: "taskmate/boss/save",
+      name,
+      emoji: (d.emoji || "").trim(),
+      health,
+      end: d.end,
+      prize_points: Math.max(0, Math.round(Number(d.prize_points) || 0)),
+      prize_text: (d.prize_text || "").trim(),
+      include_adults: !!d.include_adults,
+    };
+    if (this._dialog.mode === "edit") payload.boss_id = d.id;
+    // The first day is fixed once the fight has begun.
+    if (!d.started) payload.start = d.start;
+    const { ok, err } = await this._callWS(payload);
+    if (!ok) { this._showToast("err", this._t("panel.toast_save_failed", { error: err })); return; }
+    this._closeDialog(true);
+    await this._fetchState();
+    this._showToast("ok", this._t("panel.boss_saved"));
+  }
+
+  async _doClearBoss() {
+    const b = this._state.boss;
+    if (!b || !b.id) return;
+    const open = b.status === "upcoming" || b.status === "active";
+    if (open && !confirm(this._t("panel.boss_call_off_confirm", { name: b.name }))) return;
+    const { ok, err } = await this._callWS({ type: "taskmate/boss/clear" });
+    if (!ok) { this._showToast("err", err); return; }
+    await this._fetchState();
+    this._showToast("ok", this._t("panel.boss_cleared"));
   }
 
   // -- Bounties tab (#931) ----------------------------------------------
@@ -15950,14 +16748,17 @@ class TaskMatePanel extends HTMLElement {
     if (!this._setSecCache || this._setSecCache.state !== this._state) {
       // A dry render: it must not start the recap fetch or seed the drafts
       // the Settings page builds when it is really shown.
+      const keptOutgoing = [this._outgoingLoading, this._outgoingDraft];
       const kept = [this._recapScheduleLoading, this._timePeriodsDraft, this._vacationDraft, this._schoolDraft];
       this._recapScheduleLoading = true;
+      this._outgoingLoading = true;
       let sections = [];
       try {
         sections = this._settingsSectionsFrom(this._renderSettingsTab()).sections;
       } catch (err) {
         console.warn("TaskMate: settings sections unavailable for search", err);
       } finally {
+        [this._outgoingLoading, this._outgoingDraft] = keptOutgoing;
         [this._recapScheduleLoading, this._timePeriodsDraft, this._vacationDraft, this._schoolDraft] = kept;
       }
       this._setSecCache = { state: this._state, sections };
@@ -16772,8 +17573,21 @@ class TaskMatePanel extends HTMLElement {
                 </label>
               </div>
             </div>
+            <div class="tm-setting-row">
+              <div class="tm-setting-label">${this._t("panel.settings_loans_enabled_label")}<small>${this._t("panel.settings_loans_enabled_hint")}</small></div>
+              <ha-switch data-setting="loans_enabled" ${s.loans_enabled ? "checked" : ""}></ha-switch>
+            </div>
+            <div class="tm-setting-row">
+              <div class="tm-setting-label">${this._t("panel.settings_loans_params_label")}<small>${this._t("panel.settings_loans_params_hint")}</small></div>
+              <div class="tm-difficulty-mults">
+                <label>${this._t("panel.settings_loan_max", { points_name: this._esc(this._pointsName()) })}<input type="number" class="tm-input" step="1" min="1" data-setting="loan_max" value="${this._num(s.loan_max, 50)}"></label>
+                <label>${this._t("panel.settings_loan_repay_percent")}<input type="number" class="tm-input" step="1" min="1" max="100" data-setting="loan_repay_percent" value="${this._num(s.loan_repay_percent, 50)}"></label>
+              </div>
+            </div>
           </div>
         </div>
+
+        ${this._renderGiveJarSection()}
 
         ${this._renderTimePeriodsSection()}
 
@@ -16803,6 +17617,19 @@ class TaskMatePanel extends HTMLElement {
               <input type="number" class="tm-input" min="0" data-setting="perfect_week_bonus" value="${this._num(s.perfect_week_bonus, 50)}">
             </div>
             <div class="tm-setting-row">
+              <div class="tm-setting-label">${this._t("panel.settings_combo_enabled_label")}<small>${this._t("panel.settings_combo_enabled_hint")}</small></div>
+              <ha-switch data-setting="combo_chain_enabled" ${s.combo_chain_enabled === true || s.combo_chain_enabled === "true" ? "checked" : ""}></ha-switch>
+            </div>
+            <div class="tm-setting-row">
+              <div class="tm-setting-label">${this._t("panel.settings_combo_params_label")}<small>${this._t("panel.settings_combo_params_hint")}</small></div>
+              <div class="tm-difficulty-mults">
+                <label>${this._t("panel.settings_combo_length")}<input type="number" class="tm-input" step="1" min="2" max="10" data-setting="combo_chain_length" value="${this._num(s.combo_chain_length, 3)}"></label>
+                <label>${this._t("panel.settings_combo_window")}<input type="number" class="tm-input" step="1" min="1" max="240" data-setting="combo_chain_window" value="${this._num(s.combo_chain_window, 30)}"></label>
+                <label>${this._t("panel.settings_combo_bonus", { points_name: this._esc(this._pointsName()) })}<input type="number" class="tm-input" step="1" min="1" max="1000" data-setting="combo_chain_bonus" value="${this._num(s.combo_chain_bonus, 5)}"></label>
+                <label>${this._t("panel.settings_combo_daily_cap")}<input type="number" class="tm-input" step="1" min="1" max="20" data-setting="combo_chain_daily_cap" value="${this._num(s.combo_chain_daily_cap, 2)}"></label>
+              </div>
+            </div>
+            <div class="tm-setting-row">
               <div class="tm-setting-label">${this._t("panel.settings_celebration_notify_label")}<small>${this._t("panel.settings_celebration_notify_hint")}</small></div>
               <ha-switch data-setting="celebration_notify" ${s.celebration_notify ? "checked" : ""}></ha-switch>
             </div>
@@ -16816,6 +17643,8 @@ class TaskMatePanel extends HTMLElement {
             </div>
           </div>
         </div>
+
+        ${this._renderHouseSettings()}
 
         <div class="tm-section">
           <div class="tm-section-head"><div><h3>${this._t("panel.settings_avatars_title")}</h3></div></div>
@@ -16946,6 +17775,7 @@ class TaskMatePanel extends HTMLElement {
         </div>
         ${this._renderRewardExtrasSettings(s)}
         ${this._renderBoostSettings(s)}
+        ${this._renderGreenSettings(s)}
         ${this._renderScreenTimeSettings(s)}
         ${this._renderBinDaySettings(s)}
         ${this._renderShoppingJobsSettings(s)}
@@ -17021,6 +17851,8 @@ class TaskMatePanel extends HTMLElement {
             `}
           </div>
         </div>
+
+        ${this._renderOutgoingSection()}
 
         ${this._renderRecentlyDeletedSection()}
 
@@ -17168,6 +18000,12 @@ class TaskMatePanel extends HTMLElement {
                   <input type="number" min="1" max="1440" class="tm-notif-time-input" value="${this._esc(String(settings.mandatory_escalation_reminder_minutes || 30))}" data-act="notif-set-escalation" data-esc-field="reminder_minutes" style="display:inline;margin:0;width:70px">
                   ${this._t("panel.notif_escalation_minutes_suffix")}
                 </div>
+              ` : ""}
+              ${t.id === "pending_chore_approval" ? `
+                <label class="tm-meta" style="margin-top:6px;display:flex;align-items:flex-start;gap:10px;cursor:pointer">
+                  <input type="checkbox" class="tm-notif-switch" data-act="notif-set-photo-approval" ${settings.notification_photo_approval === false ? "" : "checked"}>
+                  <span>${this._t("panel.notif_photo_approval_label")}</span>
+                </label>
               ` : ""}
               ${t.id === "presence_arrival" ? `
                 <div class="tm-meta" style="margin-top:6px;display:flex;align-items:center;gap:8px">
@@ -17926,10 +18764,12 @@ class TaskMatePanel extends HTMLElement {
     if (this._dialog.kind === "money")        return this._renderMoneyDialog();
     if (this._dialog.kind === "backdate")     return this._renderBackdateDialog();
     if (this._dialog.kind === "child")        return this._renderChildDialog();
+    if (this._dialog.kind === "home-away")    return this._renderHomeAwayDialog();
     if (this._dialog.kind === "chore")        return this._renderChoreDialog();
     if (this._dialog.kind === "reward")       return this._renderRewardDialog();
     if (this._dialog.kind === "penalty")      return this._renderPenBonDialog("penalty");
     if (this._dialog.kind === "raffle")       return this._renderRaffleDialog();
+    if (this._dialog.kind === "boss")         return this._renderBossDialog();
     if (this._dialog.kind === "bonus")        return this._renderPenBonDialog("bonus");
     if (this._dialog.kind === "group")        return this._renderGroupDialog();
     if (this._dialog.kind === "quest")        return this._renderQuestDialog();
@@ -17942,6 +18782,7 @@ class TaskMatePanel extends HTMLElement {
     if (this._dialog.kind === "csv-import")   return this._renderCsvImportDialog();
     if (this._dialog.kind === "boost-rule")   return this._renderBoostRuleDialog();
     if (this._dialog.kind === "pet-item")     return this._renderPetItemDialog();
+    if (this._dialog.kind === "give-cause")   return this._renderGiveCauseDialog();
     if (this._dialog.kind === "auction")      return this._renderAuctionDialog();
     if (this._dialog.kind === "apply-penalty") return this._renderApplyDialog("penalty");
     if (this._dialog.kind === "apply-bonus")   return this._renderApplyDialog("bonus");
@@ -18632,6 +19473,11 @@ class TaskMatePanel extends HTMLElement {
             ${this._field(this._t("panel.chore_early_bird_points_label"), "early_bird_points", d.early_bird_points || 0, "number",
               this._esc(this._t("panel.chore_early_bird_points_hint")))}
           </div>`,
+          // Green bonus: only once a green source is chosen in Settings.
+          isTimedTask || d._freq === "set" || !this._greenSourceSet() ? "" : `<div class="tm-field-row">
+            ${this._field(this._t("panel.chore_green_bonus_label"), "green_bonus_points", d.green_bonus_points || 0, "number",
+              this._esc(this._t("panel.chore_green_bonus_hint")))}
+          </div>`,
           `<div class="tm-field-row">
             ${this._select(this._t("panel.chore_difficulty_label"), "difficulty", d.difficulty || "medium", [
               { v: "easy", l: this._t("panel.difficulty_easy") },
@@ -18671,6 +19517,9 @@ class TaskMatePanel extends HTMLElement {
             this._t("panel.chore_rotation_hint")
           ) : "",
           d.assignment_mode === "alternating" ? this._choreRotationPeriodFields(d) : "",
+          HANDOVER_MODES.includes(d.assignment_mode || "everyone") && !(Number(d.team_size) >= 2)
+            ? this._switch(this._t("panel.chore_handover_label"), "handover_notes", d.handover_notes,
+              this._t("panel.chore_handover_hint")) : "",
         ]),
         section("when", [
           isTimedTask ? "" : this._choreFreqField(d),
@@ -19100,9 +19949,9 @@ class TaskMatePanel extends HTMLElement {
         // Jackpot first; toggling it re-renders so the Pool switch below can be
         // hidden — jackpots are always pool-mode (#552), so the separate Pool
         // toggle would be redundant and confusing.
-        (d.streak_freeze || Number(d.screen_minutes) > 0) ? "" : this._switch(this._t("panel.reward_is_jackpot_label"), "is_jackpot", d.is_jackpot,
+        (d.streak_freeze || Number(d.screen_minutes) > 0 || d.mystery_box) ? "" : this._switch(this._t("panel.reward_is_jackpot_label"), "is_jackpot", d.is_jackpot,
           this._t("panel.reward_is_jackpot_hint"), true),
-        (d.is_jackpot && !d.streak_freeze && !(Number(d.screen_minutes) > 0)) ? "" : this._switch(this._t("panel.reward_pool_label"), "pool_enabled", d.pool_enabled,
+        (d.is_jackpot && !d.streak_freeze && !(Number(d.screen_minutes) > 0) && !d.mystery_box) ? "" : this._switch(this._t("panel.reward_pool_label"), "pool_enabled", d.pool_enabled,
           this._t("panel.reward_pool_hint"), true),
         `<div class="tm-field-row">
           ${this._field(this._t("panel.reward_quantity_label"), "quantity_str", d.quantity_str, "text", this._t("panel.reward_quantity_hint"))}
@@ -19118,6 +19967,7 @@ class TaskMatePanel extends HTMLElement {
             { v: "monthly", l: this._t("panel.reward_restock_monthly") },
           ])}
         </div>`,
+        this._renderRewardMystery(d),
         this._renderRewardTimeLock(d),
         this._renderRewardUnlock(d),
         this._renderRewardScreenTime(d),
@@ -19211,6 +20061,47 @@ class TaskMatePanel extends HTMLElement {
         ${this._select(this._t("panel.reward_unlock_entity"), "unlock_entity", d.unlock_entity || "", options)}
         ${d.unlock_entity ? this._field(this._t("panel.reward_unlock_minutes"), "unlock_minutes",
           d.unlock_minutes ?? 30, "number", this._t("panel.reward_unlock_minutes_hint")) : ""}
+      </div>
+    </details>`;
+  }
+
+  /**
+   * Mystery box: one fixed cost (the reward's own), a prize drawn at random
+   * by Home Assistant. The parent lists 2 to 10 prizes with a chance each.
+   * Not offered on a streak freeze or screen-time reward, which TaskMate
+   * grants itself.
+   */
+  _renderRewardMystery(d) {
+    if (d.streak_freeze || Number(d.screen_minutes) > 0) return "";
+    const open = this._dialog._openAdvanced?.has("mystery") || !!d.mystery_box;
+    const prizes = d.mystery_prizes || [];
+    const nameL = this._esc(this._t("panel.reward_mystery_prize_name"));
+    const weightL = this._esc(this._t("panel.reward_mystery_prize_weight"));
+    const pointsL = this._esc(this._t("panel.reward_mystery_prize_points"));
+    const rows = prizes.map((p, i) => `
+      <div class="tm-myst-row">
+        <input class="tm-input" type="text" maxlength="40" data-field="mystery_prizes[${i}].name" value="${this._esc(p.name || "")}" aria-label="${nameL}">
+        <input class="tm-input" type="number" min="1" max="100" step="1" data-field="mystery_prizes[${i}].weight" value="${this._esc(p.weight ?? 10)}" aria-label="${weightL}">
+        <input class="tm-input" type="number" min="0" max="10000" step="1" data-field="mystery_prizes[${i}].points" value="${this._esc(p.points ?? 0)}" aria-label="${pointsL}">
+        <button type="button" class="tm-btn tm-btn-sm tm-btn-danger" data-act="mystery-del-prize" data-idx="${i}" aria-label="${this._esc(this._t("panel.tooltip_remove"))}">✕</button>
+      </div>`).join("");
+    return `<details class="tm-advanced" data-section="mystery"${open ? " open" : ""}>
+      <summary>📦 ${this._t("panel.reward_mystery_section")}</summary>
+      <div>
+        ${this._switch(this._t("panel.reward_mystery_label"), "mystery_box", d.mystery_box,
+          this._t("panel.reward_mystery_hint"), true)}
+        ${d.mystery_box ? `
+          ${prizes.length ? `<div class="tm-myst-rows">
+            <div class="tm-myst-row tm-myst-head" aria-hidden="true"><span>${nameL}</span><span>${weightL}</span><span>${pointsL}</span><span></span></div>
+            ${rows}
+          </div>` : ""}
+          <button type="button" class="tm-btn tm-btn-sm" data-act="mystery-add-prize" style="margin:8px 0;" ${prizes.length >= 10 ? "disabled" : ""}>＋ ${this._t("panel.reward_mystery_add_prize")}</button>
+          <span class="tm-field-hint" style="display:block;margin-bottom:8px">${this._t("panel.reward_mystery_prizes_hint")}</span>
+          ${this._switch(this._t("panel.reward_mystery_show_odds_label"), "mystery_show_odds", d.mystery_show_odds,
+            this._t("panel.reward_mystery_show_odds_hint"))}
+          ${this._switch(this._t("panel.reward_mystery_no_repeats_label"), "mystery_no_repeats", d.mystery_no_repeats,
+            this._t("panel.reward_mystery_no_repeats_hint"))}
+        ` : ""}
       </div>
     </details>`;
   }
@@ -20352,6 +21243,136 @@ class TaskMatePanel extends HTMLElement {
     this._showToast("ok", this._t("panel.petshop_saved"));
   }
 
+  // ── Give jar: the switch and match rate save with the page; causes and
+  // "Mark as donated" act straight away, like the pet shop catalogue.
+  _giveIcon(icon) {
+    const v = String(icon || "💝");
+    return v.startsWith("mdi:") ? `<ha-icon icon="${this._esc(v)}"></ha-icon>` : `<span aria-hidden="true">${this._esc(v)}</span>`;
+  }
+
+  _renderGiveJarSection() {
+    const s = (this._state && this._state.settings) || {};
+    const jar = (this._state && this._state.give_jar) || {};
+    const causes = jar.causes || [];
+    const donations = jar.donations || [];
+    const pts = this._esc(this._pointsName());
+    const childName = (id) => ((this._state.children || []).find(c => String(c.id) === String(id)) || {}).name;
+    const btn = (act, id, icon, label) => `<button type="button" class="tm-icon-btn" data-act="${act}" data-id="${this._esc(id)}" title="${this._esc(label)}" aria-label="${this._esc(label)}"><ha-icon icon="${icon}"></ha-icon></button>`;
+    const rows = causes.map(c => {
+      const by = Object.entries(c.by || {}).map(([id, n]) => [childName(id), n]).filter(([name]) => name)
+        .map(([name, n]) => `${this._esc(name)} ${this._fmtNum(this._num(n))}`).join(" · ");
+      return `
+      <tr class="tm-row">
+        <td class="tm-col-sticky"><span class="tm-petshop-emoji">${this._giveIcon(c.icon)}</span> <strong>${this._esc(c.name)}</strong>
+          ${by ? `<div class="tm-meta">${by}</div>` : ""}</td>
+        <td class="tm-numeric"><strong>${this._fmtNum(this._num(c.total))}</strong>${Number(c.target) > 0 ? ` / ${this._fmtNum(this._num(c.target))}` : ""}
+          ${Number(c.matched) > 0 ? `<div class="tm-meta">${this._t("panel.givejar_matched_meta", { given: this._fmtNum(this._num(c.given)), matched: this._fmtNum(this._num(c.matched)) })}</div>` : ""}</td>
+        <td><div class="tm-petshop-acts">
+          <button type="button" class="tm-btn tm-btn-sm" data-act="givejar-donated" data-id="${this._esc(c.id)}" ${Number(c.total) > 0 ? "" : "disabled"}>${this._t("panel.givejar_mark_donated")}</button>
+          ${btn("givejar-edit", c.id, "mdi:pencil", this._t("panel.btn_edit"))}${btn("givejar-delete", c.id, "mdi:delete-outline", this._t("panel.tooltip_remove"))}</div></td>
+      </tr>`;
+    }).join("");
+    const logRows = donations.slice(0, 8).map(d => `
+      <li>${this._giveIcon(d.icon)} <strong>${this._esc(d.name)}</strong>:
+        ${this._t(Number(d.matched) > 0 ? "panel.givejar_log_line_matched" : "panel.givejar_log_line", {
+          total: this._fmtNum(this._num(d.points) + this._num(d.matched)), matched: this._fmtNum(this._num(d.matched)), points: pts,
+          date: this._esc(this._fmtIsoDate(d.at)) })}</li>`).join("");
+    return `
+        <div class="tm-section tm-givejar">
+          <div class="tm-section-head"><div><h3><ha-icon icon="mdi:hand-heart-outline"></ha-icon> ${this._t("panel.givejar_title")}</h3><p class="tm-meta">${this._t("panel.givejar_hint")}</p></div></div>
+          <div class="tm-section-body">
+            <div class="tm-setting-row">
+              <div class="tm-setting-label">${this._t("panel.givejar_enabled_label")}<small>${this._t("panel.givejar_enabled_hint")}</small></div>
+              <ha-switch data-setting="give_jar_enabled" ${s.give_jar_enabled === true ? "checked" : ""}></ha-switch>
+            </div>
+            <div class="tm-setting-row">
+              <div class="tm-setting-label">${this._t("panel.givejar_match_label")}<small>${this._t("panel.givejar_match_hint")}</small></div>
+              <input type="number" class="tm-input" step="1" min="0" max="200" data-setting="give_jar_match_percent"
+                aria-label="${this._esc(this._t("panel.givejar_match_label"))}" value="${this._num(s.give_jar_match_percent, 0)}" style="max-width:120px">
+            </div>
+            <div class="tm-petshop-cat">
+              <div class="tm-toolbar">
+                <h3 class="tm-toolbar-title">${this._t("panel.givejar_causes")} <span class="tm-toolbar-count">${causes.length}</span></h3>
+                <div class="tm-petshop-tools">
+                  <button type="button" class="tm-btn tm-btn-raised" data-act="givejar-add">+ ${this._t("panel.givejar_add")}</button>
+                </div>
+              </div>
+              ${causes.length ? `
+                <div class="tm-table-wrap">
+                  <table class="tm-table">
+                    <thead><tr>
+                      <th class="tm-col-sticky">${this._t("panel.givejar_col_cause")}</th><th>${this._t("panel.givejar_col_total", { points: pts })}</th><th></th>
+                    </tr></thead>
+                    <tbody>${rows}</tbody>
+                  </table>
+                </div>` : `<p class="tm-meta">${this._t("panel.givejar_empty")}</p>`}
+              <p class="tm-meta">${this._t("panel.givejar_foot")}</p>
+              ${logRows ? `<h3 class="tm-toolbar-title">${this._t("panel.givejar_log_title")}</h3><ul class="tm-givejar-log">${logRows}</ul>` : ""}
+            </div>
+          </div>
+        </div>`;
+  }
+
+  _giveJarClick(act, t) {
+    const id = t.dataset.id;
+    const causes = (this._state.give_jar && this._state.give_jar.causes) || [];
+    const cause = causes.find(x => x.id === id);
+    switch (act) {
+      case "givejar-add":
+        this._openDialog({ kind: "give-cause", mode: "add", data: { id: "", name: "", icon: "", target: 0 } });
+        return true;
+      case "givejar-edit":
+        if (cause) this._openDialog({ kind: "give-cause", mode: "edit", data: { id: cause.id, name: cause.name, icon: cause.icon || "", target: cause.target || 0 } });
+        return true;
+      case "givejar-save": this._saveGiveCause(); return true;
+      case "givejar-delete":
+        if (cause && confirm(this._t("panel.givejar_delete_confirm", { name: cause.name }))) {
+          this._petShopWS({ type: "taskmate/give_jar/remove_cause", cause_id: id }, "panel.givejar_deleted");
+        }
+        return true;
+      case "givejar-donated":
+        if (cause && confirm(this._t("panel.givejar_donated_confirm", { name: cause.name, total: this._fmtNum(this._num(cause.total)), points: this._pointsName() }))) {
+          this._petShopWS({ type: "taskmate/give_jar/mark_donated", cause_id: id }, "panel.givejar_donated_done");
+        }
+        return true;
+    }
+    return false;
+  }
+
+  _renderGiveCauseDialog() {
+    const d = this._dialog.data;
+    const body = `
+      <div class="tm-field-row">
+        <div class="tm-field">
+          <span class="tm-field-label">${this._esc(this._t("panel.common_name"))}</span>
+          <input class="tm-input" type="text" maxlength="60" data-field="name" value="${this._esc(d.name || "")}">
+        </div>
+        <div class="tm-field" style="max-width:160px">
+          <span class="tm-field-label">${this._esc(this._t("panel.givejar_icon"))}</span>
+          <input class="tm-input" type="text" maxlength="60" data-field="icon" value="${this._esc(d.icon || "")}" placeholder="💝">
+          <span class="tm-field-hint">${this._t("panel.givejar_icon_hint")}</span>
+        </div>
+      </div>
+      ${this._field(this._t("panel.givejar_target"), "target", d.target || 0, "number", this._t("panel.givejar_target_hint"))}`;
+    return this._dialogShell(this._t(this._dialog.mode === "add" ? "panel.givejar_dialog_add" : "panel.givejar_dialog_edit"), body,
+      `<button type="button" class="tm-btn" data-act="close-dialog">${this._t("panel.btn_cancel")}</button>
+       <button type="button" class="tm-btn tm-btn-raised" data-act="givejar-save">${this._t("panel.btn_save")}</button>`);
+  }
+
+  async _saveGiveCause() {
+    const d = this._dialog.data;
+    const name = String(d.name || "").trim();
+    if (!name) { this._showToast("err", this._t("panel.toast_name_required")); return; }
+    const target = Math.max(0, Math.round(Number(d.target) || 0));
+    const payload = { type: "taskmate/give_jar/save_cause", name, icon: String(d.icon || "").trim(), target };
+    if (d.id) payload.cause_id = d.id;
+    const { ok, err } = await this._callWS(payload);
+    if (!ok) { this._showToast("err", this._t("panel.toast_save_failed", { error: err })); return; }
+    this._closeDialog(true);
+    await this._fetchState();
+    this._showToast("ok", this._t("panel.givejar_saved"));
+  }
+
   _num(v, fallback = 0) {
     const n = Number(v);
     return Number.isFinite(n) ? n : fallback;
@@ -21148,6 +22169,8 @@ class TaskMatePanel extends HTMLElement {
       .tm-pill-timelock ha-icon { --mdc-icon-size: 13px; vertical-align: -2px; }
       .tm-pill-jackpot { background: var(--tm-gold-soft);     color: var(--tm-gold);        border-color: color-mix(in srgb, var(--tm-gold), transparent 75%); }
       .tm-pill-muted   { background: var(--tm-surface-2);     color: var(--tm-text-muted);  border-color: var(--tm-border); }
+      .tm-house-ctl { display: inline-flex; align-items: center; gap: 12px; flex-shrink: 0; }
+      .tm-house-color { width: 44px; height: 44px; padding: 4px; border: 1px solid var(--tm-border); border-radius: 10px; background: var(--tm-surface-0); cursor: pointer; }
       .tm-tour-speaker { padding: 12px 20px 4px; }
       .tm-tour-kids { padding: 8px 20px 0; }
       .tm-tour-kids h4 { margin: 8px 0 4px; font-size: 13px; font-weight: 600; }
@@ -21170,6 +22193,18 @@ class TaskMatePanel extends HTMLElement {
       .tm-quest-step-row { display: flex; align-items: center; gap: 8px; }
       .tm-quest-step-num { width: 22px; height: 22px; flex: 0 0 22px; display: inline-flex; align-items: center; justify-content: center; border-radius: 999px; background: var(--tm-accent-soft); color: var(--tm-accent-text); font-size: 12px; font-weight: 600; }
       .tm-quest-step-name { flex: 1; font-size: 13px; }
+      .tm-myst-rows { display: flex; flex-direction: column; gap: 6px; }
+      .tm-myst-row { display: grid; grid-template-columns: minmax(0, 1fr) 76px 86px auto; gap: 6px; align-items: center; }
+      .tm-myst-row .tm-input { min-width: 0; width: 100%; }
+      .tm-myst-head { font-size: 12px; font-weight: 600; color: var(--tm-text-muted); }
+      .tm-myst-head span { min-width: 0; overflow-wrap: anywhere; }
+      @media (max-width: 520px) {
+        /* A phone has no room for four columns: the name takes its own line. */
+        .tm-myst-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; }
+        .tm-myst-row > :first-child { grid-column: 1 / -1; }
+        .tm-myst-head > :first-child { display: none; }
+        .tm-myst-row:not(.tm-myst-head) { padding-bottom: 6px; }
+      }
       .tm-avatar-rows { display: flex; flex-direction: column; gap: 10px; }
       .tm-avatar-row { display: flex; align-items: center; gap: 8px; }
       .tm-avatar-row-fields { flex: 1; display: grid; grid-template-columns: 1fr 1.5fr 1.3fr 0.6fr; gap: 6px; align-items: center; }
@@ -21831,6 +22866,9 @@ class TaskMatePanel extends HTMLElement {
         display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden;
       }
       .tm-child-note-lbl { font-weight: 600; }
+      .tm-handover-list { display: flex; flex-direction: column; gap: 10px; }
+      .tm-handover-row { display: flex; align-items: flex-start; gap: 12px; }
+      .tm-handover-body { flex: 1; min-width: 0; }
       .tm-heat-wrap { display: flex; flex-wrap: wrap; gap: 18px 28px; margin-top: 12px; align-items: flex-start; }
       .tm-heat-name { font-weight: 600; margin-bottom: 6px; display: flex; flex-direction: column; gap: 2px; }
       .tm-heat-grid { display: grid; grid-template-columns: repeat(7, 16px); gap: 3px; }
@@ -22864,6 +23902,8 @@ class TaskMatePanel extends HTMLElement {
         .tm-lib-edit { min-height: 36px; }
         .tm-dialog-body .tm-field-row { grid-template-columns: 1fr; }
         .tm-setting-row { grid-template-columns: 1fr; gap: 6px; padding: 12px 16px; }
+        .tm-outgoing .tm-chip-row { padding: 0 16px 12px; }
+        .tm-outgoing-example { margin: 0 16px 12px; }
         .tm-section-head, .tm-setting-row { padding-inline-start: 16px; padding-inline-end: 16px; }
         .tm-timeline-row { grid-template-columns: 1fr auto; }
         .tm-timeline-time, .tm-timeline-icon { display: none; }
@@ -22911,6 +23951,8 @@ class TaskMatePanel extends HTMLElement {
       .tm-topbar .tm-crumbs strong { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
       .tm-notif-parent-name { flex: 1; min-width: 60px; background: transparent; border: none; color: inherit; font-size: 14px; font-weight: 500; }
       .tm-ics-url { width: 100%; font-family: monospace; font-size: 12px; padding: 6px; margin-bottom: 8px; }
+      .tm-outgoing .tm-chip-row { padding: 0 20px 14px; }
+      .tm-outgoing-example { margin: 0 20px 14px; padding: 8px 10px; border-radius: 8px; background: var(--secondary-background-color); font-family: monospace; font-size: 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
       .tm-search-btn {
         flex: 1 1 auto; max-width: 420px; margin: 0 auto;
         display: flex; align-items: center; gap: 8px;
@@ -23013,6 +24055,26 @@ class TaskMatePanel extends HTMLElement {
       .tm-kid-text { display: flex; flex-direction: column; min-width: 0; }
       .tm-kid-sick-on { color: var(--info-color, #039be5); background: color-mix(in srgb, var(--info-color, #039be5) 14%, transparent); }
       .tm-pill-info { background: color-mix(in srgb, var(--info-color, #039be5) 14%, transparent); color: var(--info-color, #039be5); }
+      /* Home and away (Children page). Here and away differ by icon and word, never by colour alone. */
+      .tm-pill-away { background: color-mix(in srgb, #8e44ad 16%, transparent); color: var(--tm-text); --mdc-icon-size: 14px; }
+      .tm-ha-btn-on { border-color: #8e44ad; }
+      .tm-ha-open ha-icon { --mdc-icon-size: 16px; vertical-align: -3px; margin-inline-end: 4px; }
+      .tm-ha-two { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0 12px; }
+      .tm-ha-sec { margin: 14px 0 6px; font-size: 13px; font-weight: 700; }
+      .tm-ha-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+      .tm-ha-day { min-width: 0; min-height: 52px; padding: 6px 0; border-radius: 10px; border: 2px solid var(--tm-border); background: var(--tm-surface-0); color: var(--tm-text); font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; --mdc-icon-size: 18px; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+      .tm-ha-day span { max-width: 100%; overflow: hidden; text-overflow: clip; white-space: nowrap; }
+      .tm-ha-day.tm-ha-away { background: color-mix(in srgb, #8e44ad 22%, var(--tm-surface-0)); border-color: #8e44ad; }
+      .tm-ha-day.tm-ha-here { background: color-mix(in srgb, var(--info-color, #039be5) 14%, var(--tm-surface-0)); border-color: color-mix(in srgb, var(--info-color, #039be5) 60%, var(--tm-border)); }
+      .tm-ha-day:focus-visible, .tm-ha-x:focus-visible { outline: 3px solid var(--tm-accent); outline-offset: 2px; }
+      .tm-ha-legend { margin: 10px 0 0; font-size: 12.5px; color: var(--tm-text-muted); display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+      .tm-ha-legend .tm-pill { --mdc-icon-size: 14px; color: var(--tm-text); }
+      .tm-ha-swaps { list-style: none; margin: 0 0 8px; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+      .tm-ha-swaps li { display: flex; align-items: center; gap: 8px; padding-block: 6px; padding-inline: 10px 6px; border: 1px solid var(--tm-border); border-radius: 10px; font-size: 13px; }
+      .tm-ha-swaps li span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+      .tm-ha-x { flex: none; min-width: 36px; min-height: 36px; }
+      .tm-ha-add { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+      .tm-ha-add .tm-input { flex: 1 1 150px; min-width: 0; }
       .tm-help-card { border-inline-start: 4px solid var(--warning-color, #ffa600); }
       .tm-owed-card { border-inline-start: 4px solid #8e44ad; }
       /* Reward extras: pictures, ratings, vouchers */
@@ -23068,6 +24130,13 @@ class TaskMatePanel extends HTMLElement {
       .tm-petshop-cat .tm-toolbar { flex-wrap: wrap; gap: 8px; }
       .tm-petshop-tools { display: flex; gap: 8px; flex-wrap: wrap; }
       .tm-petshop-emoji { font-size: 1.25rem; }
+      .tm-boss { margin-bottom: 20px; }
+      .tm-boss-emoji { font-size: 1.6rem; line-height: 1; }
+      .tm-boss-hp { height: 12px; margin: 12px 0 6px; border-radius: 6px; overflow: hidden; background: var(--tm-chip-bg, rgba(127,127,127,.18)); }
+      .tm-boss-hp i { display: block; height: 100%; background: var(--error-color, #c0392b); }
+      .tm-givejar .tm-petshop-acts { align-items: center; flex-wrap: wrap; gap: 6px; }
+      .tm-givejar-log { margin: 6px 0 4px; padding-inline-start: 18px; display: flex; flex-direction: column; gap: 4px; font-size: .9rem; }
+      .tm-givejar-log ha-icon { --mdc-icon-size: 18px; }
       .tm-petshop-swatch { display: inline-block; width: 12px; height: 12px; border-radius: 50%; vertical-align: middle; margin-inline-start: 6px; border: 1px solid var(--divider-color); }
       .tm-petshop-pendings { display: flex; flex-direction: column; gap: 8px; flex: 1; min-width: 0; }
       .tm-petshop-pending { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; border: 1px solid var(--divider-color); border-radius: 10px; padding: 8px 12px; }

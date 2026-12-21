@@ -25,6 +25,7 @@ This is the main sensor. Its `extra_state_attributes` contain everything most ca
 | `points_name` | string | Customisable points currency name |
 | `points_icon` | string | MDI icon string |
 | `card_design` | string | (v4.1.0) Global default [card design style](Card-Design-Styles.md) — `classic` / `playroom` / `console` / `cleanpro` / `accessible` (default `classic`); cards apply it when they have no per-card override |
+| `give_jar` | object | Only while the [give jar](Give-Jar.md) is switched on. `causes` (each `id`, `name`, `icon`, `total`, plus `matched`, `target` and `by` — a `{child_id: points}` map — when they apply), `match` (the match rate in %, when above 0) and `given` (everything the family has given so far, when above 0) |
 | `children` | list | Per-child objects (see below) |
 | `chores` | list | Per-chore objects |
 | `rewards` | list | Per-reward objects (see below) |
@@ -34,8 +35,10 @@ This is the main sensor. Its `extra_state_attributes` contain everything most ca
 | `time_boundaries` | dict | Legacy fixed time-window map (`morning_start`/`morning_end`/…) in `HH:MM` |
 | `time_periods` | list | (v4.0+) Custom time-of-day periods — each `id`, `label`, `start`, `end`, `icon`. See [Settings](Settings.md#custom-time-of-day-periods-v400) |
 | `vacation_active` / `vacation_name` / `vacation_end` | bool / string | (v4.0+) Active [vacation period](Vacation-Mode.md) state |
+| `green_now` | bool | Is the family's [green bonus](Green-Bonus.md) source green right now. Only present while a source is chosen in Settings |
 | `vacation_periods` | list | (v4.0+) All configured vacation periods (`id`, `name`, `start`, `end`) |
 | `family_goal` | object | (v4.4.0) Shared co-op [family goal](Family-Goals.md) state (`enabled`, `name`, `target`, `progress`, `reward`, `achieved`) |
+| `boss` | object | Only while a [boss week](Boss-Week.md) boss exists: `id`, `name`, `emoji`, `status` (`upcoming` / `active` / `won` / `escaped`), `health`, `damage`, `remaining`, `start`, `end`, `starts_at`, `ends_at`, `hits` (up to 5 of `child_id`, `chore`, `points`), and when set `prize_points`, `prize_text`, `include_adults`, `ended_at` |
 | `season_month` | string | (v4.4.0) Current leaderboard season month, `YYYY-MM`. See [Leaderboard Seasons](Leaderboard-Seasons.md) |
 | `season_champions` | list | (v4.4.0) Past monthly leaderboard champions (newest first, up to 12) |
 | `companion_entities` | dict | (v6.1.0) Where each companion sensor really lives: role (`chores`, `rewards`, `activity`, `bounties`, `auctions`, `chore_board`, …) → entity ID. Cards use it to find sensors that Home Assistant created with an area prefix or that you renamed. Not recorded in history |
@@ -85,6 +88,7 @@ This is the main sensor. Its `extra_state_attributes` contain everything most ca
 | `help` | list | (v7.0.0) Chore IDs with an open [help request](Help-Requests.md). Present only when there is one |
 | `mood_today` | string | (v7.0.0) Today's [mood](Mood-Check-In.md) (`great` / `good` / `ok` / `sad` / `upset`), once the child has said |
 | `sick_today` | bool | (v7.0.0) `true` on a [sick day](Sick-Days.md). Present only then |
+| `away_today` | string / bool | On a scheduled [away day](Home-and-Away.md): the date the child is next home (`"2026-12-25"`), or `true` when that is more than two months off. Present only then |
 | `pet` | object | (v7.0.0) The child's [virtual pet](Virtual-Pets.md) (`adopted`, `name`, `species`, `stage`, `mood`, `xp`, `accessories`, …). Present only while pets are on |
 | `weekly_goal` | object | (v7.0.0) The child's [weekly goal](Weekly-Goals.md) (`target`, `bonus`, `earned`, `reached`). Present only while weekly goals are on |
 | `redemptions` | list | (v7.0.0) Open [make-it-right](Make-It-Right-Penalties.md) offers (`id`, `chore_id`, `chore_name`, `penalty_name`, `points`, `expires`). Present only when there is one |
@@ -95,6 +99,7 @@ This is the main sensor. Its `extra_state_attributes` contain everything most ca
 | `praise` | list | Today's [praise notes](Praise-Notes.md), newest first, up to 3 (`chore_name`, `note`, `by`) |
 | `penalty_warnings` | list | [Penalty warnings](Penalty-Warnings.md) given this period and not yet spent (`penalty_id`, `name`, `points`) |
 | `sibling_checks` | list | Siblings' chores this child may [check](Sibling-Checks.md), up to 5 (`completion_id`, `child_id`, `child_name`, `chore_name`, `completed_at`, `photo`) |
+| `loan` | object | The child's [points loan](Points-Loans.md), only while loans are on and the child has asked for one or owes points: `status` (`pending` / `open`), `amount`, `reward_id`, `reward_name`, and on an open loan `owed` plus `last_points` / `last_repaid` after a repayment |
 | `personal_bests` | object | (v7.1.0) The child's [records](Personal-Bests.md): one object per record key (`value`, `date`, plus `previous` on a record beaten today) and `new_today`, the keys beaten today. Present once there is a record |
 
 > Full field-by-field tables for `quests`, `challenges`, and `avatar_options` are in the [Sensor Reference](Sensor-Reference.md#children-array).
@@ -123,6 +128,7 @@ This is the main sensor. Its `extra_state_attributes` contain everything most ca
 | `is_available` | bool | `true` when not sold out and not expired |
 | `days_until_expiry` | int \| null | Days remaining until expiry (`null` if no expiry set) |
 | `streak_freeze` | bool | (v6.0.0) `true` on a **Streak freeze** reward. Only present when set |
+| `mystery` | object | [Mystery box](Mystery-Box-Rewards.md) rewards only. `count` is how many prizes can be won; `empty: true` replaces it when none can (and `is_available` is then `false`). `prizes` (a list of `name`, `tier` and, for points back, `points`) is only present when the parent chose to show children what is inside; `tier` is `common`, `rare` or `very_rare`. The chances themselves are never in the sensor |
 
 ### `chores[]` entries
 
@@ -157,6 +163,8 @@ This is the main sensor. Its `extra_state_attributes` contain everything most ca
 | `timed_max_daily_minutes` | int | Daily cap in minutes; 0 = unlimited (timed chores) |
 | `bonus_subtasks` | list[dict] | Embedded subtasks — each has `id`, `name`, `points`, `description` |
 | `require_availability` | bool | Skip unavailable children in rotation |
+| `handover` | bool | `true` on a rotating or first-come chore with [handover notes](Handover-Notes.md) on; left out otherwise |
+| `handover_note` | object | The note waiting on the chore, `{text, from}` (`from` is the writer's child ID); only while a note is waiting |
 | `manual_start_child_id` | string | Forced rotation start child ID (if set) |
 | `publish_calendar_entities` | list[string] | HA calendar entity IDs for publishing |
 | `team` | object | (v6.0.0) [Teamwork chores](Teamwork-Chores.md) only: `size`, `joined` (child IDs), `split` |
@@ -180,12 +188,13 @@ This is the main sensor. Its `extra_state_attributes` contain everything most ca
 | `reward_icon` | string | MDI icon |
 | `cost` | int | Points cost |
 | `claimed_at` | string | ISO datetime |
+| `prize` | object | [Mystery box](Mystery-Box-Rewards.md) claims only: the prize that was drawn, as `name` and (for points back) `points`. `reward_name` on such a claim reads `Box name: Prize name` |
 
 ## `sensor.taskmate_pending_approvals`
 
 **State**: total pending (chores + claims).
 
-Attributes include `pending_chore_completions`, `pending_reward_claims`, `pending_mandatory_misses` (count), `chore_completions` (enriched list; a finished [bounty](Bounty-Board.md) carries `bounty_id`), `reward_claims` (enriched list; a [wish](Wishlist.md) being redeemed appears here like a reward), `quality_rating` (v6.0.0, present only while [quality ratings](Quality-Ratings.md) are on — `multipliers` for ★, ★★, ★★★), (v7.0.0) `quantity` / `quantity_unit` and a signed `reference_image_url` on chore completions where the chore has them ([Quantity Chores](Quantity-Chores.md), [Reference Photos](Reference-Photos.md)), and `mandatory_misses` (enriched list of [mandatory-miss](Mandatory-Chores.md) review items — each has `id`, `chore_id`, `child_id`, `chore_name`, `child_name`, `due_date`, `period_id`, `penalty_points`, `postpone_count`, `created_at`), and, only while one is pending, `pending_swap_requests` (count) and `swap_requests` ([chore swap](Chore-Swaps.md) requests — each has `request_id`, `child_id`, `child_name`, `chore_id`, `chore_name`, `requested_at`, plus `from_child_id` / `from_child_name` when someone holds the turn). Pending swaps count towards the sensor's state. Likewise, only while one is waiting, `pending_wish_requests` (count) and `wish_requests` (new [wishes](Wishlist.md) — each has `wish_id`, `child_id`, `child_name`, `wish_name`, `target`, `requested_at`, plus `link` / `image_url` when the child added them), oldest first; they count towards the state too, and towards `binary_sensor.taskmate_has_pending_approvals`. Only while the [real-money ledger](Allowance.md#real-money-ledger) is on, `money_owed` (`currency`, and `children`: each with `child_id`, `child_name` and `owed` as a number such as `12.5`) for the Parent Dashboard card's Owed line. See [Sensor Reference](Sensor-Reference.md#sensortaskmate_pending_approvals) and [Mandatory Chores](Mandatory-Chores.md).
+Attributes include `pending_chore_completions`, `pending_reward_claims`, `pending_mandatory_misses` (count), `chore_completions` (enriched list; a finished [bounty](Bounty-Board.md) carries `bounty_id`), `reward_claims` (enriched list; a [wish](Wishlist.md) being redeemed appears here like a reward), `quality_rating` (v6.0.0, present only while [quality ratings](Quality-Ratings.md) are on — `multipliers` for ★, ★★, ★★★), (v7.0.0) `quantity` / `quantity_unit` and a signed `reference_image_url` on chore completions where the chore has them ([Quantity Chores](Quantity-Chores.md), [Reference Photos](Reference-Photos.md)), and `mandatory_misses` (enriched list of [mandatory-miss](Mandatory-Chores.md) review items — each has `id`, `chore_id`, `child_id`, `chore_name`, `child_name`, `due_date`, `period_id`, `penalty_points`, `postpone_count`, `created_at`), and, only while one is pending, `pending_swap_requests` (count) and `swap_requests` ([chore swap](Chore-Swaps.md) requests — each has `request_id`, `child_id`, `child_name`, `chore_id`, `chore_name`, `requested_at`, plus `from_child_id` / `from_child_name` when someone holds the turn). Pending swaps count towards the sensor's state. Likewise, plus `from_child_id` / `from_child_name` when someone holds the turn). Pending swaps count towards the sensor's state. Only while a [points loan](Points-Loans.md) request is waiting, `pending_loan_requests` (count) and `loan_requests` (each has `child_id`, `child_name`, `amount`, `requested_at`, plus `reward_name`); they count towards the state too. Likewise, only while one is waiting, `pending_wish_requests` (count) and `wish_requests` (new [wishes](Wishlist.md) — each has `wish_id`, `child_id`, `child_name`, `wish_name`, `target`, `requested_at`, plus `link` / `image_url` when the child added them), oldest first; they count towards the state too, and towards `binary_sensor.taskmate_has_pending_approvals`. Only while the [real-money ledger](Allowance.md#real-money-ledger) is on, `money_owed` (`currency`, and `children`: each with `child_id`, `child_name` and `owed` as a number such as `12.5`) for the Parent Dashboard card's Owed line. See [Sensor Reference](Sensor-Reference.md#sensortaskmate_pending_approvals) and [Mandatory Chores](Mandatory-Chores.md)., and towards `binary_sensor.taskmate_has_pending_approvals`. See [Sensor Reference](Sensor-Reference.md#sensortaskmate_pending_approvals) and [Mandatory Chores](Mandatory-Chores.md).
 
 ## Per-child sensors
 
@@ -207,7 +216,7 @@ The overview sensor's heavy data has been split across companion sensors to stay
 |--------|-------|----------------|
 | `sensor.taskmate_chores` | Chore count | `chores`, `todays_completions`, and `school_holidays` once [School Terms](School-Terms.md) are in use |
 | `sensor.taskmate_chore_availability` | Available chore/child pairs | `chore_availability` (matrix `{chore_id: {child_id: bool}}`) |
-| `sensor.taskmate_rewards` | Reward count | `rewards`, `pending_reward_claims`, `pool_allocations`, (v7.0.0) `raffles` — open [raffles](Raffles.md) and those finished in the last day. Not recorded in history |
+| `sensor.taskmate_rewards` | Reward count | `rewards`, `pending_reward_claims`, `pool_allocations`, `loans` (`max`, `share`; only while [points loans](Points-Loans.md) are on), (v7.0.0) `raffles` — open [raffles](Raffles.md) and those finished in the last day. Not recorded in history |
 | `sensor.taskmate_activity` | All-time completion count | `recent_completions` (max 35), `recent_transactions` (max 20), `career_score_history`, `photo_gallery` (v4.4.0, max 40) |
 | `sensor.taskmate_incentives` | Penalty + bonus count | `penalties`, `bonuses`, `task_groups` |
 | `sensor.taskmate_bounties` | Open bounty count | (v6.0.0) `bounties` — the [bounty board](Bounty-Board.md): live bounties plus the last 24 hours' completed ones |

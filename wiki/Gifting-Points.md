@@ -32,6 +32,7 @@ The amount moves from the sender's spendable balance to the recipient's spendabl
 | **Maximum amount** | 10,000 per gift |
 | **Same child** | A child cannot gift to themselves — the gift is rejected |
 | **Insufficient balance** | If the sender doesn't have enough spendable points, the gift is rejected with an error |
+| **Open loan** | A child who still owes points on a [points loan](Points-Loans.md) cannot gift until it is paid back or forgiven |
 
 ---
 
@@ -60,5 +61,6 @@ On success a `taskmate_points_gifted` event is fired with `from_child_id`, `from
 ## Related
 
 - [Points Economy](Points-Economy.md) — automatic point mechanics
+- [Give Jar](Give-Jar.md) — children giving their own points to a cause
 - [Children](Children.md) — managing children and their balances
 - [Services](Services.md) — full service-call reference

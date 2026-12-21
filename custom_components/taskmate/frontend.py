@@ -58,6 +58,8 @@ CARDS: Final = [
     "taskmate-recap-card.js",
     "taskmate-chore-board-card.js",
     "taskmate-raffle-card.js",
+    "taskmate-boss-card.js",
+    "taskmate-give-jar-card.js",
     "taskmate-pet-card.js",
     "taskmate-personal-bests-card.js",
     "taskmate-heatmap-card.js",

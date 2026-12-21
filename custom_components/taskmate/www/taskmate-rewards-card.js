@@ -57,6 +57,7 @@ class TaskMateRewardsCard extends LitElement {
       _loading: { type: Object },
       _selectedChildId: { type: String },
       _pendingClaim: { type: Object },
+      _loanAsk: { type: String },
     };
   }
 
@@ -74,6 +75,8 @@ class TaskMateRewardsCard extends LitElement {
     this._loading = {};
     this._selectedChildId = null;
     this._pendingClaim = null;
+    // Points loans: the reward whose "Ask to borrow?" strip is open.
+    this._loanAsk = "";
   }
 
   /** A backend error in the user's language (see __taskmate_error_text in taskmate-localize.js). */
@@ -662,6 +665,31 @@ class TaskMateRewardsCard extends LitElement {
       .reward-pic { width: 64px; height: 64px; border-radius: 12px; object-fit: cover; display: block; margin-bottom: 6px; }
       .limit-label { display: flex; align-items: center; gap: 4px; font-size: 0.8rem; font-weight: 600; color: var(--secondary-text-color, #727272); margin-top: 6px; }
       .limit-label ha-icon { --mdc-icon-size: 14px; }
+
+      /* Mystery box: label, optional prize list, and the prize a claim won.
+         The reveal plays once and stops: nothing here loops (old iPads). */
+      .tm-myst { margin-top: 6px; display: flex; flex-direction: column; gap: 4px; text-align: start; }
+      .tm-myst-label { font-size: 0.75rem; font-weight: 800; color: #d35400; }
+      .tm-myst-count, .tm-myst-empty { font-size: 0.8rem; font-weight: 600; color: var(--secondary-text-color, #727272); overflow-wrap: anywhere; }
+      .tm-myst-empty { color: var(--error-color, #d32f2f); }
+      .tm-myst-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 3px; }
+      .tm-myst-list li { display: flex; align-items: center; gap: 6px; font-size: 0.8rem; }
+      .tm-myst-name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+      .tm-myst-pts { font-weight: 700; white-space: nowrap; }
+      .tm-myst-pts ha-icon { --mdc-icon-size: 1em; vertical-align: -0.12em; }
+      .tm-myst-tier { flex: none; padding: 1px 8px; border-radius: 999px; font-size: 0.7rem; font-weight: 700;
+        background: rgba(127, 127, 127, 0.18); color: var(--primary-text-color); }
+      .tm-myst-tier.tm-myst-rare { background: rgba(243, 156, 18, 0.22); }
+      .tm-myst-tier.tm-myst-very_rare { background: rgba(155, 89, 182, 0.24); }
+      .tm-myst-won { padding: 6px 10px; border-radius: 10px; font-size: 0.9rem; font-weight: 800; overflow-wrap: anywhere;
+        background: rgba(46, 204, 113, 0.16); color: var(--primary-text-color);
+        animation: tm-myst-reveal 0.45s ease-out 1 both; }
+      @keyframes tm-myst-reveal {
+        from { opacity: 0; transform: scale(0.85); }
+        to { opacity: 1; transform: scale(1); }
+      }
+      @media (prefers-reduced-motion: reduce) { .tm-myst-won { animation: none; } }
+      .tm-myst-confirm { margin: 0 0 12px; font-size: 0.85rem; font-weight: 600; color: var(--secondary-text-color, #727272); }
       .gift-picker { margin: 12px 0 4px; text-align: start; }
       .gift-picker-title { font-weight: 700; font-size: 0.9rem; margin-bottom: 6px; }
       .gift-picker-opts { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -1100,6 +1128,43 @@ class TaskMateRewardsCard extends LitElement {
       .rw-foot { gap: 8px; flex-wrap: wrap; }
       .rw-status { font-size: 12px; white-space: nowrap; }
       .rw-status-good { color: var(--tmd-good); font-weight: 800; }
+
+      /* Points loans: one set of rules for the classic and the designed card. */
+      .tm-loan-btn {
+        margin-top: 6px; padding: 5px 10px; border-radius: 999px; cursor: pointer;
+        font: inherit; font-size: 0.78rem; font-weight: 700; line-height: 1.2;
+        border: 1px solid #8e44ad; background: transparent; color: #8e44ad;
+        align-self: flex-start;
+      }
+      .tm-loan-btn.solid { background: #8e44ad; color: #fff; }
+      .tm-loan-btn.plain { border-color: var(--tmd-border, var(--divider-color, #ccc)); color: inherit; }
+      .tm-loan-btn:disabled { opacity: 0.5; cursor: default; }
+      .tm-loan-ask {
+        margin-top: 6px; padding: 8px 10px; border-radius: 10px;
+        border: 1px solid #8e44ad; font-size: 0.8rem; line-height: 1.35;
+        white-space: normal; overflow-wrap: anywhere;
+      }
+      .tm-loan-ask b { display: block; }
+      .tm-loan-ask .tm-loan-acts { display: flex; gap: 8px; flex-wrap: wrap; }
+      .tm-loan-strip {
+        margin: 8px 16px 0; padding: 8px 12px; border-radius: 10px;
+        font-size: 0.82rem; line-height: 1.35; overflow-wrap: anywhere;
+        border: 1px solid var(--tmd-border, var(--divider-color, #ddd));
+        background: var(--tmd-surface-2, var(--secondary-background-color, #f5f5f5));
+        color: var(--tmd-text, var(--primary-text-color));
+      }
+      .tmd .tm-loan-strip { margin: 0 0 10px; }
+      .tm-loan-strip .tm-loan-head { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-weight: 700; }
+      .tm-loan-strip .tm-loan-tag {
+        padding: 1px 8px; border-radius: 999px; font-size: 0.72rem; font-weight: 700;
+        background: #f39c12; color: #3a2e26;
+      }
+      .tm-loan-strip .tm-loan-bar {
+        height: 6px; margin-top: 6px; border-radius: 999px; overflow: hidden;
+        background: var(--tmd-border, var(--divider-color, #ddd));
+      }
+      .tm-loan-strip .tm-loan-bar > i { display: block; height: 100%; background: #8e44ad; }
+      .tm-loan-strip .tm-loan-last { margin-top: 4px; opacity: 0.8; font-size: 0.76rem; }
       .rw-pool-btns { gap: 6px; flex-wrap: wrap; align-items: center; }
       .rw-pool-btns .deposit-custom { margin-inline-start: auto; gap: 6px; }
       .rw-deposit-input {
@@ -1333,6 +1398,7 @@ class TaskMateRewardsCard extends LitElement {
         ${this._renderChildTabs(this._family(children))}
 
         ${anyPoolReward && activeChild ? this._renderSpendableBanner(activeChild, pointsIcon, pointsName) : ''}
+        ${this._renderLoanStrip(activeChild, pointsName)}
 
         <div class="card-content">
           ${sortedRewards.length === 0
@@ -1473,7 +1539,9 @@ class TaskMateRewardsCard extends LitElement {
     const isExpired = reward.is_expired === true;
     const isUnavailable = isSoldOut || isExpired;
     const isTimeLocked = reward.is_time_locked === true;
-    const canClaimNow = !isUnavailable && !isTimeLocked;
+    // An empty mystery box cannot be opened; the row says why.
+    const mysteryEmpty = !!(reward.mystery && reward.mystery.empty === true);
+    const canClaimNow = !isUnavailable && !isTimeLocked && !mysteryEmpty;
     const daysUntilExpiry = (typeof reward.days_until_expiry === 'number')
       ? reward.days_until_expiry
       : null;
@@ -1498,6 +1566,7 @@ class TaskMateRewardsCard extends LitElement {
           ${hasDescription
             ? html`<div class="reward-description">${reward.description}</div>`
             : ""}
+          ${this._renderMystery(reward, childId, pointsIcon)}
 
           ${isJackpot
             ? this._renderJackpotProgress(reward, childContributions, currentStars, pointsIcon, displayCost)
@@ -1521,6 +1590,13 @@ class TaskMateRewardsCard extends LitElement {
             </div>
           ` : this._renderRejectNote(reward, childId ? relevantChild : null, 'reject-note')}
 
+          ${this._renderBorrow(reward, relevantChild, pointsName, this._loanShort({
+            child: childId ? relevantChild : null,
+            reward,
+            available: availablePoints,
+            eligible: !enablePoolMode && !hasPendingClaim && canClaimNow && !limitNext,
+          }))}
+
           ${showChildBadges && !isJackpot
             ? html`
                 <div class="assigned-children">
@@ -1540,12 +1616,12 @@ class TaskMateRewardsCard extends LitElement {
               class="claim-btn ${!canAfford || limitNext ? 'cant-afford' : ''}"
               ?disabled="${!canAfford || isLoading || !!limitNext}"
               @click="${(e) => { e.stopPropagation(); this._promptClaim(reward, relevantChild); }}"
-              title="${limitNext ? this._t('rewards.limit_again', { day: this._dayLabel(limitNext) }) : canAfford ? this._t('rewards.claim_reward') : this._t('rewards.not_enough_points')}"
+              title="${limitNext ? this._t('rewards.limit_again', { day: this._dayLabel(limitNext) }) : canAfford ? this._t(reward.mystery ? 'rewards.mystery_open' : 'rewards.claim_reward') : this._t('rewards.not_enough_points')}"
             >
               <ha-icon icon="${isLoading ? 'mdi:loading' : rewardIcon}"></ha-icon>
             </button>
           ` : html`
-            <div class="reward-icon-container ${poolNotReady ? 'not-ready' : ''}" title="${isTimeLocked ? this._timeLockLabel(reward) : (isUnavailable ? this._t('rewards.unavailable_hint') : (poolNotReady ? this._t('rewards.not_enough_points') : ''))}">
+            <div class="reward-icon-container ${poolNotReady ? 'not-ready' : ''}" title="${mysteryEmpty ? this._t('rewards.mystery_empty') : isTimeLocked ? this._timeLockLabel(reward) : (isUnavailable ? this._t('rewards.unavailable_hint') : (poolNotReady ? this._t('rewards.not_enough_points') : ''))}">
               <ha-icon icon="${rewardIcon}"></ha-icon>
             </div>
           `}
@@ -1776,12 +1852,57 @@ class TaskMateRewardsCard extends LitElement {
       : d.toLocaleDateString(...__tmDateArgs(this.hass, { day: "numeric", month: "short" }));
   }
 
+  /**
+   * Mystery box state for a reward row, or null for an ordinary reward.
+   * The draw is made by Home Assistant when the claim is made; the card only
+   * shows what the rewards sensor says. `won` is the prize on this child's
+   * waiting claim, `prizes` is only there when the parent chose to show it.
+   */
+  _mysteryInfo(reward, childId) {
+    const m = reward && reward.mystery;
+    if (!m || typeof m !== "object") return null;
+    const attrs = (window.__taskmate_attrs && window.__taskmate_attrs(this.hass, this.config?.entity))
+      || this.hass?.states?.[this.config?.entity]?.attributes || {};
+    const claim = childId
+      ? tmClaimList(attrs.pending_reward_claims).find((c) =>
+          c.reward_id === reward.id && c.child_id === childId && c.prize && c.prize.name)
+      : null;
+    return {
+      empty: m.empty === true,
+      count: Number(m.count) || 0,
+      prizes: Array.isArray(m.prizes) ? m.prizes : [],
+      won: claim ? claim.prize : null,
+    };
+  }
+
+  /** Called from the classic row AND _designRewardRow, so every design shows it. */
+  _renderMystery(reward, childId, pointsIcon) {
+    const m = this._mysteryInfo(reward, childId);
+    if (!m) return '';
+    const tier = (t) => (t === 'very_rare' || t === 'rare' ? t : 'common');
+    const pts = (n) => (Number(n) > 0
+      ? html`<span class="tm-myst-pts">+${__tmNum(this.hass, Number(n))} <ha-icon icon="${pointsIcon}"></ha-icon></span>`
+      : '');
+    return html`
+      <div class="tm-myst">
+        <div class="tm-myst-label">📦 ${this._t('rewards.mystery_label')}</div>
+        ${m.won ? html`<div class="tm-myst-won" role="status">🎉 ${this._t('rewards.mystery_won', { prize: m.won.name })} ${pts(m.won.points)}</div>` : ''}
+        ${m.empty
+          ? html`<div class="tm-myst-empty" role="note">${this._t('rewards.mystery_empty')}</div>`
+          : m.prizes.length
+            ? html`<ul class="tm-myst-list">${m.prizes.map((p) => html`
+                <li><span class="tm-myst-name">${p.name}</span>${pts(p.points)}<span class="tm-myst-tier tm-myst-${tier(p.tier)}">${this._t(`rewards.mystery_${tier(p.tier)}`)}</span></li>`)}</ul>`
+            : html`<div class="tm-myst-count">${this._t('rewards.mystery_count', { count: m.count })}</div>`}
+      </div>`;
+  }
+
   /** Brothers and sisters this reward may be bought for, when gifting is on. */
   _giftTargets(reward, buyer) {
     const attrs = (window.__taskmate_attrs && window.__taskmate_attrs(this.hass, this.config?.entity))
       || this.hass?.states?.[this.config?.entity]?.attributes || {};
     if (attrs.reward_gifting !== true || !reward || !buyer) return [];
-    if (reward.is_jackpot || reward.pool_enabled || reward.streak_freeze || this.config.enable_pool_mode === true) return [];
+    // A mystery box is opened by the child who pays for it.
+    if (reward.is_jackpot || reward.pool_enabled || reward.streak_freeze || reward.mystery || this.config.enable_pool_mode === true) return [];
     const assigned = reward.assigned_to || [];
     return this._family(attrs.children || []).filter((c) =>
       c.id !== buyer.id && !c.is_adult && (assigned.length === 0 || assigned.includes(c.id)) && !this._limitNext(reward, c.id));
@@ -1839,6 +1960,107 @@ class TaskMateRewardsCard extends LitElement {
       }
     } finally {
       this._loading = { ...this._loading, [reward.id]: false };
+      this.requestUpdate();
+    }
+  }
+
+  // ---- points loans ----------------------------------------------------
+  // Called from the classic row AND _designRewardRow, so every design offers
+  // the loan the same way. The backend works the amount out again itself.
+
+  /** `{max, share}` while loans are switched on, else null. */
+  _loanSettings() {
+    const attrs = (window.__taskmate_attrs && window.__taskmate_attrs(this.hass, this.config?.entity))
+      || this.hass?.states?.[this.config?.entity]?.attributes || {};
+    const s = attrs.loans;
+    return s && typeof s === "object" ? s : null;
+  }
+
+  /**
+   * How many points a loan for this reward would be, or 0 when none can be
+   * offered: loans off, no child in context, an adult, a loan already asked
+   * for or open, enough points already, or more than the family allows.
+   */
+  _loanShort({ child, reward, available, eligible }) {
+    const s = this._loanSettings();
+    if (!s || !eligible || !child || child.is_adult || child.loan) return 0;
+    const short = (Number(reward.cost) || 0) - Math.max(0, Number(available) || 0);
+    return short > 0 && short <= (Number(s.max) || 0) ? short : 0;
+  }
+
+  _renderBorrow(reward, child, pointsName, short) {
+    if (!short || !child) return "";
+    const isLoading = this._loading[`${reward.id}_loan`];
+    if (this._loanAsk !== reward.id) {
+      return html`<button class="tm-loan-btn" ?disabled="${isLoading}"
+        @click="${(e) => { e.stopPropagation(); this._loanAsk = reward.id; }}"
+      >${this._t('rewards.loan_borrow', { points: __tmNum(this.hass, short) })}</button>`;
+    }
+    const share = (this._loanSettings() || {}).share || 50;
+    return html`
+      <div class="tm-loan-ask" role="group">
+        <b>${this._t('rewards.loan_ask_title', { points: __tmNum(this.hass, short), points_name: pointsName })}</b>
+        ${this._t('rewards.loan_ask_body', { share: __tmNum(this.hass, share) })}
+        <div class="tm-loan-acts">
+          <button class="tm-loan-btn solid" ?disabled="${isLoading}"
+            @click="${(e) => { e.stopPropagation(); return this._handleBorrow(reward, child); }}"
+          >${this._t('rewards.loan_ask')}</button>
+          <button class="tm-loan-btn plain" ?disabled="${isLoading}"
+            @click="${(e) => { e.stopPropagation(); this._loanAsk = ""; }}"
+          >${this._t('common.cancel')}</button>
+        </div>
+      </div>`;
+  }
+
+  /** The child's own loan: asked for and waiting, or open with what is owed. */
+  _renderLoanStrip(child, pointsName) {
+    const loan = child && child.loan;
+    if (!loan || !this._loanSettings()) return "";
+    const amount = Number(loan.amount) || 0;
+    if (loan.status === "pending") {
+      return html`<div class="tm-loan-strip" role="status">🏦 ${this._t('rewards.loan_asked', {
+        points: __tmNum(this.hass, amount), points_name: pointsName,
+      })}</div>`;
+    }
+    const owed = Math.max(0, Number(loan.owed) || 0);
+    const paid = amount > 0 ? Math.min(100, Math.max(0, ((amount - owed) / amount) * 100)) : 0;
+    const lastRepaid = Number(loan.last_repaid) || 0;
+    const lastPoints = Number(loan.last_points) || 0;
+    return html`
+      <div class="tm-loan-strip" role="status">
+        <div class="tm-loan-head">
+          <span>🏦 ${this._t('rewards.loan_title', { points: __tmNum(this.hass, amount), points_name: pointsName })}</span>
+          <span class="tm-loan-tag">${this._t('rewards.loan_owes', { points: __tmNum(this.hass, owed) })}</span>
+        </div>
+        <div class="tm-loan-bar"><i style="width:${paid}%"></i></div>
+        ${lastRepaid > 0 ? html`<div class="tm-loan-last">${this._t('rewards.loan_last', {
+          points: __tmNum(this.hass, lastPoints),
+          kept: __tmNum(this.hass, Math.max(0, lastPoints - lastRepaid)),
+          repaid: __tmNum(this.hass, lastRepaid),
+        })}</div>` : ''}
+      </div>`;
+  }
+
+  async _handleBorrow(reward, child) {
+    if (!child || !reward) return;
+    const key = `${reward.id}_loan`;
+    if (this._loading[key]) return;
+    this._loading = { ...this._loading, [key]: true };
+    this.requestUpdate();
+    try {
+      await this.hass.callService("taskmate", "request_loan", { child_id: child.id, reward_id: reward.id });
+      this._loanAsk = "";
+    } catch (e) {
+      console.error("Failed to ask for a loan:", e);
+      if (this.hass && this.hass.callService) {
+        this.hass.callService("persistent_notification", "create", {
+          title: this._t('approvals.error_title'),
+          message: this._t('approvals.error_failed', { message: this._errText(e) || String(e) }),
+          notification_id: `taskmate_loan_${reward.id}`,
+        });
+      }
+    } finally {
+      this._loading = { ...this._loading, [key]: false };
       this.requestUpdate();
     }
   }
@@ -2056,7 +2278,9 @@ class TaskMateRewardsCard extends LitElement {
       reward, isJackpot, enablePoolMode, displayCost, relevantChildren, relevantChild,
       childId, currentStars, childContributions, percentage, hasPendingClaim,
       spendable, poolFull, canAfford, isSoldOut, isExpired, isUnavailable, isTimeLocked, daysUntilExpiry,
-      showClaim: !enablePoolMode && !hasPendingClaim && childId && !isUnavailable && !isTimeLocked,
+      // An empty mystery box cannot be opened; the row says why.
+      showClaim: !enablePoolMode && !hasPendingClaim && childId && !isUnavailable && !isTimeLocked
+        && !(reward.mystery && reward.mystery.empty === true),
       showPoolControls: enablePoolMode && childId && !hasPendingClaim && !isUnavailable,
     };
   }
@@ -2122,6 +2346,7 @@ class TaskMateRewardsCard extends LitElement {
         ${(anyPoolReward && activeChild) || activeChild
           ? this._designChildSelector(activeChild, pointsIcon, pointsName, design)
           : ''}
+        ${this._renderLoanStrip(activeChild, pointsName)}
         ${sortedRewards.length === 0 ? empty : html`
         <div class="rw-list ${this.config.expand_to_fit === false ? 'rw-scroll' : ''}">
           ${sortedRewards.map((r) => this._designRewardRow(r, children, pointsIcon, pointsName, design))}
@@ -2195,8 +2420,8 @@ class TaskMateRewardsCard extends LitElement {
       ? html`<button class="btn sm ${d.canAfford && !d.limitNext ? 'good' : ''}"
           ?disabled="${!d.canAfford || isLoading || !!d.limitNext}"
           @click="${(e) => { e.stopPropagation(); this._promptClaim(reward, d.relevantChild); }}"
-          title="${d.limitNext ? this._t('rewards.limit_again', { day: this._dayLabel(d.limitNext) }) : d.canAfford ? this._t('rewards.claim_reward') : this._t('rewards.not_enough_points')}"
-        >${this._t('rewards.claim_reward')}</button>`
+          title="${d.limitNext ? this._t('rewards.limit_again', { day: this._dayLabel(d.limitNext) }) : d.canAfford ? this._t(reward.mystery ? 'rewards.mystery_open' : 'rewards.claim_reward') : this._t('rewards.not_enough_points')}"
+        >${this._t(reward.mystery ? 'rewards.mystery_open' : 'rewards.claim_reward')}</button>`
       : '';
 
     const poolControls = d.showPoolControls
@@ -2241,6 +2466,7 @@ class TaskMateRewardsCard extends LitElement {
           ${costBadge}
         </div>
         ${d.hasPendingClaim ? '' : this._renderRejectNote(reward, d.childId ? d.relevantChild : null, 'rw-reject')}
+        ${this._renderMystery(reward, d.childId, pointsIcon)}
         ${bar}
         ${d.enablePoolMode && !d.isUnavailable ? this._renderMatchNote(reward, d.childId, d.currentStars, 'rw-match') : ''}
         ${d.isJackpot ? html`
@@ -2253,6 +2479,12 @@ class TaskMateRewardsCard extends LitElement {
           <span style="flex:1"></span>
           ${claimBtn}${poolControls}
         </div>
+        ${this._renderBorrow(reward, d.relevantChild, pointsName, this._loanShort({
+          child: d.childId ? d.relevantChild : null,
+          reward,
+          available: (d.relevantChild?.points || 0) - (d.relevantChild?.committed_points || 0),
+          eligible: !!d.showClaim && !d.limitNext,
+        }))}
       </div>`;
   }
 
@@ -2291,6 +2523,7 @@ class TaskMateRewardsCard extends LitElement {
               const remaining = currentPoints !== null ? currentPoints - cost : null;
               return html`
                 <div style="margin-bottom: 12px;">${this._t('rewards.confirm_body', { name: r.name })}</div>
+                ${r.mystery ? html`<div class="tm-myst-confirm">📦 ${this._t('rewards.mystery_confirm')}</div>` : ''}
                 ${currentPoints !== null ? html`
                   <div class="dialog-points-summary">
                     <div class="dialog-points-row">

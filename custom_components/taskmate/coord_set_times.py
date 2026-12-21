@@ -381,7 +381,7 @@ class SetTimesMixin:
             for child_id in self._set_time_owers(chore, day):
                 if child_id in (getattr(chore, "disabled_for", []) or []):
                     continue
-                if hasattr(self, "is_sick_day") and self.is_sick_day(child_id, day):
+                if hasattr(self, "is_child_day_off") and self.is_child_day_off(child_id, day):
                     continue
                 # Away: their chores are hidden, so nothing can be missed (#1161).
                 if hasattr(self, "_child_away") and self._child_away(child_id, day):

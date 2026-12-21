@@ -34,6 +34,7 @@ You can add chores one at a time or in bulk (multiple chores with the same setti
 | **Late Penalty** | `0` | Points subtracted when completed after the due time |
 | **Early-bird bonus: done before** | none | Optional `HH:MM` time (`early_bird_time`). Marked done before it, the chore earns the early-bird bonus. See [Early-Bird Bonus](Early-Bird-Bonus.md). |
 | **Early-bird bonus points** | `0` | The fixed bonus (`early_bird_points`), paid on approval as its own line and shown to the child as a tag until the time passes |
+| **Green bonus points** | `0` | The fixed bonus (`green_bonus_points`) for marking the chore done while electricity is green. Only shown once a green source is chosen in Settings. See [Green Bonus](Green-Bonus.md). |
 | **Daily Limit** | `1` | How many times per day this chore can be completed |
 | **Weekly Target** | `0` | How many times a *week* this must be done, on any of its days. `0` = off — see [Weekly Targets](Weekly-Targets.md) |
 | **Weekly Target Bonus** | `0` | *(v6.2.0)* Extra points paid once a week when the weekly target is reached. `0` = no bonus — see [Weekly Target Bonus](Weekly-Targets.md#weekly-target-bonus) |

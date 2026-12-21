@@ -15,10 +15,12 @@ from .const import (
     BOUNTY_STATUSES,
     CELEBRATION_STYLES,
     CHORE_STAGES,
+    HANDOVER_NOTE_MAX_LENGTH,
     MAX_CHORE_TAGS,
     TAG_ID_MAX_LENGTH,
 )
 from .errors import TaskMateError
+from .mystery_box import clean_claim_prize, clean_id_lists, clean_id_map, load_prizes
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -731,6 +733,9 @@ class Chore:
     # Off unless both are set.
     early_bird_time: str = ""
     early_bird_points: int = 0
+    # Green bonus: marked done while the family's green source says green
+    # earns green_bonus_points on top, paid on approval as its own line.
+    green_bonus_points: int = 0
     # Mandatory chores (#532): when True, a missed completion at the chore's
     # time-period end raises a parent review item (Apply Penalty / Postpone /
     # Dismiss). mandatory_penalty_points is the fixed deduction Apply Penalty applies.
@@ -766,6 +771,10 @@ class Chore:
         ""  # cached active child ID for today (computed at midnight and on create/update)
     )
     require_availability: bool = False  # When True, skip children whose availability entity says they're unavailable
+    # Handover notes: on a chore that passes between children (rotation or
+    # first-come), the one finishing may leave a short note for whoever has
+    # it next. The note itself is runtime state in storage["handover_notes"].
+    handover_notes: bool = False
     # Skip state (ephemeral: cleared at midnight when skip_date != today)
     skip_date: str = ""  # ISO date the skip applies to ("" = no active skip)
     skip_count: int = 0  # number of times skipped today; added to rotation index
@@ -882,6 +891,7 @@ class Chore:
             late_penalty=int(data.get("late_penalty", 0) or 0),
             early_bird_time=str(data.get("early_bird_time", "") or ""),
             early_bird_points=_clamp_int(data.get("early_bird_points"), 0, MAX_EARLY_BIRD_POINTS),
+            green_bonus_points=_clamp_int(data.get("green_bonus_points"), 0, MAX_GREEN_BONUS_POINTS),
             mandatory=bool(data.get("mandatory", False)),
             mandatory_penalty_points=max(0, int(data.get("mandatory_penalty_points", 0) or 0)),
             require_photo=data.get("require_photo", False),
@@ -897,6 +907,7 @@ class Chore:
             assignment_rotation_month_day=int(data.get("assignment_rotation_month_day", 1) or 1),
             assignment_current_child_id=data.get("assignment_current_child_id", ""),
             require_availability=data.get("require_availability", False),
+            handover_notes=data.get("handover_notes") is True,
             skip_date=data.get("skip_date", ""),
             skip_count=int(data.get("skip_count", 0) or 0),
             assignment_swap_child_id=data.get("assignment_swap_child_id", ""),
@@ -972,6 +983,7 @@ class Chore:
             "late_penalty": self.late_penalty,
             "early_bird_time": self.early_bird_time,
             "early_bird_points": self.early_bird_points,
+            "green_bonus_points": self.green_bonus_points,
             "mandatory": self.mandatory,
             "mandatory_penalty_points": self.mandatory_penalty_points,
             "require_photo": self.require_photo,
@@ -987,6 +999,7 @@ class Chore:
             "assignment_rotation_month_day": self.assignment_rotation_month_day,
             "assignment_current_child_id": self.assignment_current_child_id,
             "require_availability": self.require_availability,
+            "handover_notes": self.handover_notes,
             "skip_date": self.skip_date,
             "skip_count": self.skip_count,
             "assignment_swap_child_id": self.assignment_swap_child_id,
@@ -1030,6 +1043,12 @@ MAX_QUANTITY = 10000
 QUANTITY_UNIT_MAX_LENGTH = 30
 # The most an early-bird bonus can be worth.
 MAX_EARLY_BIRD_POINTS = 1000
+# The largest points loan a family can allow.
+MAX_LOAN_POINTS = 100000
+# The most a combo chain's bonus can be worth.
+MAX_COMBO_POINTS = 1000
+# The most a green bonus can be worth.
+MAX_GREEN_BONUS_POINTS = 1000
 
 
 def _clamp_int(value: Any, lo: int, hi: int) -> int:
@@ -1142,6 +1161,21 @@ class Reward:
     limit_period: str = "week"
     # An uploaded picture shown instead of the icon (/api/taskmate/image/...).
     image_url: str = ""
+    # Mystery box: the child pays the one fixed `cost` above and wins one of
+    # `mystery_prizes` ({id, name, weight, points}), drawn on the server when
+    # they claim. `mystery_show_odds` lets children see the prize list (with
+    # Common / Rare / Very rare, never the numbers). `mystery_no_repeats`
+    # gives each child every prize once before any repeats.
+    # `mystery_held` (child id -> prize id) is the prize a child has drawn
+    # but not yet paid for: a rejected claim hands the same prize back, so
+    # nobody re-rolls for free. `mystery_won` (child id -> prize ids) is the
+    # no-repeats tally. All of it is absent on an ordinary reward.
+    mystery_box: bool = False
+    mystery_prizes: list[dict[str, Any]] = field(default_factory=list)
+    mystery_show_odds: bool = False
+    mystery_no_repeats: bool = False
+    mystery_held: dict[str, str] = field(default_factory=dict)
+    mystery_won: dict[str, list[str]] = field(default_factory=dict)
     # Parent match (savings jars only): when a child's jar first holds
     # `match_pct` percent of the cost, the parents add `match_points` to the
     # jar, once. The cost itself never changes. Both 0 = no match.
@@ -1150,9 +1184,14 @@ class Reward:
     id: str = field(default_factory=generate_id)
 
     def __post_init__(self) -> None:
-        # A streak freeze or screen time belongs to the one child who bought
-        # it, so it can never be a shared jackpot.
+        # A streak freeze or screen time is granted by TaskMate itself, so it
+        # cannot also be a box of prizes.
         if self.streak_freeze or self.screen_minutes:
+            self.mystery_box = False
+        # A streak freeze or screen time belongs to the one child who bought
+        # it, so it can never be a shared jackpot. Nor can a mystery box: one
+        # child opens it and the prize is theirs.
+        if self.streak_freeze or self.screen_minutes or self.mystery_box:
             self.is_jackpot = False
         # Jackpots are inherently pooled (#552): everyone deposits into the shared
         # jar, so pool mode is always on. Enforced here so every construction path
@@ -1209,6 +1248,12 @@ class Reward:
             limit_count=_clamp_int(data.get("limit_count", 0), 0, REWARD_LIMIT_MAX),
             limit_period=_reward_limit_period(data.get("limit_period")),
             image_url=_clean_wish_image(data.get("image_url")),
+            mystery_box=bool(data.get("mystery_box", False)),
+            mystery_prizes=load_prizes(data.get("mystery_prizes")),
+            mystery_show_odds=bool(data.get("mystery_show_odds", False)),
+            mystery_no_repeats=bool(data.get("mystery_no_repeats", False)),
+            mystery_held=clean_id_map(data.get("mystery_held")),
+            mystery_won=clean_id_lists(data.get("mystery_won")),
             match_pct=_clamp_int(data.get("match_pct", 0), 0, MATCH_PCT_MAX),
             match_points=_clamp_int(data.get("match_points", 0), 0, MATCH_POINTS_MAX),
             id=data.get("id") or generate_id(),
@@ -1216,7 +1261,7 @@ class Reward:
 
     def to_dict(self) -> dict[str, Any]:
         """Convert to dictionary."""
-        return {
+        out = {
             # Only written when a match is set (see PoolAllocation.to_dict).
             **({"match_pct": self.match_pct, "match_points": self.match_points} if self.has_match else {}),
             "name": self.name,
@@ -1246,6 +1291,18 @@ class Reward:
             "image_url": self.image_url,
             "id": self.id,
         }
+        # Mystery box fields only exist on a reward that is (or was) one, so
+        # every other reward keeps the shape it always had.
+        if self.mystery_box or self.mystery_prizes:
+            out["mystery_box"] = self.mystery_box
+            out["mystery_prizes"] = [dict(p) for p in self.mystery_prizes]
+            out["mystery_show_odds"] = self.mystery_show_odds
+            out["mystery_no_repeats"] = self.mystery_no_repeats
+        if self.mystery_held:
+            out["mystery_held"] = dict(self.mystery_held)
+        if self.mystery_won:
+            out["mystery_won"] = {k: list(v) for k, v in self.mystery_won.items()}
+        return out
 
 
 @dataclass
@@ -1695,10 +1752,27 @@ class ChoreCompletion:
     # said "Looks done"; still pending = "Not yet", with their note.
     checked_by: str = ""
     check_note: str = ""
+    # The note this child left for whoever has the chore next; "" on every
+    # completion of a chore without handover notes.
+    handover_note: str = ""
     # Early-bird bonus this completion earned by being marked done before the
     # chore's early-bird time; 0 on every other completion. Paid as its own
     # line when the completion is approved, taken back when that is reversed.
     early_bird_points: int = 0
+    # Points loans: how many of this completion's points went to pay back the
+    # child's loan when it was approved; 0 on every other completion. Handed
+    # back when the approval is reversed.
+    loan_repaid: int = 0
+    # Combo chain: the chain this completion is a link of ("" = none). The
+    # link that finished the chain also carries the bonus it earned
+    # (combo_points) and whether that has been paid (combo_paid).
+    combo_id: str = ""
+    combo_points: int = 0
+    combo_paid: bool = False
+    # Green bonus this completion earned by being marked done while the green
+    # source said green; 0 on every other completion. Paid and taken back
+    # like the early-bird bonus.
+    green_bonus_points: int = 0
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> ChoreCompletion:
@@ -1735,7 +1809,13 @@ class ChoreCompletion:
             praise_by=clean_label(data.get("praise_by", ""), 60),
             checked_by=str(data.get("checked_by", "") or ""),
             check_note=clean_label(data.get("check_note", ""), PRAISE_NOTE_MAX),
+            handover_note=clean_handover_note(data.get("handover_note", "")),
             early_bird_points=_clamp_int(data.get("early_bird_points"), 0, MAX_EARLY_BIRD_POINTS),
+            loan_repaid=_clamp_int(data.get("loan_repaid"), 0, MAX_LOAN_POINTS),
+            combo_id=str(data.get("combo_id", "") or ""),
+            combo_points=_clamp_int(data.get("combo_points"), 0, MAX_COMBO_POINTS),
+            combo_paid=data.get("combo_paid") is True,
+            green_bonus_points=_clamp_int(data.get("green_bonus_points"), 0, MAX_GREEN_BONUS_POINTS),
         )
 
     def child_note_fields(self) -> dict[str, Any]:
@@ -1749,6 +1829,8 @@ class ChoreCompletion:
             out["note"] = self.note
         if self.suggested_points:
             out["suggested_points"] = self.suggested_points
+        if self.handover_note:
+            out["handover_note"] = self.handover_note
         return out
 
     def to_dict(self) -> dict[str, Any]:
@@ -1799,8 +1881,20 @@ class ChoreCompletion:
             data["checked_by"] = self.checked_by
             if self.check_note:
                 data["check_note"] = self.check_note
+        if self.handover_note:
+            data["handover_note"] = self.handover_note
         if self.early_bird_points:
             data["early_bird_points"] = self.early_bird_points
+        if self.loan_repaid:
+            data["loan_repaid"] = self.loan_repaid
+        if self.combo_id:
+            data["combo_id"] = self.combo_id
+            if self.combo_points:
+                data["combo_points"] = self.combo_points
+                if self.combo_paid:
+                    data["combo_paid"] = True
+        if self.green_bonus_points:
+            data["green_bonus_points"] = self.green_bonus_points
         return data
 
 
@@ -1897,6 +1991,10 @@ class RewardClaim:
     recipient_id: str = ""
     # The child's 1-3 star verdict once they've had it; 0 = not rated.
     rating: int = 0
+    # Mystery box: the prize drawn when the claim was made ({id, name,
+    # points}), kept here so approval and history show what was won. None on
+    # every other claim.
+    prize: dict[str, Any] | None = None
 
     @property
     def holder_id(self) -> str:
@@ -1924,6 +2022,7 @@ class RewardClaim:
             owed_reminded_at=parse_datetime(data.get("owed_reminded_at")),
             recipient_id=str(data.get("recipient_id", "") or ""),
             rating=parse_quality_rating(data.get("rating")),
+            prize=clean_claim_prize(data.get("prize")),
         )
 
     def to_dict(self) -> dict[str, Any]:
@@ -1953,6 +2052,8 @@ class RewardClaim:
             out["recipient_id"] = self.recipient_id
         if self.rating:
             out["rating"] = self.rating
+        if self.prize:
+            out["prize"] = dict(self.prize)
         return out
 
 
@@ -2549,6 +2650,31 @@ def clean_label(value: Any, limit: int) -> str:
     """Single-line, trimmed, length-capped text for a user-supplied label."""
     text = " ".join(str(value or "").split())
     return text[:limit]
+
+
+# Characters that reorder or hide the text around them. A handover note is
+# typed by one child and read by another, so they are dropped with the control
+# characters; joiners that emoji and some scripts need are kept.
+_BIDI_CONTROLS = frozenset("\u200e\u200f\u202a\u202b\u202c\u202d\u202e\u2066\u2067\u2068\u2069")
+
+
+def clean_handover_note(value: Any) -> str:
+    """A handover note as one plain line, at most HANDOVER_NOTE_MAX_LENGTH long.
+
+    Line breaks and runs of spaces become one space; control characters and
+    text-direction overrides are removed. Over-long text is cut, not refused.
+    """
+    if not isinstance(value, str):
+        return ""
+    kept = []
+    for ch in value:
+        if ch.isspace():
+            kept.append(" ")
+        elif ch < " " or "\x7f" <= ch <= "\x9f" or ch in _BIDI_CONTROLS:
+            continue
+        else:
+            kept.append(ch)
+    return " ".join("".join(kept).split())[:HANDOVER_NOTE_MAX_LENGTH].rstrip()
 
 
 def clean_wish_link(value: Any) -> str:

@@ -96,6 +96,7 @@ from .const import (
     SERVICE_CHOOSE_AVATAR,
     SERVICE_CLAIM_BOUNTY,
     SERVICE_CLAIM_REWARD,
+    SERVICE_CLEAR_HANDOVER_NOTE,
     SERVICE_COMPLETE_BONUS_SUBTASK,
     SERVICE_COMPLETE_BOUNTY,
     SERVICE_COMPLETE_CHORE,
@@ -216,6 +217,15 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
 
+    # Outgoing events (MQTT / webhook). Listens to nothing until an admin
+    # switches it on; never let it block setup.
+    try:
+        from .outgoing_events import async_setup_outgoing_events
+
+        async_setup_outgoing_events(hass, entry.entry_id, coordinator)
+    except Exception:  # noqa: BLE001
+        _LOGGER.exception("Could not start outgoing events")
+
     # Entities of children deleted before #946 stayed in the registry. Never
     # let the sweep block setup.
     try:
@@ -246,6 +256,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Unload a config entry."""
     coordinator = hass.data[DOMAIN].get(entry.entry_id)
+    from .outgoing_events import async_unload_outgoing_events
+
+    async_unload_outgoing_events(hass, entry.entry_id)
     if coordinator:
         if hasattr(coordinator, "_unsub_mobile_action") and coordinator._unsub_mobile_action:
             coordinator._unsub_mobile_action()
@@ -647,6 +660,7 @@ async def _async_register_services(hass: HomeAssistant) -> None:
                 suggested_points=call.data.get("suggested_points", 0),
                 quantity=call.data.get("quantity", 0),
                 time_id=call.data.get("time_id", ""),
+                handover_note=call.data.get("handover_note", ""),
             )
         except ValueError as err:
             # Only genuinely bad input (unknown chore/child) raises now — expected
@@ -892,6 +906,14 @@ async def _async_register_services(hass: HomeAssistant) -> None:
             _LOGGER.error("No TaskMate coordinator available")
             return
         await coordinator.async_dismiss_mandatory_chore(call.data["miss_id"])
+
+    async def handle_clear_handover_note(call: ServiceCall) -> None:
+        """Handle clear_handover_note (a parent removes the note left on a chore)."""
+        coordinator = _get_coordinator(hass)
+        if not coordinator:
+            _LOGGER.error("No TaskMate coordinator available")
+            return
+        await coordinator.async_clear_handover_note(call.data[ATTR_CHORE_ID])
 
     async def handle_undo_transaction(call: ServiceCall) -> None:
         """Handle undo_transaction (reverse a penalty/bonus/manual/gift)."""
@@ -1491,6 +1513,9 @@ async def _async_register_services(hass: HomeAssistant) -> None:
                 vol.Optional("quantity"): vol.All(vol.Coerce(int), vol.Range(min=0, max=10000)),
                 # Which set time this ticks off; blank = the one open now.
                 vol.Optional("time_id"): cv.string,
+                # A note for whoever has the chore next; cut to length and
+                # flattened to plain text by the coordinator, never refused.
+                vol.Optional("handover_note"): cv.string,
             }
         ),
     )
@@ -1704,6 +1729,13 @@ async def _async_register_services(hass: HomeAssistant) -> None:
         SERVICE_DISMISS_MANDATORY_CHORE,
         _parent(handle_dismiss_mandatory_chore),
         schema=_miss_schema,
+    )
+
+    hass.services.async_register(
+        DOMAIN,
+        SERVICE_CLEAR_HANDOVER_NOTE,
+        _parent(handle_clear_handover_note),
+        schema=vol.Schema({vol.Required(ATTR_CHORE_ID): cv.string}),
     )
 
     hass.services.async_register(
@@ -2328,6 +2360,7 @@ def _async_unregister_services(hass: HomeAssistant) -> None:
         SERVICE_APPLY_MANDATORY_PENALTY,
         SERVICE_POSTPONE_MANDATORY_CHORE,
         SERVICE_DISMISS_MANDATORY_CHORE,
+        SERVICE_CLEAR_HANDOVER_NOTE,
         SERVICE_ADJUST_STREAK_FREEZES,
         SERVICE_READ_ALOUD,
         SERVICE_SPIN_ROULETTE,

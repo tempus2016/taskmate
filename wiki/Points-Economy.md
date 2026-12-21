@@ -104,6 +104,7 @@ Applied the wrong penalty, awarded a bonus to the wrong child, or approved a cho
 | Applied bonus (`Bonus: …`) | ✅ |
 | Manual points add / remove | ✅ |
 | Gift between children (both legs) | ✅ |
+| [Give jar](Give-Jar.md) gift | ✅ until its cause is marked as donated |
 | Chore completion / approval | ✅ — undo returns it to **pending** |
 | Weekend bonus | ❌ |
 | Streak-milestone / perfect-week bonuses | ❌ |
@@ -142,6 +143,7 @@ See [Dashboard Cards](Dashboard-Cards.md) for the Activity card and [Services](S
 
 - [Bonus Points](Bonus-Points.md) — weekend multiplier, streak milestones, perfect week
 - [Gifting Points](Gifting-Points.md) — child-to-child point transfers
+- [Points Loans](Points-Loans.md) — borrow for a reward, pay back from chores
 - [Allowance](Allowance.md) — convert points into a real-money payout
 - [Rewards](Rewards.md) — spending caps and reward stock
 - [Settings](Settings.md) — full settings reference

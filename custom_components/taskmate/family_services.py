@@ -6,7 +6,7 @@ So does ``show_pet``: a child picks which of their own pets the cards show.
 
 Kept out of ``__init__.py`` like the wishlist and inspection services. A child
 may ask for help, save screen time in their jar, log a mood, set their own weekly goal and buy raffle
-tickets for themselves (through the same linked-child gate as completing a
+tickets and give points to a cause for themselves (through the same linked-child gate as completing a
 chore); answering help, sick days and running raffles are parent actions.
 """
 
@@ -23,6 +23,7 @@ from . import authz
 from .const import DOMAIN
 from .coord_appeals import APPEAL_KINDS, APPEAL_MESSAGE_MAX, APPEAL_NOTE_MAX
 from .coord_boosts import BOOST_MAX_MINUTES, BOOST_MAX_MULTIPLIER, BOOST_MIN_MULTIPLIER, BOOST_NAME_MAX
+from .coord_give_jar import GIVE_POINTS_MAX
 from .coord_goals import WEEKLY_GOAL_MAX
 from .coord_pets import PET_FAMILY_LIMIT, PET_NAME_MAX, PET_SPECIES
 from .coord_screen_time import SCREEN_TIME_MAX_MINUTES
@@ -36,9 +37,11 @@ SERVICE_REQUEST_HELP = "request_help"
 SERVICE_ANSWER_HELP = "answer_help"
 SERVICE_LOG_MOOD = "log_mood"
 SERVICE_SET_SICK_DAY = "set_sick_day"
+SERVICE_SET_AWAY_DAY = "set_away_day"
 SERVICE_SET_WEEKLY_GOAL = "set_weekly_goal"
 SERVICE_BUY_RAFFLE_TICKETS = "buy_raffle_tickets"
 SERVICE_DRAW_RAFFLE = "draw_raffle"
+SERVICE_GIVE_POINTS = "give_points"
 SERVICE_ADOPT_PET = "adopt_pet"
 SERVICE_BUY_PET_ITEM = "buy_pet_item"
 SERVICE_EQUIP_PET_ITEM = "equip_pet_item"
@@ -54,6 +57,10 @@ SERVICE_RATE_REWARD = "rate_reward"
 SERVICE_SIBLING_CHECK = "sibling_check"
 SERVICE_SET_CHORE_REMINDER = "set_chore_reminder"
 SERVICE_RESET_FAMILY_GOAL = "reset_family_goal"
+SERVICE_REQUEST_LOAN = "request_loan"
+SERVICE_APPROVE_LOAN = "approve_loan"
+SERVICE_DECLINE_LOAN = "decline_loan"
+SERVICE_FORGIVE_LOAN = "forgive_loan"
 
 FAMILY_SERVICES: tuple[str, ...] = (
     SERVICE_MARK_REWARD_DELIVERED,
@@ -70,14 +77,20 @@ FAMILY_SERVICES: tuple[str, ...] = (
     SERVICE_ANSWER_HELP,
     SERVICE_LOG_MOOD,
     SERVICE_SET_SICK_DAY,
+    SERVICE_SET_AWAY_DAY,
     SERVICE_SET_WEEKLY_GOAL,
     SERVICE_BUY_RAFFLE_TICKETS,
     SERVICE_DRAW_RAFFLE,
+    SERVICE_GIVE_POINTS,
     SERVICE_ADOPT_PET,
     SERVICE_BUY_PET_ITEM,
     SERVICE_EQUIP_PET_ITEM,
     SERVICE_SHOW_PET,
     SERVICE_RESET_FAMILY_GOAL,
+    SERVICE_REQUEST_LOAN,
+    SERVICE_APPROVE_LOAN,
+    SERVICE_DECLINE_LOAN,
+    SERVICE_FORGIVE_LOAN,
 )
 
 Handler = Callable[[ServiceCall], Awaitable[None]]
@@ -119,6 +132,11 @@ def async_register_family_services(
     async def set_sick_day(coordinator, call):
         await coordinator.async_set_sick_day(call.data["child_id"], call.data.get("date"), call.data.get("sick", True))
 
+    async def set_away_day(coordinator, call):
+        # ``clear`` puts the day back to what the repeating pattern says.
+        away = None if call.data.get("clear") else call.data.get("away", True)
+        await coordinator.async_set_away_day(call.data["child_id"], call.data.get("date"), away)
+
     async def set_weekly_goal(coordinator, call):
         # A child's own goal is held to the self-pay rules; a parent's isn't.
         as_parent = await authz.async_context_is_parent(hass, coordinator, call.context)
@@ -126,6 +144,9 @@ def async_register_family_services(
 
     async def buy_raffle_tickets(coordinator, call):
         await coordinator.async_buy_raffle_tickets(call.data["raffle_id"], call.data["child_id"], call.data["tickets"])
+
+    async def give_points(coordinator, call):
+        await coordinator.async_give_points(call.data["child_id"], call.data["cause_id"], call.data["points"])
 
     async def adopt_pet(coordinator, call):
         await coordinator.async_adopt_pet(
@@ -146,6 +167,19 @@ def async_register_family_services(
 
     async def reset_family_goal(coordinator, call):
         await coordinator.async_reset_family_goal()
+
+    # Points loans: a child asks for themselves; the answer is a parent's.
+    async def request_loan(coordinator, call):
+        await coordinator.async_request_loan(call.data["child_id"], call.data["reward_id"])
+
+    async def approve_loan(coordinator, call):
+        await coordinator.async_approve_loan(call.data["child_id"])
+
+    async def decline_loan(coordinator, call):
+        await coordinator.async_decline_loan(call.data["child_id"])
+
+    async def forgive_loan(coordinator, call):
+        await coordinator.async_forgive_loan(call.data["child_id"])
 
     async def start_boost(coordinator, call):
         await coordinator.async_start_boost(
@@ -245,6 +279,17 @@ def async_register_family_services(
             },
         ),
         (
+            SERVICE_SET_AWAY_DAY,
+            set_away_day,
+            False,
+            {
+                vol.Required("child_id"): cv.string,
+                vol.Optional("date"): cv.date,
+                vol.Optional("away", default=True): cv.boolean,
+                vol.Optional("clear", default=False): cv.boolean,
+            },
+        ),
+        (
             SERVICE_SET_WEEKLY_GOAL,
             set_weekly_goal,
             True,
@@ -264,8 +309,28 @@ def async_register_family_services(
             },
         ),
         (SERVICE_DRAW_RAFFLE, draw_raffle, False, {vol.Required("raffle_id"): cv.string}),
+        # Give jar: a child moves their own points into one of the family's causes.
+        (
+            SERVICE_GIVE_POINTS,
+            give_points,
+            True,
+            {
+                vol.Required("child_id"): cv.string,
+                vol.Required("cause_id"): cv.string,
+                vol.Required("points"): vol.All(vol.Coerce(int), vol.Range(min=1, max=GIVE_POINTS_MAX)),
+            },
+        ),
         # Starting the family goal again (#1282) is a parent action from the card.
         (SERVICE_RESET_FAMILY_GOAL, reset_family_goal, False, {}),
+        (
+            SERVICE_REQUEST_LOAN,
+            request_loan,
+            True,
+            {vol.Required("child_id"): cv.string, vol.Required("reward_id"): cv.string},
+        ),
+        (SERVICE_APPROVE_LOAN, approve_loan, False, {vol.Required("child_id"): cv.string}),
+        (SERVICE_DECLINE_LOAN, decline_loan, False, {vol.Required("child_id"): cv.string}),
+        (SERVICE_FORGIVE_LOAN, forgive_loan, False, {vol.Required("child_id"): cv.string}),
         (
             SERVICE_START_BOOST,
             start_boost,

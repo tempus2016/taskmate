@@ -266,6 +266,10 @@
         "completed_date": {
           "name": "Erledigt am",
           "description": "Trägt die Aufgabe für einen früheren Tag ein (bis zu 7 Tage zurück, nicht heute), an dem sie erledigt, aber nicht abgehakt wurde. Nur Eltern; wird sofort genehmigt. Das Tageslimit gilt weiterhin."
+        },
+        "handover_note": {
+          "name": "Übergabenotiz",
+          "description": "Eine kurze Notiz des Kindes für das Kind, das die Aufgabe als Nächstes hat, bis zu 140 Zeichen reiner Text. Wird nur bei einer rotierenden oder „Wer zuerst kommt“-Aufgabe mit eingeschalteten Übergabenotizen verwendet."
         }
       }
     },
@@ -1359,6 +1363,16 @@
         }
       }
     },
+    "clear_handover_note": {
+      "name": "Übergabenotiz entfernen",
+      "description": "Entfernt die Notiz, die ein Kind bei einer Aufgabe für das nächste Kind hinterlassen hat. Nur für Eltern.",
+      "fields": {
+        "chore_id": {
+          "name": "Aufgaben-ID",
+          "description": "Die ID der Aufgabe, deren Notiz entfernt werden soll"
+        }
+      }
+    },
     "gift_points": {
       "name": "Punkte verschenken",
       "description": "Überträgt ausgebbare Punkte von einem Kind auf ein anderes (elterngesteuert).",
@@ -1799,6 +1813,28 @@
         }
       }
     },
+    "set_away_day": {
+      "name": "Abwesenheitstag setzen",
+      "description": "Tauscht einen Tag im „Hier und weg“-Plan eines Kindes. An einem Tag, an dem es weg ist, werden seine Aufgaben ausgeblendet, nichts gilt als verpasst und die Serie bleibt erhalten.",
+      "fields": {
+        "child_id": {
+          "name": "Kind-ID",
+          "description": "Das Kind, für das der Tag gilt"
+        },
+        "date": {
+          "name": "Datum",
+          "description": "Der Tag (Standard: heute). Von einer Woche zurück bis ein Jahr voraus."
+        },
+        "away": {
+          "name": "Weg",
+          "description": "An für weg, aus für hier."
+        },
+        "clear": {
+          "name": "Zurück zum Muster",
+          "description": "Einschalten, um den Tausch zu entfernen, damit der Tag wieder dem Muster folgt."
+        }
+      }
+    },
     "set_weekly_goal": {
       "name": "Wochenziel setzen",
       "description": "Setzt das eigene Punkteziel eines Kindes für die Woche. Wer es erreicht, bekommt einmal pro Woche den Wochenziel-Bonus. 0 löscht es.",
@@ -1838,6 +1874,24 @@
         "raffle_id": {
           "name": "Verlosungs-ID",
           "description": "Die Verlosung, die gezogen wird"
+        }
+      }
+    },
+    "give_points": {
+      "name": "Punkte spenden",
+      "description": "Ein Kind legt Punkte aus seinem Guthaben in eines der Spendenziele der Familie. Gespendete Punkte kommen nicht zurück.",
+      "fields": {
+        "child_id": {
+          "name": "Kind-ID",
+          "description": "Das Kind, das spendet"
+        },
+        "cause_id": {
+          "name": "Spendenziel-ID",
+          "description": "Das Spendenziel, für das gespendet wird"
+        },
+        "points": {
+          "name": "Punkte",
+          "description": "Wie viele Punkte gespendet werden"
         }
       }
     },
@@ -2244,6 +2298,50 @@
           "description": "Die ID der Auswahlgruppe"
         }
       }
+    },
+    "request_loan": {
+      "name": "Um ein Punkte-Darlehen bitten",
+      "description": "Ein Kind bittet darum, die Punkte zu leihen, die eine Belohnung mehr kostet, als es ausgeben kann. Ein Elternteil genehmigt oder lehnt ab. Punkte-Darlehen müssen in den Einstellungen eingeschaltet sein.",
+      "fields": {
+        "child_id": {
+          "name": "Kind-ID",
+          "description": "Das Kind, das fragt"
+        },
+        "reward_id": {
+          "name": "Prämien-ID",
+          "description": "Die Belohnung, die sich das Kind noch nicht leisten kann"
+        }
+      }
+    },
+    "approve_loan": {
+      "name": "Punkte-Darlehen genehmigen",
+      "description": "Der Darlehensanfrage eines Kindes zustimmen. Die Punkte kommen auf sein Guthaben, und ein Teil der Punkte jeder Aufgabe zahlt das Darlehen zurück.",
+      "fields": {
+        "child_id": {
+          "name": "Kind-ID",
+          "description": "Das Kind, das gefragt hat"
+        }
+      }
+    },
+    "decline_loan": {
+      "name": "Punkte-Darlehen ablehnen",
+      "description": "Die Darlehensanfrage eines Kindes ablehnen. Es ändert sich nichts.",
+      "fields": {
+        "child_id": {
+          "name": "Kind-ID",
+          "description": "Das Kind, das gefragt hat"
+        }
+      }
+    },
+    "forgive_loan": {
+      "name": "Punkte-Darlehen erlassen",
+      "description": "Erlassen, was ein Kind aus seinem Darlehen noch schuldet. Sein Guthaben ändert sich nicht.",
+      "fields": {
+        "child_id": {
+          "name": "Kind-ID",
+          "description": "Das Kind mit dem Darlehen"
+        }
+      }
     }
   },
   "entity": {
@@ -2365,6 +2463,7 @@
               "chore_auto_approved": "Aufgabe automatisch genehmigt",
               "penalty_redeemed": "Strafe wieder verdient",
               "raffle_won": "Verlosung gewonnen",
+              "points_given": "Punkte gespendet",
               "pet_evolved": "Haustier gewachsen",
               "pet_item_bought": "Haustier-Artikel gekauft",
               "reward_delivered": "Belohnung übergeben",
@@ -2475,6 +2574,24 @@
     },
     "export_range_invalid": {
       "message": "Das Von-Datum liegt nach dem Bis-Datum."
+    },
+    "outgoing_url_invalid": {
+      "message": "Die Webhook-Adresse muss mit http:// oder https:// beginnen und einen Host nennen."
+    },
+    "outgoing_url_credentials": {
+      "message": "Schreibe keinen Benutzernamen und kein Passwort in die Webhook-Adresse. Nutze stattdessen den Signaturschlüssel."
+    },
+    "outgoing_url_required": {
+      "message": "Gib eine Webhook-Adresse ein, bevor du den Webhook einschaltest."
+    },
+    "outgoing_prefix_invalid": {
+      "message": "Das Topic-Präfix darf nur Buchstaben, Ziffern, - und _ enthalten, mit / zwischen den Ebenen."
+    },
+    "outgoing_mqtt_not_set_up": {
+      "message": "Die MQTT-Integration von Home Assistant ist nicht eingerichtet, daher lässt sich MQTT nicht einschalten."
+    },
+    "outgoing_nothing_enabled": {
+      "message": "Schalte MQTT oder den Webhook ein und speichere, bevor du einen Test sendest."
     },
     "chore_not_found": {
       "message": "Aufgabe {chore_id} nicht gefunden"
@@ -2614,6 +2731,9 @@
     "backdate_sick_day": {
       "message": "{child} war {weekday, select, Monday {am Montag} Tuesday {am Dienstag} Wednesday {am Mittwoch} Thursday {am Donnerstag} Friday {am Freitag} Saturday {am Samstag} Sunday {am Sonntag} other {am {weekday}}} krank, also war keine Aufgabe fällig."
     },
+    "backdate_away_day": {
+      "message": "{child} war an diesem Tag weg, also war keine Aufgabe fällig."
+    },
     "backdate_birthday": {
       "message": "{child} hatte {weekday, select, Monday {am Montag} Tuesday {am Dienstag} Wednesday {am Mittwoch} Thursday {am Donnerstag} Friday {am Freitag} Saturday {am Samstag} Sunday {am Sonntag} other {am {weekday}}} Geburtstag, ein aufgabenfreier Tag."
     },
@@ -2731,6 +2851,36 @@
     "gift_not_enough_points": {
       "message": "Nicht genug Punkte: {child} hat {points}, Geschenk {gift}"
     },
+    "give_jar_off": {
+      "message": "Das Spendenglas ist ausgeschaltet."
+    },
+    "give_cause_not_found": {
+      "message": "Dieses Spendenziel wurde nicht gefunden."
+    },
+    "give_amount_positive": {
+      "message": "Spende mindestens 1 Punkt."
+    },
+    "give_amount_max": {
+      "message": "Du kannst höchstens {max} Punkte auf einmal spenden."
+    },
+    "give_not_enough_points": {
+      "message": "Nicht genug Punkte: {child} kann {points} spenden, nicht {give}."
+    },
+    "give_cause_name_required": {
+      "message": "Gib dem Spendenziel einen Namen."
+    },
+    "give_cause_limit": {
+      "message": "Es sind höchstens {max} Spendenziele möglich."
+    },
+    "give_cause_has_points": {
+      "message": "{name} enthält noch Punkte. Markiere es zuerst als gespendet."
+    },
+    "give_nothing_to_donate": {
+      "message": "{name} hat noch keine Punkte zum Spenden."
+    },
+    "give_undo_donated": {
+      "message": "Diese Spende wurde bereits gespendet und lässt sich nicht mehr rückgängig machen."
+    },
     "reward_jackpot_pool_short": {
       "message": "„{name}“ ist ein gemeinsamer Jackpot und der Topf ist noch nicht voll. Nötig: {cost}, gespart: {saved}"
     },
@@ -2805,6 +2955,15 @@
     },
     "reward_gift_not_giftable": {
       "message": "„{name}“ kann nicht für jemand anderen gekauft werden"
+    },
+    "mystery_box_empty": {
+      "message": "„{name}“ hat noch keine Preise zu gewinnen. Bitte ein Elternteil, welche hinzuzufügen."
+    },
+    "mystery_box_prizes_count": {
+      "message": "Eine Überraschungsbox braucht {min} bis {max} Preise."
+    },
+    "mystery_box_prize_invalid": {
+      "message": "Jeder Preis braucht einen Namen, 1 bis {max} Lose und 0 bis {max_points} Punkte zurück."
     },
     "reward_rating_stars": {
       "message": "Wähle 1 bis 3 Sterne"
@@ -2895,6 +3054,15 @@
     },
     "sick_day_range": {
       "message": "Wähle einen Tag zwischen vor einer Woche und in einem Monat."
+    },
+    "home_away_invalid": {
+      "message": "Dieser „Hier und weg“-Plan ist nicht gültig."
+    },
+    "home_away_too_many_swaps": {
+      "message": "Ein Kind kann bis zu {max} einmalige Tausche haben."
+    },
+    "home_away_swap_range": {
+      "message": "Wähle einen Tag zwischen vor einer Woche und in einem Jahr."
     },
     "trash_nothing_to_restore": {
       "message": "Nichts wiederherzustellen: Es wurde nie gelöscht oder ist endgültig entfernt"
@@ -3852,6 +4020,57 @@
     },
     "choice_set_not_found": {
       "message": "Auswahlgruppe {set_id} nicht gefunden"
+    },
+    "loans_off": {
+      "message": "Punkte-Darlehen sind ausgeschaltet"
+    },
+    "loan_children_only": {
+      "message": "Nur Kinder können Punkte leihen"
+    },
+    "loan_already_asked": {
+      "message": "{child} hat bereits um ein Darlehen gebeten"
+    },
+    "loan_already_open": {
+      "message": "{child} schuldet noch {owed} aus einem Darlehen"
+    },
+    "loan_reward_not_borrowable": {
+      "message": "„{name}“ wird aus einem Sparglas bezahlt, dafür können keine Punkte geliehen werden"
+    },
+    "loan_not_short": {
+      "message": "Für „{name}“ sind schon genug Punkte da"
+    },
+    "loan_over_max": {
+      "message": "Dafür fehlen {short} Punkte, und höchstens {max} können geliehen werden"
+    },
+    "loan_none_waiting": {
+      "message": "Von {child} wartet keine Darlehensanfrage"
+    },
+    "loan_none_open": {
+      "message": "{child} hat kein Darlehen, das erlassen werden kann"
+    },
+    "gift_loan_open": {
+      "message": "{child} muss zuerst ein Darlehen zurückzahlen"
+    },
+    "boss_already_running": {
+      "message": "{name} wird noch bekämpft. Brich den Kampf ab oder warte, bis er vorbei ist, bevor du einen neuen Boss startest."
+    },
+    "boss_not_found": {
+      "message": "Es gibt keinen Boss, der geändert werden kann. Lade die Seite neu."
+    },
+    "boss_finished": {
+      "message": "Dieser Boss ist schon erledigt. Starte stattdessen einen neuen."
+    },
+    "boss_name_required": {
+      "message": "Gib dem Boss einen Namen."
+    },
+    "boss_health_range": {
+      "message": "Die Lebenspunkte des Bosses müssen zwischen 1 und {max} liegen."
+    },
+    "boss_dates_invalid": {
+      "message": "Der letzte Tag des Bosses darf nicht vor dem ersten liegen, und keiner von beiden in der Vergangenheit."
+    },
+    "boss_too_long": {
+      "message": "Ein Boss kann höchstens {days} Tage bekämpft werden."
     }
   },
   "issues": {

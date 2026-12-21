@@ -155,6 +155,14 @@ class ReportsMixin:
         total_points = sum(e["points"] for e in by_child.values())
         total_minutes = sum(e["minutes"] for e in by_child.values())
         fair_share = 100.0 / len(children) if children else 0.0
+        # Home and away: a child who is scheduled away for part of the window
+        # is only expected to carry the days they are here, so each child's
+        # fair share follows their days at home. Untouched when nobody has a
+        # schedule in the window.
+        away_days = {c.id: self.scheduled_away_days(c.id, start, end) for c in children}
+        home_days = {cid: max(0, span - away) for cid, away in away_days.items()}
+        total_home = sum(home_days.values())
+        weighted = any(away_days.values()) and total_home > 0
 
         rows = []
         for entry in by_child.values():
@@ -163,7 +171,8 @@ class ReportsMixin:
             share_minutes = entry["minutes"] / total_minutes * 100 if total_minutes else 0.0
             # Judge on chore count: it's the closest proxy for "how much did
             # they actually have to do", independent of how a chore is priced.
-            delta = share_completions - fair_share
+            own_share = home_days[entry["id"]] / total_home * 100 if weighted else fair_share
+            delta = share_completions - own_share
             if not total_completions:
                 status = "idle"
             elif delta > FAIR_SHARE_TOLERANCE:
@@ -185,6 +194,7 @@ class ReportsMixin:
                     "delta": round(delta, 1),
                     "active_days": len(entry["active_days"]),
                     "status": status,
+                    **({"fair_share": round(own_share, 1), "away_days": away_days[entry["id"]]} if weighted else {}),
                 }
             )
 
@@ -935,7 +945,12 @@ class ReportsMixin:
         for txn in self.storage.get_points_transactions():
             points = int(getattr(txn, "points", 0) or 0)
             reason = str(getattr(txn, "reason", "") or "")
-            if points <= 0 or txn.child_id not in kids or reason.startswith("Gift from") or "refund" in reason.lower():
+            if (
+                points <= 0
+                or txn.child_id not in kids
+                or reason.startswith(("Gift from", "Loan"))
+                or "refund" in reason.lower()
+            ):
                 continue
             week = week_of(txn.created_at)
             if week is not None:

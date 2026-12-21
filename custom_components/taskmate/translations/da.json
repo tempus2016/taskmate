@@ -266,6 +266,10 @@
         "completed_date": {
           "name": "Udført den",
           "description": "Registrér pligten på en tidligere dag (op til 7 dage tilbage, ikke i dag), hvor den blev lavet men ikke krydset af. Kun forældre; godkendes med det samme. Dagens grænse gælder stadig."
+        },
+        "handover_note": {
+          "name": "Overleveringsbesked",
+          "description": "En kort besked fra barnet til den, der har pligten næste gang, op til 140 tegn ren tekst. Bruges kun på en pligt, der går på skift eller er først til mølle, og hvor overleveringsbeskeder er slået til."
         }
       }
     },
@@ -1359,6 +1363,16 @@
         }
       }
     },
+    "clear_handover_note": {
+      "name": "Fjern overleveringsbesked",
+      "description": "Fjern den besked, et barn har efterladt på en pligt til den, der har den næste gang. Kun forældre.",
+      "fields": {
+        "chore_id": {
+          "name": "Pligt-ID",
+          "description": "ID'et på den pligt, hvis besked skal fjernes"
+        }
+      }
+    },
     "gift_points": {
       "name": "Giv point i gave",
       "description": "Overfør disponible point fra ét barn til et andet (styres af forælder).",
@@ -1799,6 +1813,28 @@
         }
       }
     },
+    "set_away_day": {
+      "name": "Sæt væk-dag",
+      "description": "Byt én dag i et barns plan for hjemme og væk. På en væk-dag skjules opgaverne, intet bliver overset, og stimen holdes.",
+      "fields": {
+        "child_id": {
+          "name": "Barn-ID",
+          "description": "Barnet, dagen gælder for"
+        },
+        "date": {
+          "name": "Dato",
+          "description": "Dagen (standard i dag). Fra en uge tilbage til et år frem."
+        },
+        "away": {
+          "name": "Væk",
+          "description": "Til for væk, fra for her."
+        },
+        "clear": {
+          "name": "Tilbage til mønstret",
+          "description": "Slå til for at fjerne byttet, så dagen igen følger det gentagne mønster."
+        }
+      }
+    },
     "set_weekly_goal": {
       "name": "Sæt ugemål",
       "description": "Sæt et barns eget pointmål for ugen. Når det nås, udbetales familiens ugemålsbonus én gang om ugen. 0 fjerner det.",
@@ -1838,6 +1874,24 @@
         "raffle_id": {
           "name": "Lodtræknings-ID",
           "description": "Lodtrækningen, der skal trækkes"
+        }
+      }
+    },
+    "give_points": {
+      "name": "Giv point",
+      "description": "Et barn flytter point fra sin saldo til et af familiens formål i gavekrukken. Givne point kommer ikke tilbage.",
+      "fields": {
+        "child_id": {
+          "name": "Barn-ID",
+          "description": "Barnet, der giver"
+        },
+        "cause_id": {
+          "name": "Formåls-ID",
+          "description": "Formålet, der gives til"
+        },
+        "points": {
+          "name": "Point",
+          "description": "Hvor mange point der gives"
         }
       }
     },
@@ -2244,6 +2298,50 @@
           "description": "ID'et på valgsættet"
         }
       }
+    },
+    "request_loan": {
+      "name": "Bed om et pointlån",
+      "description": "Et barn beder om at låne de point, en belønning koster ud over det, barnet kan bruge. En forælder godkender eller afviser. Kræver at pointlån er slået til i Indstillinger.",
+      "fields": {
+        "child_id": {
+          "name": "Barn-ID",
+          "description": "Barnet, der spørger"
+        },
+        "reward_id": {
+          "name": "Belønnings-ID",
+          "description": "Belønningen, barnet endnu ikke har råd til"
+        }
+      }
+    },
+    "approve_loan": {
+      "name": "Godkend et pointlån",
+      "description": "Sig ja til et barns låneanmodning. Pointene sættes ind på barnets saldo, og en del af pointene fra hver pligt betaler lånet tilbage.",
+      "fields": {
+        "child_id": {
+          "name": "Barn-ID",
+          "description": "Barnet, der spurgte"
+        }
+      }
+    },
+    "decline_loan": {
+      "name": "Afvis et pointlån",
+      "description": "Sig nej til et barns låneanmodning. Intet ændres.",
+      "fields": {
+        "child_id": {
+          "name": "Barn-ID",
+          "description": "Barnet, der spurgte"
+        }
+      }
+    },
+    "forgive_loan": {
+      "name": "Eftergiv et pointlån",
+      "description": "Slet det, et barn stadig skylder på sit lån. Barnets saldo ændres ikke.",
+      "fields": {
+        "child_id": {
+          "name": "Barn-ID",
+          "description": "Barnet med lånet"
+        }
+      }
     }
   },
   "entity": {
@@ -2365,6 +2463,7 @@
               "chore_auto_approved": "Opgave godkendt automatisk",
               "penalty_redeemed": "Straf tjent tilbage",
               "raffle_won": "Lodtrækning vundet",
+              "points_given": "Point givet",
               "pet_evolved": "Kæledyr voksede",
               "pet_item_bought": "Kæledyrsting købt",
               "reward_delivered": "Belønning givet",
@@ -2475,6 +2574,24 @@
     },
     "export_range_invalid": {
       "message": "Fra-datoen ligger efter Til-datoen."
+    },
+    "outgoing_url_invalid": {
+      "message": "Webhook-adressen skal begynde med http:// eller https:// og angive en vært."
+    },
+    "outgoing_url_credentials": {
+      "message": "Skriv ikke brugernavn eller adgangskode i webhook-adressen. Brug signeringsnøglen i stedet."
+    },
+    "outgoing_url_required": {
+      "message": "Angiv en webhook-adresse, før du slår webhooken til."
+    },
+    "outgoing_prefix_invalid": {
+      "message": "Emnepræfikset må kun bruge bogstaver, tal, - og _, med / mellem niveauerne."
+    },
+    "outgoing_mqtt_not_set_up": {
+      "message": "Home Assistants MQTT-integration er ikke sat op, så MQTT kan ikke slås til."
+    },
+    "outgoing_nothing_enabled": {
+      "message": "Slå MQTT eller webhooken til, og gem, før du sender en test."
     },
     "chore_not_found": {
       "message": "Opgaven {chore_id} blev ikke fundet"
@@ -2614,6 +2731,9 @@
     "backdate_sick_day": {
       "message": "{child} var syg {weekday, select, Monday {i mandags} Tuesday {i tirsdags} Wednesday {i onsdags} Thursday {i torsdags} Friday {i fredags} Saturday {i lørdags} Sunday {i søndags} other {om {weekday}}}, så ingen opgaver skulle laves."
     },
+    "backdate_away_day": {
+      "message": "{child} var væk den dag, så ingen opgaver skulle laves."
+    },
     "backdate_birthday": {
       "message": "{child} havde fødselsdag {weekday, select, Monday {i mandags} Tuesday {i tirsdags} Wednesday {i onsdags} Thursday {i torsdags} Friday {i fredags} Saturday {i lørdags} Sunday {i søndags} other {om {weekday}}}, en fridag fra opgaver."
     },
@@ -2731,6 +2851,36 @@
     "gift_not_enough_points": {
       "message": "Ikke nok point: {child} har {points}, gave {gift}"
     },
+    "give_jar_off": {
+      "message": "Gavekrukken er slået fra."
+    },
+    "give_cause_not_found": {
+      "message": "Formålet blev ikke fundet."
+    },
+    "give_amount_positive": {
+      "message": "Giv mindst 1 point."
+    },
+    "give_amount_max": {
+      "message": "Du kan højst give {max} point ad gangen."
+    },
+    "give_not_enough_points": {
+      "message": "Ikke nok point: {child} har {points} at give, ikke {give}."
+    },
+    "give_cause_name_required": {
+      "message": "Giv formålet et navn."
+    },
+    "give_cause_limit": {
+      "message": "Du kan højst have {max} formål."
+    },
+    "give_cause_has_points": {
+      "message": "{name} indeholder stadig point. Markér det som doneret først."
+    },
+    "give_nothing_to_donate": {
+      "message": "{name} har ingen point at donere endnu."
+    },
+    "give_undo_donated": {
+      "message": "Denne gave er allerede doneret og kan ikke fortrydes."
+    },
     "reward_jackpot_pool_short": {
       "message": "»{name}« er en fælles jackpot, og puljen er ikke fuld. Kræver {cost}, der er sparet {saved} op"
     },
@@ -2805,6 +2955,15 @@
     },
     "reward_gift_not_giftable": {
       "message": "»{name}« kan ikke købes til en anden"
+    },
+    "mystery_box_empty": {
+      "message": "»{name}« har ingen præmier at vinde endnu. Bed en forælder om at tilføje nogle."
+    },
+    "mystery_box_prizes_count": {
+      "message": "En mysterieboks skal have {min} til {max} præmier."
+    },
+    "mystery_box_prize_invalid": {
+      "message": "Hver præmie skal have et navn, 1 til {max} lodder og 0 til {max_points} point tilbage."
     },
     "reward_rating_stars": {
       "message": "Vælg 1 til 3 stjerner"
@@ -2895,6 +3054,15 @@
     },
     "sick_day_range": {
       "message": "Vælg en dag fra en uge siden til en måned frem."
+    },
+    "home_away_invalid": {
+      "message": "Planen for hjemme og væk er ikke gyldig."
+    },
+    "home_away_too_many_swaps": {
+      "message": "Et barn kan have op til {max} enkeltbytter."
+    },
+    "home_away_swap_range": {
+      "message": "Vælg en dag fra en uge siden til et år frem."
     },
     "trash_nothing_to_restore": {
       "message": "Intet at gendanne: det blev aldrig slettet eller er ryddet væk"
@@ -3852,6 +4020,57 @@
     },
     "choice_set_not_found": {
       "message": "Valgsæt {set_id} blev ikke fundet"
+    },
+    "loans_off": {
+      "message": "Pointlån er slået fra"
+    },
+    "loan_children_only": {
+      "message": "Kun børn kan låne point"
+    },
+    "loan_already_asked": {
+      "message": "{child} har allerede bedt om et lån"
+    },
+    "loan_already_open": {
+      "message": "{child} skylder stadig {owed} på et lån"
+    },
+    "loan_reward_not_borrowable": {
+      "message": "{name} betales fra en sparekrukke, så der kan ikke lånes point til den"
+    },
+    "loan_not_short": {
+      "message": "Der er allerede point nok til {name}"
+    },
+    "loan_over_max": {
+      "message": "Der mangler {short} point, og der kan højst lånes {max}"
+    },
+    "loan_none_waiting": {
+      "message": "{child} har ingen låneanmodning, der venter"
+    },
+    "loan_none_open": {
+      "message": "{child} har intet lån at eftergive"
+    },
+    "gift_loan_open": {
+      "message": "{child} har et lån, der skal betales tilbage først"
+    },
+    "boss_already_running": {
+      "message": "{name} bliver stadig bekæmpet. Aflys kampen, eller vent til den er slut, før du starter en ny boss."
+    },
+    "boss_not_found": {
+      "message": "Der er ingen boss at rette. Genindlæs siden."
+    },
+    "boss_finished": {
+      "message": "Den boss er allerede færdig. Start en ny i stedet."
+    },
+    "boss_name_required": {
+      "message": "Giv bossen et navn."
+    },
+    "boss_health_range": {
+      "message": "Bossens liv skal være mellem 1 og {max}."
+    },
+    "boss_dates_invalid": {
+      "message": "Bossens sidste dag må ikke ligge før den første, og ingen af dem må ligge i fortiden."
+    },
+    "boss_too_long": {
+      "message": "En boss kan højst bekæmpes i {days} dage."
     }
   },
   "issues": {
