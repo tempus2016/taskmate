@@ -2298,6 +2298,50 @@
           "description": "The ID of the choice set"
         }
       }
+    },
+    "request_loan": {
+      "name": "Ask for a points loan",
+      "description": "A child asks to borrow the points a reward costs beyond what they can spend. A parent approves or declines it. Needs points loans switched on in Settings.",
+      "fields": {
+        "child_id": {
+          "name": "Child ID",
+          "description": "The child who is asking"
+        },
+        "reward_id": {
+          "name": "Reward ID",
+          "description": "The reward the child cannot afford yet"
+        }
+      }
+    },
+    "approve_loan": {
+      "name": "Approve a points loan",
+      "description": "Say yes to a child's loan request. The points go on their balance, and a share of every chore's points pays the loan back.",
+      "fields": {
+        "child_id": {
+          "name": "Child ID",
+          "description": "The child who asked"
+        }
+      }
+    },
+    "decline_loan": {
+      "name": "Decline a points loan",
+      "description": "Say no to a child's loan request. Nothing changes hands.",
+      "fields": {
+        "child_id": {
+          "name": "Child ID",
+          "description": "The child who asked"
+        }
+      }
+    },
+    "forgive_loan": {
+      "name": "Forgive a points loan",
+      "description": "Write off what a child still owes on their loan. Their balance does not change.",
+      "fields": {
+        "child_id": {
+          "name": "Child ID",
+          "description": "The child with the loan"
+        }
+      }
     }
   },
   "entity": {
@@ -2530,6 +2574,24 @@
     },
     "export_range_invalid": {
       "message": "The From date is after the To date."
+    },
+    "outgoing_url_invalid": {
+      "message": "The webhook address must start with http:// or https:// and name a host."
+    },
+    "outgoing_url_credentials": {
+      "message": "Don't put a username or password in the webhook address. Use the signing secret instead."
+    },
+    "outgoing_url_required": {
+      "message": "Enter a webhook address before switching the webhook on."
+    },
+    "outgoing_prefix_invalid": {
+      "message": "The topic prefix can only use letters, numbers, - and _, with / between levels."
+    },
+    "outgoing_mqtt_not_set_up": {
+      "message": "Home Assistant's MQTT integration isn't set up, so MQTT can't be switched on."
+    },
+    "outgoing_nothing_enabled": {
+      "message": "Switch on MQTT or the webhook and save before sending a test."
     },
     "chore_not_found": {
       "message": "Chore {chore_id} not found"
@@ -3958,6 +4020,36 @@
     },
     "choice_set_not_found": {
       "message": "Choice set {set_id} not found"
+    },
+    "loans_off": {
+      "message": "Points loans are switched off"
+    },
+    "loan_children_only": {
+      "message": "Only children can borrow points"
+    },
+    "loan_already_asked": {
+      "message": "{child} has already asked for a loan"
+    },
+    "loan_already_open": {
+      "message": "{child} still owes {owed} on a loan"
+    },
+    "loan_reward_not_borrowable": {
+      "message": "{name} is paid for from a savings jar, so points cannot be borrowed for it"
+    },
+    "loan_not_short": {
+      "message": "There are already enough points for {name}"
+    },
+    "loan_over_max": {
+      "message": "That needs {short} more points, and the most that can be borrowed is {max}"
+    },
+    "loan_none_waiting": {
+      "message": "{child} has no loan request waiting"
+    },
+    "loan_none_open": {
+      "message": "{child} has no loan to forgive"
+    },
+    "gift_loan_open": {
+      "message": "{child} has a loan to pay back first"
     },
     "boss_already_running": {
       "message": "{name} is still being fought. Call it off, or wait for it to finish, before starting another boss."

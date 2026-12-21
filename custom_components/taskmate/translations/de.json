@@ -2298,6 +2298,50 @@
           "description": "Die ID der Auswahlgruppe"
         }
       }
+    },
+    "request_loan": {
+      "name": "Um ein Punkte-Darlehen bitten",
+      "description": "Ein Kind bittet darum, die Punkte zu leihen, die eine Belohnung mehr kostet, als es ausgeben kann. Ein Elternteil genehmigt oder lehnt ab. Punkte-Darlehen müssen in den Einstellungen eingeschaltet sein.",
+      "fields": {
+        "child_id": {
+          "name": "Kind-ID",
+          "description": "Das Kind, das fragt"
+        },
+        "reward_id": {
+          "name": "Prämien-ID",
+          "description": "Die Belohnung, die sich das Kind noch nicht leisten kann"
+        }
+      }
+    },
+    "approve_loan": {
+      "name": "Punkte-Darlehen genehmigen",
+      "description": "Der Darlehensanfrage eines Kindes zustimmen. Die Punkte kommen auf sein Guthaben, und ein Teil der Punkte jeder Aufgabe zahlt das Darlehen zurück.",
+      "fields": {
+        "child_id": {
+          "name": "Kind-ID",
+          "description": "Das Kind, das gefragt hat"
+        }
+      }
+    },
+    "decline_loan": {
+      "name": "Punkte-Darlehen ablehnen",
+      "description": "Die Darlehensanfrage eines Kindes ablehnen. Es ändert sich nichts.",
+      "fields": {
+        "child_id": {
+          "name": "Kind-ID",
+          "description": "Das Kind, das gefragt hat"
+        }
+      }
+    },
+    "forgive_loan": {
+      "name": "Punkte-Darlehen erlassen",
+      "description": "Erlassen, was ein Kind aus seinem Darlehen noch schuldet. Sein Guthaben ändert sich nicht.",
+      "fields": {
+        "child_id": {
+          "name": "Kind-ID",
+          "description": "Das Kind mit dem Darlehen"
+        }
+      }
     }
   },
   "entity": {
@@ -2530,6 +2574,24 @@
     },
     "export_range_invalid": {
       "message": "Das Von-Datum liegt nach dem Bis-Datum."
+    },
+    "outgoing_url_invalid": {
+      "message": "Die Webhook-Adresse muss mit http:// oder https:// beginnen und einen Host nennen."
+    },
+    "outgoing_url_credentials": {
+      "message": "Schreibe keinen Benutzernamen und kein Passwort in die Webhook-Adresse. Nutze stattdessen den Signaturschlüssel."
+    },
+    "outgoing_url_required": {
+      "message": "Gib eine Webhook-Adresse ein, bevor du den Webhook einschaltest."
+    },
+    "outgoing_prefix_invalid": {
+      "message": "Das Topic-Präfix darf nur Buchstaben, Ziffern, - und _ enthalten, mit / zwischen den Ebenen."
+    },
+    "outgoing_mqtt_not_set_up": {
+      "message": "Die MQTT-Integration von Home Assistant ist nicht eingerichtet, daher lässt sich MQTT nicht einschalten."
+    },
+    "outgoing_nothing_enabled": {
+      "message": "Schalte MQTT oder den Webhook ein und speichere, bevor du einen Test sendest."
     },
     "chore_not_found": {
       "message": "Aufgabe {chore_id} nicht gefunden"
@@ -3958,6 +4020,36 @@
     },
     "choice_set_not_found": {
       "message": "Auswahlgruppe {set_id} nicht gefunden"
+    },
+    "loans_off": {
+      "message": "Punkte-Darlehen sind ausgeschaltet"
+    },
+    "loan_children_only": {
+      "message": "Nur Kinder können Punkte leihen"
+    },
+    "loan_already_asked": {
+      "message": "{child} hat bereits um ein Darlehen gebeten"
+    },
+    "loan_already_open": {
+      "message": "{child} schuldet noch {owed} aus einem Darlehen"
+    },
+    "loan_reward_not_borrowable": {
+      "message": "„{name}“ wird aus einem Sparglas bezahlt, dafür können keine Punkte geliehen werden"
+    },
+    "loan_not_short": {
+      "message": "Für „{name}“ sind schon genug Punkte da"
+    },
+    "loan_over_max": {
+      "message": "Dafür fehlen {short} Punkte, und höchstens {max} können geliehen werden"
+    },
+    "loan_none_waiting": {
+      "message": "Von {child} wartet keine Darlehensanfrage"
+    },
+    "loan_none_open": {
+      "message": "{child} hat kein Darlehen, das erlassen werden kann"
+    },
+    "gift_loan_open": {
+      "message": "{child} muss zuerst ein Darlehen zurückzahlen"
     },
     "boss_already_running": {
       "message": "{name} wird noch bekämpft. Brich den Kampf ab oder warte, bis er vorbei ist, bevor du einen neuen Boss startest."

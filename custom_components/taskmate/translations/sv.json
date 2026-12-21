@@ -2298,6 +2298,50 @@
           "description": "ID för den valfria gruppen"
         }
       }
+    },
+    "request_loan": {
+      "name": "Be om ett poänglån",
+      "description": "Ett barn ber om att få låna poängen som en belöning kostar utöver vad barnet kan spendera. En förälder godkänner eller avslår. Kräver att poänglån är påslagna i Inställningar.",
+      "fields": {
+        "child_id": {
+          "name": "Barn-ID",
+          "description": "Barnet som frågar"
+        },
+        "reward_id": {
+          "name": "Belönings-ID",
+          "description": "Belöningen som barnet inte har råd med än"
+        }
+      }
+    },
+    "approve_loan": {
+      "name": "Godkänn ett poänglån",
+      "description": "Säg ja till ett barns låneförfrågan. Poängen sätts in på saldot, och en del av poängen från varje syssla betalar tillbaka lånet.",
+      "fields": {
+        "child_id": {
+          "name": "Barn-ID",
+          "description": "Barnet som frågade"
+        }
+      }
+    },
+    "decline_loan": {
+      "name": "Avslå ett poänglån",
+      "description": "Säg nej till ett barns låneförfrågan. Inget ändras.",
+      "fields": {
+        "child_id": {
+          "name": "Barn-ID",
+          "description": "Barnet som frågade"
+        }
+      }
+    },
+    "forgive_loan": {
+      "name": "Efterskänk ett poänglån",
+      "description": "Stryk det ett barn fortfarande är skyldigt på sitt lån. Saldot ändras inte.",
+      "fields": {
+        "child_id": {
+          "name": "Barn-ID",
+          "description": "Barnet med lånet"
+        }
+      }
     }
   },
   "entity": {
@@ -2530,6 +2574,24 @@
     },
     "export_range_invalid": {
       "message": "Från-datumet ligger efter Till-datumet."
+    },
+    "outgoing_url_invalid": {
+      "message": "Webhook-adressen måste börja med http:// eller https:// och ange en värd."
+    },
+    "outgoing_url_credentials": {
+      "message": "Skriv inte användarnamn eller lösenord i webhook-adressen. Använd signeringsnyckeln i stället."
+    },
+    "outgoing_url_required": {
+      "message": "Ange en webhook-adress innan du slår på webhooken."
+    },
+    "outgoing_prefix_invalid": {
+      "message": "Ämnesprefixet får bara innehålla bokstäver, siffror, - och _, med / mellan nivåerna."
+    },
+    "outgoing_mqtt_not_set_up": {
+      "message": "Home Assistants MQTT-integration är inte konfigurerad, så MQTT kan inte slås på."
+    },
+    "outgoing_nothing_enabled": {
+      "message": "Slå på MQTT eller webhooken och spara innan du skickar ett test."
     },
     "chore_not_found": {
       "message": "Sysslan {chore_id} hittades inte"
@@ -3958,6 +4020,36 @@
     },
     "choice_set_not_found": {
       "message": "Hittade inte den valfria gruppen {set_id}"
+    },
+    "loans_off": {
+      "message": "Poänglån är avstängda"
+    },
+    "loan_children_only": {
+      "message": "Bara barn kan låna poäng"
+    },
+    "loan_already_asked": {
+      "message": "{child} har redan bett om ett lån"
+    },
+    "loan_already_open": {
+      "message": "{child} är fortfarande skyldig {owed} på ett lån"
+    },
+    "loan_reward_not_borrowable": {
+      "message": "{name} betalas från en sparburk, så det går inte att låna poäng till den"
+    },
+    "loan_not_short": {
+      "message": "Det finns redan tillräckligt med poäng till {name}"
+    },
+    "loan_over_max": {
+      "message": "Det saknas {short} poäng, och det går att låna högst {max}"
+    },
+    "loan_none_waiting": {
+      "message": "{child} har ingen låneförfrågan som väntar"
+    },
+    "loan_none_open": {
+      "message": "{child} har inget lån att efterskänka"
+    },
+    "gift_loan_open": {
+      "message": "{child} har ett lån som ska betalas tillbaka först"
     },
     "boss_already_running": {
       "message": "{name} bekämpas fortfarande. Avbryt striden eller vänta tills den är slut innan du startar en ny boss."

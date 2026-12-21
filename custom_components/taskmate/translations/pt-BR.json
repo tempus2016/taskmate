@@ -2298,6 +2298,50 @@
           "description": "O ID do conjunto de escolha"
         }
       }
+    },
+    "request_loan": {
+      "name": "Pedir um empréstimo de pontos",
+      "description": "Uma criança pede emprestados os pontos que uma recompensa custa além do que ela pode gastar. Um adulto aprova ou recusa. Os empréstimos de pontos precisam estar ativados nas Configurações.",
+      "fields": {
+        "child_id": {
+          "name": "ID da criança",
+          "description": "A criança que pede"
+        },
+        "reward_id": {
+          "name": "ID da recompensa",
+          "description": "A recompensa que a criança ainda não consegue pagar"
+        }
+      }
+    },
+    "approve_loan": {
+      "name": "Aprovar um empréstimo de pontos",
+      "description": "Aceitar o pedido de empréstimo de uma criança. Os pontos entram no saldo, e uma parte dos pontos de cada tarefa paga o empréstimo.",
+      "fields": {
+        "child_id": {
+          "name": "ID da criança",
+          "description": "A criança que pediu"
+        }
+      }
+    },
+    "decline_loan": {
+      "name": "Recusar um empréstimo de pontos",
+      "description": "Recusar o pedido de empréstimo de uma criança. Nada muda.",
+      "fields": {
+        "child_id": {
+          "name": "ID da criança",
+          "description": "A criança que pediu"
+        }
+      }
+    },
+    "forgive_loan": {
+      "name": "Perdoar um empréstimo de pontos",
+      "description": "Apagar o que uma criança ainda deve do empréstimo. O saldo não muda.",
+      "fields": {
+        "child_id": {
+          "name": "ID da criança",
+          "description": "A criança com o empréstimo"
+        }
+      }
     }
   },
   "entity": {
@@ -2530,6 +2574,24 @@
     },
     "export_range_invalid": {
       "message": "A data inicial é posterior à data final."
+    },
+    "outgoing_url_invalid": {
+      "message": "O endereço do webhook precisa começar com http:// ou https:// e indicar um host."
+    },
+    "outgoing_url_credentials": {
+      "message": "Não coloque nome de usuário nem senha no endereço do webhook. Use o segredo de assinatura."
+    },
+    "outgoing_url_required": {
+      "message": "Digite um endereço de webhook antes de ativar o webhook."
+    },
+    "outgoing_prefix_invalid": {
+      "message": "O prefixo do tópico só pode usar letras, números, - e _, com / entre os níveis."
+    },
+    "outgoing_mqtt_not_set_up": {
+      "message": "A integração MQTT do Home Assistant não está configurada, então não é possível ativar o MQTT."
+    },
+    "outgoing_nothing_enabled": {
+      "message": "Ative o MQTT ou o webhook e salve antes de enviar um teste."
     },
     "chore_not_found": {
       "message": "Tarefa {chore_id} não encontrada"
@@ -3958,6 +4020,36 @@
     },
     "choice_set_not_found": {
       "message": "Conjunto de escolha {set_id} não encontrado"
+    },
+    "loans_off": {
+      "message": "Os empréstimos de pontos estão desativados"
+    },
+    "loan_children_only": {
+      "message": "Só crianças podem pegar pontos emprestados"
+    },
+    "loan_already_asked": {
+      "message": "{child} já pediu um empréstimo"
+    },
+    "loan_already_open": {
+      "message": "{child} ainda deve {owed} de um empréstimo"
+    },
+    "loan_reward_not_borrowable": {
+      "message": "{name} é paga com um cofrinho, então não dá para pegar pontos emprestados para ela"
+    },
+    "loan_not_short": {
+      "message": "Já há pontos suficientes para {name}"
+    },
+    "loan_over_max": {
+      "message": "Faltam {short} pontos, e o máximo que dá para pegar emprestado é {max}"
+    },
+    "loan_none_waiting": {
+      "message": "{child} não tem pedido de empréstimo aguardando"
+    },
+    "loan_none_open": {
+      "message": "{child} não tem empréstimo para perdoar"
+    },
+    "gift_loan_open": {
+      "message": "{child} precisa pagar um empréstimo primeiro"
     },
     "boss_already_running": {
       "message": "{name} ainda está em combate. Cancele ou espere terminar antes de iniciar outro chefão."

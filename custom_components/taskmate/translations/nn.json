@@ -2298,6 +2298,50 @@
           "description": "ID-en til valsettet"
         }
       }
+    },
+    "request_loan": {
+      "name": "Be om eit poenglån",
+      "description": "Eit barn ber om å låne poenga ei påskjøning kostar utover det barnet kan bruke. Ein forelder godkjenner eller avslår. Krev at poenglån er slått på i Innstillingar.",
+      "fields": {
+        "child_id": {
+          "name": "Barne-ID",
+          "description": "Barnet som spør"
+        },
+        "reward_id": {
+          "name": "Lønings-ID",
+          "description": "Påskjøninga barnet ikkje har råd til enno"
+        }
+      }
+    },
+    "approve_loan": {
+      "name": "Godkjenn eit poenglån",
+      "description": "Sei ja til låneførespurnaden til eit barn. Poenga blir sette inn på saldoen, og ein del av poenga frå kvar oppgåve betaler lånet tilbake.",
+      "fields": {
+        "child_id": {
+          "name": "Barne-ID",
+          "description": "Barnet som spurde"
+        }
+      }
+    },
+    "decline_loan": {
+      "name": "Avslå eit poenglån",
+      "description": "Sei nei til låneførespurnaden til eit barn. Ingenting blir endra.",
+      "fields": {
+        "child_id": {
+          "name": "Barne-ID",
+          "description": "Barnet som spurde"
+        }
+      }
+    },
+    "forgive_loan": {
+      "name": "Ettergje eit poenglån",
+      "description": "Slett det eit barn framleis skuldar på lånet sitt. Saldoen blir ikkje endra.",
+      "fields": {
+        "child_id": {
+          "name": "Barne-ID",
+          "description": "Barnet med lånet"
+        }
+      }
     }
   },
   "entity": {
@@ -2530,6 +2574,24 @@
     },
     "export_range_invalid": {
       "message": "Frå-datoen er etter Til-datoen."
+    },
+    "outgoing_url_invalid": {
+      "message": "Webhook-adressa må byrje med http:// eller https:// og oppgje ein vert."
+    },
+    "outgoing_url_credentials": {
+      "message": "Ikkje skriv brukarnamn eller passord i webhook-adressa. Bruk signeringsnøkkelen i staden."
+    },
+    "outgoing_url_required": {
+      "message": "Skriv inn ei webhook-adresse før du slår på webhooken."
+    },
+    "outgoing_prefix_invalid": {
+      "message": "Emneprefikset kan berre bruke bokstavar, tal, - og _, med / mellom nivåa."
+    },
+    "outgoing_mqtt_not_set_up": {
+      "message": "MQTT-integrasjonen til Home Assistant er ikkje sett opp, så MQTT kan ikkje slåast på."
+    },
+    "outgoing_nothing_enabled": {
+      "message": "Slå på MQTT eller webhooken og lagre før du sender ein test."
     },
     "chore_not_found": {
       "message": "Oppgåve {chore_id} ikkje funnen"
@@ -3958,6 +4020,36 @@
     },
     "choice_set_not_found": {
       "message": "Fann ikkje valsett {set_id}"
+    },
+    "loans_off": {
+      "message": "Poenglån er slått av"
+    },
+    "loan_children_only": {
+      "message": "Berre barn kan låne poeng"
+    },
+    "loan_already_asked": {
+      "message": "{child} har allereie bede om eit lån"
+    },
+    "loan_already_open": {
+      "message": "{child} skuldar framleis {owed} på eit lån"
+    },
+    "loan_reward_not_borrowable": {
+      "message": "{name} blir betalt frå ei sparekrukke, så det kan ikkje lånast poeng til ho"
+    },
+    "loan_not_short": {
+      "message": "Det er allereie nok poeng til {name}"
+    },
+    "loan_over_max": {
+      "message": "Det manglar {short} poeng, og det kan lånast høgst {max}"
+    },
+    "loan_none_waiting": {
+      "message": "{child} har ingen låneførespurnad som ventar"
+    },
+    "loan_none_open": {
+      "message": "{child} har ikkje noko lån å ettergje"
+    },
+    "gift_loan_open": {
+      "message": "{child} har eit lån som må betalast tilbake først"
     },
     "boss_already_running": {
       "message": "{name} blir framleis kjempa mot. Avlys kampen, eller vent til han er over, før du startar ein ny boss."

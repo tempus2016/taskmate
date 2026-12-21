@@ -285,6 +285,8 @@ The **Settings** tab includes a **Backup & restore** section:
 - **Export data** downloads points history, chore completions or allowance payouts as a CSV file for a date range. See [CSV Export](CSV-Export.md).
 - **Import chores and rewards** adds chores or rewards from a CSV file made in a spreadsheet or another chore app. You check every row before anything is saved. See [CSV Import](CSV-Import.md).
 
+Further down, the **Outgoing events** section sends chosen events to MQTT or a webhook, for other systems to use. It has its own Save button and only an administrator can change it. See [Outgoing Events](Outgoing-Events.md).
+
 Restoring is destructive and cannot be undone — reload the integration afterwards so per-child entities refresh. See [Backup and Restore](Backup-and-Restore.md) for full details and cautions.
 
 ---

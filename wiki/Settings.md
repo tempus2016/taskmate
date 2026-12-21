@@ -93,6 +93,16 @@ Rewards saving: periodically credit interest on each child's spendable balance. 
 | **Interest period** (`interest_period`) | `weekly` | `weekly` / `monthly` | `weekly` runs Mondays, `monthly` runs on the 1st |
 | **Interest percent** (`interest_percent`) | `5` | 0–100 | Percent of the balance credited each period |
 
+### Points Loans
+
+Let a child borrow the points a reward is short by; a share of every chore's points pays it back. See [Points Loans](Points-Loans.md).
+
+| Setting | Default | Range | Description |
+|---------|---------|-------|-------------|
+| **Points loans** (`loans_enabled`) | `false` (off) | on / off | Master toggle |
+| **Largest loan** (`loan_max`) | `50` | 1–100000 | The most a child can ask to borrow |
+| **Repayment share %** (`loan_repay_percent`) | `50` | 1–100 | Share of each chore's points that pays the loan back |
+
 ### Reward Spending Cap (v4.0.0)
 
 Limit how many points a child can spend on rewards per period. Enforced at reward approval. See [Points Economy](Points-Economy.md).
@@ -474,6 +484,10 @@ Set under **Children → Edit** for each child, not globally.
 | **Presence (for reminders)** (`presence_entity`) | a `person.*` or `device_tracker.*` entity | While it isn't `home`, this child's reminders are held back. An `unavailable` tracker counts as home. See [Presence-Aware Reminders](Presence-Aware-Reminders.md) |
 | **Colour** (`color`) | `#rrggbb`, or *Automatic* | (v7.0.0) Marks this child's avatar and name in the admin panel. *Automatic* picks one from the child's place in the list |
 | **Kiosk PIN** | 4 digits | Asked for on a shared [kiosk](Kiosk-Mode.md) tablet. Stored hashed, so it can't be read back; leave blank to keep the current PIN |
+
+### Outgoing Events
+
+**Settings → Outgoing events** sends chosen events (chore done, approved, rejected, reward claimed, points changed) to MQTT or a webhook. Off by default, with its own **Save** button, and not part of a backup. See [Outgoing Events](Outgoing-Events.md).
 
 ### Setup Wizard (v6.0.0)
 

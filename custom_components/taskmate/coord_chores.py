@@ -1409,6 +1409,8 @@ class ChoresMixin:
             completion.approved = True
             completion.approved_at = dt_util.now()
             completion.points_awarded = total_awarded
+            # An open loan takes its share of the chore's points.
+            self._loan_repay_from_completion(child, completion, chore)
             self.storage.update_completion(completion)
             await self._async_pay_weekly_target_bonus(chore, child, completion)
             await self._async_pay_set_times_bonus(chore, child, completion)
@@ -1848,6 +1850,7 @@ class ChoresMixin:
             completion.approved = True
             completion.approved_at = dt_util.now()
             completion.points_awarded = total_awarded
+            self._loan_repay_from_completion(child, completion, chore)
             self.storage.update_completion(completion)
         await self.storage.async_save()
 
@@ -2006,6 +2009,8 @@ class ChoresMixin:
                         ),
                     )
                     completion.points_awarded = total_awarded
+                    # An open loan takes its share of the chore's points.
+                    self._loan_repay_from_completion(child, completion, chore)
                     self.storage.update_completion(completion)
                     if getattr(completion, "bounty_id", ""):
                         self._bounty_on_approved(completion)
@@ -2115,6 +2120,9 @@ class ChoresMixin:
         # Pending submissions have been awarded nothing yet.
         if completion.approved:
             if child:
+                # What it paid towards a loan comes back first, so the child
+                # ends where they were before the chore.
+                self._loan_reverse_repayment(completion, child)
                 child.points = max(0, child.points - completion.points_awarded)
                 child.total_points_earned = max(0, child.total_points_earned - completion.points_awarded)
                 child.total_chores_completed = max(0, child.total_chores_completed - 1)
@@ -2233,6 +2241,7 @@ class ChoresMixin:
             ]
             for bc in bonus_completions:
                 if bc.approved and child:
+                    self._loan_reverse_repayment(bc, child)
                     child.points = max(0, child.points - bc.points_awarded)
                     child.total_points_earned = max(0, child.total_points_earned - bc.points_awarded)
                     child.total_chores_completed = max(0, child.total_chores_completed - 1)
@@ -2306,6 +2315,10 @@ class ChoresMixin:
         """
         affected = affected_completions(completion, completions)
         owed = sum(int(getattr(c, "points_awarded", 0) or 0) for c in affected if c.approved)
+        # The part that went to a loan was never the child's to spend; the
+        # reversal hands it back before taking the award off.
+        owed -= sum(int(getattr(c, "loan_repaid", 0) or 0) for c in affected if c.approved)
+        owed = max(0, owed)
         if not completion.approved or completion.bonus_subtask_id:
             return owed
         child = self.get_child(completion.child_id)

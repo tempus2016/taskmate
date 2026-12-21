@@ -2298,6 +2298,50 @@
           "description": "L’ID du lot au choix"
         }
       }
+    },
+    "request_loan": {
+      "name": "Demander un prêt de points",
+      "description": "Un enfant demande à emprunter les points qu'une récompense coûte au-delà de ce qu'il peut dépenser. Un parent approuve ou refuse. Les prêts de points doivent être activés dans les Paramètres.",
+      "fields": {
+        "child_id": {
+          "name": "ID de l’enfant",
+          "description": "L'enfant qui demande"
+        },
+        "reward_id": {
+          "name": "ID de la récompense",
+          "description": "La récompense que l'enfant ne peut pas encore s'offrir"
+        }
+      }
+    },
+    "approve_loan": {
+      "name": "Approuver un prêt de points",
+      "description": "Accepter la demande de prêt d'un enfant. Les points s'ajoutent à son solde, et une part des points de chaque tâche rembourse le prêt.",
+      "fields": {
+        "child_id": {
+          "name": "ID de l’enfant",
+          "description": "L'enfant qui a demandé"
+        }
+      }
+    },
+    "decline_loan": {
+      "name": "Refuser un prêt de points",
+      "description": "Refuser la demande de prêt d'un enfant. Rien ne change.",
+      "fields": {
+        "child_id": {
+          "name": "ID de l’enfant",
+          "description": "L'enfant qui a demandé"
+        }
+      }
+    },
+    "forgive_loan": {
+      "name": "Annuler un prêt de points",
+      "description": "Effacer ce qu'un enfant doit encore sur son prêt. Son solde ne change pas.",
+      "fields": {
+        "child_id": {
+          "name": "ID de l’enfant",
+          "description": "L'enfant qui a le prêt"
+        }
+      }
     }
   },
   "entity": {
@@ -2530,6 +2574,24 @@
     },
     "export_range_invalid": {
       "message": "La date de début est postérieure à la date de fin."
+    },
+    "outgoing_url_invalid": {
+      "message": "L'adresse du webhook doit commencer par http:// ou https:// et indiquer un hôte."
+    },
+    "outgoing_url_credentials": {
+      "message": "Ne mettez ni nom d'utilisateur ni mot de passe dans l'adresse du webhook. Utilisez plutôt le secret de signature."
+    },
+    "outgoing_url_required": {
+      "message": "Saisissez une adresse de webhook avant d'activer le webhook."
+    },
+    "outgoing_prefix_invalid": {
+      "message": "Le préfixe du sujet ne peut contenir que des lettres, des chiffres, - et _, avec / entre les niveaux."
+    },
+    "outgoing_mqtt_not_set_up": {
+      "message": "L'intégration MQTT de Home Assistant n'est pas configurée : MQTT ne peut pas être activé."
+    },
+    "outgoing_nothing_enabled": {
+      "message": "Activez MQTT ou le webhook et enregistrez avant d'envoyer un test."
     },
     "chore_not_found": {
       "message": "Tâche {chore_id} introuvable"
@@ -3958,6 +4020,36 @@
     },
     "choice_set_not_found": {
       "message": "Lot au choix {set_id} introuvable"
+    },
+    "loans_off": {
+      "message": "Les prêts de points sont désactivés"
+    },
+    "loan_children_only": {
+      "message": "Seuls les enfants peuvent emprunter des points"
+    },
+    "loan_already_asked": {
+      "message": "{child} a déjà demandé un prêt"
+    },
+    "loan_already_open": {
+      "message": "{child} doit encore {owed} sur un prêt"
+    },
+    "loan_reward_not_borrowable": {
+      "message": "« {name} » se paie avec une tirelire, on ne peut donc pas emprunter de points pour l'obtenir"
+    },
+    "loan_not_short": {
+      "message": "Il y a déjà assez de points pour « {name} »"
+    },
+    "loan_over_max": {
+      "message": "Il manque {short} points, et on peut emprunter {max} au maximum"
+    },
+    "loan_none_waiting": {
+      "message": "{child} n'a aucune demande de prêt en attente"
+    },
+    "loan_none_open": {
+      "message": "{child} n'a aucun prêt à annuler"
+    },
+    "gift_loan_open": {
+      "message": "{child} doit d'abord rembourser un prêt"
     },
     "boss_already_running": {
       "message": "{name} est encore en combat. Annulez-le ou attendez sa fin avant de lancer un autre boss."

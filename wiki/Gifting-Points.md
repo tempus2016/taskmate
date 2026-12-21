@@ -32,6 +32,7 @@ The amount moves from the sender's spendable balance to the recipient's spendabl
 | **Maximum amount** | 10,000 per gift |
 | **Same child** | A child cannot gift to themselves — the gift is rejected |
 | **Insufficient balance** | If the sender doesn't have enough spendable points, the gift is rejected with an error |
+| **Open loan** | A child who still owes points on a [points loan](Points-Loans.md) cannot gift until it is paid back or forgiven |
 
 ---
 

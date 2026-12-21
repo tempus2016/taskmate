@@ -2,6 +2,7 @@
 
 Recently deleted (list + restore), the parent's reward order, the
 Economy insight, removing a season event pack, the CSV export, and the
+outgoing-events (MQTT / webhook) config.
 CSV import of chores and rewards.
 """
 
@@ -17,6 +18,13 @@ from .csv_export import EXPORT_KINDS, build_export
 from .csv_import import FIELDS as IMPORT_FIELDS
 from .csv_import import IMPORT_KINDS, MAX_COLUMNS, async_import_csv, plan_import, public_plan
 from .errors import send_translated_error
+from .outgoing_events import (
+    MAX_PREFIX_LENGTH,
+    MAX_SECRET_LENGTH,
+    MAX_URL_LENGTH,
+    OUTGOING_EVENTS,
+    get_outgoing_events,
+)
 from .websocket import _admin_only, _chore_manager
 
 WS_TRASH_LIST = "taskmate/recently_deleted/list"
@@ -25,6 +33,9 @@ WS_REWARD_ORDER = "taskmate/rewards/set_order"
 WS_REPORT_ECONOMY = "taskmate/reports/economy"
 WS_SEASON_PACK_REMOVE = "taskmate/season_packs/remove"
 WS_EXPORT_CSV = "taskmate/export/csv"
+WS_OUTGOING_GET = "taskmate/outgoing_events/get"
+WS_OUTGOING_SET = "taskmate/outgoing_events/set"
+WS_OUTGOING_TEST = "taskmate/outgoing_events/test"
 WS_IMPORT_CSV_PREVIEW = "taskmate/import/csv_preview"
 WS_IMPORT_CSV = "taskmate/import/csv"
 
@@ -112,6 +123,41 @@ async def ws_export_csv(hass, connection, msg, coordinator):
     )
 
 
+@websocket_api.websocket_command({vol.Required("type"): WS_OUTGOING_GET})
+@websocket_api.async_response
+@_admin_only
+async def ws_outgoing_get(hass, connection, msg, coordinator):
+    """The outgoing-events config for the panel. Says whether a secret is set, never what it is."""
+    connection.send_result(msg["id"], get_outgoing_events(hass, coordinator).public_state())
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): WS_OUTGOING_SET,
+        vol.Optional("mqtt_enabled"): bool,
+        vol.Optional("mqtt_prefix"): vol.All(str, vol.Length(max=MAX_PREFIX_LENGTH)),
+        vol.Optional("webhook_enabled"): bool,
+        vol.Optional("webhook_url"): vol.All(str, vol.Length(max=MAX_URL_LENGTH)),
+        # Write-only: a new secret replaces the stored one, leaving it out keeps it.
+        vol.Optional("webhook_secret"): vol.All(str, vol.Length(max=MAX_SECRET_LENGTH)),
+        vol.Optional("clear_secret"): bool,
+        vol.Optional("events"): vol.All([vol.In(list(OUTGOING_EVENTS))], vol.Length(max=len(OUTGOING_EVENTS))),
+    }
+)
+@websocket_api.async_response
+@_admin_only
+async def ws_outgoing_set(hass, connection, msg, coordinator):
+    changes = {k: v for k, v in msg.items() if k not in ("id", "type")}
+    connection.send_result(msg["id"], await get_outgoing_events(hass, coordinator).async_update(changes))
+
+
+@websocket_api.websocket_command({vol.Required("type"): WS_OUTGOING_TEST})
+@websocket_api.async_response
+@_admin_only
+async def ws_outgoing_test(hass, connection, msg, coordinator):
+    connection.send_result(msg["id"], await get_outgoing_events(hass, coordinator).async_send_test())
+
+
 # The file's text and which column is which. The text is checked for size and
 # rows in csv_import, which answers with a reason the panel can show; the
 # column choices are limited here to known field names and small numbers.
@@ -151,6 +197,9 @@ PANEL_TOOL_COMMANDS = (
     ws_report_economy,
     ws_season_pack_remove,
     ws_export_csv,
+    ws_outgoing_get,
+    ws_outgoing_set,
+    ws_outgoing_test,
     ws_import_csv_preview,
     ws_import_csv,
 )

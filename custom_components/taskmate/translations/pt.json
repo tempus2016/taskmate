@@ -2298,6 +2298,50 @@
           "description": "O ID do conjunto à escolha"
         }
       }
+    },
+    "request_loan": {
+      "name": "Pedir um empréstimo de pontos",
+      "description": "Uma criança pede emprestados os pontos que uma recompensa custa além do que pode gastar. Um adulto aprova ou recusa. Os empréstimos de pontos têm de estar ligados nas Definições.",
+      "fields": {
+        "child_id": {
+          "name": "ID da criança",
+          "description": "A criança que pede"
+        },
+        "reward_id": {
+          "name": "ID da recompensa",
+          "description": "A recompensa que a criança ainda não consegue pagar"
+        }
+      }
+    },
+    "approve_loan": {
+      "name": "Aprovar um empréstimo de pontos",
+      "description": "Aceitar o pedido de empréstimo de uma criança. Os pontos entram no saldo, e uma parte dos pontos de cada tarefa paga o empréstimo.",
+      "fields": {
+        "child_id": {
+          "name": "ID da criança",
+          "description": "A criança que pediu"
+        }
+      }
+    },
+    "decline_loan": {
+      "name": "Recusar um empréstimo de pontos",
+      "description": "Recusar o pedido de empréstimo de uma criança. Nada muda.",
+      "fields": {
+        "child_id": {
+          "name": "ID da criança",
+          "description": "A criança que pediu"
+        }
+      }
+    },
+    "forgive_loan": {
+      "name": "Perdoar um empréstimo de pontos",
+      "description": "Apagar o que uma criança ainda deve do empréstimo. O saldo não muda.",
+      "fields": {
+        "child_id": {
+          "name": "ID da criança",
+          "description": "A criança com o empréstimo"
+        }
+      }
     }
   },
   "entity": {
@@ -2530,6 +2574,24 @@
     },
     "export_range_invalid": {
       "message": "A data inicial é posterior à data final."
+    },
+    "outgoing_url_invalid": {
+      "message": "O endereço do webhook tem de começar por http:// ou https:// e indicar um anfitrião."
+    },
+    "outgoing_url_credentials": {
+      "message": "Não ponhas nome de utilizador nem palavra-passe no endereço do webhook. Usa o segredo de assinatura."
+    },
+    "outgoing_url_required": {
+      "message": "Escreve um endereço de webhook antes de ativares o webhook."
+    },
+    "outgoing_prefix_invalid": {
+      "message": "O prefixo do tópico só pode usar letras, números, - e _, com / entre os níveis."
+    },
+    "outgoing_mqtt_not_set_up": {
+      "message": "A integração MQTT do Home Assistant não está configurada, por isso não é possível ativar o MQTT."
+    },
+    "outgoing_nothing_enabled": {
+      "message": "Ativa o MQTT ou o webhook e guarda antes de enviares um teste."
     },
     "chore_not_found": {
       "message": "Tarefa {chore_id} não encontrada"
@@ -3958,6 +4020,36 @@
     },
     "choice_set_not_found": {
       "message": "Conjunto à escolha {set_id} não encontrado"
+    },
+    "loans_off": {
+      "message": "Os empréstimos de pontos estão desligados"
+    },
+    "loan_children_only": {
+      "message": "Só as crianças podem pedir pontos emprestados"
+    },
+    "loan_already_asked": {
+      "message": "{child} já pediu um empréstimo"
+    },
+    "loan_already_open": {
+      "message": "{child} ainda deve {owed} de um empréstimo"
+    },
+    "loan_reward_not_borrowable": {
+      "message": "{name} é paga com um mealheiro, por isso não se podem pedir pontos emprestados para ela"
+    },
+    "loan_not_short": {
+      "message": "Já há pontos suficientes para {name}"
+    },
+    "loan_over_max": {
+      "message": "Faltam {short} pontos, e o máximo que se pode pedir emprestado é {max}"
+    },
+    "loan_none_waiting": {
+      "message": "{child} não tem nenhum pedido de empréstimo à espera"
+    },
+    "loan_none_open": {
+      "message": "{child} não tem nenhum empréstimo para perdoar"
+    },
+    "gift_loan_open": {
+      "message": "{child} tem primeiro de pagar um empréstimo"
     },
     "boss_already_running": {
       "message": "{name} ainda está em combate. Cancela-o ou espera que termine antes de iniciar outro chefe."

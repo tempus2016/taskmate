@@ -62,6 +62,7 @@ class TaskMateActivityCard extends LitElement {
       "Weekly goal reached", "Weekly goal reversed", "All times done", "Early-bird bonus", "Combo bonus", "Green bonus",
       "Appeal:", "Sibling check:", "Surprise bonus",
       "Perfect week bonus reversed", "Streak milestone reversed", "Pet shop:",
+      "Loan",
     ];
   }
 
