@@ -287,7 +287,26 @@ class TaskMateKioskCard extends LitElement {
     }
     this._scheduleUndoExpiry();
     this._maybeCelebrate();
+    this._revealScanned();
     if (changedProps.has("hass")) this._maybeRaffleReveal(this._attrs());
+  }
+
+  /** Whether a printed QR code opened this page for this chore (see
+   *  __taskmate_scanned_chore). It only points the chore out: the child still
+   *  picks themselves and taps Done. */
+  _scanned(chore) {
+    const id = window.__taskmate_scanned_chore ? window.__taskmate_scanned_chore() : "";
+    return !!id && !!chore && chore.id === id;
+  }
+
+  /** Bring the scanned chore into view, once per visit to a child's screen. */
+  _revealScanned() {
+    if (!window.__taskmate_scanned_chore || !window.__taskmate_scanned_chore()) return;
+    const row = this.renderRoot && this.renderRoot.querySelector && this.renderRoot.querySelector(".km-row.tm-scanned");
+    if (!row) { this._scanShown = false; return; }
+    if (this._scanShown) return;
+    this._scanShown = true;
+    try { row.scrollIntoView({ block: "center" }); } catch (_e) { /* old WebView */ }
   }
 
   // ── Helpers ──────────────────────────────────────────────────────────────
@@ -2122,7 +2141,7 @@ class TaskMateKioskCard extends LitElement {
       action = html`<div class="km-done is-elsewhere"><ha-icon icon="mdi:cellphone"></ha-icon><span>${this._t("kiosk.do_on_phone")}</span></div>`;
     }
     return html`
-      <div class="km-row ${dimMissed ? "missed" : state}${upForGrabs ? " grab" : ""}${mandatory ? " mandatory" : ""}">
+      <div class="km-row ${dimMissed ? "missed" : state}${upForGrabs ? " grab" : ""}${mandatory ? " mandatory" : ""}${this._scanned(chore) ? " tm-scanned" : ""}">
         <div class="km-row-icon">
           ${visual.kind === "image"
             ? html`<img src="${visual.url}" alt="" loading="lazy">`
@@ -2715,6 +2734,8 @@ class TaskMateKioskCard extends LitElement {
         border-radius: var(--tmd-radius, 16px);
         box-shadow: var(--tmd-shadow, none);
       }
+      /* The chore a printed QR code opened this page for: a still ring. */
+      .km-row.tm-scanned { outline: 4px solid var(--tmd-accent, var(--primary-color, #03a9f4)); outline-offset: -4px; }
       .km-row.done { opacity: 0.72; }
       .km-row.done .km-row-name { text-decoration: line-through; text-decoration-thickness: 2px; }
       .km-row.elsewhere { opacity: 0.55; }
