@@ -1663,6 +1663,51 @@ class TaskMateStorage:
         if not kids:
             store.pop(chore_id, None)
 
+    # ── Handover notes ──────────────────────────────────────────────────
+    # {chore_id: {"text", "from", "at", "completion_id"}}: the one note a
+    # chore carries for whoever has it next. Runtime state, kept out of the
+    # chore record so an editor save can never wipe (or resurrect) it. The
+    # section only exists once a note has been written.
+    def get_handover_notes(self) -> dict[str, dict]:
+        store = self._data.get("handover_notes")
+        if not isinstance(store, dict):
+            return {}
+        return {cid: dict(n) for cid, n in store.items() if isinstance(n, dict) and n.get("text")}
+
+    def get_handover_note(self, chore_id: str) -> dict | None:
+        store = self._data.get("handover_notes")
+        note = store.get(chore_id) if isinstance(store, dict) else None
+        return dict(note) if isinstance(note, dict) and note.get("text") else None
+
+    def set_handover_note(self, chore_id: str, note: dict) -> None:
+        store = self._data.get("handover_notes")
+        if not isinstance(store, dict):
+            store = self._data["handover_notes"] = {}
+        store[chore_id] = dict(note)
+
+    def remove_handover_note(self, chore_id: str) -> bool:
+        store = self._data.get("handover_notes")
+        if not isinstance(store, dict):
+            return False
+        return store.pop(chore_id, None) is not None
+
+    def remove_handover_note_of_completion(self, completion_id: str) -> None:
+        """Drop the note written with a completion that was undone or rejected."""
+        store = self._data.get("handover_notes")
+        if not isinstance(store, dict):
+            return
+        for chore_id in [
+            cid for cid, n in store.items() if isinstance(n, dict) and n.get("completion_id") == completion_id
+        ]:
+            store.pop(chore_id, None)
+
+    def remove_handover_notes_from_child(self, child_id: str) -> None:
+        store = self._data.get("handover_notes")
+        if not isinstance(store, dict):
+            return
+        for chore_id in [cid for cid, n in store.items() if isinstance(n, dict) and n.get("from") == child_id]:
+            store.pop(chore_id, None)
+
     # ── Training mode ───────────────────────────────────────────────────
     # {chore_id: {child_id: {"done": n, "tries": ["YYYY-MM-DD", ...]}}}.
     # ``done`` is how many of the child's goes at the chore a parent has
@@ -2697,6 +2742,7 @@ class TaskMateStorage:
         for key in (
             "moods",
             "sick_days",
+            "home_away",
             "weekly_goals",
             "pets",
             "pet_wardrobe",

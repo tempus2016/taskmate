@@ -1,6 +1,6 @@
 # Dashboard Cards
 
-TaskMate includes 33 Lovelace cards. They are automatically registered as resources when the integration loads.
+TaskMate includes 34 Lovelace cards. They are automatically registered as resources when the integration loads.
 
 All cards support a `header_color` config option — a hex colour for the card header background. Each card has its own vibrant default. The header text follows the colour you pick: white on darker colours, near-black on light ones (yellow, pastels, light green) so the title stays readable. The colour itself is never changed.
 
@@ -54,6 +54,7 @@ Everything else is optional and can be added later as you explore:
 | Sticker Chart Card | A young child's whole day as stickers to tap, with stars filling towards a reward |
 | Pet Card | A virtual pet that hatches and grows as the child does chores |
 | Raffle Card | Children buy raffle tickets with points, and watch the draw |
+| Give Jar Card | Children give points to the family's causes, and see what parents add |
 | Personal Bests Card | A child's own records — longest streak, best day, best week, biggest award — with today's new ones marked |
 | Heatmap Card | A calendar of the last six weeks for each child — darker green for busier days |
 | Trophy Cabinet Card | The whole family's season wins, personal bests, badges, quests and perfect weeks on shelves, newest marked New |
@@ -182,6 +183,7 @@ header_color: "#9b59b6"       # leave unset to use the child's own colour
 - **Difficulty badge** — each chore shows a small badge for its difficulty tier (easy / medium / hard). See [Difficulty Tiers](Difficulty-Tiers.md)
 - **Mandatory badge** — chores marked mandatory show a **⚠ Mandatory** badge
 - **Early-bird tag** — a chore with an [early-bird bonus](Early-Bird-Bonus.md) shows **🐦 +3 before 08:00** until that time passes or the chore is ticked, with a countdown in the last hour
+- **Green tag** — a chore with a [green bonus](Green-Bonus.md) shows **🌱 +4 now** while your green source says green, until the chore is ticked
 - **Take over a chore** — an optional swap section lets a child take over a chore assigned to someone else. Controlled by `show_swaps` (default on). See [Chore Swaps](Chore-Swaps.md)
 - **Chore roulette** — an optional spin button that picks a random outstanding chore for a multiplier. Needs both `show_roulette: true` here **and** the global roulette setting. See [Chore Roulette](Chore-Roulette.md)
 - **Pre-reader mode** — `pre_reader: true` replaces names and numbers with a big picture and a row of stars, for children who can't read yet. `pre_reader_labels: true` puts the names back underneath. See [Pre-Reader Mode](Pre-Reader-Mode.md)
@@ -199,11 +201,13 @@ header_color: "#9b59b6"       # leave unset to use the child's own colour
 - **Weekly goal (v7.0.0)** — while weekly goals are on in Settings, the child sets their own points target for the week and sees a progress bar towards it. Hide it with `show_weekly_goal: false`. See [Weekly Goals](Weekly-Goals.md)
 - **Quests** — each [quest](Quests.md) the child is on gets a box under the advent strip: its name, the bonus, a progress bar, "Step 2 of 6", and the next step with a **Done** button when that chore can be done now. The next step's chore is also tagged "Quest step 2 of 6" in the list. Tap the box to list every step (done, next, later); `quest_layout: trail` opens it by default. A quest finished today shows "Quest complete" until the day ends. Hide it all with `show_quests: false`
 - **Sick day (v7.0.0)** — on a [sick day](Sick-Days.md) the card says "Rest up and get better" and shows no chores due; anything already ticked stays listed so it can still be undone
+- **Away day** — on a scheduled [away day](Home-and-Away.md) the card says "Away today" and when the child is back ("Back on Friday"), and shows no chores due
 - **Make it right (v7.0.0)** — after a penalty with a [make-it-right](Make-It-Right-Penalties.md) chore, the card says which chore to do and by when to earn points back, and that chore appears on the list even if it isn't normally due
 - **Per-chore streaks** — a chore done on two or more of its due days in a row shows **🔥 N days**. See [Per-Chore Streaks](Per-Chore-Streaks.md)
 - **Tomorrow** — a **Today / Tomorrow** switch lists tomorrow's chores, read-only with a 🔒. Only shown when something is due tomorrow; hide it with `show_tomorrow: false`. See [Tomorrow Preview](Tomorrow-Preview.md)
 - **Reminders** — while [child-chosen reminders](Child-Chosen-Reminders.md) are on, each chore still to do has a **🔔 Remind me** tag that becomes **🔔 17:30** once set. Hide it with `show_reminders: false`
 - **Praise notes** — today's [praise notes](Praise-Notes.md) show as strips: *"💬 Dad: Great job!"*. Hide them with `show_praise: false`
+- **Handover notes** — on a shared chore with [handover notes](Handover-Notes.md) on, the row shows what the last child left (*"📝 From Mia: …"*) and **Done** offers a box to leave one
 - **Penalty warnings** — a [warn-first penalty](Penalty-Warnings.md) shows *"🟨 Warning: … — next time it's −10"* until it's spent or resets
 - **Sibling checks** — a child allowed to [check a sibling](Sibling-Checks.md) sees their waiting chores with **Looks done (+1)** and **Not yet**
 - **Quantity chores (v7.0.0)** — tapping a [quantity chore](Quantity-Chores.md) asks "How many pages?" with − / + buttons and shows what it's worth before it is sent
@@ -970,6 +974,7 @@ header_color: "#3f51b5"
 - **Tap a to-do or missed chore** to complete it for that child. If the chore has a button entity the card presses it, so automations on the button fire; otherwise it calls `taskmate.complete_chore`. The chore's completion sound plays and a toast offers **Undo** (a parent's Undo rejects the completion; a child can undo inside their [undo window](Child-Undo-Window.md))
 - Done and awaiting-approval chips can't be tapped, so a passing tap can't undo anyone's chore
 - A to-do chore with an [early-bird bonus](Early-Bird-Bonus.md) still to be had shows a small **🐦 +3** after its name; the tooltip says by when
+- A to-do chore with a [green bonus](Green-Bonus.md) shows a small **🌱 +4** after its name while it is green
 - Photo, timed, open-ended, teamwork and (v7.0.0) quantity chores carry a small icon and can't be finished from the board. Tapping one says to finish it on the child's card
 - **This week** shows each child's done/total for the last 7 days. Days before TaskMate started recording show as grey
 - With a single child in `children`, the card becomes a simple list grouped by time of day with a progress bar
@@ -1058,6 +1063,31 @@ header_color: "#8e44ad"
 - A drawn raffle stays on the card for a day with its winner; a called-off one says the tickets were refunded
 - The draw animation plays once per browser, when a raffle is drawn while the card is on screen or within the last ten minutes
 - Raffles are set up by parents on the admin panel's **Raffles** tab. A raffle limited to some children is only shown on their cards
+
+---
+
+## Give Jar Card
+
+**Purpose:** The [give jar](Give-Jar.md): children move points from their balance into a cause the family picked, and parents can match each gift. With a `child_id` it is that child's card, for giving. Without one it is the family view for a wall tablet: totals and who gave, no giving.
+
+**Default header colour:** Teal `#16a085`
+
+```yaml
+type: custom:taskmate-give-jar-card
+entity: sensor.taskmate_overview
+child_id: a8c8376a            # optional — leave out for the family view (no giving)
+title: Give jar               # optional
+header_color: "#16a085"
+```
+
+**Behaviour:**
+- The header shows what the family has given in total and, on a child's card, that child's balance
+- Each cause shows its family total, the match rate when there is one, and a bar: progress towards the cause's target, or a comparison with the other causes when it has none
+- **Give** opens a confirm step with − / + and quick amounts. It spells out the gift before anything is sent: "You give 20 · parents add 10 · you keep 100"
+- Confirming calls `taskmate.give_points`. Given points don't come back; only a parent can undo a gift, from the activity log, until the cause is marked as donated
+- Points promised to a reward or pet item awaiting approval are not offered
+- The family view lists who gave to each cause. Grown-ups' profiles are left out unless `show_adults: true`
+- While the give jar is switched off the card shows a short note instead. It is switched on in **TaskMate panel → Settings → Give jar**
 
 ---
 

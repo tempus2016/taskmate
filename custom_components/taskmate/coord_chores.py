@@ -19,6 +19,7 @@ from .const import (
     QUALITY_RATINGS,
     recurrence_interval_days,
 )
+from .coord_handover import chore_hands_over
 from .coord_rejections import clean_reject_reason
 from .coord_school_terms import chore_term_mode, term_hidden
 from .coord_set_times import chore_has_times, set_time_label
@@ -32,6 +33,7 @@ from .models import (
     ChoreStep,
     ChoreTime,
     PointsTransaction,
+    clean_handover_note,
     clean_label,
     parse_datetime,
     validate_chore_steps,
@@ -761,6 +763,8 @@ class ChoresMixin:
         self.storage.remove_team_joins_for_chore(chore_id)
         # So are the steps ticked on it today (#1253).
         self.storage.remove_step_progress_for_chore(chore_id)
+        # And the handover note waiting on it.
+        self.storage.remove_handover_note(chore_id)
         # And how far each child had got with learning it.
         self.storage.remove_training_for_chore(chore_id)
         # A running or paused timer on it goes now, not at the midnight sweep.
@@ -911,8 +915,12 @@ class ChoresMixin:
         suggested_points: int = 0,
         quantity: int = 0,
         time_id: str = "",
+        handover_note: str = "",
     ) -> ChoreCompletion | None:
         """Mark a chore as completed by a child.
+
+        ``handover_note`` is the child's optional note for whoever has the
+        chore next. It only counts on a chore with handover notes on.
 
         A chore with set times is ticked off one time at a time: ``time_id``
         names the time, or it's whichever one is open now. A child can only
@@ -963,6 +971,9 @@ class ChoresMixin:
         except (TypeError, ValueError):
             suggested_points = 0
         suggested_points = min(max(0, suggested_points), CHORE_SUGGESTED_POINTS_MAX)
+        # The handover note is a child's text for another child to read: one
+        # plain line, cut to length. Dropped on a chore that doesn't hand over.
+        handover_note = clean_handover_note(handover_note) if chore_hands_over(chore) else ""
 
         now = dt_util.now()
         today = dt_util.as_local(now).date()
@@ -1200,11 +1211,16 @@ class ChoresMixin:
             # A won auction pays exactly the bid.
             boostable=auction_price is None,
             time_id=set_time.id if set_time is not None else "",
+            handover_note=handover_note,
             # Nor does a won auction or an inspection redo earn the early-bird bonus.
+            # (The green bonus follows the same switch.)
             early_bird=auction_price is None and redo is None,
         )
         if redo is not None:
             self._inspection_on_redo_recorded(redo, completion.id)
+        # Handover notes: keep, replace or clear the chore's note. Saved and
+        # refreshed by _async_after_completions below.
+        self._handover_on_completion(chore, completion)
         if auction_price is None and hasattr(self, "_roulette_mark_used"):
             self._roulette_mark_used(chore, child_id, completion.id)
         await self._async_after_completions(
@@ -1292,6 +1308,7 @@ class ChoresMixin:
         quantity: int = 0,
         boostable: bool = True,
         time_id: str = "",
+        handover_note: str = "",
         early_bird: bool = True,
     ) -> ChoreCompletion:
         """Store one completion and, when auto-approved, pay it.
@@ -1301,7 +1318,8 @@ class ChoresMixin:
 
         ``early_bird`` lets the completion earn the chore's early-bird bonus
         when ``now`` is before its time. Never for a job logged afterwards for
-        an earlier day: nobody marked that one done early.
+        an earlier day: nobody marked that one done early. The green bonus
+        follows the same rule, judged by the green source at ``now``.
 
         The part of completing a chore that is per child. The caller has already
         run every eligibility gate and then calls _async_after_completions once
@@ -1334,9 +1352,15 @@ class ChoresMixin:
             boost_multiplier=boost_mult,
             boost_stacked=boost_stacked,
             time_id=time_id,
+            handover_note=handover_note,
             early_bird_points=(
                 self.early_bird_points_for(chore, child, now)
                 if early_bird and not backdated and hasattr(self, "early_bird_points_for")
+                else 0
+            ),
+            green_bonus_points=(
+                self.green_bonus_points_for(chore, child, now)
+                if early_bird and not backdated and hasattr(self, "green_bonus_points_for")
                 else 0
             ),
         )
@@ -1380,6 +1404,8 @@ class ChoresMixin:
             await self._async_pay_set_times_bonus(chore, child, completion)
             if completion.early_bird_points:
                 await self._async_pay_early_bird_bonus(chore, child, completion)
+            if completion.green_bonus_points:
+                await self._async_pay_green_bonus(chore, child, completion)
             await self._async_redeem_penalty(chore, child, completion)
             self.training_on_approved(completion)
 
@@ -1569,6 +1595,8 @@ class ChoresMixin:
             return TaskMateError("backdate_holiday", weekday=day.strftime("%A"))
         if self.is_sick_day(child.id, day):
             return TaskMateError("backdate_sick_day", weekday=day.strftime("%A"), child=child.name)
+        if self.is_scheduled_away(child.id, day):
+            return TaskMateError("backdate_away_day", child=child.name)
         # A birthday with "chores off" is a day off for everything but mandatory
         # chores, the same rule today's chore list follows.
         if not getattr(chore, "mandatory", False) and self.is_birthday_day_off(child, day):
@@ -1973,6 +2001,8 @@ class ChoresMixin:
                     await self._async_pay_set_times_bonus(chore, child, completion)
                     if getattr(completion, "early_bird_points", 0):
                         await self._async_pay_early_bird_bonus(chore, child, completion)
+                    if getattr(completion, "green_bonus_points", 0):
+                        await self._async_pay_green_bonus(chore, child, completion)
                     await self._async_redeem_penalty(chore, child, completion)
                     self.training_on_approved(completion)
 
@@ -2161,6 +2191,9 @@ class ChoresMixin:
                 # Its own early-bird bonus.
                 if getattr(completion, "early_bird_points", 0):
                     self._reverse_early_bird_bonus(completion, child)
+                # And its green bonus.
+                if getattr(completion, "green_bonus_points", 0):
+                    self._reverse_green_bonus(completion, child)
                 # And a penalty it earned back (make it right).
                 self._reverse_penalty_redemption(completion, child)
             # One fewer approved go towards the chore's training total.
@@ -2265,6 +2298,8 @@ class ChoresMixin:
         owed += self._set_times_bonus_refund_owed(completion, child)
         if getattr(completion, "early_bird_points", 0):
             owed += self._early_bird_refund_owed(completion)
+        if getattr(completion, "green_bonus_points", 0):
+            owed += self._green_bonus_refund_owed(completion)
         if hasattr(self, "_quest_refund_owed"):
             owed += self._quest_refund_owed(child.id, completion.chore_id, completion.id)
         if hasattr(self, "_challenge_refund_owed"):
@@ -2296,6 +2331,8 @@ class ChoresMixin:
                 self.storage.remove_completion(bc.id)
 
         self.storage.remove_completion(completion_id)
+        # A handover note written with it goes too.
+        self.storage.remove_handover_note_of_completion(completion_id)
         if target_completion and not rejected:
             # The child took their own go back: it was never a learning try.
             self.training_on_withdrawn(target_completion)

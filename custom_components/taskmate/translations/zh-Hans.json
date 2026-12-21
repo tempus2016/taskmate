@@ -266,6 +266,10 @@
         "completed_date": {
           "name": "完成日期",
           "description": "为之前某天（最多 7 天前，不含今天）已完成但未勾选的任务补记。仅限家长；立即批准。当天的每日次数上限仍然适用。"
+        },
+        "handover_note": {
+          "name": "交接便条",
+          "description": "孩子留给下一个做这项家务的人的简短便条，最多 140 个字符的纯文本。仅用于开启了交接便条的轮流或先到先得家务。"
         }
       }
     },
@@ -1359,6 +1363,16 @@
         }
       }
     },
+    "clear_handover_note": {
+      "name": "移除交接便条",
+      "description": "移除孩子在家务上留给下一个人的便条。仅限家长。",
+      "fields": {
+        "chore_id": {
+          "name": "家务 ID",
+          "description": "要移除便条的家务的 ID"
+        }
+      }
+    },
     "gift_points": {
       "name": "赠送积分",
       "description": "把可用积分从一个孩子转给另一个孩子（由家长控制）。",
@@ -1799,6 +1813,28 @@
         }
       }
     },
+    "set_away_day": {
+      "name": "设置外出日",
+      "description": "调换孩子在家与外出安排中的某一天。外出日家务会隐藏，不算错过，连续打卡保持不变。",
+      "fields": {
+        "child_id": {
+          "name": "孩子 ID",
+          "description": "这一天所属的孩子"
+        },
+        "date": {
+          "name": "日期",
+          "description": "日期（默认今天）。从一周前到一年后。"
+        },
+        "away": {
+          "name": "外出",
+          "description": "开为外出，关为在家。"
+        },
+        "clear": {
+          "name": "恢复规律",
+          "description": "打开可移除调换，这一天重新按规律安排。"
+        }
+      }
+    },
     "set_weekly_goal": {
       "name": "设置每周目标",
       "description": "设置孩子自己的每周积分目标。达成后每周发放一次家庭设定的每周目标奖励。0 表示清除。",
@@ -1838,6 +1874,24 @@
         "raffle_id": {
           "name": "抽奖 ID",
           "description": "要开奖的抽奖"
+        }
+      }
+    },
+    "give_points": {
+      "name": "捐出积分",
+      "description": "孩子把自己余额中的积分转入全家爱心罐的某个项目。捐出的积分不会退回。",
+      "fields": {
+        "child_id": {
+          "name": "孩子 ID",
+          "description": "捐赠的孩子"
+        },
+        "cause_id": {
+          "name": "项目 ID",
+          "description": "要捐给的项目"
+        },
+        "points": {
+          "name": "积分",
+          "description": "要捐出多少积分"
         }
       }
     },
@@ -2365,6 +2419,7 @@
               "chore_auto_approved": "家务已自动批准",
               "penalty_redeemed": "扣分已赢回",
               "raffle_won": "抽奖中奖",
+              "points_given": "已捐出积分",
               "pet_evolved": "宠物长大了",
               "pet_item_bought": "购买了宠物物品",
               "reward_delivered": "奖励已兑现",
@@ -2632,6 +2687,9 @@
     "backdate_sick_day": {
       "message": "{weekday}是 {child} 的病假，没有要做的任务。"
     },
+    "backdate_away_day": {
+      "message": "{child}那天外出，所以没有家务。"
+    },
     "backdate_birthday": {
       "message": "{weekday}是 {child} 的生日，不用做任务。"
     },
@@ -2749,6 +2807,36 @@
     "gift_not_enough_points": {
       "message": "积分不足：{child} 有 {points}，要赠送 {gift}"
     },
+    "give_jar_off": {
+      "message": "爱心罐已关闭。"
+    },
+    "give_cause_not_found": {
+      "message": "未找到该项目。"
+    },
+    "give_amount_positive": {
+      "message": "至少捐出 1 积分。"
+    },
+    "give_amount_max": {
+      "message": "一次最多可捐出 {max} 积分。"
+    },
+    "give_not_enough_points": {
+      "message": "积分不足：{child} 可捐 {points}，不够 {give}。"
+    },
+    "give_cause_name_required": {
+      "message": "请给项目起个名字。"
+    },
+    "give_cause_limit": {
+      "message": "最多只能有 {max} 个项目。"
+    },
+    "give_cause_has_points": {
+      "message": "“{name}”里还有积分。请先标记为已捐出。"
+    },
+    "give_nothing_to_donate": {
+      "message": "“{name}”还没有可捐出的积分。"
+    },
+    "give_undo_donated": {
+      "message": "这笔捐赠已经捐出，无法撤销。"
+    },
     "reward_jackpot_pool_short": {
       "message": "“{name}”是共享奖池，池子还没满。需要 {cost}，已存 {saved}"
     },
@@ -2823,6 +2911,15 @@
     },
     "reward_gift_not_giftable": {
       "message": "“{name}”不能为别人兑换"
+    },
+    "mystery_box_empty": {
+      "message": "“{name}”还没有可抽的奖品。请家长添加。"
+    },
+    "mystery_box_prizes_count": {
+      "message": "神秘盒子需要 {min} 到 {max} 个奖品。"
+    },
+    "mystery_box_prize_invalid": {
+      "message": "每个奖品都需要名称、1 到 {max} 的权重，以及 0 到 {max_points} 的返还积分。"
     },
     "reward_rating_stars": {
       "message": "请选择 1 到 3 颗星"
@@ -2913,6 +3010,15 @@
     },
     "sick_day_range": {
       "message": "请选择一周前到一个月后之间的日期。"
+    },
+    "home_away_invalid": {
+      "message": "这份在家与外出安排无效。"
+    },
+    "home_away_too_many_swaps": {
+      "message": "每个孩子最多可有 {max} 次单次调换。"
+    },
+    "home_away_swap_range": {
+      "message": "请选择一周前到一年后之间的日期。"
     },
     "trash_nothing_to_restore": {
       "message": "没有可恢复的内容：它从未被删除，或已被永久清除"

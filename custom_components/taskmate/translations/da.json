@@ -266,6 +266,10 @@
         "completed_date": {
           "name": "Udført den",
           "description": "Registrér pligten på en tidligere dag (op til 7 dage tilbage, ikke i dag), hvor den blev lavet men ikke krydset af. Kun forældre; godkendes med det samme. Dagens grænse gælder stadig."
+        },
+        "handover_note": {
+          "name": "Overleveringsbesked",
+          "description": "En kort besked fra barnet til den, der har pligten næste gang, op til 140 tegn ren tekst. Bruges kun på en pligt, der går på skift eller er først til mølle, og hvor overleveringsbeskeder er slået til."
         }
       }
     },
@@ -1359,6 +1363,16 @@
         }
       }
     },
+    "clear_handover_note": {
+      "name": "Fjern overleveringsbesked",
+      "description": "Fjern den besked, et barn har efterladt på en pligt til den, der har den næste gang. Kun forældre.",
+      "fields": {
+        "chore_id": {
+          "name": "Pligt-ID",
+          "description": "ID'et på den pligt, hvis besked skal fjernes"
+        }
+      }
+    },
     "gift_points": {
       "name": "Giv point i gave",
       "description": "Overfør disponible point fra ét barn til et andet (styres af forælder).",
@@ -1799,6 +1813,28 @@
         }
       }
     },
+    "set_away_day": {
+      "name": "Sæt væk-dag",
+      "description": "Byt én dag i et barns plan for hjemme og væk. På en væk-dag skjules opgaverne, intet bliver overset, og stimen holdes.",
+      "fields": {
+        "child_id": {
+          "name": "Barn-ID",
+          "description": "Barnet, dagen gælder for"
+        },
+        "date": {
+          "name": "Dato",
+          "description": "Dagen (standard i dag). Fra en uge tilbage til et år frem."
+        },
+        "away": {
+          "name": "Væk",
+          "description": "Til for væk, fra for her."
+        },
+        "clear": {
+          "name": "Tilbage til mønstret",
+          "description": "Slå til for at fjerne byttet, så dagen igen følger det gentagne mønster."
+        }
+      }
+    },
     "set_weekly_goal": {
       "name": "Sæt ugemål",
       "description": "Sæt et barns eget pointmål for ugen. Når det nås, udbetales familiens ugemålsbonus én gang om ugen. 0 fjerner det.",
@@ -1838,6 +1874,24 @@
         "raffle_id": {
           "name": "Lodtræknings-ID",
           "description": "Lodtrækningen, der skal trækkes"
+        }
+      }
+    },
+    "give_points": {
+      "name": "Giv point",
+      "description": "Et barn flytter point fra sin saldo til et af familiens formål i gavekrukken. Givne point kommer ikke tilbage.",
+      "fields": {
+        "child_id": {
+          "name": "Barn-ID",
+          "description": "Barnet, der giver"
+        },
+        "cause_id": {
+          "name": "Formåls-ID",
+          "description": "Formålet, der gives til"
+        },
+        "points": {
+          "name": "Point",
+          "description": "Hvor mange point der gives"
         }
       }
     },
@@ -2365,6 +2419,7 @@
               "chore_auto_approved": "Opgave godkendt automatisk",
               "penalty_redeemed": "Straf tjent tilbage",
               "raffle_won": "Lodtrækning vundet",
+              "points_given": "Point givet",
               "pet_evolved": "Kæledyr voksede",
               "pet_item_bought": "Kæledyrsting købt",
               "reward_delivered": "Belønning givet",
@@ -2632,6 +2687,9 @@
     "backdate_sick_day": {
       "message": "{child} var syg {weekday, select, Monday {i mandags} Tuesday {i tirsdags} Wednesday {i onsdags} Thursday {i torsdags} Friday {i fredags} Saturday {i lørdags} Sunday {i søndags} other {om {weekday}}}, så ingen opgaver skulle laves."
     },
+    "backdate_away_day": {
+      "message": "{child} var væk den dag, så ingen opgaver skulle laves."
+    },
     "backdate_birthday": {
       "message": "{child} havde fødselsdag {weekday, select, Monday {i mandags} Tuesday {i tirsdags} Wednesday {i onsdags} Thursday {i torsdags} Friday {i fredags} Saturday {i lørdags} Sunday {i søndags} other {om {weekday}}}, en fridag fra opgaver."
     },
@@ -2749,6 +2807,36 @@
     "gift_not_enough_points": {
       "message": "Ikke nok point: {child} har {points}, gave {gift}"
     },
+    "give_jar_off": {
+      "message": "Gavekrukken er slået fra."
+    },
+    "give_cause_not_found": {
+      "message": "Formålet blev ikke fundet."
+    },
+    "give_amount_positive": {
+      "message": "Giv mindst 1 point."
+    },
+    "give_amount_max": {
+      "message": "Du kan højst give {max} point ad gangen."
+    },
+    "give_not_enough_points": {
+      "message": "Ikke nok point: {child} har {points} at give, ikke {give}."
+    },
+    "give_cause_name_required": {
+      "message": "Giv formålet et navn."
+    },
+    "give_cause_limit": {
+      "message": "Du kan højst have {max} formål."
+    },
+    "give_cause_has_points": {
+      "message": "{name} indeholder stadig point. Markér det som doneret først."
+    },
+    "give_nothing_to_donate": {
+      "message": "{name} har ingen point at donere endnu."
+    },
+    "give_undo_donated": {
+      "message": "Denne gave er allerede doneret og kan ikke fortrydes."
+    },
     "reward_jackpot_pool_short": {
       "message": "»{name}« er en fælles jackpot, og puljen er ikke fuld. Kræver {cost}, der er sparet {saved} op"
     },
@@ -2823,6 +2911,15 @@
     },
     "reward_gift_not_giftable": {
       "message": "»{name}« kan ikke købes til en anden"
+    },
+    "mystery_box_empty": {
+      "message": "»{name}« har ingen præmier at vinde endnu. Bed en forælder om at tilføje nogle."
+    },
+    "mystery_box_prizes_count": {
+      "message": "En mysterieboks skal have {min} til {max} præmier."
+    },
+    "mystery_box_prize_invalid": {
+      "message": "Hver præmie skal have et navn, 1 til {max} lodder og 0 til {max_points} point tilbage."
     },
     "reward_rating_stars": {
       "message": "Vælg 1 til 3 stjerner"
@@ -2913,6 +3010,15 @@
     },
     "sick_day_range": {
       "message": "Vælg en dag fra en uge siden til en måned frem."
+    },
+    "home_away_invalid": {
+      "message": "Planen for hjemme og væk er ikke gyldig."
+    },
+    "home_away_too_many_swaps": {
+      "message": "Et barn kan have op til {max} enkeltbytter."
+    },
+    "home_away_swap_range": {
+      "message": "Vælg en dag fra en uge siden til et år frem."
     },
     "trash_nothing_to_restore": {
       "message": "Intet at gendanne: det blev aldrig slettet eller er ryddet væk"

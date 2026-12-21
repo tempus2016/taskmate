@@ -25,6 +25,7 @@ This is the main sensor. Its `extra_state_attributes` contain everything most ca
 | `points_name` | string | Customisable points currency name |
 | `points_icon` | string | MDI icon string |
 | `card_design` | string | (v4.1.0) Global default [card design style](Card-Design-Styles.md) — `classic` / `playroom` / `console` / `cleanpro` / `accessible` (default `classic`); cards apply it when they have no per-card override |
+| `give_jar` | object | Only while the [give jar](Give-Jar.md) is switched on. `causes` (each `id`, `name`, `icon`, `total`, plus `matched`, `target` and `by` — a `{child_id: points}` map — when they apply), `match` (the match rate in %, when above 0) and `given` (everything the family has given so far, when above 0) |
 | `children` | list | Per-child objects (see below) |
 | `chores` | list | Per-chore objects |
 | `rewards` | list | Per-reward objects (see below) |
@@ -34,6 +35,7 @@ This is the main sensor. Its `extra_state_attributes` contain everything most ca
 | `time_boundaries` | dict | Legacy fixed time-window map (`morning_start`/`morning_end`/…) in `HH:MM` |
 | `time_periods` | list | (v4.0+) Custom time-of-day periods — each `id`, `label`, `start`, `end`, `icon`. See [Settings](Settings.md#custom-time-of-day-periods-v400) |
 | `vacation_active` / `vacation_name` / `vacation_end` | bool / string | (v4.0+) Active [vacation period](Vacation-Mode.md) state |
+| `green_now` | bool | Is the family's [green bonus](Green-Bonus.md) source green right now. Only present while a source is chosen in Settings |
 | `vacation_periods` | list | (v4.0+) All configured vacation periods (`id`, `name`, `start`, `end`) |
 | `family_goal` | object | (v4.4.0) Shared co-op [family goal](Family-Goals.md) state (`enabled`, `name`, `target`, `progress`, `reward`, `achieved`) |
 | `season_month` | string | (v4.4.0) Current leaderboard season month, `YYYY-MM`. See [Leaderboard Seasons](Leaderboard-Seasons.md) |
@@ -85,6 +87,7 @@ This is the main sensor. Its `extra_state_attributes` contain everything most ca
 | `help` | list | (v7.0.0) Chore IDs with an open [help request](Help-Requests.md). Present only when there is one |
 | `mood_today` | string | (v7.0.0) Today's [mood](Mood-Check-In.md) (`great` / `good` / `ok` / `sad` / `upset`), once the child has said |
 | `sick_today` | bool | (v7.0.0) `true` on a [sick day](Sick-Days.md). Present only then |
+| `away_today` | string / bool | On a scheduled [away day](Home-and-Away.md): the date the child is next home (`"2026-12-25"`), or `true` when that is more than two months off. Present only then |
 | `pet` | object | (v7.0.0) The child's [virtual pet](Virtual-Pets.md) (`adopted`, `name`, `species`, `stage`, `mood`, `xp`, `accessories`, …). Present only while pets are on |
 | `weekly_goal` | object | (v7.0.0) The child's [weekly goal](Weekly-Goals.md) (`target`, `bonus`, `earned`, `reached`). Present only while weekly goals are on |
 | `redemptions` | list | (v7.0.0) Open [make-it-right](Make-It-Right-Penalties.md) offers (`id`, `chore_id`, `chore_name`, `penalty_name`, `points`, `expires`). Present only when there is one |
@@ -123,6 +126,7 @@ This is the main sensor. Its `extra_state_attributes` contain everything most ca
 | `is_available` | bool | `true` when not sold out and not expired |
 | `days_until_expiry` | int \| null | Days remaining until expiry (`null` if no expiry set) |
 | `streak_freeze` | bool | (v6.0.0) `true` on a **Streak freeze** reward. Only present when set |
+| `mystery` | object | [Mystery box](Mystery-Box-Rewards.md) rewards only. `count` is how many prizes can be won; `empty: true` replaces it when none can (and `is_available` is then `false`). `prizes` (a list of `name`, `tier` and, for points back, `points`) is only present when the parent chose to show children what is inside; `tier` is `common`, `rare` or `very_rare`. The chances themselves are never in the sensor |
 
 ### `chores[]` entries
 
@@ -157,6 +161,8 @@ This is the main sensor. Its `extra_state_attributes` contain everything most ca
 | `timed_max_daily_minutes` | int | Daily cap in minutes; 0 = unlimited (timed chores) |
 | `bonus_subtasks` | list[dict] | Embedded subtasks — each has `id`, `name`, `points`, `description` |
 | `require_availability` | bool | Skip unavailable children in rotation |
+| `handover` | bool | `true` on a rotating or first-come chore with [handover notes](Handover-Notes.md) on; left out otherwise |
+| `handover_note` | object | The note waiting on the chore, `{text, from}` (`from` is the writer's child ID); only while a note is waiting |
 | `manual_start_child_id` | string | Forced rotation start child ID (if set) |
 | `publish_calendar_entities` | list[string] | HA calendar entity IDs for publishing |
 | `team` | object | (v6.0.0) [Teamwork chores](Teamwork-Chores.md) only: `size`, `joined` (child IDs), `split` |
@@ -180,6 +186,7 @@ This is the main sensor. Its `extra_state_attributes` contain everything most ca
 | `reward_icon` | string | MDI icon |
 | `cost` | int | Points cost |
 | `claimed_at` | string | ISO datetime |
+| `prize` | object | [Mystery box](Mystery-Box-Rewards.md) claims only: the prize that was drawn, as `name` and (for points back) `points`. `reward_name` on such a claim reads `Box name: Prize name` |
 
 ## `sensor.taskmate_pending_approvals`
 

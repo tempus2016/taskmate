@@ -107,6 +107,15 @@ from .coord_bin_days import BIN_DAY_MAX_CALENDARS, BIN_DAY_MAX_POINTS, BIN_DAY_M
 from .coord_birthdays import normalize_birthday
 from .coord_boosts import BOOST_STACKING_MODES
 from .coord_choice_sets import MISS_REVIEW_LOCATIONS
+from .coord_green_bonus import (
+    GREEN_DIRECTIONS,
+    GREEN_ENTITY_RE,
+    GREEN_SOURCE_DIRECTION_KEY,
+    GREEN_SOURCE_ENTITY_KEY,
+    GREEN_SOURCE_THRESHOLD_KEY,
+    GREEN_THRESHOLD_LIMIT,
+)
+from .coord_house_celebrations import HOUSE_SETTING, validate_house_celebrations
 from .coord_inspections import INSPECTION_BONUS_MAX, INSPECTION_FAIL_MODES, INSPECTION_WINDOWS
 from .coord_pets import PET_BOOL_SETTINGS, PET_INT_SETTINGS
 from .coord_points_expiry import POINTS_EXPIRY_MAX_DAYS, POINTS_EXPIRY_MAX_WARN
@@ -134,6 +143,7 @@ from .models import (
     MAX_CHORE_TIME_POINTS,
     MAX_EARLY_BIRD_POINTS,
     MAX_ESTIMATED_MINUTES,
+    MAX_GREEN_BONUS_POINTS,
     MAX_QUANTITY,
     MAX_TRAINING_TIMES,
     PRAISE_NOTE_MAX,
@@ -147,6 +157,7 @@ from .models import (
     validate_chore_steps,
     validate_chore_times,
 )
+from .mystery_box import load_prizes, validate_prizes
 from .sounds import MAX_NAME_LEN as MAX_SOUND_NAME_LEN
 
 _LOGGER = logging.getLogger(__name__)
@@ -268,6 +279,7 @@ WS_NOTIF_SET_PRESENCE_ARRIVAL: Final = "taskmate/notifications/set_presence_arri
 WS_NOTIF_SEND_TEST: Final = "taskmate/notifications/send_test"
 WS_NOTIF_SET_NAV_URL: Final = "taskmate/notifications/set_nav_url"
 WS_NOTIF_SET_GROUP: Final = "taskmate/notifications/set_group"
+WS_NOTIF_SET_PHOTO_APPROVAL: Final = "taskmate/notifications/set_photo_approval"
 
 # Calendar ICS feed (FEAT-10)
 WS_CAL_GET_URL: Final = "taskmate/calendar/get_ics_url"
@@ -309,6 +321,8 @@ _AUDIT_EXCLUDE: Final = {
     "taskmate/planner/week",
     # Family style (#1260): the confirm dialog's read-only diff.
     "taskmate/family_style/preview",
+    # Around the house: "Try it" flashes and speaks, it changes nothing.
+    "taskmate/house_celebrations/try",
     WS_NOTIF_GET_STATE,
     WS_NOTIF_LIST_NOTIFY,
     WS_TEMPLATES_LIST,
@@ -336,6 +350,8 @@ _AUDIT_EXCLUDE: Final = {
     "taskmate/export/csv",
     # Outgoing events: reading the config (saving it and sending a test are logged).
     "taskmate/outgoing_events/get",
+    # CSV import: the check before the import, which writes nothing.
+    "taskmate/import/csv_preview",
     # Lookups the panel makes just by opening a page or dialog.
     WS_LIST_HA_USERS,
     WS_DAY_COMPLETIONS,
@@ -359,7 +375,12 @@ def _audit_target(coordinator, msg: dict) -> str:
         if val:
             obj = getter(val)
             return getattr(obj, "name", None) or str(val)
+    # A give-jar cause is a stored dict, not a model with a ``name`` attribute.
+    cause = coordinator.get_give_cause(msg["cause_id"]) if msg.get("cause_id") else None
+    if cause and cause.get("name"):
+        return str(cause["name"])
     for key in (
+        "cause_id",
         "penalty_id",
         "bonus_id",
         "badge_id",
@@ -603,6 +624,8 @@ def _build_state_snapshot(coordinator: TaskMateCoordinator) -> dict[str, Any]:
         "reward_claims": reward_claims,
         "pending_reward_claims": [c for c in reward_claims if not c.get("approved")],
         "mandatory_misses": coordinator.mandatory_misses_state(),  # missed mandatory chores awaiting review (#532)
+        # Handover notes waiting on shared chores; a parent can remove one.
+        "handover_notes": coordinator.handover_notes_state(),
         "points_transactions": transactions[-100:],  # most recent 100 for audit log
         "badges": list(data.get("badges", [])),
         "awarded_badges": list(data.get("awarded_badges", [])),
@@ -660,8 +683,13 @@ def _build_state_snapshot(coordinator: TaskMateCoordinator) -> dict[str, Any]:
         # Screen-time bank: each child's balance, devices and recent changes.
         "screen_time": coordinator.screen_time_state(),
         "sick_today": [c.id for c in coordinator.storage.get_children() if coordinator.is_sick_day(c.id)],
+        # Home and away: each child's schedule (only children who have one).
+        "home_away": coordinator.home_away_state(),
+        "away_today": [c.id for c in coordinator.storage.get_children() if coordinator.is_scheduled_away(c.id)],
         "moods_today": {c.id: m for c in coordinator.storage.get_children() if (m := coordinator.mood_on(c.id))},
         "raffles": coordinator.all_raffles(),
+        # Give jar: causes with their totals, and the donations log.
+        "give_jar": coordinator.give_jar_admin_state(),
         # Pet shop: the catalogue and purchases waiting for a parent.
         "pet_shop": {"items": coordinator.pet_shop_items(), "pending": coordinator.pet_shop_pending_state()},
         # Settings → Seasons & events: each pack's state, window and contents.
@@ -1001,6 +1029,7 @@ _CHORE_EDITABLE_FIELDS = {
     "late_penalty",
     "early_bird_time",
     "early_bird_points",
+    "green_bonus_points",
     "require_photo",
     "open_ended",
     "team_size",
@@ -1015,6 +1044,7 @@ _CHORE_EDITABLE_FIELDS = {
     "assignment_rotation_weekday",
     "assignment_rotation_month_day",
     "require_availability",
+    "handover_notes",
     "publish_calendar_entities",
     "bonus_subtasks",
     "task_type",
@@ -1161,6 +1191,8 @@ def _chore_payload_schema(*, require_name: bool):
         # Early-bird bonus: "" / 0 = off.
         vol.Optional("early_bird_time"): _validate_hhmm_or_empty,
         vol.Optional("early_bird_points"): vol.All(int, vol.Range(min=0, max=MAX_EARLY_BIRD_POINTS)),
+        # Green bonus: 0 = off.
+        vol.Optional("green_bonus_points"): vol.All(int, vol.Range(min=0, max=MAX_GREEN_BONUS_POINTS)),
         vol.Optional("mandatory"): bool,
         vol.Optional("mandatory_penalty_points"): vol.All(int, vol.Range(min=0)),
         vol.Optional("require_photo"): bool,
@@ -1181,6 +1213,8 @@ def _chore_payload_schema(*, require_name: bool):
         ),
         vol.Optional("assignment_rotation_month_day"): vol.All(int, vol.Range(min=1, max=31)),
         vol.Optional("require_availability"): bool,
+        # Handover notes: the child finishing may leave a note for the next.
+        vol.Optional("handover_notes"): bool,
         vol.Optional("publish_calendar_entities"): [str],
         vol.Optional("bonus_subtasks"): [
             {
@@ -1654,9 +1688,34 @@ _REWARD_FIELDS = {
     "limit_count",
     "limit_period",
     "image_url",
+    "mystery_box",
+    "mystery_prizes",
+    "mystery_show_odds",
+    "mystery_no_repeats",
     "match_pct",
     "match_points",
 }
+
+
+def _mystery_fields(msg, existing=None):
+    """The mystery box fields of a reward save, checked; raises ValueError.
+
+    Returns only the fields the message carries. A reward that is (or is
+    being made) a mystery box must end up with a valid prize list; one that
+    is not keeps whatever prizes it had, unchecked and unused. A save that
+    touches neither the switch nor the list is not checked at all.
+    """
+    out = {key: msg[key] for key in ("mystery_box", "mystery_show_odds", "mystery_no_repeats") if key in msg}
+    if "mystery_box" not in msg and "mystery_prizes" not in msg:
+        return out
+    is_box = msg.get("mystery_box", bool(existing and existing.mystery_box))
+    if is_box:
+        out["mystery_prizes"] = validate_prizes(
+            msg["mystery_prizes"] if "mystery_prizes" in msg else (existing.mystery_prizes if existing else [])
+        )
+    elif "mystery_prizes" in msg:
+        out["mystery_prizes"] = load_prizes(msg["mystery_prizes"])
+    return out
 
 
 def _reward_match_must_fit(name: str, is_jackpot: bool, pool_enabled: bool) -> None:
@@ -1694,6 +1753,12 @@ def _reward_payload_schema(*, require_name: bool):
         vol.Optional("limit_count"): vol.All(vol.Coerce(int), vol.Range(min=0, max=REWARD_LIMIT_MAX)),
         vol.Optional("limit_period"): vol.In(REWARD_LIMIT_PERIODS),
         vol.Optional("image_url"): _image_url_or_blank,
+        # Mystery box: the prize list is checked in _mystery_fields so the
+        # refusal can name the real reason.
+        vol.Optional("mystery_box"): bool,
+        vol.Optional("mystery_prizes"): vol.All([dict], vol.Length(max=50)),
+        vol.Optional("mystery_show_odds"): bool,
+        vol.Optional("mystery_no_repeats"): bool,
         # Parent match on a savings jar: both 0 (or absent) means none.
         vol.Optional("match_pct"): vol.All(vol.Coerce(int), vol.Range(min=0, max=MATCH_PCT_MAX)),
         vol.Optional("match_points"): vol.All(vol.Coerce(int), vol.Range(min=0, max=MATCH_POINTS_MAX)),
@@ -1716,6 +1781,11 @@ async def _ws_add_reward(hass, connection, msg, coordinator):
             msg.get("unlock_entity", ""),
             msg.get("unlock_minutes", 0),
         )
+    except ValueError as err:
+        connection.send_error(msg["id"], "invalid_format", str(err), **error_translation(err))
+        return
+    try:
+        mystery = _mystery_fields(msg)
     except ValueError as err:
         connection.send_error(msg["id"], "invalid_format", str(err), **error_translation(err))
         return
@@ -1756,6 +1826,7 @@ async def _ws_add_reward(hass, connection, msg, coordinator):
         image_url=msg.get("image_url", "") or "",
         match_pct=match_pct,
         match_points=match_points,
+        **mystery,
     )
     coordinator.storage.add_reward(reward)
     await coordinator.storage.async_save()
@@ -1786,6 +1857,12 @@ async def _ws_update_reward(hass, connection, msg, coordinator):
         except ValueError as err:
             connection.send_error(msg["id"], "invalid_format", str(err), **error_translation(err))
             return
+    try:
+        mystery = _mystery_fields(msg, existing)
+    except ValueError as err:
+        connection.send_error(msg["id"], "invalid_format", str(err), **error_translation(err))
+        return
+    msg = {**msg, **mystery}
     # Parent match: asking for one on a reward that can't carry it is refused
     # with the reason. (An edit that only turns the jar off, or into a
     # jackpot, drops a match it already had without a fuss.)
@@ -2528,6 +2605,10 @@ _SUBKEY_SETTINGS = {
     "bin_day_points",
     "bin_day_bring_in",
     "bin_day_bring_in_time",
+    # Green bonus: the family-wide "green now" source ("" = feature off).
+    GREEN_SOURCE_ENTITY_KEY,
+    GREEN_SOURCE_DIRECTION_KEY,
+    GREEN_SOURCE_THRESHOLD_KEY,
     "sibling_check_enabled",
     "sibling_check_pairs",
     "sibling_check_bonus",
@@ -2541,6 +2622,8 @@ _SUBKEY_SETTINGS = {
     "read_aloud_one_template",
     "read_aloud_done_template",
     "read_aloud_joiner",
+    # Around the house: light and speaker celebrations.
+    HOUSE_SETTING,
     # Kid onboarding tour
     "tour_enabled",
     "tour_auto_read",
@@ -2572,6 +2655,9 @@ _SUBKEY_SETTINGS = {
     "interest_enabled",
     "interest_period",
     "interest_percent",
+    # Give jar: off until a parent switches it on.
+    "give_jar_enabled",
+    "give_jar_match_percent",
     "celebration_notify",
     "celebration_notify_min_tier",
     "allow_negative_balance",
@@ -2962,6 +3048,11 @@ _UPDATE_SETTINGS_SCHEMA = {
     vol.Optional("bin_day_points"): vol.All(vol.Coerce(int), vol.Range(min=0, max=BIN_DAY_MAX_POINTS)),
     vol.Optional("bin_day_bring_in"): bool,
     vol.Optional("bin_day_bring_in_time"): vol.Match(r"^([01]\d|2[0-3]):[0-5]\d$"),
+    vol.Optional(GREEN_SOURCE_ENTITY_KEY): vol.Any("", vol.All(str, vol.Match(GREEN_ENTITY_RE))),
+    vol.Optional(GREEN_SOURCE_DIRECTION_KEY): vol.In(GREEN_DIRECTIONS),
+    vol.Optional(GREEN_SOURCE_THRESHOLD_KEY): vol.All(
+        vol.Coerce(float), vol.Range(min=-GREEN_THRESHOLD_LIMIT, max=GREEN_THRESHOLD_LIMIT)
+    ),
     vol.Optional("sibling_check_enabled"): bool,
     vol.Optional("sibling_check_pairs"): _validate_sibling_check_pairs,
     vol.Optional("sibling_check_bonus"): vol.All(vol.Coerce(int), vol.Range(min=0, max=SIBLING_CHECK_MAX_BONUS)),
@@ -2989,6 +3080,8 @@ _UPDATE_SETTINGS_SCHEMA = {
     vol.Optional("read_aloud_one_template"): vol.All(str, vol.Length(max=300)),
     vol.Optional("read_aloud_done_template"): vol.All(str, vol.Length(max=300)),
     vol.Optional("read_aloud_joiner"): vol.All(str, vol.Length(max=20)),
+    # Around the house: only light.* and media_player.* entities get through.
+    vol.Optional(HOUSE_SETTING): validate_house_celebrations,
     vol.Optional("tour_enabled"): bool,
     vol.Optional("tour_auto_read"): bool,
     vol.Optional("roulette_enabled"): bool,
@@ -3018,6 +3111,8 @@ _UPDATE_SETTINGS_SCHEMA = {
     vol.Optional("interest_enabled"): bool,
     vol.Optional("interest_period"): vol.In(["weekly", "monthly"]),
     vol.Optional("interest_percent"): vol.All(vol.Coerce(float), vol.Range(min=0.0, max=100.0)),
+    vol.Optional("give_jar_enabled"): bool,
+    vol.Optional("give_jar_match_percent"): vol.All(vol.Coerce(int), vol.Range(min=0, max=200)),
     vol.Optional("celebration_notify"): bool,
     vol.Optional("celebration_notify_min_tier"): vol.All(vol.Coerce(int), vol.Range(min=1, max=3)),
     vol.Optional("skip_confirmation_enabled"): bool,
@@ -3572,6 +3667,7 @@ async def ws_notif_get_state(hass, connection, msg, coordinator):
             "presence_arrival_min_away": c.storage.get_presence_arrival_min_away(),
             "notification_nav_url": c.storage.get_setting("notification_nav_url", DEFAULT_NOTIFICATION_NAV_URL),
             "notification_group": c.storage.get_setting("notification_group", DEFAULT_NOTIFICATION_GROUP),
+            "notification_photo_approval": c.notifications.photo_approval_enabled(),
         },
     }
     connection.send_result(msg["id"], state)
@@ -3800,6 +3896,19 @@ async def ws_notif_set_escalation(hass, connection, msg, coordinator):
 @_admin_only
 async def ws_notif_set_presence_arrival(hass, connection, msg, coordinator):
     await coordinator.notifications.set_presence_arrival_min_away(msg["min_away_minutes"])
+    connection.send_result(msg["id"], {"ok": True})
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): WS_NOTIF_SET_PHOTO_APPROVAL,
+        vol.Required("enabled"): bool,
+    }
+)
+@websocket_api.async_response
+@_admin_only
+async def ws_notif_set_photo_approval(hass, connection, msg, coordinator):
+    await coordinator.notifications.set_photo_approval(msg["enabled"])
     connection.send_result(msg["id"], {"ok": True})
 
 
@@ -4167,6 +4276,7 @@ _COMMANDS = (
     ws_notif_set_presence_arrival,
     ws_notif_set_nav_url,
     ws_notif_set_group,
+    ws_notif_set_photo_approval,
     ws_cal_get_url,
     ws_cal_regen_token,
 )
@@ -4185,6 +4295,9 @@ def async_register_websocket_commands(hass: HomeAssistant) -> None:
     from .websocket_choice_sets import CHOICE_SET_COMMANDS
     from .websocket_chore_extras import CHORE_EXTRA_COMMANDS
     from .websocket_family_style import FAMILY_STYLE_COMMANDS
+    from .websocket_give_jar import GIVE_JAR_COMMANDS
+    from .websocket_home_away import HOME_AWAY_COMMANDS
+    from .websocket_house_celebrations import HOUSE_CELEBRATION_COMMANDS
     from .websocket_household import HOUSEHOLD_COMMANDS
     from .websocket_inspections import INSPECTION_COMMANDS
     from .websocket_panel_tools import PANEL_TOOL_COMMANDS
@@ -4203,6 +4316,7 @@ def async_register_websocket_commands(hass: HomeAssistant) -> None:
         *SETUP_COMMANDS,
         *AUCTION_COMMANDS,
         *RAFFLE_COMMANDS,
+        *GIVE_JAR_COMMANDS,
         *BOOST_COMMANDS,
         *HOUSEHOLD_COMMANDS,
         *PANEL_TOOL_COMMANDS,
@@ -4211,8 +4325,10 @@ def async_register_websocket_commands(hass: HomeAssistant) -> None:
         *CHOICE_SET_COMMANDS,
         *PET_SHOP_COMMANDS,
         *PLANNER_COMMANDS,
+        *HOME_AWAY_COMMANDS,
         *TOUR_COMMANDS,
         *FAMILY_STYLE_COMMANDS,
+        *HOUSE_CELEBRATION_COMMANDS,
     )
     for cmd in (*_COMMANDS, *extra):
         websocket_api.async_register_command(hass, cmd)

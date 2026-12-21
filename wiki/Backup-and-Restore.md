@@ -19,6 +19,8 @@ See [Admin Panel](Admin-Panel.md) for how to open the panel.
 
 The same section also has **Export data**, which downloads points history, chore completions or allowance payouts as a spreadsheet file. That is for reading, not restoring: see [CSV Export](CSV-Export.md).
 
+**Import chores and rewards**, below it, adds chores or rewards from a spreadsheet file. It only adds to what you have and is not a way to restore a backup: see [CSV Import](CSV-Import.md).
+
 ---
 
 ## Exporting a Backup
@@ -79,4 +81,5 @@ The file is wrapped with an export version marker (`taskmate_export_version`) an
 - [Admin Panel](Admin-Panel.md) — where Backup & restore lives
 - [Admin Audit Log](Admin-Audit-Log.md) — included in the export
 - [CSV Export](CSV-Export.md) — history as a spreadsheet file
+- [CSV Import](CSV-Import.md) — chores and rewards from a spreadsheet file
 - [Troubleshooting](Troubleshooting.md) — if entities don't refresh after a restore

@@ -51,6 +51,7 @@ The entity's state is the time of the latest event. Its `event_type` attribute s
 | `points_expired` | Points expired | `points_expiring` | Points about to expire |
 | `reward_rated` | Reward rated | `pet_item_bought` | Pet item bought (v7.7.0) |
 | `penalty_warning` | Penalty warning | `sibling_check` | Sibling check |
+| `points_given` | Points given ([give jar](Give-Jar.md)) | | |
 
 An event about more than one child lands on each of their entities: a [gift of points](Gifting-Points.md) on both the giver's and the receiver's, a [teamwork chore](Teamwork-Chores.md) on everyone in the team.
 
@@ -70,7 +71,7 @@ An event about more than one child lands on each of their entities: a [gift of p
 
 Events tied to a notification (help requested, weekly goal reached, penalty earned back, pet grew up, raffle drawn) reach the entities whether or not that notification is switched on.
 
-The child's own words never do. A help request's `message`, an appeal's `message` and a rejection's `note` or `reason` are on the bus event for automations, but not on the entity: its state and attributes are readable by every Home Assistant user and kept by the recorder.
+The child's own words never do. A help request's `message`, an appeal's `message`, a rejection's `note` or `reason` and a [handover note](Handover-Notes.md) are on the bus event for automations, but not on the entity: its state and attributes are readable by every Home Assistant user and kept by the recorder.
 
 ---
 

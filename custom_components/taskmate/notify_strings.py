@@ -128,6 +128,14 @@ DEFAULTS: dict[str, str] = {
     "read_aloud_many": "{name}, you have {count} things left: {chores}.",
     "read_aloud_one": "{name}, you have one thing left: {chores}.",
     "read_aloud_done": "{name}, you're all done. Nice one!",
+    # Added after the list when a sibling left a handover note on a chore.
+    "read_aloud_handover": "{from_name} left you a note on {chore}.",
+    # Around the house (coord_house_celebrations.py): what the speaker says.
+    # Fixed sentences; only the child's name and a badge or reward name go in.
+    "house_approved": "Well done, {name}!",
+    "house_badge": "Well done, {name}! You earned the {badge_name} badge.",
+    "house_reward": "Well done, {name}! You have earned a reward: {reward_name}.",
+    "house_family_goal": "Family goal reached. Well done, everyone!",
     # Printable weekly chart (printable.py).
     "print_chart_empty": "No chores to show for this week.",
     "print_chart_footer": "Tick each box as it's done. {points_name} are still awarded in TaskMate.",
@@ -208,6 +216,12 @@ DEFAULTS: dict[str, str] = {
     "action_approve": "Approve",
     "action_reject": "Reject",
     "action_reject_placeholder": "Reason (optional)",
+    # Photo approval push: the two "send back" buttons, and the answers to a
+    # press that can no longer do anything.
+    "action_send_back": "Send back",
+    "action_send_back_reason": "Send back with a reason…",
+    "action_already_handled": "Already handled. Nothing was changed.",
+    "action_not_this_phone": "This approval was not sent to this phone. Open TaskMate to review it.",
     "approve_in_panel_hint": "Open the TaskMate panel to approve or reject.",
     # Kid onboarding tour: shown on the cards AND spoken by taskmate/tour/speak.
     "tour_hello_title": "Hi {name}! This is your jobs page",

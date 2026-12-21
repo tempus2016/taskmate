@@ -72,7 +72,7 @@ The pet's mood follows the child's last chore:
 | **Content** | The last chore was yesterday | "Pip is resting. A chore today will cheer them up." |
 | **Sleepy** | Longer than that | "Pip is sleepy… do a chore to wake them up!" |
 
-Days away don't make a pet sleepy: on a [vacation](Vacation-Mode.md) or a [sick day](Sick-Days.md) the pet stays content, because the child was meant to rest.
+Days away don't make a pet sleepy: on a [vacation](Vacation-Mode.md), a [sick day](Sick-Days.md) or a scheduled [away day](Home-and-Away.md) the pet stays content, because the child was meant to rest.
 
 Tapping the pet gives it a cuddle: a little hop and some hearts. Nothing is saved.
 

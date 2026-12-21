@@ -266,6 +266,10 @@
         "completed_date": {
           "name": "Done on",
           "description": "Log the job for an earlier day (up to 7 days back, not today) that was done but not ticked. Parents only; approved straight away. The day's daily limit still applies."
+        },
+        "handover_note": {
+          "name": "Handover note",
+          "description": "A short note from the child for whoever has the chore next, up to 140 characters of plain text. Only used on a rotating or first-come chore with handover notes switched on."
         }
       }
     },
@@ -1359,6 +1363,16 @@
         }
       }
     },
+    "clear_handover_note": {
+      "name": "Clear Handover Note",
+      "description": "Remove the note a child left on a chore for whoever has it next. Parents only.",
+      "fields": {
+        "chore_id": {
+          "name": "Chore ID",
+          "description": "The ID of the chore whose note to remove"
+        }
+      }
+    },
     "gift_points": {
       "name": "Gift Points",
       "description": "Transfer spendable points from one child to another (parent-controlled).",
@@ -1799,6 +1813,28 @@
         }
       }
     },
+    "set_away_day": {
+      "name": "Set away day",
+      "description": "Swap one day of a child's home and away schedule. On an away day their chores are hidden, nothing is missed and their streak is held.",
+      "fields": {
+        "child_id": {
+          "name": "Child ID",
+          "description": "The child the day is for"
+        },
+        "date": {
+          "name": "Date",
+          "description": "The day (default today). From a week ago to a year ahead."
+        },
+        "away": {
+          "name": "Away",
+          "description": "On for away, off for here."
+        },
+        "clear": {
+          "name": "Back to the pattern",
+          "description": "Turn on to remove the swap, so the day follows the repeating pattern again."
+        }
+      }
+    },
     "set_weekly_goal": {
       "name": "Set weekly goal",
       "description": "Set a child's own weekly points goal. Reaching it pays the family's weekly goal bonus once a week. 0 clears it.",
@@ -1838,6 +1874,24 @@
         "raffle_id": {
           "name": "Raffle ID",
           "description": "The raffle to draw"
+        }
+      }
+    },
+    "give_points": {
+      "name": "Give points",
+      "description": "A child moves points from their balance into one of the family's give jar causes. Given points do not come back.",
+      "fields": {
+        "child_id": {
+          "name": "Child ID",
+          "description": "The child giving"
+        },
+        "cause_id": {
+          "name": "Cause ID",
+          "description": "The cause to give to"
+        },
+        "points": {
+          "name": "Points",
+          "description": "How many points to give"
         }
       }
     },
@@ -2365,6 +2419,7 @@
               "chore_auto_approved": "Chore auto-approved",
               "penalty_redeemed": "Penalty earned back",
               "raffle_won": "Raffle won",
+              "points_given": "Points given",
               "pet_evolved": "Pet grew up",
               "pet_item_bought": "Pet item bought",
               "reward_delivered": "Reward handed over",
@@ -2632,6 +2687,9 @@
     "backdate_sick_day": {
       "message": "{weekday} was {child}’s sick day, so no jobs were due."
     },
+    "backdate_away_day": {
+      "message": "{child} was away that day, so no jobs were due."
+    },
     "backdate_birthday": {
       "message": "{weekday} was {child}’s birthday, a day off from jobs."
     },
@@ -2749,6 +2807,36 @@
     "gift_not_enough_points": {
       "message": "Not enough points: {child} has {points}, gift {gift}"
     },
+    "give_jar_off": {
+      "message": "The give jar is switched off."
+    },
+    "give_cause_not_found": {
+      "message": "That cause was not found."
+    },
+    "give_amount_positive": {
+      "message": "Give at least 1 point."
+    },
+    "give_amount_max": {
+      "message": "You can give at most {max} points at a time."
+    },
+    "give_not_enough_points": {
+      "message": "Not enough points: {child} has {points} to give, not {give}."
+    },
+    "give_cause_name_required": {
+      "message": "Give the cause a name."
+    },
+    "give_cause_limit": {
+      "message": "You can have at most {max} causes."
+    },
+    "give_cause_has_points": {
+      "message": "{name} still holds points. Mark it as donated first."
+    },
+    "give_nothing_to_donate": {
+      "message": "{name} has no points to donate yet."
+    },
+    "give_undo_donated": {
+      "message": "This gift has already been donated, so it can't be undone."
+    },
     "reward_jackpot_pool_short": {
       "message": "“{name}” is a shared jackpot and its pool is not full. Need {cost}, have {saved} saved up"
     },
@@ -2823,6 +2911,15 @@
     },
     "reward_gift_not_giftable": {
       "message": "“{name}” can't be bought for someone else"
+    },
+    "mystery_box_empty": {
+      "message": "“{name}” has no prizes to win yet. Ask a parent to add some."
+    },
+    "mystery_box_prizes_count": {
+      "message": "A mystery box needs {min} to {max} prizes."
+    },
+    "mystery_box_prize_invalid": {
+      "message": "Every prize needs a name, a chance from 1 to {max} and points back from 0 to {max_points}."
     },
     "reward_rating_stars": {
       "message": "Pick 1 to 3 stars"
@@ -2913,6 +3010,15 @@
     },
     "sick_day_range": {
       "message": "Pick a day from a week ago to a month ahead."
+    },
+    "home_away_invalid": {
+      "message": "That home and away schedule isn’t valid."
+    },
+    "home_away_too_many_swaps": {
+      "message": "A child can have up to {max} one-off swaps."
+    },
+    "home_away_swap_range": {
+      "message": "Pick a day from a week ago to a year ahead."
     },
     "trash_nothing_to_restore": {
       "message": "Nothing to restore: it was never deleted or has been purged"

@@ -266,6 +266,10 @@
         "completed_date": {
           "name": "Fatta il",
           "description": "Registra il lavoretto per un giorno precedente (fino a 7 giorni fa, non oggi) in cui è stato fatto ma non spuntato. Solo genitori; approvato subito. Il limite giornaliero di quel giorno vale comunque."
+        },
+        "handover_note": {
+          "name": "Biglietto di passaggio",
+          "description": "Un breve biglietto del bambino per chi avrà la faccenda dopo, fino a 140 caratteri di testo semplice. Usato solo su una faccenda a rotazione o a chi arriva prima con i biglietti di passaggio attivati."
         }
       }
     },
@@ -1359,6 +1363,16 @@
         }
       }
     },
+    "clear_handover_note": {
+      "name": "Rimuovi biglietto di passaggio",
+      "description": "Rimuove il biglietto che un bambino ha lasciato su una faccenda per chi ce l'ha dopo. Solo per i genitori.",
+      "fields": {
+        "chore_id": {
+          "name": "ID faccenda",
+          "description": "L'ID della faccenda di cui rimuovere il biglietto"
+        }
+      }
+    },
     "gift_points": {
       "name": "Regala punti",
       "description": "Trasferisce punti spendibili da un bambino a un altro (controllato dal genitore).",
@@ -1799,6 +1813,28 @@
         }
       }
     },
+    "set_away_day": {
+      "name": "Imposta giorno via",
+      "description": "Scambia un giorno del calendario a casa e via di un bambino. In un giorno via, le sue faccende sono nascoste, niente risulta saltato e la serie è mantenuta.",
+      "fields": {
+        "child_id": {
+          "name": "ID bambino",
+          "description": "Il bambino a cui si applica il giorno"
+        },
+        "date": {
+          "name": "Data",
+          "description": "Il giorno (predefinito oggi). Da una settimana fa a un anno avanti."
+        },
+        "away": {
+          "name": "Via",
+          "description": "Attivo per via, disattivo per qui."
+        },
+        "clear": {
+          "name": "Torna allo schema",
+          "description": "Attiva per togliere lo scambio, così il giorno segue di nuovo lo schema."
+        }
+      }
+    },
     "set_weekly_goal": {
       "name": "Imposta obiettivo settimanale",
       "description": "Imposta l'obiettivo personale di punti settimanali di un bambino. Raggiungerlo paga il bonus obiettivo settimanale della famiglia una volta a settimana. 0 lo cancella.",
@@ -1838,6 +1874,24 @@
         "raffle_id": {
           "name": "ID lotteria",
           "description": "La lotteria da estrarre"
+        }
+      }
+    },
+    "give_points": {
+      "name": "Dona punti",
+      "description": "Un bambino sposta punti dal suo saldo a una delle cause del barattolo delle donazioni della famiglia. I punti donati non tornano indietro.",
+      "fields": {
+        "child_id": {
+          "name": "ID bambino",
+          "description": "Il bambino che dona"
+        },
+        "cause_id": {
+          "name": "ID causa",
+          "description": "La causa a cui donare"
+        },
+        "points": {
+          "name": "Punti",
+          "description": "Quanti punti donare"
         }
       }
     },
@@ -2365,6 +2419,7 @@
               "chore_auto_approved": "Faccenda approvata automaticamente",
               "penalty_redeemed": "Penalità recuperata",
               "raffle_won": "Lotteria vinta",
+              "points_given": "Punti donati",
               "pet_evolved": "L'animaletto è cresciuto",
               "pet_item_bought": "Oggetto per l'animaletto comprato",
               "reward_delivered": "Premio consegnato",
@@ -2632,6 +2687,9 @@
     "backdate_sick_day": {
       "message": "{weekday} era il giorno di malattia di {child}, quindi non c'erano lavoretti previsti."
     },
+    "backdate_away_day": {
+      "message": "{child} era via quel giorno, quindi non c’erano faccende."
+    },
     "backdate_birthday": {
       "message": "{weekday} era il compleanno di {child}, un giorno libero dai lavoretti."
     },
@@ -2749,6 +2807,36 @@
     "gift_not_enough_points": {
       "message": "Punti insufficienti: {child} ha {points}, regalo {gift}"
     },
+    "give_jar_off": {
+      "message": "Il barattolo delle donazioni è disattivato."
+    },
+    "give_cause_not_found": {
+      "message": "Causa non trovata."
+    },
+    "give_amount_positive": {
+      "message": "Dona almeno 1 punto."
+    },
+    "give_amount_max": {
+      "message": "Puoi donare al massimo {max} punti alla volta."
+    },
+    "give_not_enough_points": {
+      "message": "Punti insufficienti: {child} può donare {points}, non {give}."
+    },
+    "give_cause_name_required": {
+      "message": "Dai un nome alla causa."
+    },
+    "give_cause_limit": {
+      "message": "Puoi avere al massimo {max} cause."
+    },
+    "give_cause_has_points": {
+      "message": "{name} contiene ancora punti. Prima segnala come donata."
+    },
+    "give_nothing_to_donate": {
+      "message": "{name} non ha ancora punti da donare."
+    },
+    "give_undo_donated": {
+      "message": "Questa donazione è già stata consegnata, quindi non si può annullare."
+    },
     "reward_jackpot_pool_short": {
       "message": "“{name}” è un jackpot condiviso e il suo fondo non è completo. Servono {cost}, messi da parte {saved}"
     },
@@ -2823,6 +2911,15 @@
     },
     "reward_gift_not_giftable": {
       "message": "“{name}” non si può comprare per qualcun altro"
+    },
+    "mystery_box_empty": {
+      "message": "“{name}” non ha ancora premi da vincere. Chiedi a un genitore di aggiungerne."
+    },
+    "mystery_box_prizes_count": {
+      "message": "Una scatola misteriosa deve avere da {min} a {max} premi."
+    },
+    "mystery_box_prize_invalid": {
+      "message": "Ogni premio deve avere un nome, da 1 a {max} biglietti e da 0 a {max_points} punti restituiti."
     },
     "reward_rating_stars": {
       "message": "Scegli da 1 a 3 stelle"
@@ -2913,6 +3010,15 @@
     },
     "sick_day_range": {
       "message": "Scegli un giorno da una settimana fa a un mese avanti."
+    },
+    "home_away_invalid": {
+      "message": "Questo calendario a casa e via non è valido."
+    },
+    "home_away_too_many_swaps": {
+      "message": "Un bambino può avere fino a {max} scambi singoli."
+    },
+    "home_away_swap_range": {
+      "message": "Scegli un giorno da una settimana fa a un anno avanti."
     },
     "trash_nothing_to_restore": {
       "message": "Niente da ripristinare: non è mai stato eliminato o è stato cancellato definitivamente"

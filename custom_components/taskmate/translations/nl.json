@@ -266,6 +266,10 @@
         "completed_date": {
           "name": "Gedaan op",
           "description": "Registreer de taak voor een eerdere dag (tot 7 dagen terug, niet vandaag) waarop hij gedaan maar niet afgevinkt is. Alleen ouders; meteen goedgekeurd. De daglimiet van die dag blijft gelden."
+        },
+        "handover_note": {
+          "name": "Overdrachtsbriefje",
+          "description": "Een kort briefje van het kind voor wie de taak hierna heeft, maximaal 140 tekens platte tekst. Wordt alleen gebruikt bij een roulerende taak of een taak voor wie het eerst komt, waarbij overdrachtsbriefjes aanstaan."
         }
       }
     },
@@ -1359,6 +1363,16 @@
         }
       }
     },
+    "clear_handover_note": {
+      "name": "Overdrachtsbriefje verwijderen",
+      "description": "Verwijder het briefje dat een kind bij een taak heeft achtergelaten voor wie hem hierna heeft. Alleen voor ouders.",
+      "fields": {
+        "chore_id": {
+          "name": "Taak-ID",
+          "description": "Het ID van de taak waarvan het briefje wordt verwijderd"
+        }
+      }
+    },
     "gift_points": {
       "name": "Punten cadeau geven",
       "description": "Verplaats besteedbare punten van het ene kind naar het andere (alleen voor ouders).",
@@ -1799,6 +1813,28 @@
         }
       }
     },
+    "set_away_day": {
+      "name": "Weg-dag instellen",
+      "description": "Ruilt één dag in het thuis-en-weg-schema van een kind. Op een weg-dag zijn de taken verborgen, telt niets als gemist en blijft de reeks staan.",
+      "fields": {
+        "child_id": {
+          "name": "Kind-ID",
+          "description": "Het kind waarvoor de dag geldt"
+        },
+        "date": {
+          "name": "Datum",
+          "description": "De dag (standaard vandaag). Van een week geleden tot een jaar vooruit."
+        },
+        "away": {
+          "name": "Weg",
+          "description": "Aan voor weg, uit voor hier."
+        },
+        "clear": {
+          "name": "Terug naar het patroon",
+          "description": "Zet aan om de ruil te verwijderen, zodat de dag het patroon weer volgt."
+        }
+      }
+    },
     "set_weekly_goal": {
       "name": "Weekdoel instellen",
       "description": "Stel het eigen wekelijkse puntendoel van een kind in. Wie het haalt, krijgt één keer per week de bonus voor persoonlijke weekdoelen uit de instellingen. 0 wist het doel.",
@@ -1838,6 +1874,24 @@
         "raffle_id": {
           "name": "Loterij-ID",
           "description": "De te trekken loterij"
+        }
+      }
+    },
+    "give_points": {
+      "name": "Punten geven",
+      "description": "Een kind verplaatst punten van het eigen saldo naar een van de doelen in de geefpot van het gezin. Gegeven punten komen niet terug.",
+      "fields": {
+        "child_id": {
+          "name": "Kind-ID",
+          "description": "Het kind dat geeft"
+        },
+        "cause_id": {
+          "name": "Doel-ID",
+          "description": "Het doel waaraan wordt gegeven"
+        },
+        "points": {
+          "name": "Punten",
+          "description": "Hoeveel punten er worden gegeven"
         }
       }
     },
@@ -2365,6 +2419,7 @@
               "chore_auto_approved": "Taak automatisch goedgekeurd",
               "penalty_redeemed": "Puntenaftrek goedgemaakt",
               "raffle_won": "Loterij gewonnen",
+              "points_given": "Punten gegeven",
               "pet_evolved": "Huisdier gegroeid",
               "pet_item_bought": "Huisdierspullen gekocht",
               "reward_delivered": "Beloning overhandigd",
@@ -2632,6 +2687,9 @@
     "backdate_sick_day": {
       "message": "{child} was ziek {weekday, select, Monday {op maandag} Tuesday {op dinsdag} Wednesday {op woensdag} Thursday {op donderdag} Friday {op vrijdag} Saturday {op zaterdag} Sunday {op zondag} other {op {weekday}}}, dus er waren geen taken."
     },
+    "backdate_away_day": {
+      "message": "{child} was die dag weg, dus er waren geen taken."
+    },
     "backdate_birthday": {
       "message": "{child} was jarig {weekday, select, Monday {op maandag} Tuesday {op dinsdag} Wednesday {op woensdag} Thursday {op donderdag} Friday {op vrijdag} Saturday {op zaterdag} Sunday {op zondag} other {op {weekday}}}, een dag zonder taken."
     },
@@ -2749,6 +2807,36 @@
     "gift_not_enough_points": {
       "message": "Niet genoeg punten: {child} heeft {points}, cadeau {gift}"
     },
+    "give_jar_off": {
+      "message": "De geefpot staat uit."
+    },
+    "give_cause_not_found": {
+      "message": "Dat doel is niet gevonden."
+    },
+    "give_amount_positive": {
+      "message": "Geef minstens 1 punt."
+    },
+    "give_amount_max": {
+      "message": "Je kunt hoogstens {max} punten per keer geven."
+    },
+    "give_not_enough_points": {
+      "message": "Niet genoeg punten: {child} kan {points} geven, niet {give}."
+    },
+    "give_cause_name_required": {
+      "message": "Geef het doel een naam."
+    },
+    "give_cause_limit": {
+      "message": "Je kunt hoogstens {max} doelen hebben."
+    },
+    "give_cause_has_points": {
+      "message": "{name} bevat nog punten. Markeer het eerst als gedoneerd."
+    },
+    "give_nothing_to_donate": {
+      "message": "{name} heeft nog geen punten om te doneren."
+    },
+    "give_undo_donated": {
+      "message": "Deze gift is al gedoneerd en kan dus niet ongedaan worden gemaakt."
+    },
     "reward_jackpot_pool_short": {
       "message": "‘{name}’ is een gezamenlijke jackpot en de pot is niet vol. Nodig: {cost}, gespaard: {saved}"
     },
@@ -2823,6 +2911,15 @@
     },
     "reward_gift_not_giftable": {
       "message": "‘{name}’ kan niet voor iemand anders gekocht worden"
+    },
+    "mystery_box_empty": {
+      "message": "‘{name}’ heeft nog geen prijzen om te winnen. Vraag een ouder om er een paar toe te voegen."
+    },
+    "mystery_box_prizes_count": {
+      "message": "Een verrassingsdoos heeft {min} tot {max} prijzen nodig."
+    },
+    "mystery_box_prize_invalid": {
+      "message": "Elke prijs heeft een naam, 1 tot {max} loten en 0 tot {max_points} punten terug nodig."
     },
     "reward_rating_stars": {
       "message": "Kies 1 tot 3 sterren"
@@ -2913,6 +3010,15 @@
     },
     "sick_day_range": {
       "message": "Kies een dag van een week geleden tot een maand vooruit."
+    },
+    "home_away_invalid": {
+      "message": "Dat schema voor thuis en weg is niet geldig."
+    },
+    "home_away_too_many_swaps": {
+      "message": "Een kind kan maximaal {max} eenmalige ruilen hebben."
+    },
+    "home_away_swap_range": {
+      "message": "Kies een dag van een week geleden tot een jaar vooruit."
     },
     "trash_nothing_to_restore": {
       "message": "Niets te herstellen: het is nooit verwijderd of al definitief opgeruimd"

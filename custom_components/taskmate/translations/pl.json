@@ -266,6 +266,10 @@
         "completed_date": {
           "name": "Wykonano dnia",
           "description": "Zapisz obowiązek z wcześniejszego dnia (do 7 dni wstecz, nie dziś), który był zrobiony, ale nie odhaczony. Tylko rodzice; zatwierdzany od razu. Dzienny limit tego dnia nadal obowiązuje."
+        },
+        "handover_note": {
+          "name": "Notatka przy przekazaniu",
+          "description": "Krótka notatka od dziecka dla osoby, która ma obowiązek następna, do 140 znaków zwykłego tekstu. Używana tylko przy obowiązku rotacyjnym lub „kto pierwszy”, gdy notatki przy przekazaniu są włączone."
         }
       }
     },
@@ -1359,6 +1363,16 @@
         }
       }
     },
+    "clear_handover_note": {
+      "name": "Usuń notatkę przy przekazaniu",
+      "description": "Usuwa notatkę, którą dziecko zostawiło przy obowiązku dla następnej osoby. Tylko dla rodziców.",
+      "fields": {
+        "chore_id": {
+          "name": "ID obowiązku",
+          "description": "ID obowiązku, którego notatka ma zostać usunięta"
+        }
+      }
+    },
     "gift_points": {
       "name": "Podaruj punkty",
       "description": "Przekaż dostępne punkty od jednego dziecka do drugiego (pod kontrolą rodzica).",
@@ -1799,6 +1813,28 @@
         }
       }
     },
+    "set_away_day": {
+      "name": "Ustaw dzień poza domem",
+      "description": "Zamienia jeden dzień w planie „w domu i poza domem” dziecka. W dzień poza domem jego zadania są ukryte, nic nie przepada, a seria jest zachowana.",
+      "fields": {
+        "child_id": {
+          "name": "ID dziecka",
+          "description": "Dziecko, którego dotyczy dzień"
+        },
+        "date": {
+          "name": "Data",
+          "description": "Dzień (domyślnie dziś). Od tygodnia wstecz do roku naprzód."
+        },
+        "away": {
+          "name": "Poza domem",
+          "description": "Włączone: poza domem, wyłączone: tutaj."
+        },
+        "clear": {
+          "name": "Powrót do wzoru",
+          "description": "Włącz, aby usunąć zamianę, a dzień znów będzie zgodny ze wzorem."
+        }
+      }
+    },
     "set_weekly_goal": {
       "name": "Ustaw cel tygodnia",
       "description": "Ustaw własny cel punktowy dziecka na tydzień. Osiągnięcie go raz w tygodniu wypłaca premię rodzinną. 0 go usuwa.",
@@ -1838,6 +1874,24 @@
         "raffle_id": {
           "name": "ID losowania",
           "description": "Losowanie do rozstrzygnięcia"
+        }
+      }
+    },
+    "give_points": {
+      "name": "Przekaż punkty",
+      "description": "Dziecko przenosi punkty ze swojego salda na jeden z celów w rodzinnym słoiku na dary. Przekazane punkty nie wracają.",
+      "fields": {
+        "child_id": {
+          "name": "ID dziecka",
+          "description": "Dziecko, które daje"
+        },
+        "cause_id": {
+          "name": "ID celu",
+          "description": "Cel, na który trafiają punkty"
+        },
+        "points": {
+          "name": "Punkty",
+          "description": "Ile punktów przekazać"
         }
       }
     },
@@ -2365,6 +2419,7 @@
               "chore_auto_approved": "Zadanie zatwierdzone automatycznie",
               "penalty_redeemed": "Odrobiono karę",
               "raffle_won": "Wygrano losowanie",
+              "points_given": "Przekazano punkty",
               "pet_evolved": "Zwierzak urósł",
               "pet_item_bought": "Kupiono rzecz dla zwierzaka",
               "reward_delivered": "Nagroda wręczona",
@@ -2632,6 +2687,9 @@
     "backdate_sick_day": {
       "message": "{child} chorował(a) {weekday, select, Monday {w poniedziałek} Tuesday {we wtorek} Wednesday {w środę} Thursday {w czwartek} Friday {w piątek} Saturday {w sobotę} Sunday {w niedzielę} other {w dniu {weekday}}}, więc nie było żadnych obowiązków."
     },
+    "backdate_away_day": {
+      "message": "{child} tego dnia poza domem, więc nie było zadań."
+    },
     "backdate_birthday": {
       "message": "{child} miał(a) urodziny {weekday, select, Monday {w poniedziałek} Tuesday {we wtorek} Wednesday {w środę} Thursday {w czwartek} Friday {w piątek} Saturday {w sobotę} Sunday {w niedzielę} other {w dniu {weekday}}}, dzień wolny od obowiązków."
     },
@@ -2749,6 +2807,36 @@
     "gift_not_enough_points": {
       "message": "Za mało punktów: {child} ma {points}, prezent {gift}"
     },
+    "give_jar_off": {
+      "message": "Słoik na dary jest wyłączony."
+    },
+    "give_cause_not_found": {
+      "message": "Nie znaleziono tego celu."
+    },
+    "give_amount_positive": {
+      "message": "Przekaż co najmniej 1 punkt."
+    },
+    "give_amount_max": {
+      "message": "Jednorazowo można przekazać najwyżej {max} pkt."
+    },
+    "give_not_enough_points": {
+      "message": "Za mało punktów: {child} może przekazać {points}, a nie {give}."
+    },
+    "give_cause_name_required": {
+      "message": "Nadaj celowi nazwę."
+    },
+    "give_cause_limit": {
+      "message": "Można mieć najwyżej {max} celów."
+    },
+    "give_cause_has_points": {
+      "message": "Cel {name} nadal ma punkty. Najpierw oznacz go jako przekazany."
+    },
+    "give_nothing_to_donate": {
+      "message": "Cel {name} nie ma jeszcze punktów do przekazania."
+    },
+    "give_undo_donated": {
+      "message": "Ten dar został już przekazany, więc nie da się go cofnąć."
+    },
     "reward_jackpot_pool_short": {
       "message": "„{name}” to wspólna pula, która nie jest jeszcze pełna. Potrzeba {cost}, odłożono {saved}"
     },
@@ -2823,6 +2911,15 @@
     },
     "reward_gift_not_giftable": {
       "message": "„{name}” nie można kupić dla kogoś innego"
+    },
+    "mystery_box_empty": {
+      "message": "„{name}” nie ma jeszcze nagród do wygrania. Poproś rodzica o dodanie kilku."
+    },
+    "mystery_box_prizes_count": {
+      "message": "Pudełko niespodzianka musi mieć od {min} do {max} nagród."
+    },
+    "mystery_box_prize_invalid": {
+      "message": "Każda nagroda musi mieć nazwę, od 1 do {max} losów i od 0 do {max_points} punktów zwrotu."
     },
     "reward_rating_stars": {
       "message": "Wybierz od 1 do 3 gwiazdek"
@@ -2913,6 +3010,15 @@
     },
     "sick_day_range": {
       "message": "Wybierz dzień od tygodnia wstecz do miesiąca naprzód."
+    },
+    "home_away_invalid": {
+      "message": "Ten plan „w domu i poza domem” jest nieprawidłowy."
+    },
+    "home_away_too_many_swaps": {
+      "message": "Dziecko może mieć najwyżej {max} jednorazowych zamian."
+    },
+    "home_away_swap_range": {
+      "message": "Wybierz dzień od tygodnia wstecz do roku naprzód."
     },
     "trash_nothing_to_restore": {
       "message": "Nie ma czego przywracać: element nigdy nie został usunięty albo został trwale wyczyszczony"

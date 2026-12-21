@@ -266,6 +266,10 @@
         "completed_date": {
           "name": "Yapıldığı gün",
           "description": "Yapılmış ama işaretlenmemiş bir işi önceki bir güne kaydet (en fazla 7 gün geriye, bugün değil). Yalnızca ebeveynler; hemen onaylanır. O günün günlük limiti yine geçerlidir."
+        },
+        "handover_note": {
+          "name": "Devir notu",
+          "description": "Çocuğun, görevi bir sonraki yapacak kişiye bıraktığı kısa not; en fazla 140 karakter düz metin. Yalnızca devir notları açık olan dönüşümlü veya ilk gelen alır görevlerinde kullanılır."
         }
       }
     },
@@ -1359,6 +1363,16 @@
         }
       }
     },
+    "clear_handover_note": {
+      "name": "Devir notunu kaldır",
+      "description": "Bir çocuğun, görevi bir sonraki yapacak kişi için bıraktığı notu kaldırır. Yalnızca ebeveynler.",
+      "fields": {
+        "chore_id": {
+          "name": "Görev kimliği",
+          "description": "Notu kaldırılacak görevin kimliği"
+        }
+      }
+    },
     "gift_points": {
       "name": "Puan Hediye Et",
       "description": "Harcanabilir puanları bir çocuktan diğerine aktar (ebeveyn denetiminde).",
@@ -1799,6 +1813,28 @@
         }
       }
     },
+    "set_away_day": {
+      "name": "Dışarıda gününü ayarla",
+      "description": "Bir çocuğun evde ve dışarıda planında bir günü değiştirir. Dışarıda olduğu gün görevleri gizlenir, hiçbir şey kaçırılmış sayılmaz ve serisi korunur.",
+      "fields": {
+        "child_id": {
+          "name": "Çocuk kimliği",
+          "description": "Günün geçerli olduğu çocuk"
+        },
+        "date": {
+          "name": "Tarih",
+          "description": "Gün (varsayılan bugün). Bir hafta önceden bir yıl sonrasına kadar."
+        },
+        "away": {
+          "name": "Dışarıda",
+          "description": "Açık: dışarıda, kapalı: burada."
+        },
+        "clear": {
+          "name": "Düzene dön",
+          "description": "Değişikliği kaldırmak için aç; gün yeniden düzeni izler."
+        }
+      }
+    },
     "set_weekly_goal": {
       "name": "Haftalık hedef belirle",
       "description": "Çocuğun kendi haftalık puan hedefini belirle. Ulaşmak, ailenin haftalık hedef bonusunu haftada bir kez öder. 0 temizler.",
@@ -1838,6 +1874,24 @@
         "raffle_id": {
           "name": "Çekiliş kimliği",
           "description": "Çekilecek çekiliş"
+        }
+      }
+    },
+    "give_points": {
+      "name": "Puan bağışla",
+      "description": "Bir çocuk kendi bakiyesinden ailenin bağış kavanozundaki amaçlardan birine puan aktarır. Bağışlanan puanlar geri gelmez.",
+      "fields": {
+        "child_id": {
+          "name": "Çocuk kimliği",
+          "description": "Bağış yapan çocuk"
+        },
+        "cause_id": {
+          "name": "Amaç kimliği",
+          "description": "Bağış yapılacak amaç"
+        },
+        "points": {
+          "name": "Puan",
+          "description": "Kaç puan bağışlanacağı"
         }
       }
     },
@@ -2365,6 +2419,7 @@
               "chore_auto_approved": "Görev otomatik onaylandı",
               "penalty_redeemed": "Ceza geri kazanıldı",
               "raffle_won": "Çekiliş kazanıldı",
+              "points_given": "Puan bağışlandı",
               "pet_evolved": "Evcil hayvan büyüdü",
               "pet_item_bought": "Evcil hayvan eşyası alındı",
               "reward_delivered": "Ödül teslim edildi",
@@ -2632,6 +2687,9 @@
     "backdate_sick_day": {
       "message": "{weekday}: {child} için hasta günüydü, bu yüzden yapılacak iş yoktu."
     },
+    "backdate_away_day": {
+      "message": "{child} o gün dışarıdaydı, bu yüzden yapılacak görev yoktu."
+    },
     "backdate_birthday": {
       "message": "{weekday}: {child} için doğum günüydü, işlerden izin günü."
     },
@@ -2749,6 +2807,36 @@
     "gift_not_enough_points": {
       "message": "Yeterli puan yok: {child} için {points} var, hediye {gift}"
     },
+    "give_jar_off": {
+      "message": "Bağış kavanozu kapalı."
+    },
+    "give_cause_not_found": {
+      "message": "Bu bağış amacı bulunamadı."
+    },
+    "give_amount_positive": {
+      "message": "En az 1 puan bağışla."
+    },
+    "give_amount_max": {
+      "message": "Bir seferde en fazla {max} puan bağışlayabilirsin."
+    },
+    "give_not_enough_points": {
+      "message": "Yeterli puan yok: {child} en fazla {points} bağışlayabilir, {give} değil."
+    },
+    "give_cause_name_required": {
+      "message": "Amaca bir ad ver."
+    },
+    "give_cause_limit": {
+      "message": "En fazla {max} amaç olabilir."
+    },
+    "give_cause_has_points": {
+      "message": "{name} içinde hâlâ puan var. Önce bağışlandı olarak işaretle."
+    },
+    "give_nothing_to_donate": {
+      "message": "{name} içinde henüz bağışlanacak puan yok."
+    },
+    "give_undo_donated": {
+      "message": "Bu bağış zaten teslim edildi, bu yüzden geri alınamaz."
+    },
     "reward_jackpot_pool_short": {
       "message": "“{name}” ortak bir büyük ikramiye ve havuzu dolu değil. Gereken {cost}, biriken {saved}"
     },
@@ -2823,6 +2911,15 @@
     },
     "reward_gift_not_giftable": {
       "message": "“{name}” başkası için alınamaz"
+    },
+    "mystery_box_empty": {
+      "message": "“{name}” için henüz kazanılacak ödül yok. Bir ebeveynden eklemesini iste."
+    },
+    "mystery_box_prizes_count": {
+      "message": "Sürpriz kutuda {min} ile {max} arasında ödül olmalı."
+    },
+    "mystery_box_prize_invalid": {
+      "message": "Her ödülün bir adı, 1 ile {max} arasında şansı ve 0 ile {max_points} arasında geri puanı olmalı."
     },
     "reward_rating_stars": {
       "message": "1 ile 3 yıldız seç"
@@ -2913,6 +3010,15 @@
     },
     "sick_day_range": {
       "message": "Bir hafta önceden bir ay sonrasına kadar bir gün seç."
+    },
+    "home_away_invalid": {
+      "message": "Bu evde ve dışarıda planı geçerli değil."
+    },
+    "home_away_too_many_swaps": {
+      "message": "Bir çocuğun en fazla {max} tek seferlik değişikliği olabilir."
+    },
+    "home_away_swap_range": {
+      "message": "Bir hafta önceden bir yıl sonrasına kadar bir gün seç."
     },
     "trash_nothing_to_restore": {
       "message": "Geri yüklenecek bir şey yok: hiç silinmedi veya kalıcı olarak temizlendi"
