@@ -679,6 +679,8 @@ class PointsMixin:
         "Weekly goal reached",
         "Weekly goal reversed",
         "All times done",
+        # Its completion owns it: undo or reject that instead.
+        "Early-bird bonus",
         "Appeal:",
         "Sibling check:",
         "Surprise bonus",

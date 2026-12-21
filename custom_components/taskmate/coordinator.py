@@ -35,6 +35,7 @@ from .coord_choice_sets import ChoiceSetsMixin
 from .coord_chore_insights import ChoreInsightsMixin
 from .coord_chore_reminders import ChoreRemindersMixin
 from .coord_chores import ChoresMixin
+from .coord_early_bird import EarlyBirdMixin
 from .coord_fulfilment import FulfilmentMixin
 from .coord_goals import WeeklyGoalsMixin
 from .coord_guests import GuestsMixin
@@ -111,6 +112,7 @@ def button_keys(children: list, chores: list, rewards: list) -> set[str]:
 class TaskMateCoordinator(
     ChoresMixin,
     SetTimesMixin,
+    EarlyBirdMixin,
     MandatoryMixin,
     AssignmentsMixin,
     RewardsMixin,

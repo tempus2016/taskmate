@@ -32,6 +32,8 @@ You can add chores one at a time or in bulk (multiple chores with the same setti
 | **Due Time** | none | Optional `HH:MM` deadline for the early-bonus / late-penalty incentive — see [Early Bonus & Late Penalty](#early-bonus--late-penalty). |
 | **Early Bonus** | `0` | Extra points added when completed at/before the due time |
 | **Late Penalty** | `0` | Points subtracted when completed after the due time |
+| **Early-bird bonus: done before** | none | Optional `HH:MM` time (`early_bird_time`). Marked done before it, the chore earns the early-bird bonus. See [Early-Bird Bonus](Early-Bird-Bonus.md). |
+| **Early-bird bonus points** | `0` | The fixed bonus (`early_bird_points`), paid on approval as its own line and shown to the child as a tag until the time passes |
 | **Daily Limit** | `1` | How many times per day this chore can be completed |
 | **Weekly Target** | `0` | How many times a *week* this must be done, on any of its days. `0` = off — see [Weekly Targets](Weekly-Targets.md) |
 | **Weekly Target Bonus** | `0` | *(v6.2.0)* Extra points paid once a week when the weekly target is reached. `0` = no bonus — see [Weekly Target Bonus](Weekly-Targets.md#weekly-target-bonus) |
@@ -243,6 +245,8 @@ A chore can reward promptness with a time-of-day incentive. Set an optional **Du
 
 **Example:** A "Make bed" chore worth 10 points with a due time of `08:00`, early bonus `5`, late penalty `3` — awards 15 if done by 08:00, or 7 if done later.
 
+The child is not shown this incentive, and it is folded into the chore's points. For a bonus the child can see coming, paid as its own line, use the [Early-Bird Bonus](Early-Bird-Bonus.md) instead.
+
 ---
 
 ## Completing on Behalf of a Child
@@ -452,6 +456,7 @@ To find a chore's ID: Developer Tools → States → `sensor.taskmate_overview` 
 - [Chore Auctions](Chore-Auctions.md) — let children bid the fewest points they'd do an unpopular chore for
 - [Bounty Board](Bounty-Board.md) — one-off jobs at a fixed price, first to claim
 - [NFC / QR Tag Completion](NFC-Tag-Completion.md) — complete a chore by scanning a tag with the companion app
+- [QR Chore Sheet](QR-Chore-Sheet.md) — print a QR code for each chore to stick where it happens
 - [Insights](Insights.md) — the friction report, for chores that never get done
 - [Estimated Minutes](Estimated-Minutes.md), [Reference Photos](Reference-Photos.md), [Quantity Chores](Quantity-Chores.md), [Auto-Approve](Auto-Approve.md), [Sick Days](Sick-Days.md) — v7.0.0 chore features
 - [Training Mode](Training-Mode.md) — the first few goes at a new chore are for learning
