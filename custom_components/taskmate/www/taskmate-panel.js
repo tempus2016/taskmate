@@ -22803,7 +22803,9 @@ ${this._renderAiCheckSettings(s)}
         .tm-school-row { grid-template-columns: minmax(0, 1fr) 36px; }
         .tm-school-row > .tm-input { grid-column: 1 / -1; }
         .tm-school-row .tm-time-pair { grid-column: 1 / -1; flex-wrap: wrap; }
-        .tm-school-row .tm-time-pair .tm-input { flex: 1 1 120px; min-width: 0; max-width: none; }
+        /* A date with its calendar icon needs about 160px, or the year is cut
+           off; below that the second date wraps onto its own line. */
+        .tm-school-row .tm-time-pair .tm-input { flex: 1 1 160px; min-width: 0; max-width: none; }
       }
       .tm-bulk-bar {
         display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
@@ -23332,6 +23334,10 @@ ${this._renderAiCheckSettings(s)}
       .tm-allow-chip button {
         background: none; border: 0; cursor: pointer; padding: 0 2px;
         color: var(--tm-text-muted); font-size: 13px; line-height: 1;
+        /* A finger-sized target for the ✕, kept inside the chip's height by a
+           negative margin so the chip itself does not grow. */
+        min-width: 32px; min-height: 32px; margin-block: -8px; margin-inline-end: -6px;
+        display: inline-flex; align-items: center; justify-content: center; border-radius: 999px;
       }
 
       /* Scheduled config changes (#675) */
