@@ -4050,6 +4050,27 @@
     },
     "gift_loan_open": {
       "message": "{child}は先にローンを返す必要があります"
+    },
+    "boss_already_running": {
+      "message": "{name} との戦いがまだ続いています。別のボスを始める前に、中止するか終わるのを待ってください。"
+    },
+    "boss_not_found": {
+      "message": "変更できるボスがいません。ページを再読み込みしてください。"
+    },
+    "boss_finished": {
+      "message": "そのボスはすでに終了しています。新しいボスを始めてください。"
+    },
+    "boss_name_required": {
+      "message": "ボスに名前を付けてください。"
+    },
+    "boss_health_range": {
+      "message": "ボスの体力は1から{max}の間にしてください。"
+    },
+    "boss_dates_invalid": {
+      "message": "ボスの最終日は初日以降にしてください。どちらも過去の日付にはできません。"
+    },
+    "boss_too_long": {
+      "message": "ボスと戦えるのは最長{days}日間です。"
     }
   },
   "issues": {

@@ -38,6 +38,7 @@ This is the main sensor. Its `extra_state_attributes` contain everything most ca
 | `green_now` | bool | Is the family's [green bonus](Green-Bonus.md) source green right now. Only present while a source is chosen in Settings |
 | `vacation_periods` | list | (v4.0+) All configured vacation periods (`id`, `name`, `start`, `end`) |
 | `family_goal` | object | (v4.4.0) Shared co-op [family goal](Family-Goals.md) state (`enabled`, `name`, `target`, `progress`, `reward`, `achieved`) |
+| `boss` | object | Only while a [boss week](Boss-Week.md) boss exists: `id`, `name`, `emoji`, `status` (`upcoming` / `active` / `won` / `escaped`), `health`, `damage`, `remaining`, `start`, `end`, `starts_at`, `ends_at`, `hits` (up to 5 of `child_id`, `chore`, `points`), and when set `prize_points`, `prize_text`, `include_adults`, `ended_at` |
 | `season_month` | string | (v4.4.0) Current leaderboard season month, `YYYY-MM`. See [Leaderboard Seasons](Leaderboard-Seasons.md) |
 | `season_champions` | list | (v4.4.0) Past monthly leaderboard champions (newest first, up to 12) |
 | `companion_entities` | dict | (v6.1.0) Where each companion sensor really lives: role (`chores`, `rewards`, `activity`, `bounties`, `auctions`, `chore_board`, …) → entity ID. Cards use it to find sensors that Home Assistant created with an area prefix or that you renamed. Not recorded in history |

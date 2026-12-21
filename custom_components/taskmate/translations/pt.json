@@ -4050,6 +4050,27 @@
     },
     "gift_loan_open": {
       "message": "{child} tem primeiro de pagar um empréstimo"
+    },
+    "boss_already_running": {
+      "message": "{name} ainda está em combate. Cancela-o ou espera que termine antes de iniciar outro chefe."
+    },
+    "boss_not_found": {
+      "message": "Não há nenhum chefe para alterar. Recarrega a página."
+    },
+    "boss_finished": {
+      "message": "Esse chefe já terminou. Inicia um novo."
+    },
+    "boss_name_required": {
+      "message": "Dá um nome ao chefe."
+    },
+    "boss_health_range": {
+      "message": "A vida do chefe tem de estar entre 1 e {max}."
+    },
+    "boss_dates_invalid": {
+      "message": "O último dia do chefe não pode ser anterior ao primeiro, e nenhum deles pode estar no passado."
+    },
+    "boss_too_long": {
+      "message": "Um chefe pode ser combatido durante {days} dias no máximo."
     }
   },
   "issues": {

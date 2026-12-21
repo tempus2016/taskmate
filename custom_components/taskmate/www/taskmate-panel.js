@@ -1482,6 +1482,10 @@ class TaskMatePanel extends HTMLElement {
     if (act === "do-apply-bonus") { this._doApplyPenBon("bonus", t.dataset.id, t.dataset.child); return; }
 
     if (act === "toggle-penbon-assigned") { this._toggleArrayField("assigned_to", t.dataset.id); return; }
+    if (act === "add-boss")      { this._openBossDialog(false); return; }
+    if (act === "edit-boss")     { this._openBossDialog(true); return; }
+    if (act === "save-boss")     { this._doSaveBoss(); return; }
+    if (act === "clear-boss")    { this._doClearBoss(); return; }
     if (act === "add-raffle")    { this._openRaffleDialog(null); return; }
     if (act === "edit-raffle")   { this._openRaffleDialog(t.dataset.id); return; }
     if (act === "save-raffle")   { this._doSaveRaffle(); return; }
@@ -13786,6 +13790,7 @@ class TaskMatePanel extends HTMLElement {
     const challenges = this._filterByName(all);
     const pointsName = this._state.settings.points_name || this._t("common.points");
     return `
+      ${this._renderBossSection()}
       <div class="tm-toolbar">
         <h2 class="tm-toolbar-title">${this._t("panel.challenge_title")} <span class="tm-toolbar-count">${all.length}</span></h2>
         ${all.length > 0 ? this._searchBox(this._t("panel.search_challenges")) : ""}
@@ -13834,6 +13839,152 @@ class TaskMatePanel extends HTMLElement {
         </div>
       </article>
     `;
+  }
+
+  // -- Boss week (co-op) ---------------------------------------------------
+  // One boss for the whole family, at the top of the Challenges tab. Approved
+  // chores take its health; the coordinator settles it (coord_boss.py).
+  _bossPrizeText(b) {
+    const parts = [];
+    if (Number(b.prize_points) > 0) {
+      parts.push(this._t("boss.prize_points", { points: `${this._fmtNum(this._num(b.prize_points))} ${this._pointsName()}` }));
+    }
+    if (b.prize_text) parts.push(this._t(parts.length ? "boss.prize_also" : "boss.prize_treat", { prize: b.prize_text }));
+    return parts.join(" ");
+  }
+
+  _renderBossSection() {
+    const b = this._state.boss;
+    const title = `<h2 class="tm-toolbar-title">${this._t("boss.default_title")}</h2>`;
+    const startBtn = `<button type="button" class="tm-btn tm-btn-raised" data-act="add-boss">${this._t("panel.boss_start")}</button>`;
+    if (!b || !b.id) {
+      return `
+        <div class="tm-toolbar">${title}${startBtn}</div>
+        <div class="tm-card tm-boss"><div class="tm-meta">${this._t("panel.boss_intro")}</div></div>`;
+    }
+    const open = b.status === "upcoming" || b.status === "active";
+    const pill = b.status === "won"
+      ? `<span class="tm-pill tm-pill-success">${this._t("boss.status_won")}</span>`
+      : b.status === "escaped"
+        ? `<span class="tm-pill tm-pill-muted">${this._t("boss.status_escaped")}</span>`
+        : b.status === "upcoming"
+          ? `<span class="tm-pill">${this._t("panel.boss_status_upcoming")}</span>`
+          : `<span class="tm-pill tm-pill-accent">${this._t("panel.boss_status_active")}</span>`;
+    const prize = this._bossPrizeText(b);
+    const health = Math.max(1, this._num(b.health));
+    const left = Math.max(0, Math.min(health, this._num(b.remaining)));
+    const healthText = this._esc(this._ltrNums(this._t("boss.health_left", { remaining: this._fmtNum(left), total: this._fmtNum(health) })));
+    return `
+      <div class="tm-toolbar">${title}${open ? "" : startBtn}</div>
+      <article class="tm-card tm-boss">
+        <div class="tm-child-head">
+          <div class="tm-avatar tm-boss-emoji" aria-hidden="true">${this._esc(b.emoji || "👾")}</div>
+          <div class="tm-child-name">
+            <h3>${this._esc(b.name)} ${pill}</h3>
+            <div class="tm-meta">🗓 ${this._esc(this._shortDateLabel(b.start))} – ${this._esc(this._shortDateLabel(b.end))}</div>
+          </div>
+        </div>
+        <div class="tm-boss-hp" role="img" aria-label="${healthText}"><i style="width:${Math.round((left / health) * 100)}%"></i></div>
+        <div class="tm-meta">${healthText}</div>
+        ${prize ? `<div class="tm-meta">🏆 ${this._esc(prize)}</div>` : ""}
+        ${b.include_adults ? `<div class="tm-meta">${this._t("panel.boss_adults")}</div>` : ""}
+        <div class="tm-card-foot">
+          ${open ? `<button type="button" class="tm-btn tm-btn-sm" data-act="edit-boss">${this._t("panel.btn_edit")}</button>` : ""}
+          <button type="button" class="tm-btn tm-btn-sm ${open ? "tm-btn-danger" : ""}" data-act="clear-boss">${this._t(open ? "panel.boss_call_off" : "panel.boss_clear")}</button>
+        </div>
+      </article>`;
+  }
+
+  _openBossDialog(edit) {
+    const today = this._haTodayKey();
+    const plusDays = (iso, n) => {
+      const d = new Date(`${iso}T12:00:00Z`);
+      d.setUTCDate(d.getUTCDate() + n);
+      return d.toISOString().slice(0, 10);
+    };
+    const b = edit ? this._state.boss : null;
+    if (edit && !(b && b.id)) return;
+    this._openDialog({ kind: "boss", mode: b ? "edit" : "add", data: b
+      ? { id: b.id, name: b.name || "", emoji: b.emoji || "", health: b.health, start: b.start, end: b.end,
+          prize_points: b.prize_points || 0, prize_text: b.prize_text || "", include_adults: !!b.include_adults,
+          started: b.status !== "upcoming" }
+      : { name: this._t("panel.boss_name_default"), emoji: "👾", health: 200, start: today, end: plusDays(today, 6),
+          prize_points: 0, prize_text: "", include_adults: false, started: false } });
+  }
+
+  _renderBossDialog() {
+    const d = this._dialog.data;
+    const pointsName = this._pointsName();
+    const adults = d.include_adults || (this._state.children || []).some(c => c.is_adult);
+    return this._dialogShell(this._dialog.mode === "add" ? this._t("panel.boss_start") : this._t("panel.boss_dialog_edit"), [
+      `<div class="tm-field-row">
+        ${this._field(this._t("panel.boss_name"), "name", d.name, "text")}
+        <div class="tm-field">
+          <span class="tm-field-label">${this._esc(this._t("panel.petshop_emoji"))}</span>
+          <input class="tm-input" type="text" maxlength="8" data-field="emoji" value="${this._esc(d.emoji || "")}" placeholder="👾">
+        </div>
+      </div>`,
+      this._field(this._t("panel.boss_health"), "health", d.health, "number", this._esc(this._t("panel.boss_health_hint", { points_name: pointsName }))),
+      `<div class="tm-field-row">
+        <div class="tm-field">
+          <span class="tm-field-label">${this._esc(this._t("panel.boss_first_day"))}</span>
+          <input class="tm-input" type="date" data-field="start" value="${this._esc(d.start || "")}" ${d.started ? "disabled" : ""}>
+        </div>
+        <div class="tm-field">
+          <span class="tm-field-label">${this._esc(this._t("panel.boss_last_day"))}</span>
+          <input class="tm-input" type="date" data-field="end" value="${this._esc(d.end || "")}">
+          <span class="tm-field-hint">${this._t("panel.boss_last_day_hint")}</span>
+        </div>
+      </div>`,
+      `<div class="tm-field-row">
+        ${this._field(this._t("panel.boss_prize_points", { points_name: pointsName }), "prize_points", d.prize_points || 0, "number", this._t("panel.boss_prize_points_hint"))}
+        ${this._field(this._t("panel.boss_prize_treat"), "prize_text", d.prize_text, "text", this._t("panel.boss_prize_treat_hint"))}
+      </div>`,
+      adults ? this._switch(this._t("panel.boss_adults"), "include_adults", !!d.include_adults, this._t("panel.boss_adults_hint")) : "",
+    ].join(""),
+    `<button type="button" class="tm-btn" data-act="close-dialog">${this._t("panel.btn_cancel")}</button>
+     <button type="button" class="tm-btn tm-btn-raised" data-act="save-boss">${this._t("panel.btn_save")}</button>`);
+  }
+
+  async _doSaveBoss() {
+    const d = this._dialog.data;
+    const name = (d.name || "").trim();
+    if (!name) { this._showToast("err", this._t("panel.toast_name_required")); return; }
+    const isDay = v => /^\d{4}-\d{2}-\d{2}$/.test(v || "");
+    const health = Math.round(Number(d.health) || 0);
+    if (health < 1 || !isDay(d.end) || !isDay(d.start) || d.end < d.start) {
+      this._showToast("err", this._t("panel.boss_invalid"));
+      return;
+    }
+    const payload = {
+      type: "taskmate/boss/save",
+      name,
+      emoji: (d.emoji || "").trim(),
+      health,
+      end: d.end,
+      prize_points: Math.max(0, Math.round(Number(d.prize_points) || 0)),
+      prize_text: (d.prize_text || "").trim(),
+      include_adults: !!d.include_adults,
+    };
+    if (this._dialog.mode === "edit") payload.boss_id = d.id;
+    // The first day is fixed once the fight has begun.
+    if (!d.started) payload.start = d.start;
+    const { ok, err } = await this._callWS(payload);
+    if (!ok) { this._showToast("err", this._t("panel.toast_save_failed", { error: err })); return; }
+    this._closeDialog(true);
+    await this._fetchState();
+    this._showToast("ok", this._t("panel.boss_saved"));
+  }
+
+  async _doClearBoss() {
+    const b = this._state.boss;
+    if (!b || !b.id) return;
+    const open = b.status === "upcoming" || b.status === "active";
+    if (open && !confirm(this._t("panel.boss_call_off_confirm", { name: b.name }))) return;
+    const { ok, err } = await this._callWS({ type: "taskmate/boss/clear" });
+    if (!ok) { this._showToast("err", err); return; }
+    await this._fetchState();
+    this._showToast("ok", this._t("panel.boss_cleared"));
   }
 
   // -- Bounties tab (#931) ----------------------------------------------
@@ -18444,6 +18595,7 @@ class TaskMatePanel extends HTMLElement {
     if (this._dialog.kind === "reward")       return this._renderRewardDialog();
     if (this._dialog.kind === "penalty")      return this._renderPenBonDialog("penalty");
     if (this._dialog.kind === "raffle")       return this._renderRaffleDialog();
+    if (this._dialog.kind === "boss")         return this._renderBossDialog();
     if (this._dialog.kind === "bonus")        return this._renderPenBonDialog("bonus");
     if (this._dialog.kind === "group")        return this._renderGroupDialog();
     if (this._dialog.kind === "quest")        return this._renderQuestDialog();
@@ -23796,6 +23948,10 @@ class TaskMatePanel extends HTMLElement {
       .tm-petshop-cat .tm-toolbar { flex-wrap: wrap; gap: 8px; }
       .tm-petshop-tools { display: flex; gap: 8px; flex-wrap: wrap; }
       .tm-petshop-emoji { font-size: 1.25rem; }
+      .tm-boss { margin-bottom: 20px; }
+      .tm-boss-emoji { font-size: 1.6rem; line-height: 1; }
+      .tm-boss-hp { height: 12px; margin: 12px 0 6px; border-radius: 6px; overflow: hidden; background: var(--tm-chip-bg, rgba(127,127,127,.18)); }
+      .tm-boss-hp i { display: block; height: 100%; background: var(--error-color, #c0392b); }
       .tm-givejar .tm-petshop-acts { align-items: center; flex-wrap: wrap; gap: 6px; }
       .tm-givejar-log { margin: 6px 0 4px; padding-inline-start: 18px; display: flex; flex-direction: column; gap: 4px; font-size: .9rem; }
       .tm-givejar-log ha-icon { --mdc-icon-size: 18px; }

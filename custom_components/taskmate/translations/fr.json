@@ -4050,6 +4050,27 @@
     },
     "gift_loan_open": {
       "message": "{child} doit d'abord rembourser un prêt"
+    },
+    "boss_already_running": {
+      "message": "{name} est encore en combat. Annulez-le ou attendez sa fin avant de lancer un autre boss."
+    },
+    "boss_not_found": {
+      "message": "Il n’y a aucun boss à modifier. Rechargez la page."
+    },
+    "boss_finished": {
+      "message": "Ce boss est déjà terminé. Lancez-en un nouveau."
+    },
+    "boss_name_required": {
+      "message": "Donnez un nom au boss."
+    },
+    "boss_health_range": {
+      "message": "Les points de vie du boss doivent être compris entre 1 et {max}."
+    },
+    "boss_dates_invalid": {
+      "message": "Le dernier jour du boss ne peut pas précéder le premier, et aucun des deux ne peut être dans le passé."
+    },
+    "boss_too_long": {
+      "message": "Un boss peut être combattu pendant {days} jours au maximum."
     }
   },
   "issues": {

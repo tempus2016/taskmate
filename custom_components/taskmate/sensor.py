@@ -1462,6 +1462,7 @@ class TaskMateOverallStatsSensor(_CachedAttrsSensor):
             "badge_entities",
             "boosts",
             "combo_chains",
+            "boss",
         }
     )
 
@@ -1551,10 +1552,14 @@ class TaskMateOverallStatsSensor(_CachedAttrsSensor):
             time_boundaries[f"{cat}_end"] = period["end"] if period else def_end
 
         boosts = self.coordinator.boosts_state()
+        boss = self.coordinator.boss_state()
         reminders = self.coordinator.chore_reminder_settings()
         return {
             # Boost windows: live and upcoming boosts, only when there is one.
             **({"boosts": boosts} if boosts else {}),
+            # Co-op boss week: the boss being fought (or just finished), only
+            # while a parent has one set up.
+            **({"boss": boss} if boss else {}),
             # Combo chain: each child's running chain, only while there is one.
             **({"combo_chains": combos} if (combos := self.coordinator.combo_state()) else {}),
             # Gifts between children: the rewards card offers "Who is it for?".

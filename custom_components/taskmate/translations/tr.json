@@ -4050,6 +4050,27 @@
     },
     "gift_loan_open": {
       "message": "{child} önce borcunu ödemeli"
+    },
+    "boss_already_running": {
+      "message": "{name} ile savaş hâlâ sürüyor. Yeni bir boss başlatmadan önce savaşı iptal edin ya da bitmesini bekleyin."
+    },
+    "boss_not_found": {
+      "message": "Değiştirilecek bir boss yok. Sayfayı yenileyin."
+    },
+    "boss_finished": {
+      "message": "Bu boss zaten bitti. Yeni bir tane başlatın."
+    },
+    "boss_name_required": {
+      "message": "Boss'a bir ad verin."
+    },
+    "boss_health_range": {
+      "message": "Boss'un canı 1 ile {max} arasında olmalı."
+    },
+    "boss_dates_invalid": {
+      "message": "Boss'un son günü ilk gününden önce olamaz ve ikisi de geçmişte olamaz."
+    },
+    "boss_too_long": {
+      "message": "Bir boss'la en fazla {days} gün savaşılabilir."
     }
   },
   "issues": {

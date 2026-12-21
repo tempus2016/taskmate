@@ -4050,6 +4050,27 @@
     },
     "gift_loan_open": {
       "message": "{child} har et lån som må betales tilbake først"
+    },
+    "boss_already_running": {
+      "message": "{name} blir fortsatt bekjempet. Avlys kampen, eller vent til den er over, før du starter en ny boss."
+    },
+    "boss_not_found": {
+      "message": "Det er ingen boss å endre. Last inn siden på nytt."
+    },
+    "boss_finished": {
+      "message": "Den bossen er allerede ferdig. Start en ny i stedet."
+    },
+    "boss_name_required": {
+      "message": "Gi bossen et navn."
+    },
+    "boss_health_range": {
+      "message": "Livet til bossen må være mellom 1 og {max}."
+    },
+    "boss_dates_invalid": {
+      "message": "Den siste dagen til bossen kan ikke være før den første, og ingen av dem kan være i fortiden."
+    },
+    "boss_too_long": {
+      "message": "En boss kan bekjempes i høyst {days} dager."
     }
   },
   "issues": {
