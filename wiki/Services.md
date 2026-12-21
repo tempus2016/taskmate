@@ -173,7 +173,7 @@ data:
   due_time: "11:00"
 ```
 
-> **Note:** Some advanced chore fields — `expires_on`, photo proof (`require_photo`), the early bonus / late penalty amounts (`early_bonus` / `late_penalty`) and weather conditions — are not exposed on the `add_chore` service. Configure them in the [Admin Panel](Admin-Panel.md) chore editor. See [Difficulty Tiers](Difficulty-Tiers.md), [Photo Proof](Photo-Proof.md), and [Chores](Chores.md).
+> **Note:** Some advanced chore fields — `expires_on`, photo proof (`require_photo`), the early bonus / late penalty amounts (`early_bonus` / `late_penalty`), the [early-bird bonus](Early-Bird-Bonus.md) (`early_bird_time` / `early_bird_points`) and weather conditions — are not exposed on the `add_chore` service. Configure them in the [Admin Panel](Admin-Panel.md) chore editor. See [Difficulty Tiers](Difficulty-Tiers.md), [Photo Proof](Photo-Proof.md), and [Chores](Chores.md).
 
 ### `taskmate.update_chore` (v7.6.0)
 Change an existing chore by its ID. Only the fields you set change; everything else stays as it is.
@@ -628,6 +628,29 @@ data:
 
 Deducts `points` from the child (logging a `Allowance payout` `PointsTransaction`) and appends a ledger entry recording the cash `amount` (`points ÷ allowance_rate`, rounded to 2 dp) and `currency`. Requires [Allowance](Allowance.md) to be enabled (`allowance_enabled`); raises an error otherwise. Fires the `taskmate_allowance_paid` event. See [Allowance](Allowance.md).
 
+### `taskmate.record_money_entry`
+[Real-money ledger](Allowance.md#real-money-ledger): record money handed to a child, or add to or take off what they are owed. Money only: points do not change. **Admin only**; calls from automations and scripts are allowed. Audit-logged.
+
+| Field | Required | Description |
+| --- | --- | --- |
+| `child_id` | ✅ | ID of the child |
+| `type` | ✅ | `paid` (money handed over), `add` (owe more) or `subtract` (owe less) |
+| `amount` | ✅ | How much, in your currency, with at most two decimal places. Always above zero (up to 1,000,000) |
+| `method` | | `cash`, `bank` or `other`. Only used with `paid`; `cash` when left out |
+| `note` | | A short note (up to 200 characters) |
+| `date` | | The day it happened. Leave out for today. Not a day in the future |
+
+```yaml
+action: taskmate.record_money_entry
+data:
+  child_id: ef19c56175c14bd9
+  type: paid
+  amount: "6.00"
+  method: cash
+```
+
+Refused while the ledger is switched off (`money_ledger_enabled`), for an unknown child, an amount that is not money, or a future date.
+
 ### `taskmate.adjust_streak_freezes` (v6.0.0)
 Give a child [streak freeze](Streak-Freezes.md) tokens, or take some away. Parent only.
 
@@ -1001,6 +1024,25 @@ Undo a pledge. Allowed until the wish is redeemed.
 | `wish_id` | ✅ | ID of the wish |
 | `pledge_id` | ✅ | ID of the pledge |
 
+### `taskmate.set_wish_match`
+Promise a [parent match](Wishlist.md#parent-match) on an active wish: when saved plus pledged points first reach the mark, the points are added to the wish, once. The target does not change. Refused if the mark plus the match would go past the target, if the wish is already at the mark, or once the match has been paid.
+
+| Field | Required | Description |
+| --- | --- | --- |
+| `wish_id` | ✅ | ID of the wish |
+| `match_percent` | ✅ | Share of the target the wish must reach, 1 to 99 |
+| `match_points` | ✅ | Points added to the wish at the mark |
+
+Send `0` for both to remove a match that has not been paid yet.
+
+```yaml
+service: taskmate.set_wish_match
+data:
+  wish_id: 3c9e2f71a0b84d55
+  match_percent: 80
+  match_points: 100
+```
+
 ### `taskmate.remove_wish`
 Delete a wish. Saved points go back to the child and pledges are cancelled.
 
@@ -1352,11 +1394,11 @@ data:
 Roulette must be enabled in Settings. Only chores the child can actually do right now are eligible, and the daily spin allowance is enforced.
 
 ### `taskmate.export_csv`
-Write points history, chore completions or allowance payouts to a CSV file and get the file's path back. Admin only; calls from automations and scripts are allowed. See [CSV Export](CSV-Export.md) for the columns.
+Write points history, chore completions, allowance payouts or the money ledger to a CSV file and get the file's path back. Admin only; calls from automations and scripts are allowed. See [CSV Export](CSV-Export.md) for the columns.
 
 | Field | Required | Description |
 | --- | --- | --- |
-| `kind` | ✅ | `transactions` (points history), `completions` (chore completions) or `payouts` (allowance payouts) |
+| `kind` | ✅ | `transactions` (points history), `completions` (chore completions) `payouts` (allowance payouts) or `ledger` (the [real-money ledger](Allowance.md#real-money-ledger)) |
 | `start_date` | | First day to include. Leave out for no start limit |
 | `end_date` | | Last day to include. Leave out for no end limit |
 | `child_id` | | Only this child's rows. Leave out for everyone |
@@ -1391,6 +1433,7 @@ Several services trigger additional actions beyond their primary purpose:
 - Applies the **difficulty multiplier** to the base points (`easy` ×0.5, `medium` ×1.0, `hard` ×2.0 by default — see [Difficulty Tiers](Difficulty-Tiers.md))
 - Applies the **weekend multiplier** if the current day is Saturday or Sunday (see [Bonus Points](Bonus-Points.md))
 - Applies **time incentives** when the chore sets `due_time` — `+early_bonus` if completed at/before it, `−late_penalty` if after
+- Pays the chore's [early-bird bonus](Early-Bird-Bonus.md) as its own transaction when the completion was marked done before the chore's early-bird time
 - Checks and awards **streak milestone bonuses** if the child hits a configured milestone
 - Records the child as a **perfect week candidate** (checked Monday at midnight)
 - Updates the child's **current streak** and **best streak**
@@ -1432,7 +1475,7 @@ Several services trigger additional actions beyond their primary purpose:
 
 The full set of `taskmate.*` services registered by the integration:
 
-`complete_chore`, `complete_bonus_subtask`, `complete_next_chore`, `approve_chore`, `approve_all_chores`, `reject_chore`, `undo_chore`, `leave_team_chore`, `apply_mandatory_penalty`, `postpone_mandatory_chore`, `dismiss_mandatory_chore`, `undo_transaction`, `undo_chore_approval`, `record_allowance_payout`, `test_notification`, `gift_points`, `adjust_streak_freezes`, `request_swap`, `approve_swap`, `reject_swap`, `choose_avatar`, `claim_reward`, `approve_reward`, `reject_reward`, `allocate_points_to_pool`, `add_points`, `remove_points`, `preview_sound`, `set_chore_order`, `add_penalty`, `update_penalty`, `remove_penalty`, `apply_penalty`, `add_bonus`, `update_bonus`, `remove_bonus`, `apply_bonus`, `add_chore`, `update_chore`, `delete_chore`, `skip_chore`, `set_chore_manual_start`, `add_task_group`, `update_task_group`, `remove_task_group`, `start_timed_task`, `pause_timed_task`, `stop_timed_task`, `add_badge`, `update_badge`, `remove_badge`, `award_badge_manually`, `revoke_badge`, `rebuild_badges`, `read_aloud`, `spin_roulette`, `post_bounty`, `update_bounty`, `remove_bounty`, `claim_bounty`, `give_back_bounty`, `complete_bounty`, `add_wish`, `withdraw_wish`, `move_points_to_wish`, `take_points_from_wish`, `request_wish_redeem`, `approve_wish`, `decline_wish`, `pledge_to_wish`, `remove_wish_pledge`, `remove_wish`, `start_inspection`, `pass_inspection`, `fail_inspection`, `cancel_inspection`, `request_help`, `answer_help`, `log_mood`, `set_sick_day`, `set_weekly_goal`, `buy_raffle_tickets`, `draw_raffle`, `adopt_pet`, `buy_pet_item`, `equip_pet_item`, `show_pet`, `export_csv`.
+`complete_chore`, `complete_bonus_subtask`, `complete_next_chore`, `approve_chore`, `approve_all_chores`, `reject_chore`, `undo_chore`, `leave_team_chore`, `apply_mandatory_penalty`, `postpone_mandatory_chore`, `dismiss_mandatory_chore`, `undo_transaction`, `undo_chore_approval`, `record_allowance_payout`, `record_money_entry`, `test_notification`, `gift_points`, `adjust_streak_freezes`, `request_swap`, `approve_swap`, `reject_swap`, `choose_avatar`, `claim_reward`, `approve_reward`, `reject_reward`, `allocate_points_to_pool`, `add_points`, `remove_points`, `preview_sound`, `set_chore_order`, `add_penalty`, `update_penalty`, `remove_penalty`, `apply_penalty`, `add_bonus`, `update_bonus`, `remove_bonus`, `apply_bonus`, `add_chore`, `update_chore`, `delete_chore`, `skip_chore`, `set_chore_manual_start`, `add_task_group`, `update_task_group`, `remove_task_group`, `start_timed_task`, `pause_timed_task`, `stop_timed_task`, `add_badge`, `update_badge`, `remove_badge`, `award_badge_manually`, `revoke_badge`, `rebuild_badges`, `read_aloud`, `spin_roulette`, `post_bounty`, `update_bounty`, `remove_bounty`, `claim_bounty`, `give_back_bounty`, `complete_bounty`, `add_wish`, `withdraw_wish`, `move_points_to_wish`, `take_points_from_wish`, `request_wish_redeem`, `approve_wish`, `decline_wish`, `pledge_to_wish`, `remove_wish_pledge`, `set_wish_match`, `remove_wish`, `start_inspection`, `pass_inspection`, `fail_inspection`, `cancel_inspection`, `request_help`, `answer_help`, `log_mood`, `set_sick_day`, `set_weekly_goal`, `buy_raffle_tickets`, `draw_raffle`, `adopt_pet`, `buy_pet_item`, `equip_pet_item`, `show_pet`, `export_csv`.
 
 [Chore auctions](Chore-Auctions.md) have no services: they are run from the admin panel's **Auctions** page and the auction card. Raffles are created, edited and called off from the admin panel's **Raffles** tab; only buying tickets and drawing have services.
 

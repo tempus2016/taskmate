@@ -347,6 +347,7 @@
     "panel.insights_col_verdict",
     "panel.insp_bonus",
     "panel.kid_drawer_points",
+    "panel.money_col_date",
     "panel.nav_points",
     "panel.notif_default_parent_name",
     "panel.notif_escalation_minutes_suffix",
@@ -391,6 +392,7 @@
     "streak.achievement.points100_name",
     "streak.achievement.points50_name",
     "trophy.shelf_badges",
+    "wishlist.legend_match",
     "wizard.avatar",
     "wizard.pname_points",
     "wizard.step_style"

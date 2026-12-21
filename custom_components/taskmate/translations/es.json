@@ -1459,6 +1459,36 @@
         }
       }
     },
+    "record_money_entry": {
+      "name": "Registrar movimiento de dinero",
+      "description": "Registro de dinero real: anota dinero entregado a un niño, o suma o resta a lo que se le debe. Solo dinero: los puntos no cambian. Solo administradores, y el registro debe estar activado.",
+      "fields": {
+        "child_id": {
+          "name": "ID del niño",
+          "description": "El ID del niño al que corresponde el dinero"
+        },
+        "type": {
+          "name": "Tipo",
+          "description": "paid (dinero entregado), add (se debe más) o subtract (se debe menos)."
+        },
+        "amount": {
+          "name": "Importe",
+          "description": "Cuánto, en tu moneda, con dos decimales como máximo. Siempre mayor que cero."
+        },
+        "method": {
+          "name": "Método",
+          "description": "Cómo se pagó: cash, bank u other. Solo se usa con paid."
+        },
+        "note": {
+          "name": "Nota",
+          "description": "Una nota breve que se guarda con el movimiento."
+        },
+        "date": {
+          "name": "Fecha",
+          "description": "El día en que ocurrió. Déjalo vacío para hoy."
+        }
+      }
+    },
     "add_wish": {
       "name": "Añadir deseo",
       "description": "Un niño añade algo para lo que quiere ahorrar. Espera a que lo apruebe un adulto.",
@@ -1610,6 +1640,24 @@
         "pledge_id": {
           "name": "ID de la aportación",
           "description": "El ID de la aportación que se quita"
+        }
+      }
+    },
+    "set_wish_match": {
+      "name": "Poner aporte a un deseo",
+      "description": "Promete un aporte único a un deseo: cuando llega por primera vez a la marca, los puntos se añaden al deseo. El objetivo no cambia.",
+      "fields": {
+        "wish_id": {
+          "name": "ID del deseo",
+          "description": "El ID del deseo"
+        },
+        "match_percent": {
+          "name": "Marca (%)",
+          "description": "Parte del objetivo que debe alcanzar el deseo, de 1 a 99. Usa 0 con 0 puntos para quitar el aporte."
+        },
+        "match_points": {
+          "name": "Puntos que se añaden",
+          "description": "Puntos que los padres añaden al deseo cuando llega a la marca"
         }
       }
     },
@@ -1889,7 +1937,7 @@
       "fields": {
         "kind": {
           "name": "Qué",
-          "description": "Qué archivo: transactions (historial de puntos), completions (tareas completadas) o payouts (pagos de la paga)."
+          "description": "Qué archivo: transactions (historial de puntos), completions (tareas completadas) o payouts (pagos de la paga). ledger es el registro de dinero real."
         },
         "start_date": {
           "name": "Desde",
@@ -2378,6 +2426,9 @@
     "binary_sensor": {
       "has_pending_approvals": {
         "name": "Hay aprobaciones pendientes"
+      },
+      "school_holiday": {
+        "name": "Vacaciones escolares de TaskMate"
       }
     },
     "button": {
@@ -2488,6 +2539,9 @@
     },
     "chore_steps_none": {
       "message": "La tarea «{name}» no tiene pasos."
+    },
+    "chore_training_off": {
+      "message": "El modo aprendizaje está desactivado para la tarea «{name}»."
     },
     "chore_step_not_found": {
       "message": "No se encontró el paso {step_id} en la tarea «{name}»."
@@ -2975,6 +3029,27 @@
     "wish_pledge_not_found": {
       "message": "No se encontró la aportación"
     },
+    "match_incomplete": {
+      "message": "Un aporte de los padres necesita una marca y una cantidad de puntos"
+    },
+    "match_too_big": {
+      "message": "Un aporte de {points} al llegar a {mark} superaría los {target} que necesita “{name}”. Baja el aporte o la marca"
+    },
+    "reward_match_not_jackpot": {
+      "message": "“{name}” es un bote compartido. El aporte de los padres solo funciona en la hucha propia de un niño"
+    },
+    "reward_match_needs_pool": {
+      "message": "“{name}” no es una hucha. Activa el modo hucha antes de añadir un aporte de los padres"
+    },
+    "wish_match_not_open": {
+      "message": "“{name}” no admite ahorros, así que no se le puede poner un aporte"
+    },
+    "wish_match_already_paid": {
+      "message": "El aporte de “{name}” ya se ha pagado ({points}) y no se puede cambiar"
+    },
+    "wish_match_mark_passed": {
+      "message": "“{name}” ya tiene {saved} y ha llegado a la marca de {mark}. Elige una marca más alta"
+    },
     "wish_claim_missing": {
       "message": "No se encontró el deseo o el niño del canje {claim_id}"
     },
@@ -3392,6 +3467,18 @@
     "vacation_periods_bad_dates": {
       "message": "cada periodo de vacaciones necesita fechas de inicio y fin válidas (AAAA-MM-DD)"
     },
+    "school_holidays_too_many": {
+      "message": "demasiadas vacaciones escolares (máx. {max})"
+    },
+    "school_holidays_bad_dates": {
+      "message": "cada periodo de vacaciones escolares necesita fechas de inicio y fin válidas (AAAA-MM-DD)"
+    },
+    "chore_term_time_only": {
+      "message": "«{name}» es solo para el periodo lectivo, y hoy son vacaciones escolares"
+    },
+    "chore_holidays_only": {
+      "message": "«{name}» es solo para las vacaciones escolares, y hoy es periodo lectivo"
+    },
     "template_apply_empty": {
       "message": "No se puede aplicar una plantilla sin tareas"
     },
@@ -3511,6 +3598,15 @@
     },
     "allowance_not_enough_points": {
       "message": "{name} solo tiene {points} {points_name} para pagar."
+    },
+    "money_ledger_not_enabled": {
+      "message": "El registro de dinero está desactivado."
+    },
+    "money_amount_invalid": {
+      "message": "Escribe un importe mayor que cero con dos decimales como máximo."
+    },
+    "money_date_future": {
+      "message": "La fecha no puede estar en el futuro."
     },
     "appeals_off": {
       "message": "Las apelaciones están desactivadas."

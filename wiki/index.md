@@ -41,6 +41,7 @@ Welcome to the TaskMate documentation. TaskMate is a Home Assistant integration 
 | [Chore Dependencies](Chore-Dependencies.md) | Lock a chore until its prerequisite chores are approved that day |
 | [To-Do Lists](To-Do-Lists.md) | Each child's due chores as a native HA To-do list entity |
 | [Vacation Mode](Vacation-Mode.md) | Pause chores and freeze streaks during time off |
+| [School Terms](School-Terms.md) | Show a chore in term time only, or in the school holidays only |
 | [Calendar](Calendar.md) | Per-child HA calendar entities, plus an ICS subscription feed |
 | [Dynamic Chore Visibility](Dynamic-Chore-Visibility.md) | Show/hide chores based on HA entity state |
 | [Weather-Aware Chores](Weather-Aware-Chores.md) | Hide outdoor chores when the weather is unsuitable |
@@ -49,6 +50,7 @@ Welcome to the TaskMate documentation. TaskMate is a Home Assistant integration 
 | [Chore Roulette](Chore-Roulette.md) | Spin for a random outstanding chore with a points multiplier |
 | [Teamwork Chores](Teamwork-Chores.md) | A chore that only counts once two or more children have joined it |
 | [NFC Tag Completion](NFC-Tag-Completion.md) | Tap an NFC tag or scan a QR code to complete a chore |
+| [QR Chore Sheet](QR-Chore-Sheet.md) | Print a QR code for each chore; scanning one opens that chore, ready to mark done |
 | [Two-Way Calendar](Two-Way-Calendar.md) | Add, move and skip chores straight from Home Assistant's calendar |
 | [Chore Auctions](Chore-Auctions.md) | Children bid for an unpopular chore; the lowest bid wins |
 | [Quality Ratings](Quality-Ratings.md) | Rate an approved chore 1–3 stars and scale the points to match |

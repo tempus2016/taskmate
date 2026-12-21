@@ -6,6 +6,7 @@
 |--------|--------------------|
 | [Fairness](#fairness--who-is-actually-doing-the-work) | Am I dumping everything on the eldest? |
 | [Friction](#friction--what-isnt-working) | Which chores are quietly never getting done? |
+| [Needs attention](#needs-attention--which-chores-to-fix) | Which chores should I change, pause or drop? |
 | [Week ahead](#week-ahead--whats-coming-up) | What points are actually available in the next seven days? |
 | [Health](#health--is-anything-broken) | Is anything misconfigured? |
 | [Moods](#moods--how-the-days-felt) | *(v7.0.0)* How have the children's days felt lately? |
@@ -30,6 +31,54 @@ A child is flagged as **doing more** or **doing less** when they are more than *
 
 **Only approved, non-bonus completions count.** Unapproved work isn't yet work you've agreed happened, and bonus sub-tasks hang off a chore that is already counted.
 
+### Suggestions — evening out the week ahead
+
+Everything above looks back. Press **Suggest a fairer split** at the bottom of the Fairness view to look forward: it adds the **next 7 days**, and offers chores to move. Nothing is worked out until you press it, and nothing moves until you press **Apply**.
+
+**What it adds up.** The [estimated minutes](Estimated-Minutes.md) of every active chore scheduled in the next 7 days. A chore with no estimate doesn't count, so give your chores minutes first.
+
+| Kind of chore | Whose minutes |
+|---------------|---------------|
+| Assigned to named children, everyone does it | Each of those children, in full |
+| Left to everyone (nobody named) | Every child, in full |
+| First come, first served | Shared equally across the children who may take it |
+| Rotating (alternating, random, balanced) | Whoever the rotation picks each day |
+| Unassigned | Nobody |
+
+A chore done several times a day counts once for each time.
+
+**Fair share follows each child's stage.** A five-year-old isn't given a teenager's load. The week's minutes are shared out by [stage](Child-Stages.md):
+
+| Stage | Weight |
+|-------|--------|
+| Joining in | 0.4 |
+| Doing my part | 0.6 |
+| Contributing | 0.8 |
+| Taking ownership | 1 |
+| Not set, or a grown-up's profile | 1 |
+
+So with a child who is Taking ownership and one who is Joining in, 140 minutes is fair at 100 and 40. If nobody has a stage, it is an even split.
+
+Each child's row shows their minutes, their fair share, a marker where the fair share sits, and how far off they are: **+34% over** or **31% under**. A child is flagged when they are more than **20%** off their own fair share.
+
+**The suggestions.** When someone is flagged, up to **three** moves are listed, the one that helps most first:
+
+> Move "Water the plants" from Mia to Leo
+> 5 min, 7× in the next 7 days · gap goes from 43% to 14%
+
+The gap is the furthest any child is from their fair share. Each suggestion is worked out on its own against the week as it stands now. **Apply** changes who the chore is assigned to (the same change as editing the chore and swapping the child), then the report is worked out again.
+
+A move is only suggested when it:
+
+- takes one chore from a child who is over their share and gives it to one who is under;
+- makes the gap smaller;
+- is a chore assigned to named children that each of them does. Rotating and first-come chores already share themselves out, a chore left to everyone has nobody to move it from, and teamwork chores are left alone;
+- is **not marked Later** for the child it would go to. Mark a chore [Later](Child-Stages.md#can-do-practising-later) for a child who is too young for it and it will never be suggested for them.
+
+The same profiles as the report above are counted. A guest whose stay has ended is left out.
+
+**What it can't know.** It reads the schedule only: weather, holidays, availability and chores that unlock other chores are not replayed.
+
 ---
 
 ## Friction — what isn't working
@@ -51,11 +100,50 @@ Chores with outstanding mandatory misses show a ⚠ count. The report leads with
 
 ---
 
+## Needs attention — which chores to fix
+
+**Insights → Needs attention** is a short list of the chores that are not working, with the buttons to fix each one. It always looks at the **last 30 days**.
+
+A chore is listed when any of these is true:
+
+| Tag | When |
+|-----|------|
+| **Never done** | It was due 5 times or more and nobody did it once |
+| **Missed 87%** | It was due 5 times or more and was left undone more than 80% of the time |
+| **Sent back 60%** | It was handed in at least 3 times and you rejected more than half of them. The most common reason you gave is shown |
+
+Each row names the children the chore is for and has four buttons:
+
+- **Edit** opens the chore, the same as on the Chores page.
+- **Pause** switches the chore off. Switch it back on from the Chores page.
+- **Ignore** hides the chore from this list for 30 days. Ignored chores are listed underneath with a **Show again** button.
+- **Delete** asks first, then moves the chore to [Recently Deleted](Recently-Deleted.md), where it can be restored for 7 days.
+
+Opening the list changes nothing. It is worked out when you open it, and nothing is saved until you press a button.
+
+**How it counts**
+
+- Today only counts once the chore is done, so a chore still open this morning is not a miss.
+- Holidays are left out. On a chore every child does, each child's sick days and birthday day off are left out too.
+- A chore every child does comes up once for each child on each due day. A turn-taking or first-come chore comes up once a day.
+- A chore added during the 30 days is judged from the day it was added. Chores that existed before this report was installed are judged over the whole 30 days.
+- A chore done on a different day still counts as done once.
+- Paused chores are not listed. A chore with a weekly target has no fixed due days, so it can only be listed for being sent back.
+- A child undoing their own chore is not a rejection.
+
+**Sent-back counts start when you install the update that added this list.** TaskMate deletes a completion when you reject it, so from that update on it keeps a small note of each rejection (chore, child, day and reason) for 30 days. Rejections from before the update cannot be counted.
+
+Friction and Needs attention overlap on purpose: Friction shows every chore with a rate and a suggestion; Needs attention shows only the ones past a clear line and lets you act on them.
+
+For developers: the panel uses the admin-only WebSocket commands `taskmate/reports/needs_attention` and `taskmate/reports/needs_attention/ignore` (`chore_id`, `ignore` true or false). The report is not on any sensor.
+
+---
+
 ## Week ahead — what's coming up
 
 ![The Week ahead projection](images/insights-week-ahead.png)
 
-The third view projects the next 7, 14 or 28 days from each chore's schedule: how many chores and points are heading each child's way, what balance they'd reach, and a day-by-day grid.
+The Week ahead view projects the next 7, 14 or 28 days from each chore's schedule: how many chores and points are heading each child's way, what balance they'd reach, and a day-by-day grid.
 
 Rotation is projected using the **same daily-assignment computation the integration itself uses**, so alternating, random and balanced picks match what will really happen rather than an independent guess that could drift.
 
@@ -67,7 +155,7 @@ Rotation is projected using the **same daily-assignment computation the integrat
 
 ![The Health check](images/insights-health.png)
 
-The fourth view checks the setup itself and reports storage size and entity counts.
+The Health view checks the setup itself and reports storage size and entity counts.
 
 | Check | Severity |
 |-------|----------|
@@ -119,6 +207,7 @@ One grid per child, a square a day in Monday-first weeks, darker green for busie
 - [Admin Panel](Admin-Panel.md) — where Insights lives
 - [Recaps](Recaps.md) — a Wrapped-style story of each child's week, month or year
 - [Chores](Chores.md) — fixing what friction finds
+- [Recently Deleted](Recently-Deleted.md) — where a chore deleted from Needs attention goes
 - [Chore Dependencies](Chore-Dependencies.md) — the broken-dependency error
 - [Timed Unlock Rewards](Timed-Unlock-Rewards.md) — the allowlist warning
 - [Mandatory Chores](Mandatory-Chores.md) — the ⚠ miss counts

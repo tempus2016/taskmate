@@ -704,6 +704,9 @@ class Chore:
     weather_temp_min: float | None = None  # block below this temperature
     weather_temp_max: float | None = None  # block above this temperature
     weather_wind_max: float | None = None  # block above this wind speed
+    # School terms: "" = always, "term" = term time only, "holidays" = school
+    # holidays only. Does nothing until holidays are entered in Settings.
+    term_mode: str = ""
     # One-shot chore fields
     enabled: bool = True  # False = soft-disabled (completed or expired)
     disabled_for: list[str] = field(default_factory=list)  # Child IDs this chore is disabled for
@@ -723,6 +726,11 @@ class Chore:
     due_time: str = ""
     early_bonus: int = 0
     late_penalty: int = 0
+    # Early-bird bonus: marked done before early_bird_time (HH:MM, local) earns
+    # early_bird_points on top, paid on approval as its own transaction line.
+    # Off unless both are set.
+    early_bird_time: str = ""
+    early_bird_points: int = 0
     # Mandatory chores (#532): when True, a missed completion at the chore's
     # time-period end raises a parent review item (Apply Penalty / Postpone /
     # Dismiss). mandatory_penalty_points is the fixed deduction Apply Penalty applies.
@@ -814,6 +822,11 @@ class Chore:
     # chore. Which steps a child has ticked today is runtime state, kept in
     # storage["chore_steps"], not on the chore.
     steps: list[ChoreStep] = field(default_factory=list)
+    # Training mode: a child's first N approved goes at this chore are for
+    # learning (always checked by a parent, a rejection costs nothing).
+    # 0 = off. How many each child has had approved is runtime state, kept in
+    # storage["chore_training"], not on the chore.
+    training_times: int = 0
     id: str = field(default_factory=generate_id)
 
     @classmethod
@@ -856,6 +869,7 @@ class Chore:
             weather_temp_min=optional_float(data.get("weather_temp_min")),
             weather_temp_max=optional_float(data.get("weather_temp_max")),
             weather_wind_max=optional_float(data.get("weather_wind_max")),
+            term_mode=data.get("term_mode") if data.get("term_mode") in ("term", "holidays") else "",
             deadline_at=data.get("deadline_at", ""),
             speed_bonus_points=int(data.get("speed_bonus_points", 0) or 0),
             enabled=data.get("enabled", True),
@@ -866,6 +880,8 @@ class Chore:
             due_time=data.get("due_time", ""),
             early_bonus=int(data.get("early_bonus", 0) or 0),
             late_penalty=int(data.get("late_penalty", 0) or 0),
+            early_bird_time=str(data.get("early_bird_time", "") or ""),
+            early_bird_points=_clamp_int(data.get("early_bird_points"), 0, MAX_EARLY_BIRD_POINTS),
             mandatory=bool(data.get("mandatory", False)),
             mandatory_penalty_points=max(0, int(data.get("mandatory_penalty_points", 0) or 0)),
             require_photo=data.get("require_photo", False),
@@ -908,12 +924,13 @@ class Chore:
             times=clean_chore_times(data.get("times")),
             times_bonus=_clamp_int(data.get("times_bonus"), 0, MAX_CHORE_TIME_POINTS),
             steps=clean_chore_steps(data.get("steps")),
+            training_times=_clamp_int(data.get("training_times"), 0, MAX_TRAINING_TIMES),
             id=data.get("id") or generate_id(),
         )
 
     def to_dict(self) -> dict[str, Any]:
         """Convert to dictionary."""
-        return {
+        data = {
             "name": self.name,
             "points": self.points,
             "description": self.description,
@@ -953,6 +970,8 @@ class Chore:
             "due_time": self.due_time,
             "early_bonus": self.early_bonus,
             "late_penalty": self.late_penalty,
+            "early_bird_time": self.early_bird_time,
+            "early_bird_points": self.early_bird_points,
             "mandatory": self.mandatory,
             "mandatory_penalty_points": self.mandatory_penalty_points,
             "require_photo": self.require_photo,
@@ -989,14 +1008,28 @@ class Chore:
             "times": [t.to_dict() for t in self.times],
             "times_bonus": self.times_bonus,
             "steps": [step.to_dict() for step in self.steps],
+            # Written only when training is on, so a chore that never used it
+            # is stored exactly as before.
+            **({"training_times": self.training_times} if self.training_times else {}),
             "id": self.id,
         }
+        # School terms: only a chore with a "When" stores it, so chores that
+        # never use it are saved exactly as before.
+        if self.term_mode:
+            data["term_mode"] = self.term_mode
+        return data
 
 
 # Bounds for the per-chore estimate and quantity fields.
 MAX_ESTIMATED_MINUTES = 600
+# Training mode: the most "first N times" a chore can ask for, and the
+# number the editor starts from.
+MAX_TRAINING_TIMES = 10
+DEFAULT_TRAINING_TIMES = 3
 MAX_QUANTITY = 10000
 QUANTITY_UNIT_MAX_LENGTH = 30
+# The most an early-bird bonus can be worth.
+MAX_EARLY_BIRD_POINTS = 1000
 
 
 def _clamp_int(value: Any, lo: int, hi: int) -> int:
@@ -1049,6 +1082,11 @@ def _clean_weekdays(raw: Any) -> list[int]:
 
 REWARD_LIMIT_PERIODS = ("day", "week", "month")
 REWARD_LIMIT_MAX = 99
+# Parent match on a savings jar or a wish: the mark is a share of the target
+# below 100% (at 100% there would be no room left for the match), the top-up
+# a fixed number of points.
+MATCH_PCT_MAX = 99
+MATCH_POINTS_MAX = 100000
 
 
 def _reward_limit_period(value: Any) -> str:
@@ -1104,6 +1142,11 @@ class Reward:
     limit_period: str = "week"
     # An uploaded picture shown instead of the icon (/api/taskmate/image/...).
     image_url: str = ""
+    # Parent match (savings jars only): when a child's jar first holds
+    # `match_pct` percent of the cost, the parents add `match_points` to the
+    # jar, once. The cost itself never changes. Both 0 = no match.
+    match_pct: int = 0
+    match_points: int = 0
     id: str = field(default_factory=generate_id)
 
     def __post_init__(self) -> None:
@@ -1117,6 +1160,21 @@ class Reward:
         # consistent and never yields an unclaimable single-child jackpot.
         if self.is_jackpot:
             self.pool_enabled = True
+        # A match belongs to one child's own jar: not to a shared jackpot
+        # pool, and not to a reward bought straight from the wallet. Half a
+        # match (a mark with no points, or the reverse) is no match.
+        if self.is_jackpot or not self.pool_enabled or self.match_pct <= 0 or self.match_points <= 0:
+            self.match_pct = 0
+            self.match_points = 0
+
+    @property
+    def has_match(self) -> bool:
+        return self.match_pct > 0 and self.match_points > 0
+
+    @property
+    def match_mark(self) -> int:
+        """Points a jar must hold for the match to be paid (0 = no match)."""
+        return match_mark(self.cost, self.match_pct) if self.has_match else 0
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> Reward:
@@ -1151,12 +1209,16 @@ class Reward:
             limit_count=_clamp_int(data.get("limit_count", 0), 0, REWARD_LIMIT_MAX),
             limit_period=_reward_limit_period(data.get("limit_period")),
             image_url=_clean_wish_image(data.get("image_url")),
+            match_pct=_clamp_int(data.get("match_pct", 0), 0, MATCH_PCT_MAX),
+            match_points=_clamp_int(data.get("match_points", 0), 0, MATCH_POINTS_MAX),
             id=data.get("id") or generate_id(),
         )
 
     def to_dict(self) -> dict[str, Any]:
         """Convert to dictionary."""
         return {
+            # Only written when a match is set (see PoolAllocation.to_dict).
+            **({"match_pct": self.match_pct, "match_points": self.match_points} if self.has_match else {}),
             "name": self.name,
             "cost": self.cost,
             "description": self.description,
@@ -1609,6 +1671,10 @@ class ChoreCompletion:
     # True when nobody reviewed it in time and the auto-approve timeout
     # approved it instead.
     auto_approved: bool = False
+    # True on a completion made while the child was still learning the chore
+    # (training mode): its approval counts towards the chore's training total,
+    # and rejecting it never raises a mandatory miss.
+    training: bool = False
     # Set on a parent completion (child_id "__parent__") that dismisses the
     # chore for this one child only (#1096). Empty = the whole pool.
     for_child_id: str = ""
@@ -1629,6 +1695,10 @@ class ChoreCompletion:
     # said "Looks done"; still pending = "Not yet", with their note.
     checked_by: str = ""
     check_note: str = ""
+    # Early-bird bonus this completion earned by being marked done before the
+    # chore's early-bird time; 0 on every other completion. Paid as its own
+    # line when the completion is approved, taken back when that is reversed.
+    early_bird_points: int = 0
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> ChoreCompletion:
@@ -1656,6 +1726,7 @@ class ChoreCompletion:
             backdated=data.get("backdated") is True,
             quantity=_clamp_int(data.get("quantity"), 0, MAX_QUANTITY),
             auto_approved=data.get("auto_approved") is True,
+            training=data.get("training") is True,
             for_child_id=str(data.get("for_child_id", "") or ""),
             boost_multiplier=float(data.get("boost_multiplier", 0) or 0),
             boost_stacked=bool(data.get("boost_stacked", False)),
@@ -1664,6 +1735,7 @@ class ChoreCompletion:
             praise_by=clean_label(data.get("praise_by", ""), 60),
             checked_by=str(data.get("checked_by", "") or ""),
             check_note=clean_label(data.get("check_note", ""), PRAISE_NOTE_MAX),
+            early_bird_points=_clamp_int(data.get("early_bird_points"), 0, MAX_EARLY_BIRD_POINTS),
         )
 
     def child_note_fields(self) -> dict[str, Any]:
@@ -1709,6 +1781,8 @@ class ChoreCompletion:
             data["quantity"] = self.quantity
         if self.auto_approved:
             data["auto_approved"] = True
+        if self.training:
+            data["training"] = True
         if self.for_child_id:
             data["for_child_id"] = self.for_child_id
         if self.boost_multiplier:
@@ -1725,6 +1799,8 @@ class ChoreCompletion:
             data["checked_by"] = self.checked_by
             if self.check_note:
                 data["check_note"] = self.check_note
+        if self.early_bird_points:
+            data["early_bird_points"] = self.early_bird_points
         return data
 
 
@@ -1880,6 +1956,17 @@ class RewardClaim:
         return out
 
 
+def match_mark(target: int, pct: int) -> int:
+    """Points a wish or jar must hold for the parents' match to be paid.
+
+    ``pct`` percent of ``target``, rounded up so the mark is never reached a
+    point early. 0 when there is no match.
+    """
+    if pct <= 0 or target <= 0:
+        return 0
+    return -(-int(target) * int(pct) // 100)
+
+
 @dataclass
 class PoolAllocation:
     """Represents points a child has deposited into a specific reward's pool."""
@@ -1887,15 +1974,30 @@ class PoolAllocation:
     child_id: str
     reward_id: str
     allocated_points: int = 0
+    # Parent match: the part of ``allocated_points`` the parents added when
+    # the jar reached its mark. It fills the jar like any other point but was
+    # never the child's, so no refund ever pays it out. 0 = no match paid.
+    match_points: int = 0
     id: str = field(default_factory=generate_id)
+
+    @property
+    def own_points(self) -> int:
+        """What the child put in themselves: the only part a refund returns."""
+        return max(0, self.allocated_points - self.match_points)
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> "PoolAllocation":
         """Create a PoolAllocation from a dictionary."""
+        allocated = data.get("allocated_points", 0)
+        try:
+            matched = max(0, min(int(data.get("match_points", 0) or 0), int(allocated or 0)))
+        except (TypeError, ValueError):
+            matched = 0
         return cls(
             child_id=data.get("child_id", ""),
             reward_id=data.get("reward_id", ""),
-            allocated_points=data.get("allocated_points", 0),
+            allocated_points=allocated,
+            match_points=matched,
             id=data.get("id") or generate_id(),
         )
 
@@ -1905,6 +2007,9 @@ class PoolAllocation:
             "child_id": self.child_id,
             "reward_id": self.reward_id,
             "allocated_points": self.allocated_points,
+            # Only written once a match has been paid, so stored data and the
+            # panel payload are unchanged for everyone who doesn't use it.
+            **({"match_points": self.match_points} if self.match_points else {}),
             "id": self.id,
         }
 
@@ -2549,6 +2654,13 @@ class Wish:
     pledges: list[WishPledge] = field(default_factory=list)
     decline_reason: str = ""
     claim_id: str = ""
+    # Parent match: when saved + pledged first reach `match_pct` percent of
+    # the target, the parents add `match_points` to the wish, once.
+    # `match_paid` is what they added; like a pledge it counts towards the
+    # target, never touches a balance and never comes back out. All 0 = none.
+    match_pct: int = 0
+    match_points: int = 0
+    match_paid: int = 0
     created_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
     approved_at: datetime | None = None
     declined_at: datetime | None = None
@@ -2560,13 +2672,38 @@ class Wish:
         return sum(p.points for p in self.pledges)
 
     @property
+    def has_match(self) -> bool:
+        return self.match_pct > 0 and self.match_points > 0
+
+    @property
+    def match_mark(self) -> int:
+        """Points the wish must hold for the match to be paid (0 = no match)."""
+        return match_mark(self.target, self.match_pct) if self.has_match else 0
+
+    @property
+    def match_pending(self) -> bool:
+        """A match is promised and has not been paid yet."""
+        return self.has_match and self.match_paid <= 0
+
+    @property
+    def held(self) -> int:
+        """Saved plus pledged: what is measured against the match mark."""
+        return self.saved + self.pledged
+
+    @property
     def remaining(self) -> int:
-        """Points still needed to reach the target (never negative)."""
-        return max(0, self.target - self.saved - self.pledged)
+        """Points still needed to reach the target (never negative).
+
+        A promised match is counted as already there: the wish reaches its
+        mark on the way to the target, so the child never has to save the
+        part the parents are going to add.
+        """
+        match = self.match_paid or (self.match_points if self.has_match else 0)
+        return max(0, self.target - self.saved - self.pledged - match)
 
     @property
     def funded(self) -> bool:
-        return self.target > 0 and self.saved + self.pledged >= self.target
+        return self.target > 0 and self.saved + self.pledged + self.match_paid >= self.target
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> Wish:
@@ -2589,6 +2726,9 @@ class Wish:
             pledges=[WishPledge.from_dict(p) for p in data.get("pledges", []) or [] if isinstance(p, dict)],
             decline_reason=clean_label(data.get("decline_reason"), WISH_DECLINE_REASON_MAX),
             claim_id=str(data.get("claim_id", "") or ""),
+            match_pct=_clamp_int(data.get("match_pct", 0), 0, MATCH_PCT_MAX),
+            match_points=_points(data.get("match_points")),
+            match_paid=_points(data.get("match_paid")),
             created_at=parse_datetime(data.get("created_at")) or datetime.now(timezone.utc),
             approved_at=parse_datetime(data.get("approved_at")),
             declined_at=parse_datetime(data.get("declined_at")),
@@ -2610,6 +2750,9 @@ class Wish:
             "pledges": [p.to_dict() for p in self.pledges],
             "decline_reason": self.decline_reason,
             "claim_id": self.claim_id,
+            # Only written when a match is set or was paid.
+            **({"match_pct": self.match_pct, "match_points": self.match_points} if self.has_match else {}),
+            **({"match_paid": self.match_paid} if self.match_paid else {}),
             "created_at": format_datetime(self.created_at),
             "approved_at": format_datetime(self.approved_at),
             "declined_at": format_datetime(self.declined_at),

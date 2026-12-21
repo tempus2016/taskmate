@@ -212,6 +212,10 @@ Set per child (in the child editor), not globally. During a child's quiet-hours 
 
 Define named **vacation periods** (`vacation_periods`) — each with `id`, `name`, `start`, and `end` (inclusive ISO dates). While today falls inside a vacation period, streaks are frozen (missed days don't break the streak) and the daily streak check is skipped. The overview sensor exposes `vacation_active`, `vacation_name`, `vacation_end`, and the full `vacation_periods` list. See [Vacation Mode](Vacation-Mode.md).
 
+### School Terms
+
+Enter the school holidays (`school_holidays`, each with `id`, `name`, `start` and `end`) and, if you like, pick a calendar to read more from (`school_calendar`). Any day outside a holiday is term time. Each chore can then show always, in term time only or in the school holidays only, and `binary_sensor.taskmate_school_holiday` appears for automations. Empty by default, which leaves everything as it was. See [School Terms](School-Terms.md).
+
 ---
 
 ### Chore Roulette (v5.0.0)
