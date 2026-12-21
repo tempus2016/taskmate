@@ -17,6 +17,10 @@ Open the **Admin Panel → Settings** tab and scroll to the **Backup & restore**
 
 See [Admin Panel](Admin-Panel.md) for how to open the panel.
 
+The same section also has **Export data**, which downloads points history, chore completions or allowance payouts as a spreadsheet file. That is for reading, not restoring: see [CSV Export](CSV-Export.md).
+
+**Import chores and rewards**, below it, adds chores or rewards from a spreadsheet file. It only adds to what you have and is not a way to restore a backup: see [CSV Import](CSV-Import.md).
+
 ---
 
 ## Exporting a Backup
@@ -60,7 +64,7 @@ The file is wrapped with an export version marker (`taskmate_export_version`) an
 - Restoring a backup taken on a different Home Assistant instance brings that instance's data wholesale; notify-service names referenced by recipients may need updating to match the new host.
 - **Who may do what stays with your instance, not the file.** A restore keeps your current parent list, each child's linked Home Assistant account, the "Require a linked account per child" setting, the unlock allowlist, kiosk PINs and the audit log. A child who isn't already on your instance comes back with no linked account; link them again in **Children**. This means a backup somebody else prepared can't make their account a parent or hand them a device.
 - **So does where things are sent and what gets switched.** A restore keeps your parent notification recipients, each known child's notify service and adult flag, the screen-time devices and the boost wake targets. A child new to your instance arrives with no notify service and isn't an adult; set both in **Children**.
-- **A backup file carries no secrets.** Kiosk PIN hashes, the calendar feed link's token and any unlock still running are left out. After a restore, set any PINs again and, if you use the [calendar feed](Calendar.md#the-token-and-regenerating-it), click **Regenerate link** and re-subscribe.
+- **A backup file carries no secrets.** Kiosk PIN hashes, the calendar feed link's token and any unlock still running are left out. So is the [outgoing events](Outgoing-Events.md) setup (the webhook address and its signing secret): a restore keeps whatever this instance already has, and a new install starts with it off. After a restore, set any PINs again and, if you use the [calendar feed](Calendar.md#the-token-and-regenerating-it), click **Regenerate link** and re-subscribe.
 - A record the file holds that TaskMate can't load (say, a word where a number belongs) is skipped and noted in the log; everything else is restored.
 
 ---
@@ -76,4 +80,6 @@ The file is wrapped with an export version marker (`taskmate_export_version`) an
 
 - [Admin Panel](Admin-Panel.md) — where Backup & restore lives
 - [Admin Audit Log](Admin-Audit-Log.md) — included in the export
+- [CSV Export](CSV-Export.md) — history as a spreadsheet file
+- [CSV Import](CSV-Import.md) — chores and rewards from a spreadsheet file
 - [Troubleshooting](Troubleshooting.md) — if entities don't refresh after a restore

@@ -35,6 +35,18 @@ const tmSafePhotoUrl = (u) =>
 const safeReferenceUrl = (u) =>
   typeof u === "string" && u.startsWith("/api/taskmate/image/") ? u : "";
 
+// AI photo check: what Home Assistant's AI made of the evidence photo. Only
+// the four fixed verdicts are ever shown; anything else, and a completion
+// that was never checked, gives null. The reason is the model's own words:
+// it is cut short here and only ever rendered as text.
+const aiAdvice = (c) => {
+  const kinds = { looks_done: "ok", not_sure: "warn", not_done: "bad", unavailable: "off" };
+  const verdict = c && typeof c.ai_verdict === "string" ? c.ai_verdict : "";
+  if (!Object.prototype.hasOwnProperty.call(kinds, verdict)) return null;
+  const reason = verdict !== "unavailable" && typeof c.ai_reason === "string" ? c.ai_reason.slice(0, 140) : "";
+  return { kind: kinds[verdict], label: `approvals.ai_${verdict}`, reason };
+};
+
 // A pending-claims attribute is only ever usable as a list. The resolver used
 // to hand back the pending-approvals sensor's scalar COUNT under this name,
 // which turned .filter()/.some() into a TypeError and blanked the whole card
@@ -744,6 +756,12 @@ class TaskMateApprovalsCard extends LitElement {
         display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden;
       }
       .ap-kid-note-lbl { font-weight: 600; }
+      .ap-ai { font-size: 12px; margin-top: 4px; line-height: 1.5; overflow-wrap: anywhere; }
+      .ap-ai-chip { display: inline-block; padding: 1px 8px; border-radius: 999px; font-weight: 700; white-space: nowrap; }
+      .ap-ai-ok { background: rgba(46, 125, 50, 0.14); color: #2e7d32; }
+      .ap-ai-warn { background: rgba(239, 108, 0, 0.16); color: #b85500; }
+      .ap-ai-bad { background: rgba(198, 40, 40, 0.14); color: #c62828; }
+      .ap-ai-off { background: rgba(120, 120, 120, 0.18); color: var(--secondary-text-color, #666); }
       .ap-kid-sugg { font-size: 12px; margin-top: 2px; }
       .ap-cn-item.miss { flex-wrap: wrap; }
       .ap-cn-miss-actions { flex: 1 1 100%; display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
@@ -868,8 +886,10 @@ class TaskMateApprovalsCard extends LitElement {
     const owed = this._owedRewards(entity, attrs);
     // Chore swap requests (#1275): a child asking to take over today's turn.
     const swaps = this._swapRequests(attrs);
+    // Points loans: a child asking to borrow what a reward is short by.
+    const loans = this._loanRequests(attrs);
 
-    const totalPending = filteredCompletions.length + filteredClaims.length + misses.length + swaps.length;
+    const totalPending = filteredCompletions.length + filteredClaims.length + misses.length + swaps.length + loans.length;
 
     return html`
       <ha-card>
@@ -895,6 +915,7 @@ class TaskMateApprovalsCard extends LitElement {
             ? this._renderEmptyState()
             : html`
                 ${swaps.length > 0 ? this._renderSwapRequests(swaps) : ''}
+                ${loans.length > 0 ? this._renderLoanRequests(loans) : ''}
                 ${misses.length > 0 ? this._renderMandatoryMisses(misses) : ''}
                 ${filteredClaims.length > 0 ? this._renderRewardClaims(filteredClaims) : ''}
                 ${filteredCompletions.length > 0 ? this._renderApprovals(groupedByDay) : ''}
@@ -978,6 +999,21 @@ class TaskMateApprovalsCard extends LitElement {
         childId: swap.child_id,
         sub: this._swapFrom(swap),
         icon: "mdi:swap-horizontal",
+        sortTime: 0,
+      });
+    });
+
+    // Points loans ride the swap row: one sentence, a yes and a no.
+    this._loanRequests(attrs).forEach((loan) => {
+      items.push({
+        kind: "swap",
+        id: this._loanKey(loan),
+        loanChildId: loan.child_id,
+        title: this._loanText(loan),
+        childName: loan.child_name || "",
+        childId: loan.child_id,
+        sub: this._loanFor(loan),
+        icon: "mdi:bank-outline",
         sortTime: 0,
       });
     });
@@ -1150,6 +1186,11 @@ class TaskMateApprovalsCard extends LitElement {
       const reject = () => this._handleReject(it.completion);
       return this._apActionPair(approve, reject, isLoading, shape, it.completion);
     }
+    if (it.kind === "swap" && it.loanChildId) {
+      const approve = () => this._callLoanService("approve_loan", it.loanChildId);
+      const reject = () => this._callLoanService("decline_loan", it.loanChildId);
+      return this._apActionPair(approve, reject, isLoading, shape);
+    }
     if (it.kind === "swap") {
       const approve = () => this._callSwapService("approve_swap", it.id);
       const reject = () => this._callSwapService("reject_swap", it.id);
@@ -1283,7 +1324,7 @@ class TaskMateApprovalsCard extends LitElement {
   // A mandatory miss's day, window and progress (#1271); for a chore, what
   // the child wrote and the points they suggested (#1279); nothing otherwise.
   _apContext(it) {
-    if (it.kind === "completion") return this._childNote(it.completion);
+    if (it.kind === "completion") return html`${this._childNote(it.completion)}${this._aiAdvice(it.completion)}`;
     if (!it.context || !it.context.length) return "";
     return html`${it.context.map((line) => html`<div class="muted ap-miss-ctx">${line}</div>`)}`;
   }
@@ -1299,6 +1340,18 @@ class TaskMateApprovalsCard extends LitElement {
     return html`
       ${note ? html`<div class="ap-kid-note" title="${note}"><span class="ap-kid-note-lbl">${this._t('approvals.child_said')}</span> “${note}”</div>` : ""}
       ${suggested ? html`<div class="muted ap-kid-sugg">${this._t('approvals.suggested', { points: __tmNum(this.hass, suggested) })}</div>` : ""}`;
+  }
+
+  // AI photo check: what Home Assistant's AI made of the photo. Advice for
+  // the parent, shown beside the photo; the buttons still decide. The verdict
+  // is one of a fixed set and the reason is the model's own words, rendered
+  // as text. Nothing shows for a completion that was never checked.
+  _aiAdvice(completion) {
+    const advice = aiAdvice(completion);
+    if (!advice) return "";
+    return html`<div class="ap-ai">
+      <span class="ap-ai-chip ap-ai-${advice.kind}" title="${this._t('approvals.ai_hint')}">🤖 ${this._t(advice.label)}</span>${advice.reason ? html` <span class="ap-ai-reason">“${advice.reason}”</span>` : ""}
+    </div>`;
   }
 
   _apPlayroom(it, i) {
@@ -1438,6 +1491,104 @@ class TaskMateApprovalsCard extends LitElement {
         </div>
       </div>
     `;
+  }
+
+  // ---- points loans ----------------------------------------------------
+  /** Loan requests waiting for a parent, limited to the configured child. */
+  _loanRequests(attrs) {
+    const list = Array.isArray(attrs.loan_requests) ? attrs.loan_requests : [];
+    const only = this.config.child_id;
+    return only ? list.filter((r) => r.child_id === only) : list;
+  }
+
+  /** One per child, so the child is the key (prefixed: ids share _loading). */
+  _loanKey(loan) {
+    return `loan_${loan.child_id}`;
+  }
+
+  _loanText(loan) {
+    return this._t('approvals.loan_request_text', {
+      child: loan.child_name || "",
+      points: __tmNum(this.hass, loan.amount || 0),
+      points_name: this._pointsName(),
+    });
+  }
+
+  _loanFor(loan) {
+    return loan.reward_name ? this._t('approvals.loan_for', { reward: loan.reward_name }) : "";
+  }
+
+  _renderLoanRequests(loans) {
+    return html`
+      <div class="day-group">
+        <div class="day-header">
+          <ha-icon icon="mdi:bank-outline" style="--mdc-icon-size: 18px; vertical-align: -3px; margin-inline-end: 6px;"></ha-icon>
+          ${this._t('approvals.loan_section')}
+        </div>
+        ${loans.map((loan) => this._renderLoanItem(loan))}
+      </div>
+    `;
+  }
+
+  _renderLoanItem(loan) {
+    const key = this._loanKey(loan);
+    const isLoading = this._loading[key];
+    const why = this._loanFor(loan);
+    return html`
+      <div class="approval-item ${isLoading ? 'loading' : ''}">
+        <div class="action-buttons left">
+          <button
+            class="action-button reject ${isLoading ? 'loading' : ''}"
+            @click="${() => this._callLoanService('decline_loan', loan.child_id)}"
+            title="${this._t('approvals.reject')}"
+            ?disabled="${isLoading}"
+          >
+            <ha-icon icon="mdi:close"></ha-icon>
+          </button>
+        </div>
+        <div class="item-info">
+          <span class="chore-name swap-text">${this._loanText(loan)}</span>
+          <div class="item-details">
+            <span class="child-name">
+              <ha-icon icon="mdi:bank-outline"></ha-icon>
+              ${why || (loan.child_name || '')}
+            </span>
+          </div>
+        </div>
+        <div class="action-buttons right">
+          <button
+            class="action-button approve ${isLoading ? 'loading' : ''}"
+            @click="${() => this._callLoanService('approve_loan', loan.child_id)}"
+            title="${this._t('approvals.approve')}"
+            ?disabled="${isLoading}"
+          >
+            <ha-icon icon="mdi:check"></ha-icon>
+          </button>
+        </div>
+      </div>
+    `;
+  }
+
+  async _callLoanService(service, childId) {
+    const key = `loan_${childId}`;
+    if (this._loading[key]) return;
+    this._loading = { ...this._loading, [key]: true };
+    this.requestUpdate();
+    try {
+      await this.hass.callService('taskmate', service, { child_id: childId });
+    } catch (error) {
+      console.error(`Failed to call ${service}:`, error);
+      if (this.hass.callService) {
+        this.hass.callService('persistent_notification', 'create', {
+          title: this._t('approvals.error_title'),
+          message: this._t('approvals.error_failed', { message: this._errText(error) }),
+          notification_id: `taskmate_error_${key}`,
+        });
+      }
+    } finally {
+      this._loading = { ...this._loading, [key]: false };
+      this.requestUpdate();
+    }
   }
 
   async _callSwapService(service, requestId) {
@@ -2005,6 +2156,7 @@ class TaskMateApprovalsCard extends LitElement {
             ${this._renderStars(completion)}
           </div>
           ${this._childNote(completion)}
+          ${this._aiAdvice(completion)}
           ${(() => {
             const photo = this._photoHref(completion.photo_url);
             const ref = safeReferenceUrl(completion.reference_image_url);
@@ -2299,6 +2451,7 @@ class TaskMateApprovalsCard extends LitElement {
             <div class="tm-rv-label">${this._t('approvals.child_said')}</div>
             <div class="tm-rv-quote">${completion.note}</div>
           ` : ""}
+          ${this._aiAdvice(completion)}
 
           ${(() => {
             const ref = safeReferenceUrl(completion.reference_image_url);

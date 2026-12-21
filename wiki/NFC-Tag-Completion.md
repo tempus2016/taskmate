@@ -110,5 +110,6 @@ Anything with a clear "I'm standing where the job is" moment.
 ## Related
 
 - [Chores](Chores.md) — creating and configuring chores
+- [QR Chore Sheet](QR-Chore-Sheet.md) — printed codes that open a chore but leave the **Done** tap to the child
 - [Children](Children.md) — linking a child to a Home Assistant user
 - [Automations](Automations.md) — reacting to TaskMate events

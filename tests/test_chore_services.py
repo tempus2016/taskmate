@@ -233,7 +233,7 @@ async def _registered() -> dict:
     registered: dict = {}
 
     class _Services:
-        def async_register(self, domain, name, handler, schema=None):
+        def async_register(self, domain, name, handler, schema=None, **_kwargs):
             registered[name] = (handler, schema)
 
     hass = SimpleNamespace(services=_Services())
@@ -272,7 +272,7 @@ async def test_a_non_admin_user_is_refused_and_the_refusal_audited(monkeypatch):
     registered: dict = {}
 
     class _Services:
-        def async_register(self, domain, name, handler, schema=None):
+        def async_register(self, domain, name, handler, schema=None, **_kwargs):
             registered[name] = handler
 
     hass = SimpleNamespace(services=_Services(), auth=SimpleNamespace())

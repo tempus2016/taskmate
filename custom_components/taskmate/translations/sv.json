@@ -224,6 +224,12 @@
         "done": "Ser klar ut",
         "not_yet": "Inte än"
       }
+    },
+    "duel_length": {
+      "options": {
+        "today": "Idag",
+        "week": "Den här veckan"
+      }
     }
   },
   "services": {
@@ -266,6 +272,10 @@
         "completed_date": {
           "name": "Gjord den",
           "description": "Logga jobbet för en tidigare dag (upp till 7 dagar bakåt, inte idag) som gjordes men inte bockades av. Bara föräldrar; godkänns direkt. Dagens dagliga gräns gäller fortfarande."
+        },
+        "handover_note": {
+          "name": "Överlämningslapp",
+          "description": "En kort lapp från barnet till den som har sysslan nästa gång, upp till 140 tecken ren text. Används bara på en syssla som roterar eller är först till kvarn, där överlämningslappar är påslagna."
         }
       }
     },
@@ -1359,6 +1369,16 @@
         }
       }
     },
+    "clear_handover_note": {
+      "name": "Ta bort överlämningslapp",
+      "description": "Ta bort lappen som ett barn har lämnat på en syssla till den som har den nästa gång. Endast föräldrar.",
+      "fields": {
+        "chore_id": {
+          "name": "Syssla-ID",
+          "description": "ID för sysslan vars lapp ska tas bort"
+        }
+      }
+    },
     "gift_points": {
       "name": "Ge bort poäng",
       "description": "Flytta poäng från ett barn till ett annat (styrs av föräldern).",
@@ -1456,6 +1476,36 @@
         "points": {
           "name": "Poäng",
           "description": "Poäng att växla till pengar och dra av"
+        }
+      }
+    },
+    "record_money_entry": {
+      "name": "Registrera pengapost",
+      "description": "Kassabok för riktiga pengar: registrerar pengar som lämnats över till ett barn, eller lägger till eller drar från det barnet har att få. Bara pengar: poäng ändras inte. Endast administratörer, och kassaboken måste vara på.",
+      "fields": {
+        "child_id": {
+          "name": "Barn-ID",
+          "description": "ID för barnet som pengarna gäller"
+        },
+        "type": {
+          "name": "Typ",
+          "description": "paid (pengar överlämnade), add (skyldig mer) eller subtract (skyldig mindre)."
+        },
+        "amount": {
+          "name": "Belopp",
+          "description": "Hur mycket, i din valuta, med högst två decimaler. Alltid över noll."
+        },
+        "method": {
+          "name": "Metod",
+          "description": "Hur det betalades: cash, bank eller other. Används bara med paid."
+        },
+        "note": {
+          "name": "Anteckning",
+          "description": "En kort anteckning som sparas med posten."
+        },
+        "date": {
+          "name": "Datum",
+          "description": "Dagen det hände. Utelämna för i dag."
         }
       }
     },
@@ -1613,6 +1663,24 @@
         }
       }
     },
+    "set_wish_match": {
+      "name": "Sätt tillskott på önskan",
+      "description": "Lova ett engångstillskott till en önskan: när den når gränsen första gången läggs poängen i önskan. Målet ändras inte.",
+      "fields": {
+        "wish_id": {
+          "name": "Önskans ID",
+          "description": "Önskans ID"
+        },
+        "match_percent": {
+          "name": "Gräns (%)",
+          "description": "Andel av målet som önskan måste nå, 1 till 99. Använd 0 och 0 poäng för att ta bort tillskottet."
+        },
+        "match_points": {
+          "name": "Poäng som läggs till",
+          "description": "Poäng som föräldrarna lägger i önskan när den når gränsen"
+        }
+      }
+    },
     "remove_wish": {
       "name": "Ta bort önskan",
       "description": "Ta bort en önskan. Sparade poäng går tillbaka till barnet och bidrag ogiltigförklaras.",
@@ -1751,6 +1819,28 @@
         }
       }
     },
+    "set_away_day": {
+      "name": "Ställ in bortadag",
+      "description": "Byter en dag i ett barns schema för hemma och borta. En bortadag döljs sysslorna, inget missas och sviten behålls.",
+      "fields": {
+        "child_id": {
+          "name": "Barn-ID",
+          "description": "Barnet som dagen gäller"
+        },
+        "date": {
+          "name": "Datum",
+          "description": "Dagen (standard idag). Från en vecka bakåt till ett år framåt."
+        },
+        "away": {
+          "name": "Borta",
+          "description": "På för borta, av för här."
+        },
+        "clear": {
+          "name": "Tillbaka till mönstret",
+          "description": "Slå på för att ta bort bytet, så följer dagen mönstret igen."
+        }
+      }
+    },
     "set_weekly_goal": {
       "name": "Ange veckomål",
       "description": "Ange ett barns eget poängmål för veckan. Att nå det betalar familjens veckomålsbonus en gång i veckan. 0 rensar det.",
@@ -1790,6 +1880,24 @@
         "raffle_id": {
           "name": "Lotteri-ID",
           "description": "Lotteriet som ska dras"
+        }
+      }
+    },
+    "give_points": {
+      "name": "Ge poäng",
+      "description": "Ett barn flyttar poäng från sitt saldo till ett av familjens ändamål i gåvoburken. Poäng som getts kommer inte tillbaka.",
+      "fields": {
+        "child_id": {
+          "name": "Barn-ID",
+          "description": "Barnet som ger"
+        },
+        "cause_id": {
+          "name": "Ändamåls-ID",
+          "description": "Ändamålet som får gåvan"
+        },
+        "points": {
+          "name": "Poäng",
+          "description": "Hur många poäng som ges"
         }
       }
     },
@@ -1862,6 +1970,28 @@
         "family_index": {
           "name": "Familjehusdjur",
           "description": "Dess plats i husdjursfamiljen, räknat från 0. Utelämna för att visa husdjuret som växer."
+        }
+      }
+    },
+    "export_csv": {
+      "name": "Exportera CSV",
+      "description": "Skriver poänghistorik, utförda sysslor eller veckopengsutbetalningar till en CSV-fil i mappen taskmate_exports i Home Assistants konfigurationsmapp och returnerar filens sökväg. Endast administratörer.",
+      "fields": {
+        "kind": {
+          "name": "Vad",
+          "description": "Vilken fil: transactions (poänghistorik), completions (utförda sysslor) eller payouts (veckopengsutbetalningar). ledger är kassaboken för riktiga pengar."
+        },
+        "start_date": {
+          "name": "Från",
+          "description": "Första dagen som ska med. Utelämna för ingen startgräns."
+        },
+        "end_date": {
+          "name": "Till",
+          "description": "Sista dagen som ska med. Utelämna för ingen slutgräns."
+        },
+        "child_id": {
+          "name": "Barn-ID",
+          "description": "Bara det här barnets rader. Utelämna för alla."
         }
       }
     },
@@ -2174,6 +2304,120 @@
           "description": "ID för den valfria gruppen"
         }
       }
+    },
+    "request_loan": {
+      "name": "Be om ett poänglån",
+      "description": "Ett barn ber om att få låna poängen som en belöning kostar utöver vad barnet kan spendera. En förälder godkänner eller avslår. Kräver att poänglån är påslagna i Inställningar.",
+      "fields": {
+        "child_id": {
+          "name": "Barn-ID",
+          "description": "Barnet som frågar"
+        },
+        "reward_id": {
+          "name": "Belönings-ID",
+          "description": "Belöningen som barnet inte har råd med än"
+        }
+      }
+    },
+    "approve_loan": {
+      "name": "Godkänn ett poänglån",
+      "description": "Säg ja till ett barns låneförfrågan. Poängen sätts in på saldot, och en del av poängen från varje syssla betalar tillbaka lånet.",
+      "fields": {
+        "child_id": {
+          "name": "Barn-ID",
+          "description": "Barnet som frågade"
+        }
+      }
+    },
+    "decline_loan": {
+      "name": "Avslå ett poänglån",
+      "description": "Säg nej till ett barns låneförfrågan. Inget ändras.",
+      "fields": {
+        "child_id": {
+          "name": "Barn-ID",
+          "description": "Barnet som frågade"
+        }
+      }
+    },
+    "forgive_loan": {
+      "name": "Efterskänk ett poänglån",
+      "description": "Stryk det ett barn fortfarande är skyldigt på sitt lån. Saldot ändras inte.",
+      "fields": {
+        "child_id": {
+          "name": "Barn-ID",
+          "description": "Barnet med lånet"
+        }
+      }
+    },
+    "start_duel": {
+      "name": "Starta en duell",
+      "description": "Ett barn utmanar ett annat om att göra flest sysslor innan dagen eller veckan är slut. Båda lägger samma insats och vinnaren får båda. Utmanarens insats hålls inne direkt; det andra barnet måste säga ja.",
+      "fields": {
+        "child_id": {
+          "name": "Barn-ID",
+          "description": "Barnet som skickar utmaningen"
+        },
+        "opponent_id": {
+          "name": "Motståndarens barn-ID",
+          "description": "Barnet som blir utmanat"
+        },
+        "length": {
+          "name": "Längd",
+          "description": "today (slutar vid midnatt i natt) eller week (slutar vid midnatt natten mot måndag)"
+        },
+        "stake": {
+          "name": "Insats",
+          "description": "Poäng som varje barn lägger, från 0 upp till den högsta insatsen som är inställd i TaskMates inställningar"
+        }
+      }
+    },
+    "accept_duel": {
+      "name": "Säg ja till en duell",
+      "description": "Det utmanade barnet säger ja. Barnets insats hålls inne och duellen börjar, eller väntar på en förälder när varje duell måste godkännas.",
+      "fields": {
+        "duel_id": {
+          "name": "Duell-ID",
+          "description": "Duellen, från attributet duels i sensor.taskmate_rewards"
+        },
+        "child_id": {
+          "name": "Barn-ID",
+          "description": "Barnet som blev utmanat"
+        }
+      }
+    },
+    "decline_duel": {
+      "name": "Säg nej till en duell",
+      "description": "Ett av de två barnen säger nej innan duellen har börjat. En insats som redan hålls inne lämnas tillbaka.",
+      "fields": {
+        "duel_id": {
+          "name": "Duell-ID",
+          "description": "Duellen, från attributet duels i sensor.taskmate_rewards"
+        },
+        "child_id": {
+          "name": "Barn-ID",
+          "description": "Barnet som säger nej, ett av de två i duellen"
+        }
+      }
+    },
+    "approve_duel": {
+      "name": "Godkänn en duell",
+      "description": "En förälder låter en duell som båda barnen har sagt ja till börja. Behövs bara när en förälder måste godkänna varje duell.",
+      "fields": {
+        "duel_id": {
+          "name": "Duell-ID",
+          "description": "Duellen som väntar på en förälder"
+        }
+      }
+    },
+    "cancel_duel": {
+      "name": "Ställ in en duell",
+      "description": "En förälder ställer in en duell som inte är avgjord än. Båda insatserna lämnas tillbaka.",
+      "fields": {
+        "duel_id": {
+          "name": "Duell-ID",
+          "description": "Duellen som ska ställas in"
+        }
+      }
     }
   },
   "entity": {
@@ -2295,6 +2539,7 @@
               "chore_auto_approved": "Syssla automatiskt godkänd",
               "penalty_redeemed": "Avdrag tillbakatjänat",
               "raffle_won": "Lotteri vunnet",
+              "points_given": "Poäng givna",
               "pet_evolved": "Husdjuret växte",
               "pet_item_bought": "Husdjurssak köpt",
               "reward_delivered": "Belöning utlämnad",
@@ -2337,6 +2582,9 @@
     "binary_sensor": {
       "has_pending_approvals": {
         "name": "Har väntande godkännanden"
+      },
+      "school_holiday": {
+        "name": "TaskMate Skollov"
       }
     },
     "button": {
@@ -2400,6 +2648,27 @@
     "child_not_found": {
       "message": "Barnet {child_id} hittades inte"
     },
+    "export_range_invalid": {
+      "message": "Från-datumet ligger efter Till-datumet."
+    },
+    "outgoing_url_invalid": {
+      "message": "Webhook-adressen måste börja med http:// eller https:// och ange en värd."
+    },
+    "outgoing_url_credentials": {
+      "message": "Skriv inte användarnamn eller lösenord i webhook-adressen. Använd signeringsnyckeln i stället."
+    },
+    "outgoing_url_required": {
+      "message": "Ange en webhook-adress innan du slår på webhooken."
+    },
+    "outgoing_prefix_invalid": {
+      "message": "Ämnesprefixet får bara innehålla bokstäver, siffror, - och _, med / mellan nivåerna."
+    },
+    "outgoing_mqtt_not_set_up": {
+      "message": "Home Assistants MQTT-integration är inte konfigurerad, så MQTT kan inte slås på."
+    },
+    "outgoing_nothing_enabled": {
+      "message": "Slå på MQTT eller webhooken och spara innan du skickar ett test."
+    },
     "chore_not_found": {
       "message": "Sysslan {chore_id} hittades inte"
     },
@@ -2444,6 +2713,18 @@
     },
     "chore_steps_none": {
       "message": "Sysslan ”{name}” har inga steg."
+    },
+    "chore_training_off": {
+      "message": "Övningsläget är avstängt för sysslan ”{name}”."
+    },
+    "skill_name_required": {
+      "message": "En färdighet behöver ett namn."
+    },
+    "skill_not_found": {
+      "message": "Färdigheten {skill_id} hittades inte."
+    },
+    "skill_limit_reached": {
+      "message": "Du kan ha upp till {max} färdigheter."
     },
     "chore_step_not_found": {
       "message": "Steg {step_id} hittades inte i sysslan ”{name}”."
@@ -2534,6 +2815,9 @@
     },
     "backdate_sick_day": {
       "message": "{weekday} var {child}s sjukdag, så inga jobb skulle göras."
+    },
+    "backdate_away_day": {
+      "message": "{child} var borta den dagen, så inga sysslor skulle göras."
     },
     "backdate_birthday": {
       "message": "{weekday} var {child}s födelsedag, en ledig dag från jobb."
@@ -2652,6 +2936,36 @@
     "gift_not_enough_points": {
       "message": "Inte tillräckligt med poäng: {child} har {points}, gåva {gift}"
     },
+    "give_jar_off": {
+      "message": "Gåvoburken är avstängd."
+    },
+    "give_cause_not_found": {
+      "message": "Ändamålet hittades inte."
+    },
+    "give_amount_positive": {
+      "message": "Ge minst 1 poäng."
+    },
+    "give_amount_max": {
+      "message": "Du kan ge högst {max} poäng åt gången."
+    },
+    "give_not_enough_points": {
+      "message": "Inte tillräckligt med poäng: {child} har {points} att ge, inte {give}."
+    },
+    "give_cause_name_required": {
+      "message": "Ge ändamålet ett namn."
+    },
+    "give_cause_limit": {
+      "message": "Du kan ha högst {max} ändamål."
+    },
+    "give_cause_has_points": {
+      "message": "{name} innehåller fortfarande poäng. Markera det som donerat först."
+    },
+    "give_nothing_to_donate": {
+      "message": "{name} har inga poäng att donera än."
+    },
+    "give_undo_donated": {
+      "message": "Den här gåvan är redan donerad och kan inte ångras."
+    },
     "reward_jackpot_pool_short": {
       "message": "”{name}” är en gemensam jackpott och potten är inte full. Behöver {cost}, har {saved} sparat"
     },
@@ -2726,6 +3040,15 @@
     },
     "reward_gift_not_giftable": {
       "message": "”{name}” kan inte köpas åt någon annan"
+    },
+    "mystery_box_empty": {
+      "message": "”{name}” har inga priser att vinna än. Be en förälder lägga till några."
+    },
+    "mystery_box_prizes_count": {
+      "message": "En mysterielåda behöver {min} till {max} priser."
+    },
+    "mystery_box_prize_invalid": {
+      "message": "Varje pris behöver ett namn, 1 till {max} lotter och 0 till {max_points} poäng tillbaka."
     },
     "reward_rating_stars": {
       "message": "Välj 1 till 3 stjärnor"
@@ -2817,6 +3140,15 @@
     "sick_day_range": {
       "message": "Välj en dag från en vecka bakåt till en månad framåt."
     },
+    "home_away_invalid": {
+      "message": "Schemat för hemma och borta är inte giltigt."
+    },
+    "home_away_too_many_swaps": {
+      "message": "Ett barn kan ha upp till {max} enstaka byten."
+    },
+    "home_away_swap_range": {
+      "message": "Välj en dag från en vecka bakåt till ett år framåt."
+    },
     "trash_nothing_to_restore": {
       "message": "Inget att återställa: den togs aldrig bort eller har rensats"
     },
@@ -2900,6 +3232,27 @@
     },
     "wish_pledge_not_found": {
       "message": "Bidraget hittades inte"
+    },
+    "match_incomplete": {
+      "message": "Ett föräldratillskott behöver både en gräns och ett antal poäng"
+    },
+    "match_too_big": {
+      "message": "Ett tillskott på {points} vid {mark} skulle gå över de {target} som ”{name}” behöver. Sänk tillskottet eller gränsen"
+    },
+    "reward_match_not_jackpot": {
+      "message": "”{name}” är en gemensam jackpott. Föräldratillskott fungerar bara på ett barns egen spargris"
+    },
+    "reward_match_needs_pool": {
+      "message": "”{name}” är ingen spargris. Slå på pottläget innan du lägger till ett föräldratillskott"
+    },
+    "wish_match_not_open": {
+      "message": "”{name}” är inte öppen för sparande, så det går inte att sätta ett tillskott på den"
+    },
+    "wish_match_already_paid": {
+      "message": "Tillskottet till ”{name}” är redan utbetalt ({points}) och kan inte ändras"
+    },
+    "wish_match_mark_passed": {
+      "message": "”{name}” har redan {saved} och har nått gränsen på {mark}. Välj en högre gräns"
     },
     "wish_claim_missing": {
       "message": "Önskan eller barn hittades inte för inlösen {claim_id}"
@@ -3318,6 +3671,18 @@
     "vacation_periods_bad_dates": {
       "message": "varje semesterperiod behöver giltiga start- och slutdatum (ÅÅÅÅ-MM-DD)"
     },
+    "school_holidays_too_many": {
+      "message": "för många skollov (högst {max})"
+    },
+    "school_holidays_bad_dates": {
+      "message": "varje skollov behöver giltiga start- och slutdatum (ÅÅÅÅ-MM-DD)"
+    },
+    "chore_term_time_only": {
+      "message": "”{name}” gäller bara under terminen, och i dag är det skollov"
+    },
+    "chore_holidays_only": {
+      "message": "”{name}” gäller bara på skolloven, och i dag är det skoldag"
+    },
     "template_apply_empty": {
       "message": "Kan inte använda en mall utan sysslor"
     },
@@ -3437,6 +3802,15 @@
     },
     "allowance_not_enough_points": {
       "message": "{name} har bara {points} {points_name} att betala ut."
+    },
+    "money_ledger_not_enabled": {
+      "message": "Kassaboken är avstängd."
+    },
+    "money_amount_invalid": {
+      "message": "Ange ett belopp över noll med högst två decimaler."
+    },
+    "money_date_future": {
+      "message": "Datumet kan inte ligga i framtiden."
     },
     "appeals_off": {
       "message": "Överklaganden är avstängda."
@@ -3731,6 +4105,96 @@
     },
     "choice_set_not_found": {
       "message": "Hittade inte den valfria gruppen {set_id}"
+    },
+    "loans_off": {
+      "message": "Poänglån är avstängda"
+    },
+    "loan_children_only": {
+      "message": "Bara barn kan låna poäng"
+    },
+    "loan_already_asked": {
+      "message": "{child} har redan bett om ett lån"
+    },
+    "loan_already_open": {
+      "message": "{child} är fortfarande skyldig {owed} på ett lån"
+    },
+    "loan_reward_not_borrowable": {
+      "message": "{name} betalas från en sparburk, så det går inte att låna poäng till den"
+    },
+    "loan_not_short": {
+      "message": "Det finns redan tillräckligt med poäng till {name}"
+    },
+    "loan_over_max": {
+      "message": "Det saknas {short} poäng, och det går att låna högst {max}"
+    },
+    "loan_none_waiting": {
+      "message": "{child} har ingen låneförfrågan som väntar"
+    },
+    "loan_none_open": {
+      "message": "{child} har inget lån att efterskänka"
+    },
+    "gift_loan_open": {
+      "message": "{child} har ett lån som ska betalas tillbaka först"
+    },
+    "boss_already_running": {
+      "message": "{name} bekämpas fortfarande. Avbryt striden eller vänta tills den är slut innan du startar en ny boss."
+    },
+    "boss_not_found": {
+      "message": "Det finns ingen boss att ändra. Ladda om sidan."
+    },
+    "boss_finished": {
+      "message": "Den bossen är redan klar. Starta en ny i stället."
+    },
+    "boss_name_required": {
+      "message": "Ge bossen ett namn."
+    },
+    "boss_health_range": {
+      "message": "Bossens liv måste vara mellan 1 och {max}."
+    },
+    "boss_dates_invalid": {
+      "message": "Bossens sista dag får inte ligga före den första, och ingen av dem får ligga i det förflutna."
+    },
+    "boss_too_long": {
+      "message": "En boss kan bekämpas i högst {days} dagar."
+    },
+    "duels_off": {
+      "message": "Dueller är avstängda"
+    },
+    "duel_not_found": {
+      "message": "Den duellen finns inte längre. Uppdatera kortet."
+    },
+    "duel_self": {
+      "message": "Ett barn kan inte duellera mot sig självt"
+    },
+    "duel_children_only": {
+      "message": "Dueller är för barnen: {name} kan inte vara med"
+    },
+    "duel_stake_range": {
+      "message": "Insatsen måste vara mellan 0 och {max}"
+    },
+    "duel_already_in_one": {
+      "message": "{name} är redan med i en duell. En duell i taget."
+    },
+    "duel_away": {
+      "message": "{name} är borta, så en duell kan inte starta"
+    },
+    "duel_not_enough_points": {
+      "message": "{name} har inte tillräckligt med poäng för insatsen"
+    },
+    "duel_not_part": {
+      "message": "{name} är inte med i den här duellen"
+    },
+    "duel_accept_other": {
+      "message": "Bara barnet som blev utmanat kan säga ja till en duell"
+    },
+    "duel_not_waiting": {
+      "message": "Den här duellen väntar inte längre på svar"
+    },
+    "duel_not_awaiting_approval": {
+      "message": "Den här duellen väntar inte på en förälders godkännande"
+    },
+    "duel_already_over": {
+      "message": "Den här duellen är redan slut"
     }
   },
   "issues": {

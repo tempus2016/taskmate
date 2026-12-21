@@ -61,6 +61,18 @@ A daily (16:00) opt-in roll that may award each child a random bonus, fires the 
 | **Surprise min** (`surprise_bonus_min`) | `5` | 0–10000 | Minimum points awarded when it triggers |
 | **Surprise max** (`surprise_bonus_max`) | `20` | 0–10000 | Maximum points awarded when it triggers |
 
+### Combo Chain
+
+A fixed bonus for finishing several different chores close together, in **Settings → Bonuses**. Off by default. See [Combo Chain](Combo-Chain.md).
+
+| Setting | Default | Range | Description |
+|---------|---------|-------|-------------|
+| **Combo chain** (`combo_chain_enabled`) | `false` (off) | on / off | Master toggle |
+| **Chores** (`combo_chain_length`) | `3` | 2–10 | How many chores make a chain |
+| **Within (minutes)** (`combo_chain_window`) | `30` | 1–240 | Minutes the child has, counted from the chain's first chore |
+| **Bonus** (`combo_chain_bonus`) | `5` | 1–1000 | Fixed bonus for a finished chain |
+| **Most per day** (`combo_chain_daily_cap`) | `2` | 1–20 | Most bonuses one child can earn in a day |
+
 ### Points Decay (v4.0.0)
 
 Anti-hoarding: periodically decay each child's spendable points. Logs a transaction; does **not** touch career score. See [Points Economy](Points-Economy.md).
@@ -81,6 +93,16 @@ Rewards saving: periodically credit interest on each child's spendable balance. 
 | **Interest period** (`interest_period`) | `weekly` | `weekly` / `monthly` | `weekly` runs Mondays, `monthly` runs on the 1st |
 | **Interest percent** (`interest_percent`) | `5` | 0–100 | Percent of the balance credited each period |
 
+### Points Loans
+
+Let a child borrow the points a reward is short by; a share of every chore's points pays it back. See [Points Loans](Points-Loans.md).
+
+| Setting | Default | Range | Description |
+|---------|---------|-------|-------------|
+| **Points loans** (`loans_enabled`) | `false` (off) | on / off | Master toggle |
+| **Largest loan** (`loan_max`) | `50` | 1–100000 | The most a child can ask to borrow |
+| **Repayment share %** (`loan_repay_percent`) | `50` | 1–100 | Share of each chore's points that pays the loan back |
+
 ### Reward Spending Cap (v4.0.0)
 
 Limit how many points a child can spend on rewards per period. Enforced at reward approval. See [Points Economy](Points-Economy.md).
@@ -91,6 +113,17 @@ Limit how many points a child can spend on rewards per period. Enforced at rewar
 | **Cap period** (`spend_cap_period`) | `weekly` | `weekly` / `monthly` | `weekly` resets Mondays, `monthly` resets on the 1st |
 | **Cap amount** (`spend_cap_amount`) | `0` | 0–1000000 | Max points spendable per period (0 = unlimited) |
 
+### Give Jar
+
+A third place for points beside spending and saving: children give points to causes the family picks. Off by default. See [Give Jar](Give-Jar.md).
+
+| Setting | Default | Range | Description |
+|---------|---------|-------|-------------|
+| **Turn on the give jar** (`give_jar_enabled`) | `false` (off) | on / off | Master switch |
+| **Parents match (%)** (`give_jar_match_percent`) | `0` | 0–200 | What the family adds on top of each gift. Matched points go to the cause, never to the child |
+
+The same section lists the causes (add, edit, remove, **Mark as donated**) and the donations already made.
+
 ### Celebrations (v4.0.0)
 
 Optional celebratory notifications for big moments (level-ups, streak milestones, perfect weeks, quest/challenge completions). The `taskmate_celebration` event always fires regardless of these settings; these control whether a **notification** is sent. See [Celebrations](Celebrations.md).
@@ -99,6 +132,19 @@ Optional celebratory notifications for big moments (level-ups, streak milestones
 |---------|---------|-------|-------------|
 | **Celebration notifications** (`celebration_notify`) | `false` (off) | on / off | Send a notification on celebration moments |
 | **Minimum celebration tier** (`celebration_notify_min_tier`) | `2` | 1–3 | Only notify for moments at this tier or higher: 1 = small, 2 = medium, 3 = epic |
+
+### Around the House
+
+In **Settings → Around the house**. Chosen lights flash twice and a speaker says well done when a chore is approved, a badge is earned, a reward is approved or the family goal is reached. Everything is off until you switch it on, and each change saves at once. See [Around the House](Around-the-House.md).
+
+| Setting | Default | Description |
+|---------|---------|-------------|
+| **Light and speaker celebrations** | off | Master switch |
+| **Lights** | none | Up to 20 lights. Only `light` entities can be chosen |
+| **Speaker** | none | One `media_player`. Empty means lights only |
+| **When** (four rows) | all on | A switch and a flash colour for each moment |
+| **Use each child's own colour** | off | Flash in the child's colour when they have one |
+| **Not during quiet hours** | on | Skip while any child is inside their quiet hours |
 
 ### Time-of-Day Boundaries (v3.6.0+)
 
@@ -201,6 +247,10 @@ Set per child (in the child editor), not globally. During a child's quiet-hours 
 
 Define named **vacation periods** (`vacation_periods`) — each with `id`, `name`, `start`, and `end` (inclusive ISO dates). While today falls inside a vacation period, streaks are frozen (missed days don't break the streak) and the daily streak check is skipped. The overview sensor exposes `vacation_active`, `vacation_name`, `vacation_end`, and the full `vacation_periods` list. See [Vacation Mode](Vacation-Mode.md).
 
+### School Terms
+
+Enter the school holidays (`school_holidays`, each with `id`, `name`, `start` and `end`) and, if you like, pick a calendar to read more from (`school_calendar`). Any day outside a holiday is term time. Each chore can then show always, in term time only or in the school holidays only, and `binary_sensor.taskmate_school_holiday` appears for automations. Empty by default, which leaves everything as it was. See [School Terms](School-Terms.md).
+
 ---
 
 ### Chore Roulette (v5.0.0)
@@ -245,6 +295,14 @@ Who gets buzzed when an approval is waiting. See [Multi-Parent Approval Routing]
 | Setting | Default | Range | Description |
 |---------|---------|-------|-------------|
 | **Parent routing** (`parent_routing`) | `all` | `all` / `home` / `round_robin` | `all` notifies every enabled parent; `home` only those whose presence entity says they're here; `round_robin` one parent per notification, rotating. Every fallback errs towards over-notifying. |
+
+### Photo in the Approval Notification
+
+On the **Notifications** tab, under the **Pending chore approval** type. See [Notifications](Notifications.md#evidence-photos-in-the-approval-push).
+
+| Setting | Default | Range | Description |
+|---------|---------|-------|-------------|
+| **Show the proof photo in the notification, with Approve and Send back buttons** (`notification_photo_approval`) | `on` | on / off | Only changes notifications for chores that have a [proof photo](Photo-Proof.md). Off: no picture in the notification, and the buttons go back to Approve and Reject |
 
 ### Streak Freezes (v6.0.0)
 
@@ -333,6 +391,9 @@ In **Settings → Parents (no admin rights)**, below the child undo window. See 
 | Setting | Default | Range | Description |
 |---------|---------|-------|-------------|
 | **Auto-approve after (hours)** (`auto_approve_hours`) | `0` (off) | 0–168 | A chore still waiting for approval this many hours after the child finished it approves itself, at the points the child was promised, exactly as if a parent had tapped Approve. Open-ended chores and bounties always wait for you. Checked once a minute |
+| **AI entity** (`ai_photo_check_entity`) | Off | an `ai_task` entity | **Photo proof: AI check.** Home Assistant's AI looks at a chore's photo first and advises you. Sends the photo to the service behind that entity. Hidden, with the reason, when Home Assistant has no usable AI Task entity. See [AI Photo Check](AI-Photo-Check.md) |
+| **Approve without me when the AI says it looks done** (`ai_photo_check_auto_approve`) | Off | on / off | A photo the AI says looks done is approved and paid with nobody looking. It never rejects |
+| **Most checks per day** (`ai_photo_check_daily_limit`) | `20` | 1–200 | After this many AI checks in a day, photos wait for you as normal |
 
 ### Personal Weekly Goals (v7.0.0)
 
@@ -342,6 +403,18 @@ In **Settings → Personal weekly goals**. See [Weekly Goals](Weekly-Goals.md).
 |---------|---------|-------|-------------|
 | **Let children set a weekly goal** (`weekly_goal_enabled`) | `off` | on / off | Shows the goal on the child card, where each child picks their own points target for the week |
 | **Bonus for reaching it** (`weekly_goal_bonus`) | `10` | 0–100000 | Paid once a week, the first time the child's points earned since Monday reach their goal. `0` = no bonus |
+
+### Skills
+
+**Settings → Skills.** Off until you add the first one. See [Skill Tracks](Skill-Tracks.md).
+
+| What | Limits | Description |
+|------|--------|-------------|
+| **Add a skill** | Up to 12 | A name (30 characters) and an icon. Chores are put on a skill in the chore editor |
+| **Edit → Levels** | 0–5 for each child | Set a child's level in the skill by hand. Their count moves to the start of that level |
+| **Edit → Delete** | | Removes the skill, everyone's progress in it, and takes its chores off it |
+
+Levels come at 5, 15, 30, 60 and 100 approved completions. These steps are fixed.
 
 ### First-Time Tour
 
@@ -398,6 +471,16 @@ In **Settings → Seasons & events** (it used to be called *Seasonal themes*; th
 
 **Preview** lists everything a pack holds with its points. **Remove pack** deletes what it installed (chores, reward and quest via [Recently Deleted](Recently-Deleted.md)) and switches it off. A badge a child has already earned is kept for the children who have it.
 
+### Green Window
+
+One family-wide source that says when electricity is "green" (cheap, or spare solar power), so chosen chores can pay a [green bonus](Green-Bonus.md) while it is. Off until a source is chosen.
+
+| Setting | Default | Description |
+|---------|---------|-------------|
+| **Green when** (`green_source_entity`) | empty | A `binary_sensor` (on = green) or a number `sensor`. Empty = off, and the green bonus is hidden everywhere |
+| **Green while the reading is** (`green_source_direction`) | `below` | For a number sensor: `below` or `above` the value |
+| **This value** (`green_source_threshold`) | `0` | For a number sensor: the value to compare with |
+
 ### Children
 
 | Setting | Default | Options | Description |
@@ -416,6 +499,10 @@ Set under **Children → Edit** for each child, not globally.
 | **Presence (for reminders)** (`presence_entity`) | a `person.*` or `device_tracker.*` entity | While it isn't `home`, this child's reminders are held back. An `unavailable` tracker counts as home. See [Presence-Aware Reminders](Presence-Aware-Reminders.md) |
 | **Colour** (`color`) | `#rrggbb`, or *Automatic* | (v7.0.0) Marks this child's avatar and name in the admin panel. *Automatic* picks one from the child's place in the list |
 | **Kiosk PIN** | 4 digits | Asked for on a shared [kiosk](Kiosk-Mode.md) tablet. Stored hashed, so it can't be read back; leave blank to keep the current PIN |
+
+### Outgoing Events
+
+**Settings → Outgoing events** sends chosen events (chore done, approved, rejected, reward claimed, points changed) to MQTT or a webhook. Off by default, with its own **Save** button, and not part of a backup. See [Outgoing Events](Outgoing-Events.md).
 
 ### Setup Wizard (v6.0.0)
 
@@ -467,7 +554,9 @@ Set under **Children → Edit** for each child, not globally.
 - [Difficulty Tiers](Difficulty-Tiers.md) — difficulty multipliers
 - [Points Economy](Points-Economy.md) — surprise bonus, points decay, savings interest, and the spending cap
 - [Levels and XP](Levels-and-XP.md) — the XP-per-level setting
+- [Skill Tracks](Skill-Tracks.md) — skills, their levels and chores that unlock at a level
 - [Celebrations](Celebrations.md) — celebration notification tiers
+- [Around the House](Around-the-House.md) — light and speaker celebrations
 - [Vacation Mode](Vacation-Mode.md) — vacation periods and streak freezing
 - [Card Design Styles](Card-Design-Styles.md) — the global **Default card design** selector and per-card overrides
 - [Allowance](Allowance.md) — converting points into a real-money allowance

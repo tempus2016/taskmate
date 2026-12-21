@@ -74,7 +74,7 @@ class MandatoryMixin:
 
     def _child_away(self, child_id: str, day: date) -> bool:
         """True while the child is away — a family vacation, the vacation
-        calendar, a sick day, or their own availability sensor with "pause
+        calendar, a sick day, a scheduled away day, or their own availability sensor with "pause
         when unavailable" on. Their chores are hidden then, so nothing can be
         missed (#1161), the same rule as a hidden chore (#1151).
         """
@@ -293,7 +293,10 @@ class MandatoryMixin:
                 if child_id in (getattr(chore, "disabled_for", []) or []):
                     continue
                 # A sick day or time away owes nothing.
-                if self.is_sick_day(child_id, day) or self._child_away(child_id, day):
+                if self.is_child_day_off(child_id, day) or self._child_away(child_id, day):
+                    continue
+                # Locked behind a skill level: hidden from this child, so not owed.
+                if self.skill_locked(chore, child_id):
                     continue
                 if weekly:
                     # The week containing ``day``, not today's: the Monday

@@ -34,7 +34,7 @@ function loadPanel(extraSandbox = {}, transform) {
 // on its own would leave the thing it paid for (a raffle, a quest, a payout)
 // in place, so neither side offers undo for them.
 const DERIVED_REASON_PREFIXES = [
-  "Raffle tickets", "Raffle called off", "Allowance payout", "Made it right",
+  "Raffle tickets", "Raffle called off", "Duel stake", "Duel won", "Allowance payout", "Made it right",
   "Quest complete", "Quest reversed", "Challenge complete", "Challenge reversed",
   "Weekly goal reached", "Weekly goal reversed", "All times done",
   "Appeal:", "Sibling check:", "Surprise bonus",
@@ -269,6 +269,8 @@ function hostileState() {
     chore_display_order: [], kiosk_pin_children: [],
     boost_wake_candidates: { screens: [{ entity_id: "media_player.x", name: H("screen_name") }], devices: [{ id: "d", name: H("device_name") }] },
     today: { children: [{ child_id: "k1", due: 2, done: 1, chores: [{ chore_id: "ch1", status: "pending" }] }] },
+    boss: { id: "b1", name: H("boss_name"), emoji: H("boss_emoji"), status: "active", health: 100, remaining: 60, damage: 40,
+      start: "2030-01-01", end: "2030-01-07", prize_points: 5, prize_text: H("boss_prize"), include_adults: true, hits: [] },
     settings: { points_name: H("points_name"), points_icon: H("points_icon") },
   };
 }
@@ -276,7 +278,7 @@ function hostileState() {
 const TABS = ("today children activity insights chores rewards wishlists penalties bonuses groups quests challenges"
   + " bounties raffles auctions badges templates notifications audit settings help setup").split(" ");
 
-const DIALOG_KINDS = ("swap gift adjust backdate child chore reward penalty raffle bonus group quest avatar-catalog challenge"
+const DIALOG_KINDS = ("swap gift adjust backdate child chore reward penalty raffle boss bonus group quest avatar-catalog challenge"
   + " bounty boost boost-rule auction apply-penalty apply-bonus bulk-chore reorder kid-drawer view-as leave-settings"
   + " create-template edit-template badge award-badge wish-pledge wish-decline reject wizard-confirm library dash-create"
   + " insp-start insp-pass insp-fail manual-help").split(" ");

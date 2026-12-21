@@ -347,8 +347,21 @@ class TaskMateCalendarCard extends LitElement {
     };
   }
 
+  // School terms: true on a day a "term time only" / "holidays only" chore is
+  // off. `school_holidays` ([[start, end], ...]) is only on the sensor once
+  // the feature is set up, so without it nothing is hidden (as the backend).
+  _schoolTermHides(chore, dayKey) {
+    const mode = chore.term_mode;
+    if (mode !== "term" && mode !== "holidays") return false;
+    const spans = this._schoolHolidays;
+    if (!Array.isArray(spans)) return false;
+    const holiday = spans.some((s) => Array.isArray(s) && s[0] <= dayKey && dayKey <= s[1]);
+    return mode === "term" ? holiday : !holiday;
+  }
+
   _isChoreScheduledOn(chore, dayDow, dayDate, todayKey, tz) {
     if (chore.enabled === false) return false;
+    if (this._schoolTermHides(chore, ymd(dayDate, tz))) return false;
 
     // One occurrence moved or removed from the HA calendar (#977):
     // {scheduled date: new date, or "" when removed}. Mirrors the backend's
@@ -500,6 +513,7 @@ class TaskMateCalendarCard extends LitElement {
     const attrs = (window.__taskmate_attrs && window.__taskmate_attrs(this.hass, this.config.entity)) || entity.attributes || {};
     let children = (window.__taskmate_family_children ? window.__taskmate_family_children(attrs.children || [], this.config) : attrs.children || []);
     const chores = attrs.chores || [];
+    this._schoolHolidays = attrs.school_holidays;
     const pointsIcon = attrs.points_icon || "mdi:star";
 
     if (this.config.child_id) {
@@ -693,6 +707,7 @@ class TaskMateCalendarCard extends LitElement {
     const attrs = (window.__taskmate_attrs && window.__taskmate_attrs(this.hass, this.config.entity)) || entity.attributes || {};
     let children = (window.__taskmate_family_children ? window.__taskmate_family_children(attrs.children || [], this.config) : attrs.children || []);
     const chores = attrs.chores || [];
+    this._schoolHolidays = attrs.school_holidays;
     const pointsIcon = attrs.points_icon || "mdi:star";
     if (this.config.child_id) children = children.filter((c) => c.id === this.config.child_id);
 

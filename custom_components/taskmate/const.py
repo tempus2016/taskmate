@@ -147,6 +147,13 @@ MAX_TIME_PERIODS: Final = 24
 # was worth. Both are child-entered free input, so they're bounded before storage.
 CHORE_NOTE_MAX_LENGTH: Final = 200
 
+# Handover notes: a child finishing a chore that passes between children can
+# leave a short note for whoever has it next. Child-typed and shown to another
+# child, so it is bounded and flattened to one plain line before storage.
+HANDOVER_NOTE_MAX_LENGTH: Final = 140
+# The ways of sharing a chore where it passes from one child to another.
+HANDOVER_ASSIGNMENT_MODES: Final = ("alternating", "random", "balanced", "first_come")
+
 # Admin panel Today page (#966): days of per-child done/total snapshots kept.
 DAILY_PROGRESS_KEEP_DAYS: Final = 30
 CHORE_SUGGESTED_POINTS_MAX: Final = 999
@@ -175,6 +182,7 @@ SERVICE_UNDO_CHORE_APPROVAL: Final = "undo_chore_approval"
 SERVICE_APPLY_MANDATORY_PENALTY: Final = "apply_mandatory_penalty"
 SERVICE_POSTPONE_MANDATORY_CHORE: Final = "postpone_mandatory_chore"
 SERVICE_DISMISS_MANDATORY_CHORE: Final = "dismiss_mandatory_chore"
+SERVICE_CLEAR_HANDOVER_NOTE: Final = "clear_handover_note"
 SERVICE_CLAIM_REWARD: Final = "claim_reward"
 SERVICE_APPROVE_REWARD: Final = "approve_reward"
 SERVICE_REJECT_REWARD: Final = "reject_reward"
@@ -185,6 +193,7 @@ SERVICE_TEST_NOTIFICATION: Final = "test_notification"
 SERVICE_GIFT_POINTS: Final = "gift_points"
 SERVICE_ADJUST_STREAK_FREEZES: Final = "adjust_streak_freezes"
 SERVICE_RECORD_ALLOWANCE_PAYOUT: Final = "record_allowance_payout"
+SERVICE_RECORD_MONEY_ENTRY: Final = "record_money_entry"
 SERVICE_REQUEST_SWAP: Final = "request_swap"
 SERVICE_APPROVE_SWAP: Final = "approve_swap"
 SERVICE_REJECT_SWAP: Final = "reject_swap"
@@ -479,4 +488,5 @@ SERVICE_APPROVE_WISH: Final = "approve_wish"
 SERVICE_DECLINE_WISH: Final = "decline_wish"
 SERVICE_PLEDGE_TO_WISH: Final = "pledge_to_wish"
 SERVICE_REMOVE_WISH_PLEDGE: Final = "remove_wish_pledge"
+SERVICE_SET_WISH_MATCH: Final = "set_wish_match"
 SERVICE_REMOVE_WISH: Final = "remove_wish"

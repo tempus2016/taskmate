@@ -91,6 +91,7 @@ TaskMate fires Home Assistant bus events for most state changes. Trigger your ow
 | `taskmate_bonus_applied` | `child_id`, `child_name`, `bonus_id`, `bonus_name`, `points`, `timestamp` |
 | `taskmate_points_gifted` | `from_child_id`, `from_child_name`, `to_child_id`, `to_child_name`, `points`, `timestamp` |
 | `taskmate_points_decay` | `child_id`, `child_name`, `points`, `timestamp` |
+| `taskmate_loan_requested` / `_approved` / `_declined` / `_repaid` / `_forgiven` | `child_id`, `child_name`, `amount`, `owed`, `reward_id`, `timestamp` (plus `reward_name` on a request, `forgiven` on a forgiven loan). See [Points Loans](Points-Loans.md) |
 | `taskmate_interest_paid` | `child_id`, `child_name`, `points`, `timestamp` |
 | `taskmate_surprise_bonus` | `child_id`, `child_name`, `points`, `timestamp` |
 | `taskmate_perfect_week` | `child_id`, `week_key`, `bonus`, `timestamp` |
@@ -99,7 +100,7 @@ TaskMate fires Home Assistant bus events for most state changes. Trigger your ow
 
 | Event | Data fields |
 |-------|-------------|
-| `taskmate_chore_completed` | `child_id`, `child_name`, `chore_id`, `chore_name`, `points`, `difficulty`, `timestamp`, plus `note` and `suggested_points` when the child [described the work](Open-Ended-Chores.md#where-its-stored) |
+| `taskmate_chore_completed` | `child_id`, `child_name`, `chore_id`, `chore_name`, `points`, `difficulty`, `timestamp`, plus `note` and `suggested_points` when the child [described the work](Open-Ended-Chores.md#where-its-stored), and `handover_note` when they left a [handover note](Handover-Notes.md) |
 | `taskmate_chore_approved` | `child_id`, `chore_id`, `completion_id`, `timestamp`, plus `note` and `suggested_points` when the child [described the work](Open-Ended-Chores.md#where-its-stored) |
 | `taskmate_chore_rejected` | `child_id`, `child_name`, `chore_id`, `chore_name`, `completion_id`, `reason` (v6.0.0, empty when none was given), `timestamp`, plus `note` and `suggested_points` when the child [described the work](Open-Ended-Chores.md#where-its-stored) |
 | `taskmate_swap_approved` | `chore_id`, `requester_id`, `from_child_id`, `timestamp` |
@@ -109,8 +110,8 @@ TaskMate fires Home Assistant bus events for most state changes. Trigger your ow
 
 | Event | Data fields |
 |-------|-------------|
-| `taskmate_reward_claimed` | `child_id`, `reward_id`, `claim_id`, `cost`, `recipient_id` (a gift only), `timestamp` — `child_id` is the buyer |
-| `taskmate_reward_approved` | `child_id`, `child_name`, `reward_id`, `reward_name`, `claim_id`, `cost`, `recipient_id` (a gift only), `timestamp` |
+| `taskmate_reward_claimed` | `child_id`, `reward_id`, `claim_id`, `cost`, `recipient_id` (a gift only), `prize_name` and `prize_points` (a [mystery box](Mystery-Box-Rewards.md) only), `timestamp` — `child_id` is the buyer |
+| `taskmate_reward_approved` | `child_id`, `child_name`, `reward_id`, `reward_name`, `claim_id`, `cost`, `recipient_id` (a gift only), `prize_name` and `prize_points` (a [mystery box](Mystery-Box-Rewards.md) only), `timestamp` |
 | `taskmate_reward_rejected` | `child_id`, `child_name`, `reward_id`, `reward_name`, `claim_id`, `reason` (v6.0.0), `timestamp` |
 
 `claim_id` is the same across all three reward events, so a claim can be followed from request to outcome — see [External Lock-Screen Shops](External-Lock-Screen-Shops.md). Since v6.0.0, redeeming a [wish](Wishlist.md) runs through these same events, with an extra `wish_id`.
@@ -214,6 +215,8 @@ All wish events carry `wish_id`, `wish_name`, `child_id`, `child_name`, `target`
 | `taskmate_wish_pledged` | `points`, `pledger` — someone pledged points towards it |
 | `taskmate_wish_saved` | `points` — the child moved points into it |
 
+`taskmate_savings_match_paid` fires when a [parent match](Wishlist.md#parent-match) is paid into a wish or a savings jar. It carries `kind` (`wish` or `jar`), `child_id`, `child_name`, `name`, `points`, `timestamp`, and `wish_id` or `reward_id`.
+
 **Inspections** — see [Surprise Inspections](Surprise-Inspections.md)
 
 All inspection events carry `inspection_id`, `completion_id`, `child_id`, `child_name`, `chore_id`, `chore_name`, `bonus`, `status` and `timestamp`.
@@ -247,13 +250,15 @@ All auction events carry `auction_id`, `chore_id`, `chore_name`, `occurrence` (t
 
 | Event | Data fields |
 |-------|-------------|
-| `taskmate_chore_auto_approved` | `child_id`, `child_name`, `chore_id`, `chore_name`, `points`, `hours`, `timestamp`, plus `note` and `suggested_points` when set — a chore nobody reviewed within `hours` approved itself. See [Auto-Approve](Auto-Approve.md). The usual `taskmate_chore_approved` fires as well |
+| `taskmate_chore_auto_approved` | `child_id`, `child_name`, `chore_id`, `chore_name`, `points`, `hours`, `timestamp`, plus `note` and `suggested_points` when set — a chore nobody reviewed within `hours` approved itself. See [Auto-Approve](Auto-Approve.md). The usual `taskmate_chore_approved` fires as well. When [AI Photo Check](AI-Photo-Check.md) approved it instead, `hours` is `0` and there is a `by: ai_photo_check` field |
 | `taskmate_help_requested` | `child_id`, `child_name`, `chore_id`, `chore_name`, `message`, `message_text`, `request_id`, `recipients` (no `timestamp`) — a child tapped "I'm stuck". Pass `request_id` to `taskmate.answer_help`. See [Help Requests](Help-Requests.md) |
 | `taskmate_mood_logged` | `child_id`, `child_name`, `mood`, `emoji`, `timestamp` — a child did the end-of-day [mood check-in](Mood-Check-In.md). `mood` is `great`, `good`, `ok`, `sad` or `upset` |
 | `taskmate_mood_low` | `child_id`, `child_name`, `mood`, `emoji`, `recipients` (no `timestamp`) — the mood was `sad` or `upset` |
 | `taskmate_sick_day` | `child_id`, `child_name`, `date`, `sick`, `timestamp` — a [sick day](Sick-Days.md) was given (`sick: true`) or taken back (`sick: false`) |
 | `taskmate_weekly_goal_reached` | `child_id`, `child_name`, `target`, `earned`, `bonus`, `points_name`, `recipients` (no `timestamp`) — a child reached their [weekly goal](Weekly-Goals.md) |
 | `taskmate_penalty_redeemed` | `child_id`, `child_name`, `penalty_name`, `chore_name`, `points`, `points_name`, `recipients` (no `timestamp`) — a child did the [make-it-right](Make-It-Right-Penalties.md) chore and earned `points` back |
+| `taskmate_points_given` | `child_id`, `child_name`, `cause_id`, `cause_name`, `points`, `matched`, `timestamp` — a child gave points to a [give jar](Give-Jar.md) cause; `matched` is what the family added |
+| `taskmate_give_jar_donated` | `cause_id`, `cause_name`, `points`, `matched`, `total`, `timestamp` — a parent marked a give jar cause as donated |
 | `taskmate_raffle_won` | `child_id`, `child_name`, `raffle_id`, `raffle_name`, `prize`, `tickets`, `timestamp` — the winner of a [raffle](Raffles.md); `tickets` is how many they held |
 | `taskmate_raffle_drawn` | `raffle_id`, `raffle_name`, `prize`, `winner_id`, `winner_name`, `tickets`, `recipients` (no `timestamp`) — a raffle was drawn; `tickets` is the total in the draw. Fires even when nobody entered (`winner_id` empty) |
 | `taskmate_reward_delivered` | `child_id`, `child_name`, `reward_id`, `reward_name`, `claim_id`, `delivered_by` (`parent` / `child`), `timestamp` — (v7.1.0) a redeemed reward was handed over. See [Reward Fulfilment](Reward-Fulfilment.md) |
@@ -262,6 +267,8 @@ All auction events carry `auction_id`, `chore_id`, `chore_name`, `occurrence` (t
 | `taskmate_appeal_decided` | The same plus `overturned` and `note` — (v7.1.0) a parent decided an appeal |
 | `taskmate_boost_started` | `id`, `name`, `multiplier`, `chore_ids`, `child_ids`, `starts_at`, `ends_at`, `minutes`, `rule_id` (recurring only), `timestamp` — (v7.1.0) a [boost](Boost-Windows.md) went live |
 | `taskmate_boost_ended` | The same plus `ended_early` — (v7.1.0) a boost ran out or was ended |
+| `taskmate_boss_defeated` | `boss_id`, `name`, `health`, `damage`, `prize_points`, `prize_text`, `paid_child_ids`, `timestamp` — the family beat the [boss](Boss-Week.md); fires once |
+| `taskmate_boss_escaped` | `boss_id`, `name`, `health`, `damage`, `remaining`, `timestamp` — the boss's time ran out; fires once |
 | `taskmate_screen_time_changed` | `child_id`, `child_name`, `delta`, `minutes`, `reward_id` (from a reward only), `timestamp` — a child's [screen-time](Screen-Time-Bank.md) balance went up or down |
 | `taskmate_screen_time_low` | `child_id`, `child_name`, `minutes`, `timestamp` — the balance reached the warning level. The notification's own event is `taskmate_screen_time_low_notification` |
 | `taskmate_screen_time_out` | `child_id`, `child_name`, `minutes`, `timestamp` — the balance ran out. The notification's own event is `taskmate_screen_time_out_notification` |
@@ -269,6 +276,7 @@ All auction events carry `auction_id`, `chore_id`, `chore_name`, `occurrence` (t
 | `taskmate_points_expired` | `child_id`, `child_name`, `points`, `timestamp` — unspent points [expired](Points-Expiry.md) |
 | `taskmate_reward_rated` | `child_id`, `child_name`, `reward_id`, `reward_name`, `claim_id`, `rating` (1–3), `timestamp` — a child [rated a reward](Reward-Extras.md#rate-the-reward) they had |
 | `taskmate_penalty_warning` | `child_id`, `child_name`, `penalty_id`, `penalty_name`, `points`, `resets` (`daily` / `weekly`), `timestamp` — a [warn-first penalty](Penalty-Warnings.md) gave its warning instead of taking points |
+| `taskmate_duel_settled` | `duel_id`, `challenger_id`, `challenger_name`, `opponent_id`, `opponent_name`, `winner_id`, `winner_name` (both empty for a draw), `draw`, `scores` (`{child_id: chores}`), `stake`, `pot` (what the winner was paid; 0 for a draw), `length` (`today` / `week`), `timestamp` — a [sibling duel](Sibling-Duels.md) ended with a result. A duel that is called off fires nothing |
 | `taskmate_sibling_check` | `child_id` and `child_name` (the checker), `checked_child_id`, `checked_child_name`, `chore_id`, `chore_name`, `completion_id`, `verdict` (`done` / `not_yet`), `bonus`, `note` (not yet only, when given), `timestamp` — a [sibling check](Sibling-Checks.md). A `done` also fires `taskmate_chore_approved` with `checked_by` |
 | `taskmate_bin_day` | `chore_id`, `chore_name`, `bin`, `kind` (`put_out` / `bring_in`), `child_ids`, `timestamp` — a [bin-day chore](Bin-Day-Chores.md) was added |
 | `taskmate_screen_time_saved` | `child_id`, `child_name`, `minutes`, `jar`, `balance`, `timestamp` — a child put minutes in their [screen-time jar](Screen-Time-Bank.md#weekend-jar) |
@@ -339,6 +347,17 @@ TaskMate ships a set of ready-made Home Assistant **automation blueprints** so y
 | `mandatory_missed.yaml` | `taskmate_mandatory_missed` | React when a mandatory chore's time window closes incomplete — pause the TV, turn a light red, alert a parent | Your **Action** (fires for every child) |
 
 The first three accept an optional **Only this child** name: leave it blank to react to every child, or enter a child's exact name to restrict the automation to them. `mandatory_missed` has no child filter — it runs for any missed mandatory chore. (For more control, you can still build your own automation off these events directly — see [Bus Events Reference](#bus-events-reference) above.)
+
+### Device-finished chores
+
+Four more blueprints work the other way round: they watch a device and make a chore appear in TaskMate when it finishes. Setup and import buttons are on the [Reactive Chores](Reactive-Chores.md#ready-made-when-a-device-finishes) page. These four need Home Assistant 2024.10 or newer.
+
+| Blueprint | When | Chore that appears |
+|-----------|------|--------------------|
+| `washer_finished.yaml` | The washing machine finishes | Hang the washing |
+| `dishwasher_finished.yaml` | The dishwasher finishes | Unload the dishwasher |
+| `dryer_finished.yaml` | The tumble dryer finishes | Fold the laundry |
+| `bin_full.yaml` | A bin sensor says the bin is full | Empty the bin |
 
 ### Importing a blueprint
 

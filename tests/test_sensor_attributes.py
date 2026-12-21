@@ -258,9 +258,17 @@ def _stress_coordinator():
     coord.penalty_warnings_for_child = MagicMock(return_value=[])
     coord.sibling_checks_for_child = MagicMock(return_value=[])
     coord.chore_reminder_settings = MagicMock(return_value=None)
+    # Nobody is on a scheduled away day; home and away has its own tests
+    # (test_home_away.py), including what the attribute costs.
+    coord.away_back_on = MagicMock(return_value=None)
     coord.sibling_checks_enabled = MagicMock(return_value=False)
     coord.completion_heatmap = MagicMock(return_value={c.id: [3] * 42 for c in children})
     coord.recent_sibling_checks = MagicMock(return_value=[])
+    # Skill tracks: the most skills a family can have, nobody with progress yet.
+    coord.skills = MagicMock(
+        return_value=[{"id": f"skill{i:03d}", "name": "S" * 30, "icon": "mdi:" + "i" * 56} for i in range(12)]
+    )
+    coord.skill_counts_for_child = MagicMock(return_value={})
     coord.storage = MagicMock()
     coord.storage.get_last_completed = MagicMock(return_value={"current": "2026-04-20T08:00:00Z"})
     return coord
@@ -739,6 +747,34 @@ def _wired_stress_coordinator():
                 image_url=f"/api/taskmate/image/{'a' * 32}.jpg",
             )
             for i in range(20)
+        ]
+    )
+    # Points loans: every child owing on the largest loan, and every child
+    # with a request waiting (the two never coincide for real; this is the
+    # most either slice can carry).
+    coord.loan_state = MagicMock(
+        return_value={
+            "status": "open",
+            "amount": 100000,
+            "owed": 99999,
+            "last_points": 1000,
+            "last_repaid": 500,
+            "reward_id": "reward-000-0123456789abcdef",
+            "reward_name": "R" * 60,
+        }
+    )
+    coord.loan_card_settings = MagicMock(return_value={"max": 100000, "share": 100})
+    coord.loan_requests = MagicMock(
+        return_value=[
+            {
+                "type": "loan",
+                "child_id": f"child-{i}",
+                "child_name": f"Child {i}",
+                "amount": 100000,
+                "requested_at": "2026-04-20T20:00:00.123456+00:00",
+                "reward_name": "R" * 60,
+            }
+            for i in range(4)
         ]
     )
     return coord

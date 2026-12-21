@@ -24,7 +24,7 @@ from custom_components.taskmate.watch import (
     watch_state,
     watch_summary,
 )
-from tests.conftest import FakeHass, FakeStore, FakeUnauthorized
+from tests.conftest import FakeHass, FakeStates, FakeStore, FakeUnauthorized
 
 TRANSLATIONS = Path(__file__).resolve().parent.parent / "custom_components" / "taskmate" / "translations"
 
@@ -42,7 +42,7 @@ async def _make_system():
 
     coord = object.__new__(TaskMateCoordinator)
     coord.hass = FakeHass()
-    coord.hass.states = type("FakeStates", (), {"get": lambda self, entity_id: None})()
+    coord.hass.states = FakeStates()
     coord.data = {}
     coord.storage = storage
     coord.async_refresh = AsyncMock()
@@ -298,7 +298,7 @@ class _Services:
     def __init__(self):
         self.handlers = {}
 
-    def async_register(self, domain, name, handler, schema=None):
+    def async_register(self, domain, name, handler, schema=None, **_kwargs):
         self.handlers[name] = handler
 
 

@@ -10,7 +10,8 @@ from homeassistant.util import dt as dt_util
 
 from .coord_rejections import clean_reject_reason
 from .errors import TaskMateError
-from .models import Child, PointsTransaction, PoolAllocation, Reward, RewardClaim, clean_template_id
+from .models import Child, PointsTransaction, PoolAllocation, Reward, RewardClaim, clean_template_id, match_mark
+from .mystery_box import claim_reward_name, draw_prize, drawable_prizes
 from .timewindow import has_window, is_within_window
 
 if TYPE_CHECKING:
@@ -98,6 +99,65 @@ class RewardsMixin:
         if pool_total < cost:
             raise TaskMateError("reward_jackpot_pool_short", name=reward.name, cost=cost, saved=pool_total)
 
+    # ── parent match on a savings jar ────────────────────────────────────
+    @staticmethod
+    def validate_match(name: str, target: int, pct: int, points: int) -> None:
+        """Check a "reach X%, parents add Y" promise fits its wish or jar.
+
+        The mark plus the top-up must not go past the target: the match is a
+        fixed number of points paid into the jar, so it has to fit in it. The
+        target (a reward's cost, a wish's target) is never changed by it.
+        """
+        pct = int(pct or 0)
+        points = int(points or 0)
+        if pct <= 0 and points <= 0:
+            return
+        if pct <= 0 or points <= 0:
+            raise TaskMateError("match_incomplete")
+        mark = match_mark(target, pct)
+        if mark + points > int(target):
+            raise TaskMateError("match_too_big", name=name, points=points, mark=mark, target=target)
+
+    def validate_reward_match(self, reward: Reward) -> None:
+        """Clear a match the reward can't carry, then check the one it can.
+
+        A match lives in one child's own jar, so it goes when the reward
+        becomes a shared jackpot or stops being a jar at all.
+        """
+        if reward.is_jackpot or not reward.pool_enabled:
+            reward.match_pct = 0
+            reward.match_points = 0
+        self.validate_match(reward.name, reward.cost, reward.match_pct, reward.match_points)
+
+    def _jar_match_pending(self, reward: Reward, allocation: PoolAllocation | None) -> bool:
+        """True while this child's jar can still earn the reward's match.
+
+        A jar earns it by being saved up to the mark, so one already at or
+        past the mark (the match was added or changed later) no longer can.
+        """
+        if not reward.has_match or reward.is_jackpot:
+            return False
+        if allocation is None:
+            return True
+        return allocation.match_points <= 0 and allocation.allocated_points < reward.match_mark
+
+    def _log_jar_match(self, child_id: str, reward: Reward, points: int, *, voided: bool = False) -> None:
+        """A zero-point row: the match moves no balance, it only fills the jar."""
+        self.storage.add_points_transaction(
+            PointsTransaction(
+                child_id=child_id,
+                points=0,
+                reason=(
+                    f"Pool match voided ({points}): {reward.name}"
+                    if voided
+                    else f"Pool match (+{points}): {reward.name}"
+                ),
+                created_at=dt_util.now(),
+                reason_key="pool_match_voided" if voided else "pool_match",
+                reason_params={"points": points, "name": reward.name},
+            )
+        )
+
     async def async_add_reward(
         self,
         name: str,
@@ -157,9 +217,16 @@ class RewardsMixin:
         # A streak freeze (#925) or screen time is bought by one child for themselves.
         if getattr(reward, "streak_freeze", False) or getattr(reward, "screen_minutes", 0):
             reward.is_jackpot = False
+            reward.mystery_box = False
+        # A mystery box is opened by one child, so it is never a shared jackpot.
+        if getattr(reward, "mystery_box", False):
+            reward.is_jackpot = False
         # Jackpots are always pool-mode (#552); keep stored data consistent.
         if reward.is_jackpot:
             reward.pool_enabled = True
+        # Refused before anything is stored: a match that no longer fits the
+        # (possibly just edited) cost.
+        self.validate_reward_match(reward)
         if old and reward.cost != old.cost:
             self._freeze_unrecorded_prices(old)
         self.storage.update_reward(reward)
@@ -365,35 +432,48 @@ class RewardsMixin:
                     self._apply_pool_refund(alloc, alloc.allocated_points - reward.cost, reward, reason)
 
     def _apply_pool_refund(self, allocation: PoolAllocation, refund: int, reward: Reward, reason: str) -> None:
-        """Refund `refund` points from `allocation` back to the child's wallet.
+        """Take `refund` points out of `allocation`, the child's own going back to their wallet.
 
         Updates or removes the allocation record and writes an audit transaction.
+
+        A parent match in the jar is never paid out. The child's own points
+        leave first and are the only ones credited; anything beyond them comes
+        off the match and is simply gone. Emptying the jar voids the match.
         """
         if refund <= 0:
             return
         child = self.get_child(allocation.child_id)
         if not child:
             return
-        child.points += refund
-        self.storage.update_child(child)
+        refund = min(refund, allocation.allocated_points)
+        back = min(refund, allocation.own_points)
+        match_left = allocation.match_points - (refund - back)
+        if back > 0:
+            child.points += back
+            self.storage.update_child(child)
 
         remaining = allocation.allocated_points - refund
         if remaining <= 0:
             self.storage.remove_pool_allocation(allocation.child_id, allocation.reward_id)
+            if allocation.match_points > 0:
+                self._log_jar_match(allocation.child_id, reward, allocation.match_points, voided=True)
         else:
             self.storage.upsert_pool_allocation(
                 PoolAllocation(
                     child_id=allocation.child_id,
                     reward_id=allocation.reward_id,
                     allocated_points=remaining,
+                    match_points=max(0, match_left),
                     id=allocation.id,
                 )
             )
 
+        if back <= 0:
+            return
         self.storage.add_points_transaction(
             PointsTransaction(
                 child_id=allocation.child_id,
-                points=refund,
+                points=back,
                 reason=f"{reason}: {reward.name}",
                 created_at=dt_util.now(),
                 reason_key=_POOL_REFUND_KEYS.get(reason, ""),
@@ -452,6 +532,10 @@ class RewardsMixin:
             raise TaskMateError("reward_expired", name=reward.name)
         if self._reward_is_time_locked(reward):
             raise TaskMateError("reward_not_available_now", name=reward.name)
+        # A mystery box with nothing that can be drawn (no prizes, or every
+        # chance at 0) cannot be opened.
+        if getattr(reward, "mystery_box", False) and not drawable_prizes(reward.mystery_prizes):
+            raise TaskMateError("mystery_box_empty", name=reward.name)
         # Per-child limit: counted against the child who gets the reward.
         self.require_reward_limit(reward, holder)
 
@@ -534,6 +618,75 @@ class RewardsMixin:
         if (child.streak_freezes or 0) + queued >= cap:
             raise TaskMateError("streak_freeze_has_max", child=child.name, cap=cap)
 
+    def _mystery_draw(self, reward: Reward, child_id: str) -> dict | None:
+        """The prize this child's claim on a mystery box carries, or None.
+
+        The draw is made here, on the server, from the operating system's
+        random source. It is then *held* for the child on the reward until a
+        claim carrying it is approved: points are only taken at approval, so
+        without the hold a child could have a claim rejected (free) and claim
+        again for a different prize. The caller saves storage.
+        """
+        if not getattr(reward, "mystery_box", False):
+            return None
+        pool = drawable_prizes(reward.mystery_prizes)
+        if not pool:
+            return None
+        held_id = reward.mystery_held.get(child_id)
+        prize = next((p for p in pool if p["id"] == held_id), None)
+        if prize is None:
+            if reward.mystery_no_repeats:
+                won = set(reward.mystery_won.get(child_id, []))
+                pool = [p for p in pool if p["id"] not in won] or pool
+            prize = draw_prize(pool)
+            reward.mystery_held = {**reward.mystery_held, child_id: prize["id"]}
+            self.storage.update_reward(reward)
+        return {"id": prize["id"], "name": prize["name"], "points": int(prize.get("points", 0) or 0)}
+
+    def _mystery_settle(self, reward: Reward, claim: RewardClaim, child: Child) -> None:
+        """Approval of a mystery claim: pay a points prize, release the hold.
+
+        The prize is the one recorded on the claim — what the child was shown
+        — whatever the parent has done to the box since. Points back are
+        their own line in the points history; the reward's cost is untouched.
+        """
+        prize = getattr(claim, "prize", None)
+        if not prize:
+            return
+        points = int(prize.get("points", 0) or 0)
+        if points > 0:
+            child.points += points
+            self.storage.update_child(child)
+            self.storage.add_points_transaction(
+                PointsTransaction(
+                    child_id=child.id,
+                    points=points,
+                    reason=f"Mystery box prize: {prize['name']} ({reward.name})",
+                    created_at=dt_util.now(),
+                    reason_key="mystery_box_prize",
+                    reason_params={"name": prize["name"], "reward": reward.name},
+                )
+            )
+        prize_id = prize.get("id", "")
+        changed = False
+        if reward.mystery_held.get(child.id) == prize_id:
+            reward.mystery_held = {k: v for k, v in reward.mystery_held.items() if k != child.id}
+            changed = True
+        if reward.mystery_no_repeats and prize_id:
+            won = [*reward.mystery_won.get(child.id, [])]
+            if prize_id not in won:
+                won.append(prize_id)
+            # Every prize won once: the round is over and all come back.
+            if {p["id"] for p in drawable_prizes(reward.mystery_prizes)} <= set(won):
+                won = []
+            tally = {k: v for k, v in reward.mystery_won.items() if k != child.id}
+            if won:
+                tally[child.id] = won
+            reward.mystery_won = tally
+            changed = True
+        if changed:
+            self.storage.update_reward(reward)
+
     async def async_claim_reward(self, reward_id: str, child_id: str, recipient_id: str = "") -> RewardClaim:
         """Child claims a reward — creates a pending claim awaiting parent approval.
 
@@ -555,9 +708,12 @@ class RewardsMixin:
             child_id=child_id,
             claimed_at=dt_util.now(),
             recipient_id=recipient_id,
+            # Mystery box: drawn now, on the server, and recorded on the claim.
+            prize=self._mystery_draw(reward, child_id),
         )
 
         self.storage.add_reward_claim(claim)
+        prize_fields = {"prize_name": claim.prize["name"], "prize_points": claim.prize["points"]} if claim.prize else {}
 
         self.hass.bus.async_fire(
             "taskmate_reward_claimed",
@@ -567,6 +723,7 @@ class RewardsMixin:
                 "claim_id": claim.id,
                 "cost": reward.cost,
                 **({"recipient_id": recipient_id} if recipient_id else {}),
+                **prize_fields,
                 "timestamp": dt_util.now().isoformat(),
             },
         )
@@ -575,7 +732,7 @@ class RewardsMixin:
         await self.async_refresh()
         await self._async_notify_pending_reward_claim(
             child.name,
-            reward.name,
+            claim_reward_name(reward.name, claim),
             reward.cost,
             claim_id=claim.id,
         )
@@ -717,6 +874,9 @@ class RewardsMixin:
                 # of the child it's for — the recipient, when it was a gift.
                 holder = self.get_child(claim.holder_id) or child
                 self._grant_screen_time(holder, reward)
+                # Mystery box: a points prize is paid as its own line, and
+                # the held draw is released now it has been paid for.
+                self._mystery_settle(reward, claim, child)
 
                 claim.approved = True
                 claim.approved_at = dt_util.now()
@@ -764,6 +924,11 @@ class RewardsMixin:
                         "claim_id": claim.id,
                         "cost": effective_cost,
                         **({"recipient_id": claim.recipient_id} if claim.recipient_id else {}),
+                        **(
+                            {"prize_name": claim.prize["name"], "prize_points": claim.prize["points"]}
+                            if claim.prize
+                            else {}
+                        ),
                         "timestamp": dt_util.now().isoformat(),
                     },
                 )
@@ -803,7 +968,7 @@ class RewardsMixin:
                 "reward",
                 claim.child_id,
                 claim.reward_id,
-                getattr(reward, "name", ""),
+                claim_reward_name(getattr(reward, "name", ""), claim),
                 reason,
                 points=getattr(reward, "cost", 0),
             )
@@ -876,10 +1041,16 @@ class RewardsMixin:
         # Compute remaining pool capacity
         existing = self.storage.get_pool_allocation(child_id, reward_id)
         current_child_allocation = existing.allocated_points if existing else 0
+        # Parent match: while the jar can still earn it, the room the match
+        # will take is kept free, so the child never saves the part their
+        # parents are going to add. The mark is always inside that room.
+        match_pending = self._jar_match_pending(reward, existing)
         if reward.is_jackpot:
             room_left = reward.cost - self.storage.get_total_allocated_for_reward(reward_id)
         else:
             room_left = reward.cost - current_child_allocation
+            if match_pending:
+                room_left -= reward.match_points
 
         if room_left <= 0:
             raise TaskMateError("pool_full", name=reward.name)
@@ -894,8 +1065,16 @@ class RewardsMixin:
             child_id=child_id,
             reward_id=reward_id,
             allocated_points=current_child_allocation + capped_points,
+            match_points=existing.match_points if existing else 0,
             id=existing.id if existing else PoolAllocation(child_id, reward_id).id,
         )
+        # This deposit took the jar to its mark: the parents' fixed top-up goes
+        # in, once. It is part of the jar from here on and never the child's.
+        matched = 0
+        if match_pending and allocation.allocated_points >= reward.match_mark:
+            matched = reward.match_points
+            allocation.match_points = matched
+            allocation.allocated_points += matched
         self.storage.upsert_pool_allocation(allocation)
 
         # Audit trail: negative transaction showing the deduction
@@ -908,9 +1087,24 @@ class RewardsMixin:
             created_at=dt_util.now(),
         )
         self.storage.add_points_transaction(transaction)
+        if matched:
+            self._log_jar_match(child_id, reward, matched)
 
         await self.storage.async_save()
         await self.async_refresh()
+        if matched:
+            self.hass.bus.async_fire(
+                "taskmate_savings_match_paid",
+                {
+                    "kind": "jar",
+                    "child_id": child_id,
+                    "child_name": child.name,
+                    "reward_id": reward.id,
+                    "name": reward.name,
+                    "points": matched,
+                    "timestamp": dt_util.now().isoformat(),
+                },
+            )
         return allocation
 
     async def _async_restock_rewards(self) -> None:

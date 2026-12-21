@@ -12,6 +12,8 @@ const LitElement = customElements.get("hui-masonry-view")
 const html = LitElement.prototype.html;
 const css = LitElement.prototype.css;
 
+// story: the tap-through recaps. both: those plus a Year button. year: only the year in review.
+const RECAP_VIEWS = ["story", "both", "year"];
 const RECAP_FREQUENCIES = ["weekly", "monthly", "every_3_months", "every_6_months", "every_9_months", "yearly"];
 
 // Card Editor
@@ -50,6 +52,15 @@ class TaskMateRecapCardEditor extends LitElement {
       },
       { name: "title", selector: { text: {} } },
       {
+        name: "view",
+        selector: {
+          select: {
+            options: RECAP_VIEWS.map((v) => ({ value: v, label: this._t(`recap.editor.view_${v}`) })),
+            mode: "dropdown",
+          },
+        },
+      },
+      {
         name: "default_frequency",
         selector: {
           select: {
@@ -81,6 +92,7 @@ class TaskMateRecapCardEditor extends LitElement {
       entity: this._t("common.editor.overview_entity"),
       child_id: this._t("recap.editor.child"),
       title: this._t("common.editor.card_title"),
+      view: this._t("recap.editor.view"),
       default_frequency: this._t("recap.editor.default_frequency"),
       autoplay: this._t("recap.editor.autoplay"),
       card_design: this._t("common.design.field_label"),
@@ -92,6 +104,7 @@ class TaskMateRecapCardEditor extends LitElement {
     const helpers = {
       entity: this._t("common.editor.overview_entity_helper"),
       child_id: this._t("recap.editor.child_helper"),
+      view: this._t("recap.editor.view_helper"),
       default_frequency: this._t("recap.editor.default_frequency_helper"),
       autoplay: this._t("recap.editor.autoplay_helper"),
     };
@@ -104,6 +117,7 @@ class TaskMateRecapCardEditor extends LitElement {
       entity: this.config.entity || "",
       child_id: this.config.child_id || "",
       title: this.config.title || "",
+      view: RECAP_VIEWS.includes(this.config.view) ? this.config.view : "story",
       default_frequency: this.config.default_frequency || "__newest__",
       autoplay: this.config.autoplay === true,
       card_design: this.config.card_design || "global",
@@ -144,6 +158,7 @@ class TaskMateRecapCardEditor extends LitElement {
         value === "" || value === null || value === undefined
         || (key === "default_frequency" && value === "__newest__")
         || (key === "card_design" && value === "global")
+        || (key === "view" && value === "story")
         || (key === "autoplay" && value === false)
       ) {
         delete newConfig[key];

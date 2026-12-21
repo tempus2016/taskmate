@@ -23,6 +23,7 @@ The main overview sensor. Carries scalar stats and the compact per-child summary
 |-----------|------|-------------|
 | `total_children` | int | Number of children |
 | `total_chores` | int | Number of defined chores |
+| `skills` | list | [Skill tracks](Skill-Tracks.md): every skill as `{id, name, icon}`. Only emitted once a parent has made a skill |
 | `total_rewards` | int | Number of defined rewards |
 | `total_points_available` | int | Sum of all children's current points |
 | `total_chores_completed` | int | Sum of all-time chore completions across all children |
@@ -50,7 +51,9 @@ The main overview sensor. Carries scalar stats and the compact per-child summary
 | `vacation_end` | string | ISO end date of the active vacation period (empty when none) |
 | `vacation_periods` | list | All configured vacation periods — each has `id`, `name`, `start`, `end`. See [Vacation Mode](Vacation-Mode.md) |
 | `boosts` | list | (v7.1.0) Live and upcoming [boosts](Boost-Windows.md): `id`, `name`, `multiplier`, `chore_ids`, `chore_names`, `child_ids`, `starts_at`, `ends_at`, `minutes`, `status` (`active` / `upcoming`), plus `rule_id` for a recurring one. Present only while there is one |
+| `combo_chains` | dict | Each child's running [combo chain](Combo-Chain.md), keyed by child id: `count` (chores in the chain so far), `length` (chores needed), `bonus`, `ends_at` (when its clock runs out). Present only while the combo chain is switched on and at least one child has a chain running |
 | `family_goal` | object | (v4.4.0) Shared co-op [family goal](Family-Goals.md) state — `enabled` (bool), `name` (string), `target` (int), `reward` (string), `progress` (int — points the children, and adults if included, have earned since the goal started), `achieved` (bool). See [Family Goals](Family-Goals.md) |
+| `boss` | object | The [boss week](Boss-Week.md) boss, only while one exists — `id`, `name`, `emoji`, `status` (`upcoming` / `active` / `won` / `escaped`), `health` (int), `damage` (int), `remaining` (int), `start` / `end` (dates), `starts_at` / `ends_at` (ISO, local midnight), `hits` (the 5 biggest: `child_id`, `chore`, `points`); `prize_points`, `prize_text`, `include_adults` and `ended_at` only when set. Not recorded |
 | `season_month` | string | (v4.4.0) Current leaderboard season month, `YYYY-MM` |
 | `season_champions` | list | (v4.4.0) Past monthly leaderboard champions (newest first, up to 12). See [Leaderboard Seasons](Leaderboard-Seasons.md) |
 
@@ -105,6 +108,7 @@ Each entry in the `children` array:
 | `help` | list | (v7.0.0) Chore IDs the child has an open [help request](Help-Requests.md) for ("I'm stuck"), newest first. A request stays open until a parent answers it, or for two hours. Present only when there is one |
 | `mood_today` | string | (v7.0.0) Today's [mood check-in](Mood-Check-In.md): `great`, `good`, `ok`, `sad` or `upset`. Present only once the child has said |
 | `sick_today` | bool | (v7.0.0) `true` on a [sick day](Sick-Days.md). Present only then |
+| `away_today` | string / bool | On a scheduled [away day](Home-and-Away.md): the date the child is next home (`"2026-12-25"`), or `true` when that is more than two months off. Present only then |
 | `pet` | object | (v7.0.0) The child's [virtual pet](Virtual-Pets.md), present only while pets are switched on. `{adopted: false}` before adoption; afterwards `adopted`, `name`, `species`, `stage` (`egg` / `baby` / `kid` / `teen` / `grown`), `chores` (since adoption), `xp` (growth), `mood` (`happy` / `proud` / `content` / `sleepy`), `accessories`, plus, when reached or switched on, `goal`, `legendary`, `home`, `pet_level`, `egg_ready` and `family` (earlier pets: `species`, `name`, `legendary`). *(v7.7.0)* With the [pet shop](Virtual-Pets.md#pet-shop) open, or once the child has changed what the pet wears: `worn` (`{slot: {id, emoji, tint}}`; level accessories carry just `id`), and while the shop is open `shop` (`owned` item ids while 40 or fewer, `pending` requests, `approve_over` when above 0). The catalogue itself comes from the `taskmate/pet_shop/catalogue` WebSocket command, not the sensor |
 | `weekly_goal` | object | (v7.0.0) The child's own [weekly goal](Weekly-Goals.md), present only while weekly goals are switched on: `target` (0 = not set), `bonus`, and once a target is set `earned` (points since Monday) and `reached` |
 | `redemptions` | list | (v7.0.0) Open [make-it-right](Make-It-Right-Penalties.md) offers — each has `id`, `chore_id`, `chore_name`, `penalty_name`, `points` (what doing the chore gives back) and `expires` (ISO date, the last day it can be done). Present only when there is one |
@@ -118,7 +122,9 @@ Each entry in the `children` array:
 | `advent` | string | The child's [advent calendar](Season-Event-Packs.md#the-advent-calendar-on-the-cards) doors, 24 letters, one per door: `o` opened, `p` waiting for approval, `m` missed, `t` today, `l` still to come, `-` not this child's door. Present only while the Christmas pack is in its window and the child has doors |
 | `appealable` | list | (v7.1.0) What the child may [appeal](Appeals.md): `kind`, `target_id`, `name`, `points`. Present only while appeals are on and there is something |
 | `appeals` | list | (v7.1.0) The child's open appeals and those decided in the last day: `id`, `kind`, `item_name`, `points`, `status`, `note` |
+| `loan` | object | The child's [points loan](Points-Loans.md), only while loans are on and the child has asked for one or owes points: `status` (`pending` / `open`), `amount`, `reward_id`, `reward_name`, and on an open loan `owed` plus `last_points` / `last_repaid` after a repayment |
 | `personal_bests` | object | (v7.1.0) The child's [personal bests](Personal-Bests.md), present once there is a record: for each of `longest_streak`, `best_day_points`, `best_day_chores`, `best_week_points`, `best_single_award` an object with `value` and `date` (ISO; empty for the seeded streak), plus `previous` when it was beaten today; and `new_today`, the list of record keys beaten today |
+| `skills` | object | [Skill tracks](Skill-Tracks.md): `{skill_id: approved completions}`, only for skills the child has started, and only once there is one. The level is the number of steps (5, 15, 30, 60, 100) the count has reached |
 
 **`quests` entry fields:**
 
@@ -177,7 +183,12 @@ Each entry in the `chores` array (from `sensor.taskmate_chores`):
 | `effective_points` | int | Points actually awarded after the difficulty multiplier — only emitted when it differs from `points` |
 | `mandatory` | bool | `true` for a [mandatory chore](Mandatory-Chores.md) — only emitted when set (so cards can show the mandatory badge/styling) |
 | `mandatory_penalty_points` | int | Penalty deducted if the chore is missed — only emitted when `mandatory` is set **and** the penalty is non-zero. See [Mandatory Chores](Mandatory-Chores.md) |
+| `early_bird_time` | string | `HH:MM` (Home Assistant local time) the chore must be marked done before to earn its [early-bird bonus](Early-Bird-Bonus.md). Only emitted when the bonus is on (a time and points above 0, on a chore that is not timed and has no set times) |
+| `early_bird_points` | int | The early-bird bonus. Only emitted together with `early_bird_time` |
+| `green_bonus_points` | int | The chore's [green bonus](Green-Bonus.md). Only emitted while a green source is chosen in Settings, on a chore with a bonus above 0 that is not timed and has no set times |
 | `require_photo` | bool | `true` when the chore requires a [photo proof](Photo-Proof.md) — only emitted when set |
+| `handover` | bool | `true` when the chore has [handover notes](Handover-Notes.md) switched on and is a rotating or first-come chore — only emitted then |
+| `handover_note` | object | The note waiting on the chore: `{text, from}`, where `from` is the id of the child who wrote it — only emitted while a note is waiting |
 | `time_category` | string | morning / afternoon / evening / night / anytime |
 | `schedule_mode` | string | `specific_days` / `recurring` / `one_shot` |
 | `daily_limit` | int | Max completions per day (omitted when 1) |
@@ -191,6 +202,7 @@ Each entry in the `chores` array (from `sensor.taskmate_chores`):
 | `recurrence_day` | string | Day-of-week anchor for recurring weekly/fortnightly (omitted when empty) |
 | `recurrence_start` | string | ISO date anchor for `every_2_days` / `every_<N>_days` recurrence (omitted when empty) |
 | `visibility_entity` / `visibility_operator` / `visibility_state` | string | Dynamic visibility guard — emitted together when `visibility_entity` is set. See [Dynamic Chore Visibility](Dynamic-Chore-Visibility.md) |
+| `term_mode` | string | `term` (term time only) or `holidays` (school holidays only). Omitted when the chore always shows. See [School Terms](School-Terms.md) |
 | `requires_approval` | bool | Whether parent approval is needed (omitted when `true` — default) |
 | `assignment_mode` | string | `everyone` / `alternating` / `random` / `balanced` / `first_come` / `unassigned`. See [Chore Scheduling](Chore-Scheduling.md) |
 | `assignment_current_child_id` | string | Child ID assigned today (for alternating/random/balanced modes; omitted when empty) |
@@ -209,6 +221,9 @@ Each entry in the `chores` array (from `sensor.taskmate_chores`):
 | `auction_prices` | dict | (v6.0.0) What each won day pays, `{ISO date: points}` |
 | `auction` | object | (v6.0.0) Today's auction result, `{child_id, points}`. Only the winner does the chore today, and `effective_points` is the winning price |
 | `estimated_minutes` | int | (v7.0.0) Roughly how long the chore takes, in minutes. See [Estimated Minutes](Estimated-Minutes.md). Only emitted when set |
+| `training` | object | [Training mode](Training-Mode.md): `{times, done, reference_image_url}`. `times` is how many approved goes training lasts, `done` is `{child_id: approved goes so far}` for the children still learning, `reference_image_url` (signed) is there when the chore has a reference photo. Only emitted while at least one child is still learning the chore |
+| `skill_id` | string | [Skill tracks](Skill-Tracks.md): the skill the chore counts towards. Only emitted on a chore that is on a skill |
+| `skill_level` | int | The level of that skill (1–5) a child needs before the chore appears for them. Only emitted when the chore needs one |
 | `quantity_unit` | string | (v7.0.0) The unit of a [quantity chore](Quantity-Chores.md) ("pages"); `points` is then per unit. Only emitted when set (and never on open-ended or timed chores) |
 | `quantity_max` | int | (v7.0.0) Most units one completion counts. Only emitted when the chore has a cap |
 | `unit_points` | float | (v7.0.0) Per-unit worth after the difficulty multiplier, unrounded. Only emitted on a quantity chore when it differs from `effective_points` |
@@ -260,6 +275,8 @@ Completions from today (both approved and pending):
 | `child_undo_pending` | bool | (v6.0.0) `true` when the child may still withdraw this pending submission. Only present while the [child undo window](Child-Undo-Window.md) is on |
 | `child_undo_until` | string | (v6.0.0) ISO datetime until which the child may undo this automatically approved chore. Only present while it can still be undone |
 | `quantity` | int | (v7.0.0) How many units the child did on a [quantity chore](Quantity-Chores.md). Only present on those |
+| `ai_verdict` | string | What [AI Photo Check](AI-Photo-Check.md) made of the photo: `looks_done`, `not_sure`, `not_done` or `unavailable`. Only present on a completion that is still waiting and was checked |
+| `ai_reason` | string | The AI's one short reason (at most 140 characters, plain text). Only present with `ai_verdict`, and never with `unavailable` |
 
 A chore that a [surprise inspection](Surprise-Inspections.md) sent back to redo is left out, because it is owed again today.
 
@@ -415,9 +432,11 @@ Chore definitions and today's completions.
 | `todays_completions` | list | Completions logged today (see `todays_completions` array above) |
 | `task_groups` | list | Task group definitions — each has `id`, `name`, `policy`, `chore_ids`. See [Task Groups](Task-Groups.md) |
 | `active_timed_sessions` | list | Running/paused timed sessions (see `active_timed_sessions` array below) |
+| `green_now` | bool | `true` while the family's green source reads green, otherwise `false`. Only present while a source is chosen. See [Green Bonus](Green-Bonus.md) |
 | `vacation_active` | bool | `true` if a [vacation period](Vacation-Mode.md) covers today |
 | `vacation_name` | string | Name of the active vacation period (empty when none) |
 | `vacation_end` | string | ISO end date of the active vacation period (empty when none) |
+| `school_holidays` | list | School holiday dates as `[[start, end], ...]`, from last month onwards. Only present once [School Terms](School-Terms.md) are set up and at least one chore uses them |
 
 ---
 
@@ -455,6 +474,7 @@ Rewards catalogue, pending claims, and pool allocations.
 | `pending_reward_claims` | list | Pending reward claims (see `pending_reward_claims` array above) |
 | `pool_allocations` | list | Raw pool allocation records |
 | `raffles` | list | (v7.0.0) Open [raffles](Raffles.md) and those drawn or called off in the last 24 hours. Each has `id`, `name`, `prize`, `icon`, `cost` (ticket price), `draw_at`, `status` (`open` / `drawn` / `cancelled`), `tickets` (`{child_id: count}`), `total`, plus `max` (tickets per child) and `assigned_to` when set, and `winner_id` / `drawn_at` once drawn. Present only when there is one. Not recorded in history |
+| `duels` | dict | [Sibling duels](Sibling-Duels.md). Only present while duels are switched on, or while one is waiting, running or finished in the last 24 hours. `max_stake` (the largest stake) and `parent_approval` (only when on) while duels are on; `off: true` when they have been switched off with a duel still open; and `list` when there is a duel to show. Each duel has `id`, `challenger_id`, `opponent_id`, `length` (`today` / `week`), `stake`, `status` (`pending` / `approval` / `active` / `settled` / `cancelled`) and `ends_at`; a running or settled one adds `scores` (`{child_id: chores}`), a settled one `winner_id` (empty for a draw), a cancelled one `reason` (`declined` / `withdrawn` / `parent` / `expired` / `away` / `removed`), and a running one past its end `waiting` (chores still to be approved). Not recorded in history |
 
 ---
 
@@ -683,6 +703,29 @@ Simple on/off sensor for use in automations and notifications.
 
 ---
 
+## binary_sensor.taskmate_school_holiday
+
+Only exists once [School Terms](School-Terms.md) are set up (a holiday entered or a calendar chosen), and is removed again if they are cleared.
+
+| Property | Value |
+|----------|-------|
+| `on` | Today is a school holiday |
+| `off` | Today is term time |
+| Icon (on) | `mdi:beach` |
+| Icon (off) | `mdi:school` |
+| Device class | None |
+
+### Attributes
+
+| Attribute | Type | Description |
+|-----------|------|-------------|
+| `holiday_name` | string | Name of today's holiday (empty in term time) |
+| `holiday_start` / `holiday_end` | string | Its first and last day (empty in term time) |
+| `next_holiday_name` | string | Name of the next holiday still to come (empty when none) |
+| `next_holiday_start` / `next_holiday_end` | string | Its first and last day (empty when none) |
+
+---
+
 ## Button Entities
 
 One button entity per child/chore combination and per child/reward combination. Since v6.0.0, deleting a chore, reward or child removes its buttons, and buttons left behind by earlier deletions are cleaned up on start-up:
@@ -741,7 +784,7 @@ TaskMate's [bus events](Automations.md#bus-events-reference) are also published 
 
 | Entity | Description |
 |--------|-------------|
-| `event.taskmate_<child>_activity` | One per child (friendly name `<child> activity`). Fires for that child's moments: `chore_completed`, `chore_approved`, `chore_rejected`, `chore_approval_undone`, `chore_auto_approved`, `reward_claimed`, `reward_approved`, `reward_rejected`, `badge_earned`, `level_up`, `streak_updated`, `streak_freeze_used`, `perfect_week`, `weekly_target_reached`, `weekly_goal_reached`, `quest_completed`, `challenge_completed`, `bonus_applied`, `penalty_applied`, `penalty_redeemed`, `surprise_bonus`, `mandatory_missed`, `team_chore_completed`, `points_gifted`, `help_requested`, `mood_logged`, `sick_day`, `raffle_won`, `pet_evolved`, `pet_item_bought`, `reward_delivered`, `personal_best`, `appeal_submitted`, `appeal_decided` |
+| `event.taskmate_<child>_activity` | One per child (friendly name `<child> activity`). Fires for that child's moments: `chore_completed`, `chore_approved`, `chore_rejected`, `chore_approval_undone`, `chore_auto_approved`, `reward_claimed`, `reward_approved`, `reward_rejected`, `badge_earned`, `level_up`, `streak_updated`, `streak_freeze_used`, `perfect_week`, `weekly_target_reached`, `weekly_goal_reached`, `quest_completed`, `challenge_completed`, `bonus_applied`, `penalty_applied`, `penalty_redeemed`, `surprise_bonus`, `mandatory_missed`, `team_chore_completed`, `points_gifted`, `help_requested`, `mood_logged`, `sick_day`, `raffle_won`, `points_given`, `pet_evolved`, `pet_item_bought`, `reward_delivered`, `personal_best`, `appeal_submitted`, `appeal_decided` |
 | `event.taskmate_family_activity` | One for the family (friendly name `Family activity`). Fires for `family_goal_reached`, `season_champion`, `bounty_posted`, `scheduled_change_applied`, `raffle_drawn` |
 
 The state is the time of the latest event; the `event_type` attribute says which one, and the event's own data (child, chore, points and so on) is copied onto the entity as attributes. A gift shows on both children's entities, and a teamwork chore on every team member's.
@@ -761,6 +804,7 @@ Some v4.0.0 data is served to the [Admin Panel](Admin-Panel.md) over the websock
 | **Audit log** | websocket commands `taskmate/audit/list` + `/clear`; initial state `audit_log` (newest 100) | See [Admin Audit Log](Admin-Audit-Log.md) |
 | **Auction bids** | websocket `taskmate/auctions/list` | (v6.0.0) A child only ever gets their own bid back. See [Chore Auctions](Chore-Auctions.md) |
 | **Recaps** | websocket `taskmate/recaps/list` + `/get` | (v6.0.0) Stored [recaps](Recaps.md) per child, read by the recap card |
+| **Year in review** | websocket `taskmate/recaps/years` + `/year` | A child's or the family's [year in review](Recaps.md#year-in-review), read by the recap card. Not on a sensor: it is worked out when the card asks |
 | **Kiosk PINs** | websocket `taskmate/kiosk/status` | (v6.0.0) Only whether a child has a PIN; PINs are stored hashed. See [Kiosk Mode](Kiosk-Mode.md) |
 | **Raffles** | websocket `taskmate/raffles/list` | (v7.0.0) Every raffle, including old ones, for the panel's **Raffles** tab. Cards read open and recent raffles from `sensor.taskmate_rewards` |
 | **Moods** | websocket `taskmate/reports/moods` | (v7.0.0) Each child's moods for the last 14 days (up to 90), for **Insights → Moods**. See [Mood Check-In](Mood-Check-In.md) |

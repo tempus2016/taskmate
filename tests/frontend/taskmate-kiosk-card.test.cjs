@@ -1419,3 +1419,46 @@ test("the win popup is drawn outside the container-query wrapper", () => withSou
   assert.ok(markup.indexOf("km-pop-won") > end, "the popup comes after the wrapper, not inside it");
   assert.ok(markup.indexOf('class="km-main"') < end, "the chore list stays inside it");
 }));
+
+// ── mandatory chores carry a tag on the shared tablet ─────────────────────
+
+test("a mandatory chore's row carries a Mandatory tag and a red edge", async () => {
+  const card = await childView({
+    chores: [chore("dishes", { mandatory: true }), chore("bins")],
+    status: { children: [{ id: "vaiha", has_pin: false, can_act: true, due: ["dishes", "bins"] }] },
+  });
+  const { markup } = view(card);
+  assert.equal((markup.match(/km-mandatory-tag/g) || []).length, 1, "only the mandatory chore");
+  assert.match(markup, new RegExp(`km-mandatory-tag"><ha-icon icon="mdi:alert"></ha-icon>${localize("child.mandatory")}`));
+  assert.equal((markup.match(/class="km-row [^"]*\bmandatory\b/g) || []).length, 1);
+  const styles = render(KioskCard.styles).markup;
+  assert.match(styles, /\.km-row\.mandatory \{[^}]*border-inline-start: 4px solid/);
+  assert.match(styles, /\.km-tag\.km-mandatory-tag \{[^}]*color: var\(--tmd-text/);
+});
+
+test("the Mandatory tag comes before the points in the meta strip", async () => {
+  const card = await childView({
+    chores: [chore("dishes", { mandatory: true })],
+    status: { children: [{ id: "vaiha", has_pin: false, can_act: true, due: ["dishes"] }] },
+  });
+  const { markup } = view(card);
+  const tag = markup.indexOf("km-mandatory-tag");
+  assert.ok(tag > 0 && tag < markup.indexOf("km-row-pts"));
+});
+
+test("a mandatory set time shows the tag only when it is due now or missed", () =>
+  withSetTimes("rows", ["now", "later"], async () => {
+    const chores = [chore("hands", { mandatory: true, times: SET_TIME_CHORES[1].times })];
+    const card = await childView({ chores, status: phoneStatus(["hands"]) });
+    const { markup } = view(card);
+    assert.equal((markup.match(/km-mandatory-tag/g) || []).length, 1, "the 'now' time only, not the 'later' one");
+  }));
+
+test("a mandatory set time still to come carries no tag", () =>
+  withSetTimes("rows", ["later", "later"], async () => {
+    const chores = [chore("hands", { mandatory: true, times: SET_TIME_CHORES[1].times })];
+    const card = await childView({ chores, status: phoneStatus(["hands"]) });
+    const { markup } = view(card);
+    assert.ok(!markup.includes("km-mandatory-tag"));
+    assert.doesNotMatch(markup, /class="km-row [^"]*\bmandatory\b/);
+  }));

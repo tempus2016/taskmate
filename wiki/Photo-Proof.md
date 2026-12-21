@@ -86,7 +86,11 @@ See [Dashboard Cards](Dashboard-Cards.md) for the full list of TaskMate cards.
 
 The submitted photo is attached to the approval notification, so a parent can see the work and approve from the lock screen.
 
+With the photo on it, the notification has three buttons: **Approve**, **Send back** and **Send back with a reason…**. Each works once: if the other parent got there first, your press does nothing and the phone says it was already handled.
+
 **Only `mobile_app.*` notify services carry the image** — it rides in the companion app's push payload. A persistent notification or a third-party bridge gets the text message without the picture.
+
+The phone loads the picture from your Home Assistant through a signed link that expires after 24 hours, so it shows away from home only if the phone can reach Home Assistant. To keep photos out of notifications altogether, untick **Show the proof photo in the notification…** under **Pending chore approval** on the **Notifications** tab.
 
 See [Notifications](Notifications.md#evidence-photos-in-the-approval-push).
 
@@ -94,5 +98,6 @@ See [Notifications](Notifications.md#evidence-photos-in-the-approval-push).
 
 - [Chores](Chores.md) — chore configuration, approvals, and completing on behalf
 - [Approvals-Card](Approvals-Card.md) — where the thumbnail appears for review
+- [AI Photo Check](AI-Photo-Check.md) — let Home Assistant's AI look at the photo first and advise you
 - [Multi-Parent Approval Routing](Multi-Parent-Approval-Routing.md) — who receives the approval push
 - [Services](Services.md) — full `complete_chore` reference

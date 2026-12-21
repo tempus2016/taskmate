@@ -40,6 +40,18 @@ const tmSafePhotoUrl = (u) =>
 // value from taking the card down again.
 const tmClaimList = (v) => (Array.isArray(v) ? v : []);
 
+// AI photo check: what Home Assistant's AI made of the evidence photo. Only
+// the four fixed verdicts are ever shown; anything else, and a completion
+// that was never checked, gives null. The reason is the model's own words:
+// it is cut short here and only ever rendered as text.
+const aiAdvice = (c) => {
+  const kinds = { looks_done: "ok", not_sure: "warn", not_done: "bad", unavailable: "off" };
+  const verdict = c && typeof c.ai_verdict === "string" ? c.ai_verdict : "";
+  if (!Object.prototype.hasOwnProperty.call(kinds, verdict)) return null;
+  const reason = verdict !== "unavailable" && typeof c.ai_reason === "string" ? c.ai_reason.slice(0, 140) : "";
+  return { kind: kinds[verdict], label: `approvals.ai_${verdict}`, reason };
+};
+
 // New wishes waiting for a parent (#1284), from the pending-approvals sensor.
 // Only our own stored images are ever signed or shown, and only an absolute
 // http(s) link is ever rendered: a child typed it.
@@ -712,6 +724,12 @@ class TaskMateParentDashboardCard extends LitElement {
       .pd-item + .pd-item { margin-top: 9px; }
       .pd-item-title { font-weight: 700; }
       .pd-item-sub { font-size: 12px; }
+      .pd-ai { font-size: 12px; margin-top: 4px; line-height: 1.5; overflow-wrap: anywhere; }
+      .pd-ai-chip { display: inline-block; padding: 1px 8px; border-radius: 999px; font-weight: 700; white-space: nowrap; }
+      .pd-ai-ok { background: rgba(46, 125, 50, 0.14); color: #2e7d32; }
+      .pd-ai-warn { background: rgba(239, 108, 0, 0.16); color: #b85500; }
+      .pd-ai-bad { background: rgba(198, 40, 40, 0.14); color: #c62828; }
+      .pd-ai-off { background: rgba(120, 120, 120, 0.18); color: var(--secondary-text-color, #666); }
       .pd-acts { display: flex; gap: 6px; flex: none; }
       .pd-photo { width: 36px; height: 36px; border-radius: 8px; overflow: hidden;
         background: var(--tmd-surface); border: 1px solid var(--tmd-border); display: grid;
@@ -816,6 +834,15 @@ class TaskMateParentDashboardCard extends LitElement {
       .pi-icon ha-icon { --mdc-icon-size: 18px; }
       .pi-flag.on { background: var(--tmd-accent, var(--primary-color, #03a9f4)); color: #fff; }
       .pd-acts .pi-flag ha-icon { --mdc-icon-size: 18px; }
+      /* Real-money ledger: the "Owed" line above the Overview tab. */
+      .money-owed { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 0 0 10px; padding: 8px 10px;
+        border-radius: 10px; background: var(--secondary-background-color, #f5f5f5); color: var(--primary-text-color, #212121);
+        font-size: 13px; line-height: 1.3; }
+      .money-owed ha-icon { --mdc-icon-size: 18px; color: var(--secondary-text-color, #727272); flex: none; }
+      .money-owed-label { color: var(--secondary-text-color, #727272); }
+      .money-owed-list { display: flex; flex-wrap: wrap; gap: 2px 12px; min-width: 0; }
+      .money-owed-item { overflow-wrap: anywhere; }
+      .money-owed-item b { font-variant-numeric: tabular-nums; font-weight: 600; }
     `;
     const tokens = window.__taskmate_design && window.__taskmate_design.styles
       ? window.__taskmate_design.styles() : null;
@@ -938,7 +965,7 @@ class TaskMateParentDashboardCard extends LitElement {
         </div>
 
         <div class="tab-content">
-          ${this._activeSection === "overview" ? this._renderOverview(family, chores, completions, pointsIcon, pointsName) : ''}
+          ${this._activeSection === "overview" ? html`${this._renderMoneyOwed(attrs, family)}${this._renderOverview(family, chores, completions, pointsIcon, pointsName)}` : ''}
           ${this._activeSection === "rotation" ? this._renderRotation(rotationChores, children, attrs) : ''}
           ${this._activeSection === "approvals" ? this._renderApprovals(pendingCompletions, children, chores, pointsIcon, pendingWishes, pointsName) : ''}
           ${this._activeSection === "claims" ? this._renderClaims(pendingRewardClaims, pointsIcon) : ''}
@@ -1067,7 +1094,7 @@ class TaskMateParentDashboardCard extends LitElement {
 
     let body;
     const sec = this._activeSection;
-    if (sec === "overview") body = this._dOverview(design, family, chores, completions, attrs, pointsIcon);
+    if (sec === "overview") body = html`${this._renderMoneyOwed(attrs, family)}${this._dOverview(design, family, chores, completions, attrs, pointsIcon)}`;
     else if (sec === "rotation") body = this._dRotation(design, rotationChores, children, attrs);
     else if (sec === "approvals") body = this._dApprovals(design, pendingCompletions, children, chores, pointsIcon, pendingWishes, pointsName);
     else if (sec === "claims") body = this._dClaims(design, pendingRewardClaims, pointsIcon);
@@ -1134,6 +1161,41 @@ class TaskMateParentDashboardCard extends LitElement {
 
   _dEmpty(msg) { return html`<div class="tmd-empty">${msg}</div>`; }
 
+  // Real-money ledger: one small "Owed" line above the Overview tab. The
+  // pending-approvals sensor carries `money_owed` only while the ledger is
+  // on. Shown to admins and TaskMate parents; `show_money_owed: false` hides
+  // it. Grown-up profiles are left out unless they are owed something.
+  _moneyOwedRows(attrs, family) {
+    const data = attrs && attrs.money_owed;
+    if (!data || !Array.isArray(data.children) || this.config.show_money_owed === false) return [];
+    if (!(window.__taskmate_is_parent && window.__taskmate_is_parent(this.hass))) return [];
+    const shown = new Set((family || []).map(c => c.id));
+    const cur = typeof data.currency === "string" ? data.currency : "";
+    return data.children
+      .filter(r => r && (shown.has(r.child_id) || Number(r.owed)))
+      .map(r => {
+        const owed = Number(r.owed) || 0;
+        const text = this._t('dashboard.money_amount', {
+          currency: cur,
+          amount: __tmNum(this.hass, Math.abs(owed), { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
+        }).trim();
+        return { name: r.child_name || "", money: _ltrNums(`${owed < 0 ? "\u2212" : ""}${text}`), owed };
+      });
+  }
+
+  _renderMoneyOwed(attrs, family) {
+    const rows = this._moneyOwedRows(attrs, family);
+    if (!rows.length) return '';
+    return html`
+      <div class="money-owed">
+        <ha-icon icon="mdi:cash-multiple"></ha-icon>
+        <span class="money-owed-label">${this._t('dashboard.money_owed_label')}</span>
+        <span class="money-owed-list">
+          ${rows.map(r => html`<span class="money-owed-item ${r.owed > 0 ? 'due' : ''}">${r.name} <b>${r.money}</b></span>`)}
+        </span>
+      </div>`;
+  }
+
   _dOverview(design, children, chores, completions, attrs, pointsIcon) {
     if (!children.length) return this._dEmpty(this._t('dashboard.empty_no_children'));
     return html`${children.map((child, i) => {
@@ -1191,6 +1253,16 @@ class TaskMateParentDashboardCard extends LitElement {
     return html`${this._dApprovalRows(pending, childMap, choreMap)}${this._renderWishes(wishes, childMap, pointsName, design)}`;
   }
 
+  // AI photo check: advice beside the photo, in every design. The buttons
+  // still decide. Nothing shows for a completion that was never checked.
+  _aiAdvice(comp) {
+    const advice = aiAdvice(comp);
+    if (!advice) return "";
+    return html`<div class="pd-ai">
+      <span class="pd-ai-chip pd-ai-${advice.kind}" title="${this._t('approvals.ai_hint')}">🤖 ${this._t(advice.label)}</span>${advice.reason ? html` <span class="pd-ai-reason">“${advice.reason}”</span>` : ""}
+    </div>`;
+  }
+
   _dApprovalRows(pending, childMap, choreMap) {
     return html`${pending.map((comp, i) => {
       const tone = this._designTone(i);
@@ -1226,6 +1298,7 @@ class TaskMateParentDashboardCard extends LitElement {
           <div style="flex:1;min-width:0">
             <div class="pd-item-title">${comp.chore_name || choreMap[comp.chore_id]?.name || this._t('common.unknown')}</div>
             <div class="muted pd-item-sub">${child?.name || this._t('common.unknown')}${time ? ` · ${time}` : ""} · +${__tmNum(this.hass, pts)}${qty}</div>
+            ${this._aiAdvice(comp)}
             ${this._renderStars(comp)}
           </div>
           ${ref}
@@ -1549,6 +1622,7 @@ class TaskMateParentDashboardCard extends LitElement {
                   +${__tmNum(this.hass, comp.points || chore?.points || 0)}
                 </span>
               </div>
+              ${this._aiAdvice(comp)}
               ${this._renderStars(comp)}
               ${this._photoHref(comp.photo_url) ? html`
                 <a class="approval-photo" href="${this._photoHref(comp.photo_url)}" target="_blank" rel="noopener"

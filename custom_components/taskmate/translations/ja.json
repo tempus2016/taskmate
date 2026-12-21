@@ -224,6 +224,12 @@
         "done": "できてるよ",
         "not_yet": "まだだよ"
       }
+    },
+    "duel_length": {
+      "options": {
+        "today": "今日",
+        "week": "今週"
+      }
     }
   },
   "services": {
@@ -266,6 +272,10 @@
         "completed_date": {
           "name": "実施日",
           "description": "実施したのにチェックされていなかった過去の日（今日を除く7日前まで）の分を記録します。保護者のみ、すぐに承認されます。その日の回数上限は適用されます。"
+        },
+        "handover_note": {
+          "name": "引き継ぎメモ",
+          "description": "次にお手伝いをする人への子どもからの短いメモ。プレーンテキストで140文字まで。引き継ぎメモをオンにした交代制または早い者勝ちのお手伝いでのみ使われます。"
         }
       }
     },
@@ -1359,6 +1369,16 @@
         }
       }
     },
+    "clear_handover_note": {
+      "name": "引き継ぎメモを削除",
+      "description": "子どもが次の人のためにお手伝いに残したメモを削除します。保護者のみ。",
+      "fields": {
+        "chore_id": {
+          "name": "お手伝いID",
+          "description": "メモを削除するお手伝いのID"
+        }
+      }
+    },
     "gift_points": {
       "name": "ポイントを贈る",
       "description": "使えるポイントをある子どもから別の子どもに移します（保護者が操作）。",
@@ -1456,6 +1476,36 @@
         "points": {
           "name": "ポイント",
           "description": "現金に換算して差し引くポイント"
+        }
+      }
+    },
+    "record_money_entry": {
+      "name": "お金の記録を追加",
+      "description": "現金の台帳: 子どもに渡したお金を記録するか、未払い額を増減します。お金だけを扱い、ポイントは変わりません。管理者のみ。台帳がオンになっている必要があります。",
+      "fields": {
+        "child_id": {
+          "name": "子どもID",
+          "description": "お金の対象となる子どものID"
+        },
+        "type": {
+          "name": "種類",
+          "description": "paid（お金を渡した）、add（未払いを増やす）、subtract（未払いを減らす）。"
+        },
+        "amount": {
+          "name": "金額",
+          "description": "通貨での金額。小数点以下2桁まで、0より大きい値。"
+        },
+        "method": {
+          "name": "渡し方",
+          "description": "渡した方法: cash、bank、other。paid のときだけ使います。"
+        },
+        "note": {
+          "name": "メモ",
+          "description": "記録と一緒に残す短いメモ。"
+        },
+        "date": {
+          "name": "日付",
+          "description": "実際の日付。省略すると今日になります。"
         }
       }
     },
@@ -1613,6 +1663,24 @@
         }
       }
     },
+    "set_wish_match": {
+      "name": "ほしいものに上乗せを設定",
+      "description": "ほしいものへの一度きりの上乗せを約束します。はじめて目印に届いたときに、ポイントがほしいものに加わります。目標は変わりません。",
+      "fields": {
+        "wish_id": {
+          "name": "ほしいものID",
+          "description": "ほしいもののID"
+        },
+        "match_percent": {
+          "name": "目印（%）",
+          "description": "ほしいものが届く必要のある目標の割合（1〜99）。0と0ポイントにすると上乗せを取り消します。"
+        },
+        "match_points": {
+          "name": "加えるポイント",
+          "description": "目印に届いたときに、おうちの人がほしいものに加えるポイント"
+        }
+      }
+    },
     "remove_wish": {
       "name": "ほしいものを削除",
       "description": "ほしいものを削除します。貯めたポイントは子どもに戻り、寄付は無効になります。",
@@ -1751,6 +1819,28 @@
         }
       }
     },
+    "set_away_day": {
+      "name": "いない日を設定",
+      "description": "子どもの「いる日・いない日」の1日を入れ替えます。いない日はお手伝いが非表示になり、未実施にならず、連続記録もキープされます。",
+      "fields": {
+        "child_id": {
+          "name": "子どもID",
+          "description": "対象の子ども"
+        },
+        "date": {
+          "name": "日付",
+          "description": "日付（既定は今日）。1週間前から1年先まで。"
+        },
+        "away": {
+          "name": "いない",
+          "description": "オンでいない日、オフでいる日。"
+        },
+        "clear": {
+          "name": "パターンに戻す",
+          "description": "オンにすると入れ替えを取り消し、その日はパターンどおりに戻ります。"
+        }
+      }
+    },
     "set_weekly_goal": {
       "name": "今週の目標を設定",
       "description": "子ども自身の今週のポイント目標を設定します。達成すると家族の週間目標ボーナスが週1回支払われます。0 で消去します。",
@@ -1790,6 +1880,24 @@
         "raffle_id": {
           "name": "抽選会ID",
           "description": "抽選する抽選会"
+        }
+      }
+    },
+    "give_points": {
+      "name": "ポイントを寄付",
+      "description": "子どもが自分の残高から、家族の寄付の貯金箱の寄付先にポイントを移します。寄付したポイントは戻りません。",
+      "fields": {
+        "child_id": {
+          "name": "子どもID",
+          "description": "寄付する子ども"
+        },
+        "cause_id": {
+          "name": "寄付先ID",
+          "description": "寄付する先"
+        },
+        "points": {
+          "name": "ポイント",
+          "description": "寄付するポイント数"
         }
       }
     },
@@ -1862,6 +1970,28 @@
         "family_index": {
           "name": "ファミリーのペット",
           "description": "ペットファミリー内の位置（0から数える）。省くと育っているペットを表示します。"
+        }
+      }
+    },
+    "export_csv": {
+      "name": "CSVを書き出す",
+      "description": "ポイントの履歴、お手伝いの完了記録、おこづかいの支払いを、Home Assistantの設定フォルダー内の taskmate_exports フォルダーにCSVファイルとして書き出し、ファイルのパスを返します。管理者のみ。",
+      "fields": {
+        "kind": {
+          "name": "書き出す内容",
+          "description": "書き出すファイル: transactions（ポイントの履歴）、completions（お手伝いの完了記録）、payouts（おこづかいの支払い）。ledger は現金の台帳です。"
+        },
+        "start_date": {
+          "name": "開始日",
+          "description": "含める最初の日。省略すると開始の制限なし。"
+        },
+        "end_date": {
+          "name": "終了日",
+          "description": "含める最後の日。省略すると終了の制限なし。"
+        },
+        "child_id": {
+          "name": "子どもID",
+          "description": "この子どもの行だけ。省略すると全員。"
         }
       }
     },
@@ -2174,6 +2304,120 @@
           "description": "えらべるセットのID"
         }
       }
+    },
+    "request_loan": {
+      "name": "ポイントローンをお願いする",
+      "description": "子どもが、使えるポイントでは足りないごほうびの不足分を借りたいとお願いします。保護者が承認または却下します。設定でポイントローンをオンにする必要があります。",
+      "fields": {
+        "child_id": {
+          "name": "子どもID",
+          "description": "お願いする子ども"
+        },
+        "reward_id": {
+          "name": "ごほうびID",
+          "description": "子どもがまだ買えないごほうび"
+        }
+      }
+    },
+    "approve_loan": {
+      "name": "ポイントローンを承認する",
+      "description": "子どものローンのお願いを承認します。ポイントが残高に加わり、お手伝いのポイントの一部がローンの返済にあてられます。",
+      "fields": {
+        "child_id": {
+          "name": "子どもID",
+          "description": "お願いした子ども"
+        }
+      }
+    },
+    "decline_loan": {
+      "name": "ポイントローンを却下する",
+      "description": "子どものローンのお願いを却下します。何も変わりません。",
+      "fields": {
+        "child_id": {
+          "name": "子どもID",
+          "description": "お願いした子ども"
+        }
+      }
+    },
+    "forgive_loan": {
+      "name": "ポイントローンを免除する",
+      "description": "子どものローンの残りを帳消しにします。残高は変わりません。",
+      "fields": {
+        "child_id": {
+          "name": "子どもID",
+          "description": "ローンのある子ども"
+        }
+      }
+    },
+    "start_duel": {
+      "name": "対決を始める",
+      "description": "子どもがほかの子どもに挑戦し、今日または今週の終わりまでにお手伝いを多く終えたほうが勝ちます。2人が同じかけ分を出し、勝ったほうが両方をもらいます。挑戦した子どものかけ分はすぐに預かり、相手の子どもが受ける必要があります。",
+      "fields": {
+        "child_id": {
+          "name": "子どもID",
+          "description": "挑戦を送る子ども"
+        },
+        "opponent_id": {
+          "name": "相手の子どもID",
+          "description": "挑戦される子ども"
+        },
+        "length": {
+          "name": "期間",
+          "description": "today（今夜12時に終了）または week（日曜の夜12時に終了）"
+        },
+        "stake": {
+          "name": "かけ分",
+          "description": "子ども1人が出すポイント。0 から TaskMate の設定で決めた上限まで"
+        }
+      }
+    },
+    "accept_duel": {
+      "name": "対決を受ける",
+      "description": "挑戦された子どもが受けます。その子どものかけ分を預かって対決が始まります。対決ごとに承認が必要な場合は、保護者を待ちます。",
+      "fields": {
+        "duel_id": {
+          "name": "対決ID",
+          "description": "sensor.taskmate_rewards の duels 属性にある対決"
+        },
+        "child_id": {
+          "name": "子どもID",
+          "description": "挑戦された子ども"
+        }
+      }
+    },
+    "decline_duel": {
+      "name": "対決をことわる",
+      "description": "対決が始まる前に、どちらかの子どもがことわります。預かっていたかけ分は返却されます。",
+      "fields": {
+        "duel_id": {
+          "name": "対決ID",
+          "description": "sensor.taskmate_rewards の duels 属性にある対決"
+        },
+        "child_id": {
+          "name": "子どもID",
+          "description": "ことわる子ども（対決の2人のどちらか）"
+        }
+      }
+    },
+    "approve_duel": {
+      "name": "対決を承認する",
+      "description": "2人とも同意した対決を、保護者が始めさせます。対決ごとに保護者の承認が必要な場合だけ使います。",
+      "fields": {
+        "duel_id": {
+          "name": "対決ID",
+          "description": "保護者を待っている対決"
+        }
+      }
+    },
+    "cancel_duel": {
+      "name": "対決を中止する",
+      "description": "まだ決着がついていない対決を保護者が中止します。両方のかけ分が返却されます。",
+      "fields": {
+        "duel_id": {
+          "name": "対決ID",
+          "description": "中止する対決"
+        }
+      }
     }
   },
   "entity": {
@@ -2295,6 +2539,7 @@
               "chore_auto_approved": "お手伝いの自動承認",
               "penalty_redeemed": "ペナルティを取り戻した",
               "raffle_won": "抽選に当選",
+              "points_given": "ポイントを寄付",
               "pet_evolved": "ペットが成長した",
               "pet_item_bought": "ペットのアイテム購入",
               "reward_delivered": "ごほうびを渡した",
@@ -2337,6 +2582,9 @@
     "binary_sensor": {
       "has_pending_approvals": {
         "name": "承認待ちあり"
+      },
+      "school_holiday": {
+        "name": "TaskMate 学校の休み"
       }
     },
     "button": {
@@ -2400,6 +2648,27 @@
     "child_not_found": {
       "message": "子ども {child_id} が見つかりません"
     },
+    "export_range_invalid": {
+      "message": "開始日が終了日より後になっています。"
+    },
+    "outgoing_url_invalid": {
+      "message": "Webhook のアドレスは http:// または https:// で始まり、ホスト名を含む必要があります。"
+    },
+    "outgoing_url_credentials": {
+      "message": "Webhook のアドレスにユーザー名やパスワードを入れないでください。代わりに署名用シークレットを使ってください。"
+    },
+    "outgoing_url_required": {
+      "message": "Webhook をオンにする前に、Webhook のアドレスを入力してください。"
+    },
+    "outgoing_prefix_invalid": {
+      "message": "トピックのプレフィックスに使えるのは英数字、-、_ だけです。階層は / で区切ります。"
+    },
+    "outgoing_mqtt_not_set_up": {
+      "message": "Home Assistant の MQTT 統合が設定されていないため、MQTT をオンにできません。"
+    },
+    "outgoing_nothing_enabled": {
+      "message": "テストを送信する前に、MQTT か Webhook をオンにして保存してください。"
+    },
     "chore_not_found": {
       "message": "お手伝い {chore_id} が見つかりません"
     },
@@ -2444,6 +2713,18 @@
     },
     "chore_steps_none": {
       "message": "お手伝い「{name}」にはステップがありません。"
+    },
+    "chore_training_off": {
+      "message": "お手伝い「{name}」の練習モードはオフです。"
+    },
+    "skill_name_required": {
+      "message": "スキルには名前が必要です。"
+    },
+    "skill_not_found": {
+      "message": "スキル {skill_id} が見つかりません。"
+    },
+    "skill_limit_reached": {
+      "message": "スキルは{max}個まで作れます。"
     },
     "chore_step_not_found": {
       "message": "お手伝い「{name}」にステップ {step_id} が見つかりません。"
@@ -2534,6 +2815,9 @@
     },
     "backdate_sick_day": {
       "message": "{weekday}は{child}のお休みの日だったため、お手伝いの予定はありませんでした。"
+    },
+    "backdate_away_day": {
+      "message": "その日は{child}がいない日だったため、お手伝いの予定はありませんでした。"
     },
     "backdate_birthday": {
       "message": "{weekday}は{child}の誕生日で、お手伝いはお休みでした。"
@@ -2652,6 +2936,36 @@
     "gift_not_enough_points": {
       "message": "ポイントが足りません: {child}は{points}、プレゼントは{gift}"
     },
+    "give_jar_off": {
+      "message": "寄付の貯金箱はオフです。"
+    },
+    "give_cause_not_found": {
+      "message": "寄付先が見つかりません。"
+    },
+    "give_amount_positive": {
+      "message": "1ポイント以上寄付してください。"
+    },
+    "give_amount_max": {
+      "message": "一度に寄付できるのは{max}ポイントまでです。"
+    },
+    "give_not_enough_points": {
+      "message": "ポイントが足りません: {child}が寄付できるのは{points}で、{give}は寄付できません。"
+    },
+    "give_cause_name_required": {
+      "message": "寄付先に名前を付けてください。"
+    },
+    "give_cause_limit": {
+      "message": "寄付先は{max}件までです。"
+    },
+    "give_cause_has_points": {
+      "message": "{name}にはまだポイントがあります。先に寄付済みにしてください。"
+    },
+    "give_nothing_to_donate": {
+      "message": "{name}には寄付するポイントがまだありません。"
+    },
+    "give_undo_donated": {
+      "message": "この寄付はすでに寄付済みのため、取り消せません。"
+    },
     "reward_jackpot_pool_short": {
       "message": "「{name}」は共有のジャックポットで、共同貯金がまだいっぱいではありません。{cost}必要で、貯まっているのは{saved}です"
     },
@@ -2726,6 +3040,15 @@
     },
     "reward_gift_not_giftable": {
       "message": "「{name}」はほかの人のために買えません"
+    },
+    "mystery_box_empty": {
+      "message": "「{name}」にはまだ賞品がありません。おうちの人に追加してもらってね。"
+    },
+    "mystery_box_prizes_count": {
+      "message": "ミステリーボックスには{min}〜{max}個の賞品が必要です。"
+    },
+    "mystery_box_prize_invalid": {
+      "message": "賞品にはそれぞれ、名前、1〜{max}の当たりやすさ、0〜{max_points}のポイント還元が必要です。"
     },
     "reward_rating_stars": {
       "message": "1〜3つ星を選んでね"
@@ -2817,6 +3140,15 @@
     "sick_day_range": {
       "message": "1週間前から1か月先までの日を選んでください。"
     },
+    "home_away_invalid": {
+      "message": "このいる日・いない日の設定は正しくありません。"
+    },
+    "home_away_too_many_swaps": {
+      "message": "1日だけの入れ替えは{max}件までです。"
+    },
+    "home_away_swap_range": {
+      "message": "1週間前から1年先までの日を選んでください。"
+    },
     "trash_nothing_to_restore": {
       "message": "復元するものがありません: 削除されていないか、すでに完全に消去されています"
     },
@@ -2900,6 +3232,27 @@
     },
     "wish_pledge_not_found": {
       "message": "寄付が見つかりません"
+    },
+    "match_incomplete": {
+      "message": "おうちの人の上乗せには、目印とポイント数の両方が必要です"
+    },
+    "match_too_big": {
+      "message": "{mark}で{points}を上乗せすると、「{name}」に必要な{target}を超えてしまいます。上乗せか目印を下げてください"
+    },
+    "reward_match_not_jackpot": {
+      "message": "「{name}」はみんなのジャックポットです。おうちの人の上乗せは、子ども一人の貯金箱でしか使えません"
+    },
+    "reward_match_needs_pool": {
+      "message": "「{name}」は貯金箱ではありません。上乗せを追加する前に、共同貯金モードをオンにしてください"
+    },
+    "wish_match_not_open": {
+      "message": "「{name}」は貯金を受け付けていないため、上乗せを設定できません"
+    },
+    "wish_match_already_paid": {
+      "message": "「{name}」の上乗せはすでに入っていて（{points}）、変更できません"
+    },
+    "wish_match_mark_passed": {
+      "message": "「{name}」にはすでに{saved}あり、目印の{mark}に届いています。もっと高い目印を選んでください"
     },
     "wish_claim_missing": {
       "message": "申請 {claim_id} のほしいものまたは子どもが見つかりません"
@@ -3318,6 +3671,18 @@
     "vacation_periods_bad_dates": {
       "message": "各休暇期間には有効な開始日と終了日（YYYY-MM-DD）が必要です"
     },
+    "school_holidays_too_many": {
+      "message": "学校の休みが多すぎます（最大{max}）"
+    },
+    "school_holidays_bad_dates": {
+      "message": "学校の休みには有効な開始日と終了日（YYYY-MM-DD）が必要です"
+    },
+    "chore_term_time_only": {
+      "message": "「{name}」は登校期間だけのお手伝いで、今日は学校の休みです"
+    },
+    "chore_holidays_only": {
+      "message": "「{name}」は学校の休みだけのお手伝いで、今日は登校期間です"
+    },
     "template_apply_empty": {
       "message": "お手伝いのないテンプレートは適用できません"
     },
@@ -3437,6 +3802,15 @@
     },
     "allowance_not_enough_points": {
       "message": "{name}が支払いに使えるのは{points} {points_name}だけです。"
+    },
+    "money_ledger_not_enabled": {
+      "message": "現金の台帳はオフになっています。"
+    },
+    "money_amount_invalid": {
+      "message": "0より大きい金額を、小数点以下2桁までで入力してください。"
+    },
+    "money_date_future": {
+      "message": "未来の日付は指定できません。"
     },
     "appeals_off": {
       "message": "異議申し立てはオフになっています。"
@@ -3731,6 +4105,96 @@
     },
     "choice_set_not_found": {
       "message": "えらべるセット {set_id} が見つかりません"
+    },
+    "loans_off": {
+      "message": "ポイントローンはオフになっています"
+    },
+    "loan_children_only": {
+      "message": "ポイントを借りられるのは子どもだけです"
+    },
+    "loan_already_asked": {
+      "message": "{child}はすでにローンをお願いしています"
+    },
+    "loan_already_open": {
+      "message": "{child}にはまだ{owed}のローンが残っています"
+    },
+    "loan_reward_not_borrowable": {
+      "message": "「{name}」は貯金箱で支払うごほうびなので、ポイントを借りることはできません"
+    },
+    "loan_not_short": {
+      "message": "「{name}」に必要なポイントはすでにあります"
+    },
+    "loan_over_max": {
+      "message": "あと{short}ポイント必要ですが、借りられるのは最大{max}です"
+    },
+    "loan_none_waiting": {
+      "message": "{child}のローンのお願いはありません"
+    },
+    "loan_none_open": {
+      "message": "{child}には免除するローンがありません"
+    },
+    "gift_loan_open": {
+      "message": "{child}は先にローンを返す必要があります"
+    },
+    "boss_already_running": {
+      "message": "{name} との戦いがまだ続いています。別のボスを始める前に、中止するか終わるのを待ってください。"
+    },
+    "boss_not_found": {
+      "message": "変更できるボスがいません。ページを再読み込みしてください。"
+    },
+    "boss_finished": {
+      "message": "そのボスはすでに終了しています。新しいボスを始めてください。"
+    },
+    "boss_name_required": {
+      "message": "ボスに名前を付けてください。"
+    },
+    "boss_health_range": {
+      "message": "ボスの体力は1から{max}の間にしてください。"
+    },
+    "boss_dates_invalid": {
+      "message": "ボスの最終日は初日以降にしてください。どちらも過去の日付にはできません。"
+    },
+    "boss_too_long": {
+      "message": "ボスと戦えるのは最長{days}日間です。"
+    },
+    "duels_off": {
+      "message": "対決はオフです"
+    },
+    "duel_not_found": {
+      "message": "その対決はもうありません。カードを更新してください。"
+    },
+    "duel_self": {
+      "message": "自分自身とは対決できません"
+    },
+    "duel_children_only": {
+      "message": "対決は子ども用です。{name}は参加できません"
+    },
+    "duel_stake_range": {
+      "message": "かけ分は 0 から {max} の間にしてください"
+    },
+    "duel_already_in_one": {
+      "message": "{name}はすでに対決中です。対決は一度に1つまでです。"
+    },
+    "duel_away": {
+      "message": "{name}はお休み中のため、対決を始められません"
+    },
+    "duel_not_enough_points": {
+      "message": "{name}はかけ分に必要なポイントが足りません"
+    },
+    "duel_not_part": {
+      "message": "{name}はこの対決の参加者ではありません"
+    },
+    "duel_accept_other": {
+      "message": "対決を受けられるのは、挑戦された子どもだけです"
+    },
+    "duel_not_waiting": {
+      "message": "この対決はもう返事待ちではありません"
+    },
+    "duel_not_awaiting_approval": {
+      "message": "この対決は保護者の承認待ちではありません"
+    },
+    "duel_already_over": {
+      "message": "この対決はすでに終わっています"
     }
   },
   "issues": {

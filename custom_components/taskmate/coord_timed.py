@@ -138,7 +138,7 @@ class TimedMixin:
         pts = (total_seconds // rate_seconds) * chore.timed_rate_points if rate_seconds > 0 else 0
 
         # A grown-up's own session never waits for approval (#1061).
-        needs_approval = chore.requires_approval and not child.is_adult
+        needs_approval = self.chore_needs_approval(chore, child) and not child.is_adult
         # A chore the child can't do right now (a prerequisite added after the
         # timer started, a cooldown, a rota or vacation change…) isn't paid out
         # automatically: completing it would be refused, so the time goes to a
@@ -156,6 +156,7 @@ class TimedMixin:
             # The child's own stopped session: theirs to undo in the window (#918).
             child_undo_allowed=undo_window_seconds(self.storage) > 0,
         )
+        self.training_on_submitted(chore, child, completion)
 
         # Record first, pay second. Awarding can suspend (a level-up or a
         # milestone sends a notification), and a second stop arriving in that
@@ -171,7 +172,9 @@ class TimedMixin:
 
         if not needs_approval:
             completion.points_awarded = await self._award_points(child, pts)
+            self._loan_repay_from_completion(child, completion, chore)
             self.storage.update_completion(completion)
+            self.skills_on_approved(completion)
 
         await self.storage.async_save()
 
@@ -281,7 +284,7 @@ class TimedMixin:
             rate_seconds = chore.timed_rate_minutes * 60
             pts = (total_seconds // rate_seconds) * chore.timed_rate_points if rate_seconds > 0 else 0
 
-            needs_approval = chore.requires_approval and not child.is_adult
+            needs_approval = self.chore_needs_approval(chore, child) and not child.is_adult
             if total_seconds > 0:
                 completion = ChoreCompletion(
                     chore_id=session.chore_id,
@@ -292,12 +295,16 @@ class TimedMixin:
                     submitted_points=pts,
                     timed_duration_seconds=total_seconds,
                 )
+                self.training_on_submitted(chore, child, completion)
                 if not needs_approval:
                     total_awarded = await self._award_points(child, pts)
                     completion.approved = True
                     completion.approved_at = dt_util.now()
                     completion.points_awarded = total_awarded
+                    self._loan_repay_from_completion(child, completion, chore)
                 self.storage.add_completion(completion)
+                if completion.approved:
+                    self.skills_on_approved(completion)
 
             self.storage.remove_timed_session(session.id)
 

@@ -13,6 +13,7 @@ Plan the whole week on one screen: seven day columns, every chore on the days it
 - **Striped cards** repeat on their own rhythm: daily chores and [recurring](Chore-Scheduling.md#mode-b--recurring) ones (every few days, weekly on a day, monthly…). Plain cards are on set weekdays or are one-off.
 - **Turn-taking chores** show whose turn it is that day, worked out the same way as the rest of TaskMate. A chore [won at auction](Chore-Auctions.md) shows the winner.
 - **A footer under each day** with the points each child can earn that day (their initial and a number) and the estimated minutes of work, so a lopsided day stands out. Minutes come from each chore's [estimated minutes](Estimated-Minutes.md), counted once per child doing it.
+- **Away days.** A child on a [home and away](Home-and-Away.md) schedule is struck through in the footer of each day they are away, and chores only they could do are dimmed. When the child you picked (or every child) is away, the whole day is hatched and labelled **Away**. Turn-taking chores already show the child who gets the turn instead.
 - **Not on this week** lists active chores that don't fall anywhere in the week, and **One-off** lists one-off chores dated in another week.
 
 Pick a child with the name chips at the top to see their week: their chores stay bright and everyone else's fade. It's the same [child filter](Admin-Panel.md#child-filter) the rest of the panel uses, and adult profiles aren't offered here.
