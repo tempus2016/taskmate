@@ -2938,6 +2938,15 @@
     "reward_gift_not_giftable": {
       "message": "»{name}« kan ikke købes til en anden"
     },
+    "mystery_box_empty": {
+      "message": "»{name}« har ingen præmier at vinde endnu. Bed en forælder om at tilføje nogle."
+    },
+    "mystery_box_prizes_count": {
+      "message": "En mysterieboks skal have {min} til {max} præmier."
+    },
+    "mystery_box_prize_invalid": {
+      "message": "Hver præmie skal have et navn, 1 til {max} lodder og 0 til {max_points} point tilbage."
+    },
     "reward_rating_stars": {
       "message": "Vælg 1 til 3 stjerner"
     },

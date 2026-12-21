@@ -2938,6 +2938,15 @@
     "reward_gift_not_giftable": {
       "message": "“{name}”不能为别人兑换"
     },
+    "mystery_box_empty": {
+      "message": "“{name}”还没有可抽的奖品。请家长添加。"
+    },
+    "mystery_box_prizes_count": {
+      "message": "神秘盒子需要 {min} 到 {max} 个奖品。"
+    },
+    "mystery_box_prize_invalid": {
+      "message": "每个奖品都需要名称、1 到 {max} 的权重，以及 0 到 {max_points} 的返还积分。"
+    },
     "reward_rating_stars": {
       "message": "请选择 1 到 3 颗星"
     },

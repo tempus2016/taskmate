@@ -38,6 +38,7 @@ from homeassistant.util import dt as dt_util
 from .const import DOMAIN
 from .errors import TaskMateError
 from .models import parse_datetime
+from .mystery_box import claim_reward_name
 
 SERVICE_EXPORT_CSV = "export_csv"
 
@@ -151,6 +152,8 @@ def _transaction_rows(coordinator, names: dict[str, str]) -> list[tuple[datetime
         else:
             cost = 0
         name = reward.name if reward is not None else (wish.name if wish is not None else "")
+        # A mystery box: name the prize that was won.
+        name = claim_reward_name(name, claim)
         when = _local(claim.approved_at or claim.claimed_at)
         rows.append(
             (

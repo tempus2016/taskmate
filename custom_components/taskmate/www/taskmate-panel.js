@@ -737,7 +737,7 @@ class TaskMatePanel extends HTMLElement {
       "Wish match", "Pool match",
       "Raffle tickets", "Raffle called off", "Allowance payout", "Made it right",
       "Quest complete", "Quest reversed", "Challenge complete", "Challenge reversed",
-      "Weekly goal reached", "Weekly goal reversed", "All times done", "Early-bird bonus", "Green bonus",
+      "Weekly goal reached", "Weekly goal reversed", "All times done", "Early-bird bonus", "Combo bonus", "Green bonus",
       "Appeal:", "Sibling check:", "Surprise bonus",
       "Perfect week bonus reversed", "Streak milestone reversed", "Pet shop:",
       "Loan",
@@ -1371,6 +1371,8 @@ class TaskMatePanel extends HTMLElement {
     if (act === "save-reward")   { this._doSaveReward(); return; }
     if (act === "toggle-reward-assigned") { this._toggleArrayField("assigned_to", t.dataset.id); return; }
     if (act === "toggle-reward-day") { this._toggleArrayField("available_days", Number(t.dataset.day)); return; }
+    if (act === "mystery-add-prize") { this._mysteryAddPrize(); return; }
+    if (act === "mystery-del-prize") { this._mysteryDelPrize(Number(t.dataset.idx)); return; }
 
     // Quests (chore chains)
     if (act === "add-quest")    { this._openQuestDialog(null); return; }
@@ -3671,12 +3673,15 @@ class TaskMatePanel extends HTMLElement {
       unlock_entity: "", unlock_minutes: 30,
       time_lock_enabled: false, available_days: [], available_from: "", available_until: "",
       streak_freeze: false, screen_minutes: 0, limit_count: 0, limit_period: "week", image_url: "",
-      match_pct: 0, match_points: 0 };
+      match_pct: 0, match_points: 0,
+      mystery_box: false, mystery_prizes: [], mystery_show_odds: false, mystery_no_repeats: false };
     if (id) {
       const r = (this._state.rewards || []).find(x => x.id === id);
       if (!r) return;
       this._openDialog({ kind: "reward", mode: "edit", data: {
         ...blank, ...r,
+        // Rows are edited in place, so they must not be the stored ones.
+        mystery_prizes: (r.mystery_prizes || []).map(p => ({ ...p })),
         assigned_to: [...(r.assigned_to || [])],
         quantity_str: r.quantity == null ? "" : String(r.quantity),
         expires_at: r.expires_at || "",
@@ -3693,6 +3698,9 @@ class TaskMatePanel extends HTMLElement {
     if (!d.name || !d.name.trim()) { this._showToast("err", this._t("panel.toast_name_required")); return; }
     const wasAdd = this._dialog.mode === "add";
     const qty = (d.quantity_str === "" || d.quantity_str == null) ? null : Math.max(0, Number(d.quantity_str));
+    // Mystery box: TaskMate grants a streak freeze or screen time itself, so
+    // neither can also be a box of prizes.
+    const mysteryOn = !!d.mystery_box && !d.streak_freeze && !(Number(d.screen_minutes) > 0);
     const base = {
       name: d.name.trim(),
       cost: Number(d.cost) || 0,
@@ -3700,7 +3708,19 @@ class TaskMatePanel extends HTMLElement {
       icon: d.icon || "mdi:gift",
       assigned_to: d.assigned_to || [],
       // A streak freeze (#925) or screen time is one child's own, never a shared jackpot.
-      is_jackpot: !d.streak_freeze && !(Number(d.screen_minutes) > 0) && !!d.is_jackpot,
+      // Nor is a mystery box: one child opens it and the prize is theirs.
+      is_jackpot: !d.streak_freeze && !(Number(d.screen_minutes) > 0) && !mysteryOn && !!d.is_jackpot,
+      mystery_box: mysteryOn,
+      // The server checks the list (2 to 10 prizes, chances 1 to 100) and
+      // names what is wrong; rows keep their id so a held prize survives an edit.
+      mystery_prizes: (d.mystery_prizes || []).map(p => ({
+        ...(p.id ? { id: String(p.id) } : {}),
+        name: String(p.name || "").trim(),
+        weight: Math.round(Number(p.weight) || 0),
+        points: Math.max(0, Math.round(Number(p.points) || 0)),
+      })),
+      mystery_show_odds: !!d.mystery_show_odds,
+      mystery_no_repeats: !!d.mystery_no_repeats,
       screen_minutes: Math.max(0, Math.min(1440, Math.round(Number(d.screen_minutes) || 0))),
       pool_enabled: !!d.pool_enabled,
       streak_freeze: !!d.streak_freeze,
@@ -3728,6 +3748,26 @@ class TaskMatePanel extends HTMLElement {
     this._closeDialog(true);
     await this._fetchState();
     this._showToast("ok", wasAdd ? this._t("panel.toast_reward_added") : this._t("panel.toast_reward_updated"));
+  }
+
+  // Mystery box prize rows in the reward dialog.
+  _mysteryAddPrize() {
+    if (!this._dialog || !this._dialog.data) return;
+    const rows = [...(this._dialog.data.mystery_prizes || [])];
+    if (rows.length >= 10) return;
+    rows.push({ name: "", weight: 10, points: 0 });
+    this._dialog.data.mystery_prizes = rows;
+    (this._dialog._openAdvanced = this._dialog._openAdvanced || new Set()).add("mystery");
+    this._render();
+  }
+
+  _mysteryDelPrize(idx) {
+    if (!this._dialog || !this._dialog.data) return;
+    const rows = [...(this._dialog.data.mystery_prizes || [])];
+    if (idx < 0 || idx >= rows.length) return;
+    rows.splice(idx, 1);
+    this._dialog.data.mystery_prizes = rows;
+    this._render();
   }
 
   // ---- Quests (chore chains) -------------------------------------------
@@ -13132,7 +13172,7 @@ class TaskMatePanel extends HTMLElement {
           <span class="tm-reorder-handle" title="${this._esc(this._t("panel.reward_drag_hint"))}" aria-hidden="true"><ha-icon icon="mdi:drag"></ha-icon></span>
           <div class="tm-avatar tm-avatar-reward">${this._safeChoreImage(r.image_url) ? `<img class="tm-reward-thumb" src="${this._esc(this._safeChoreImage(r.image_url))}" alt="">` : this._mdi(r.icon || "mdi:gift")}</div>
           <div class="tm-child-name">
-            <h3>${this._esc(r.name)} ${r.is_jackpot ? `<span class="tm-pill tm-pill-jackpot">🏆 ${this._t("panel.reward_badge_jackpot")}</span>` : ""} ${r.pool_enabled ? `<span class="tm-pill tm-pill-pool">${this._t("panel.reward_badge_pool")}</span>` : ""} ${r.streak_freeze ? `<span class="tm-pill tm-pill-pool">❄️ ${this._t("panel.reward_badge_streak_freeze")}</span>` : ""} ${this._rewardTimeLockPill(r)} ${Number(r.limit_count) > 0 ? `<span class="tm-pill tm-pill-timelock">${this._esc(this._t(`panel.reward_limit_pill_${["day", "month"].includes(r.limit_period) ? r.limit_period : "week"}`, { count: Number(r.limit_count) }))}</span>` : ""}</h3>
+            <h3>${this._esc(r.name)} ${r.is_jackpot ? `<span class="tm-pill tm-pill-jackpot">🏆 ${this._t("panel.reward_badge_jackpot")}</span>` : ""} ${r.pool_enabled ? `<span class="tm-pill tm-pill-pool">${this._t("panel.reward_badge_pool")}</span>` : ""} ${r.streak_freeze ? `<span class="tm-pill tm-pill-pool">❄️ ${this._t("panel.reward_badge_streak_freeze")}</span>` : ""} ${r.mystery_box ? `<span class="tm-pill tm-pill-pool">📦 ${this._t("panel.reward_mystery_section")}</span>` : ""} ${this._rewardTimeLockPill(r)} ${Number(r.limit_count) > 0 ? `<span class="tm-pill tm-pill-timelock">${this._esc(this._t(`panel.reward_limit_pill_${["day", "month"].includes(r.limit_period) ? r.limit_period : "week"}`, { count: Number(r.limit_count) }))}</span>` : ""}</h3>
             ${this._idBadge(r.id)}
             <div class="tm-meta">${this._esc(r.description || "")}</div>
           </div>
@@ -17076,6 +17116,19 @@ class TaskMatePanel extends HTMLElement {
               <input type="number" class="tm-input" min="0" data-setting="perfect_week_bonus" value="${this._num(s.perfect_week_bonus, 50)}">
             </div>
             <div class="tm-setting-row">
+              <div class="tm-setting-label">${this._t("panel.settings_combo_enabled_label")}<small>${this._t("panel.settings_combo_enabled_hint")}</small></div>
+              <ha-switch data-setting="combo_chain_enabled" ${s.combo_chain_enabled === true || s.combo_chain_enabled === "true" ? "checked" : ""}></ha-switch>
+            </div>
+            <div class="tm-setting-row">
+              <div class="tm-setting-label">${this._t("panel.settings_combo_params_label")}<small>${this._t("panel.settings_combo_params_hint")}</small></div>
+              <div class="tm-difficulty-mults">
+                <label>${this._t("panel.settings_combo_length")}<input type="number" class="tm-input" step="1" min="2" max="10" data-setting="combo_chain_length" value="${this._num(s.combo_chain_length, 3)}"></label>
+                <label>${this._t("panel.settings_combo_window")}<input type="number" class="tm-input" step="1" min="1" max="240" data-setting="combo_chain_window" value="${this._num(s.combo_chain_window, 30)}"></label>
+                <label>${this._t("panel.settings_combo_bonus", { points_name: this._esc(this._pointsName()) })}<input type="number" class="tm-input" step="1" min="1" max="1000" data-setting="combo_chain_bonus" value="${this._num(s.combo_chain_bonus, 5)}"></label>
+                <label>${this._t("panel.settings_combo_daily_cap")}<input type="number" class="tm-input" step="1" min="1" max="20" data-setting="combo_chain_daily_cap" value="${this._num(s.combo_chain_daily_cap, 2)}"></label>
+              </div>
+            </div>
+            <div class="tm-setting-row">
               <div class="tm-setting-label">${this._t("panel.settings_celebration_notify_label")}<small>${this._t("panel.settings_celebration_notify_hint")}</small></div>
               <ha-switch data-setting="celebration_notify" ${s.celebration_notify ? "checked" : ""}></ha-switch>
             </div>
@@ -19392,9 +19445,9 @@ class TaskMatePanel extends HTMLElement {
         // Jackpot first; toggling it re-renders so the Pool switch below can be
         // hidden — jackpots are always pool-mode (#552), so the separate Pool
         // toggle would be redundant and confusing.
-        (d.streak_freeze || Number(d.screen_minutes) > 0) ? "" : this._switch(this._t("panel.reward_is_jackpot_label"), "is_jackpot", d.is_jackpot,
+        (d.streak_freeze || Number(d.screen_minutes) > 0 || d.mystery_box) ? "" : this._switch(this._t("panel.reward_is_jackpot_label"), "is_jackpot", d.is_jackpot,
           this._t("panel.reward_is_jackpot_hint"), true),
-        (d.is_jackpot && !d.streak_freeze && !(Number(d.screen_minutes) > 0)) ? "" : this._switch(this._t("panel.reward_pool_label"), "pool_enabled", d.pool_enabled,
+        (d.is_jackpot && !d.streak_freeze && !(Number(d.screen_minutes) > 0) && !d.mystery_box) ? "" : this._switch(this._t("panel.reward_pool_label"), "pool_enabled", d.pool_enabled,
           this._t("panel.reward_pool_hint"), true),
         `<div class="tm-field-row">
           ${this._field(this._t("panel.reward_quantity_label"), "quantity_str", d.quantity_str, "text", this._t("panel.reward_quantity_hint"))}
@@ -19410,6 +19463,7 @@ class TaskMatePanel extends HTMLElement {
             { v: "monthly", l: this._t("panel.reward_restock_monthly") },
           ])}
         </div>`,
+        this._renderRewardMystery(d),
         this._renderRewardTimeLock(d),
         this._renderRewardUnlock(d),
         this._renderRewardScreenTime(d),
@@ -19503,6 +19557,47 @@ class TaskMatePanel extends HTMLElement {
         ${this._select(this._t("panel.reward_unlock_entity"), "unlock_entity", d.unlock_entity || "", options)}
         ${d.unlock_entity ? this._field(this._t("panel.reward_unlock_minutes"), "unlock_minutes",
           d.unlock_minutes ?? 30, "number", this._t("panel.reward_unlock_minutes_hint")) : ""}
+      </div>
+    </details>`;
+  }
+
+  /**
+   * Mystery box: one fixed cost (the reward's own), a prize drawn at random
+   * by Home Assistant. The parent lists 2 to 10 prizes with a chance each.
+   * Not offered on a streak freeze or screen-time reward, which TaskMate
+   * grants itself.
+   */
+  _renderRewardMystery(d) {
+    if (d.streak_freeze || Number(d.screen_minutes) > 0) return "";
+    const open = this._dialog._openAdvanced?.has("mystery") || !!d.mystery_box;
+    const prizes = d.mystery_prizes || [];
+    const nameL = this._esc(this._t("panel.reward_mystery_prize_name"));
+    const weightL = this._esc(this._t("panel.reward_mystery_prize_weight"));
+    const pointsL = this._esc(this._t("panel.reward_mystery_prize_points"));
+    const rows = prizes.map((p, i) => `
+      <div class="tm-myst-row">
+        <input class="tm-input" type="text" maxlength="40" data-field="mystery_prizes[${i}].name" value="${this._esc(p.name || "")}" aria-label="${nameL}">
+        <input class="tm-input" type="number" min="1" max="100" step="1" data-field="mystery_prizes[${i}].weight" value="${this._esc(p.weight ?? 10)}" aria-label="${weightL}">
+        <input class="tm-input" type="number" min="0" max="10000" step="1" data-field="mystery_prizes[${i}].points" value="${this._esc(p.points ?? 0)}" aria-label="${pointsL}">
+        <button type="button" class="tm-btn tm-btn-sm tm-btn-danger" data-act="mystery-del-prize" data-idx="${i}" aria-label="${this._esc(this._t("panel.tooltip_remove"))}">✕</button>
+      </div>`).join("");
+    return `<details class="tm-advanced" data-section="mystery"${open ? " open" : ""}>
+      <summary>📦 ${this._t("panel.reward_mystery_section")}</summary>
+      <div>
+        ${this._switch(this._t("panel.reward_mystery_label"), "mystery_box", d.mystery_box,
+          this._t("panel.reward_mystery_hint"), true)}
+        ${d.mystery_box ? `
+          ${prizes.length ? `<div class="tm-myst-rows">
+            <div class="tm-myst-row tm-myst-head" aria-hidden="true"><span>${nameL}</span><span>${weightL}</span><span>${pointsL}</span><span></span></div>
+            ${rows}
+          </div>` : ""}
+          <button type="button" class="tm-btn tm-btn-sm" data-act="mystery-add-prize" style="margin:8px 0;" ${prizes.length >= 10 ? "disabled" : ""}>＋ ${this._t("panel.reward_mystery_add_prize")}</button>
+          <span class="tm-field-hint" style="display:block;margin-bottom:8px">${this._t("panel.reward_mystery_prizes_hint")}</span>
+          ${this._switch(this._t("panel.reward_mystery_show_odds_label"), "mystery_show_odds", d.mystery_show_odds,
+            this._t("panel.reward_mystery_show_odds_hint"))}
+          ${this._switch(this._t("panel.reward_mystery_no_repeats_label"), "mystery_no_repeats", d.mystery_no_repeats,
+            this._t("panel.reward_mystery_no_repeats_hint"))}
+        ` : ""}
       </div>
     </details>`;
   }
@@ -21594,6 +21689,18 @@ class TaskMatePanel extends HTMLElement {
       .tm-quest-step-row { display: flex; align-items: center; gap: 8px; }
       .tm-quest-step-num { width: 22px; height: 22px; flex: 0 0 22px; display: inline-flex; align-items: center; justify-content: center; border-radius: 999px; background: var(--tm-accent-soft); color: var(--tm-accent-text); font-size: 12px; font-weight: 600; }
       .tm-quest-step-name { flex: 1; font-size: 13px; }
+      .tm-myst-rows { display: flex; flex-direction: column; gap: 6px; }
+      .tm-myst-row { display: grid; grid-template-columns: minmax(0, 1fr) 76px 86px auto; gap: 6px; align-items: center; }
+      .tm-myst-row .tm-input { min-width: 0; width: 100%; }
+      .tm-myst-head { font-size: 12px; font-weight: 600; color: var(--tm-text-muted); }
+      .tm-myst-head span { min-width: 0; overflow-wrap: anywhere; }
+      @media (max-width: 520px) {
+        /* A phone has no room for four columns: the name takes its own line. */
+        .tm-myst-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; }
+        .tm-myst-row > :first-child { grid-column: 1 / -1; }
+        .tm-myst-head > :first-child { display: none; }
+        .tm-myst-row:not(.tm-myst-head) { padding-bottom: 6px; }
+      }
       .tm-avatar-rows { display: flex; flex-direction: column; gap: 10px; }
       .tm-avatar-row { display: flex; align-items: center; gap: 8px; }
       .tm-avatar-row-fields { flex: 1; display: grid; grid-template-columns: 1fr 1.5fr 1.3fr 0.6fr; gap: 6px; align-items: center; }

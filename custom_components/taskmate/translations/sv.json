@@ -2938,6 +2938,15 @@
     "reward_gift_not_giftable": {
       "message": "”{name}” kan inte köpas åt någon annan"
     },
+    "mystery_box_empty": {
+      "message": "”{name}” har inga priser att vinna än. Be en förälder lägga till några."
+    },
+    "mystery_box_prizes_count": {
+      "message": "En mysterielåda behöver {min} till {max} priser."
+    },
+    "mystery_box_prize_invalid": {
+      "message": "Varje pris behöver ett namn, 1 till {max} lotter och 0 till {max_points} poäng tillbaka."
+    },
     "reward_rating_stars": {
       "message": "Välj 1 till 3 stjärnor"
     },

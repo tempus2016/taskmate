@@ -107,6 +107,7 @@ from .coord_bin_days import BIN_DAY_MAX_CALENDARS, BIN_DAY_MAX_POINTS, BIN_DAY_M
 from .coord_birthdays import normalize_birthday
 from .coord_boosts import BOOST_STACKING_MODES
 from .coord_choice_sets import MISS_REVIEW_LOCATIONS
+from .coord_combo import COMBO_ENABLED_SETTING, COMBO_INT_SETTINGS
 from .coord_green_bonus import (
     GREEN_DIRECTIONS,
     GREEN_ENTITY_RE,
@@ -158,6 +159,7 @@ from .models import (
     validate_chore_steps,
     validate_chore_times,
 )
+from .mystery_box import load_prizes, validate_prizes
 from .sounds import MAX_NAME_LEN as MAX_SOUND_NAME_LEN
 
 _LOGGER = logging.getLogger(__name__)
@@ -1686,9 +1688,34 @@ _REWARD_FIELDS = {
     "limit_count",
     "limit_period",
     "image_url",
+    "mystery_box",
+    "mystery_prizes",
+    "mystery_show_odds",
+    "mystery_no_repeats",
     "match_pct",
     "match_points",
 }
+
+
+def _mystery_fields(msg, existing=None):
+    """The mystery box fields of a reward save, checked; raises ValueError.
+
+    Returns only the fields the message carries. A reward that is (or is
+    being made) a mystery box must end up with a valid prize list; one that
+    is not keeps whatever prizes it had, unchecked and unused. A save that
+    touches neither the switch nor the list is not checked at all.
+    """
+    out = {key: msg[key] for key in ("mystery_box", "mystery_show_odds", "mystery_no_repeats") if key in msg}
+    if "mystery_box" not in msg and "mystery_prizes" not in msg:
+        return out
+    is_box = msg.get("mystery_box", bool(existing and existing.mystery_box))
+    if is_box:
+        out["mystery_prizes"] = validate_prizes(
+            msg["mystery_prizes"] if "mystery_prizes" in msg else (existing.mystery_prizes if existing else [])
+        )
+    elif "mystery_prizes" in msg:
+        out["mystery_prizes"] = load_prizes(msg["mystery_prizes"])
+    return out
 
 
 def _reward_match_must_fit(name: str, is_jackpot: bool, pool_enabled: bool) -> None:
@@ -1726,6 +1753,12 @@ def _reward_payload_schema(*, require_name: bool):
         vol.Optional("limit_count"): vol.All(vol.Coerce(int), vol.Range(min=0, max=REWARD_LIMIT_MAX)),
         vol.Optional("limit_period"): vol.In(REWARD_LIMIT_PERIODS),
         vol.Optional("image_url"): _image_url_or_blank,
+        # Mystery box: the prize list is checked in _mystery_fields so the
+        # refusal can name the real reason.
+        vol.Optional("mystery_box"): bool,
+        vol.Optional("mystery_prizes"): vol.All([dict], vol.Length(max=50)),
+        vol.Optional("mystery_show_odds"): bool,
+        vol.Optional("mystery_no_repeats"): bool,
         # Parent match on a savings jar: both 0 (or absent) means none.
         vol.Optional("match_pct"): vol.All(vol.Coerce(int), vol.Range(min=0, max=MATCH_PCT_MAX)),
         vol.Optional("match_points"): vol.All(vol.Coerce(int), vol.Range(min=0, max=MATCH_POINTS_MAX)),
@@ -1748,6 +1781,11 @@ async def _ws_add_reward(hass, connection, msg, coordinator):
             msg.get("unlock_entity", ""),
             msg.get("unlock_minutes", 0),
         )
+    except ValueError as err:
+        connection.send_error(msg["id"], "invalid_format", str(err), **error_translation(err))
+        return
+    try:
+        mystery = _mystery_fields(msg)
     except ValueError as err:
         connection.send_error(msg["id"], "invalid_format", str(err), **error_translation(err))
         return
@@ -1788,6 +1826,7 @@ async def _ws_add_reward(hass, connection, msg, coordinator):
         image_url=msg.get("image_url", "") or "",
         match_pct=match_pct,
         match_points=match_points,
+        **mystery,
     )
     coordinator.storage.add_reward(reward)
     await coordinator.storage.async_save()
@@ -1818,6 +1857,12 @@ async def _ws_update_reward(hass, connection, msg, coordinator):
         except ValueError as err:
             connection.send_error(msg["id"], "invalid_format", str(err), **error_translation(err))
             return
+    try:
+        mystery = _mystery_fields(msg, existing)
+    except ValueError as err:
+        connection.send_error(msg["id"], "invalid_format", str(err), **error_translation(err))
+        return
+    msg = {**msg, **mystery}
     # Parent match: asking for one on a reward that can't carry it is refused
     # with the reason. (An edit that only turns the jar off, or into a
     # jackpot, drops a match it already had without a fuss.)
@@ -2585,6 +2630,9 @@ _SUBKEY_SETTINGS = {
     "roulette_enabled",
     "roulette_multiplier",
     "roulette_daily_spins",
+    # Combo chain: off by default.
+    COMBO_ENABLED_SETTING,
+    *COMBO_INT_SETTINGS,
     "surprise_bonus_enabled",
     "surprise_bonus_chance",
     "surprise_bonus_min",
@@ -3047,6 +3095,11 @@ _UPDATE_SETTINGS_SCHEMA = {
     vol.Optional("roulette_multiplier"): vol.All(vol.Coerce(float), vol.Range(min=1.0, max=5.0)),
     vol.Optional("roulette_daily_spins"): vol.All(int, vol.Range(min=1, max=10)),
     vol.Optional("surprise_bonus_enabled"): bool,
+    vol.Optional(COMBO_ENABLED_SETTING): bool,
+    **{
+        vol.Optional(key): vol.All(vol.Coerce(int), vol.Range(min=low, max=high))
+        for key, (_d, low, high) in COMBO_INT_SETTINGS.items()
+    },
     vol.Optional("surprise_bonus_chance"): vol.All(vol.Coerce(float), vol.Range(min=0.0, max=100.0)),
     vol.Optional("surprise_bonus_min"): vol.All(int, vol.Range(min=0, max=10000)),
     vol.Optional("surprise_bonus_max"): vol.All(int, vol.Range(min=0, max=10000)),

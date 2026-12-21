@@ -61,6 +61,18 @@ A daily (16:00) opt-in roll that may award each child a random bonus, fires the 
 | **Surprise min** (`surprise_bonus_min`) | `5` | 0–10000 | Minimum points awarded when it triggers |
 | **Surprise max** (`surprise_bonus_max`) | `20` | 0–10000 | Maximum points awarded when it triggers |
 
+### Combo Chain
+
+A fixed bonus for finishing several different chores close together, in **Settings → Bonuses**. Off by default. See [Combo Chain](Combo-Chain.md).
+
+| Setting | Default | Range | Description |
+|---------|---------|-------|-------------|
+| **Combo chain** (`combo_chain_enabled`) | `false` (off) | on / off | Master toggle |
+| **Chores** (`combo_chain_length`) | `3` | 2–10 | How many chores make a chain |
+| **Within (minutes)** (`combo_chain_window`) | `30` | 1–240 | Minutes the child has, counted from the chain's first chore |
+| **Bonus** (`combo_chain_bonus`) | `5` | 1–1000 | Fixed bonus for a finished chain |
+| **Most per day** (`combo_chain_daily_cap`) | `2` | 1–20 | Most bonuses one child can earn in a day |
+
 ### Points Decay (v4.0.0)
 
 Anti-hoarding: periodically decay each child's spendable points. Logs a transaction; does **not** touch career score. See [Points Economy](Points-Economy.md).

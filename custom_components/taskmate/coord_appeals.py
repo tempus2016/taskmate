@@ -254,7 +254,13 @@ class AppealsMixin:
             reward = self.get_reward(appeal.get("item_id", ""))
             if reward is None:
                 raise TaskMateError("appeals_reward_gone")
-            claim = RewardClaim(reward_id=reward.id, child_id=child.id, claimed_at=dt_util.now())
+            claim = RewardClaim(
+                reward_id=reward.id,
+                child_id=child.id,
+                claimed_at=dt_util.now(),
+                # A mystery box: the prize held from the rejected claim.
+                prize=self._mystery_draw(reward, child.id),
+            )
             self.storage.add_reward_claim(claim)
             try:
                 await self.async_approve_reward(claim.id)
