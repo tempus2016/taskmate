@@ -2298,6 +2298,50 @@
           "description": "Seçmeli setin kimliği"
         }
       }
+    },
+    "request_loan": {
+      "name": "Puan borcu iste",
+      "description": "Çocuk, bir ödülün harcayabildiğinden fazla tutan kısmını ödünç ister. Bir ebeveyn onaylar veya reddeder. Ayarlar'da puan borçlarının açık olması gerekir.",
+      "fields": {
+        "child_id": {
+          "name": "Çocuk kimliği",
+          "description": "İsteyen çocuk"
+        },
+        "reward_id": {
+          "name": "Ödül kimliği",
+          "description": "Çocuğun henüz alamadığı ödül"
+        }
+      }
+    },
+    "approve_loan": {
+      "name": "Puan borcunu onayla",
+      "description": "Çocuğun borç isteğini kabul et. Puanlar bakiyesine eklenir ve her görevin puanlarının bir kısmı borcu öder.",
+      "fields": {
+        "child_id": {
+          "name": "Çocuk kimliği",
+          "description": "İsteyen çocuk"
+        }
+      }
+    },
+    "decline_loan": {
+      "name": "Puan borcunu reddet",
+      "description": "Çocuğun borç isteğini reddet. Hiçbir şey değişmez.",
+      "fields": {
+        "child_id": {
+          "name": "Çocuk kimliği",
+          "description": "İsteyen çocuk"
+        }
+      }
+    },
+    "forgive_loan": {
+      "name": "Puan borcunu sil",
+      "description": "Çocuğun borcundan kalan kısmı sil. Bakiyesi değişmez.",
+      "fields": {
+        "child_id": {
+          "name": "Çocuk kimliği",
+          "description": "Borcu olan çocuk"
+        }
+      }
     }
   },
   "entity": {
@@ -3976,6 +4020,36 @@
     },
     "choice_set_not_found": {
       "message": "{set_id} seçmeli seti bulunamadı"
+    },
+    "loans_off": {
+      "message": "Puan borçları kapalı"
+    },
+    "loan_children_only": {
+      "message": "Yalnızca çocuklar puan ödünç alabilir"
+    },
+    "loan_already_asked": {
+      "message": "{child} zaten bir borç istedi"
+    },
+    "loan_already_open": {
+      "message": "{child} adlı çocuğun hâlâ {owed} borcu var"
+    },
+    "loan_reward_not_borrowable": {
+      "message": "{name} bir kumbaradan ödenir, bu yüzden onun için puan ödünç alınamaz"
+    },
+    "loan_not_short": {
+      "message": "{name} için zaten yeterli puan var"
+    },
+    "loan_over_max": {
+      "message": "{short} puan daha gerekiyor, en fazla {max} ödünç alınabilir"
+    },
+    "loan_none_waiting": {
+      "message": "{child} için bekleyen bir borç isteği yok"
+    },
+    "loan_none_open": {
+      "message": "{child} için silinecek bir borç yok"
+    },
+    "gift_loan_open": {
+      "message": "{child} önce borcunu ödemeli"
     }
   },
   "issues": {

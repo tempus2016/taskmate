@@ -145,6 +145,7 @@ from .models import (
     MAX_EARLY_BIRD_POINTS,
     MAX_ESTIMATED_MINUTES,
     MAX_GREEN_BONUS_POINTS,
+    MAX_LOAN_POINTS,
     MAX_QUANTITY,
     MAX_TRAINING_TIMES,
     PRAISE_NOTE_MAX,
@@ -2659,6 +2660,10 @@ _SUBKEY_SETTINGS = {
     "interest_enabled",
     "interest_period",
     "interest_percent",
+    # Points loans
+    "loans_enabled",
+    "loan_max",
+    "loan_repay_percent",
     # Give jar: off until a parent switches it on.
     "give_jar_enabled",
     "give_jar_match_percent",
@@ -3120,6 +3125,9 @@ _UPDATE_SETTINGS_SCHEMA = {
     vol.Optional("interest_enabled"): bool,
     vol.Optional("interest_period"): vol.In(["weekly", "monthly"]),
     vol.Optional("interest_percent"): vol.All(vol.Coerce(float), vol.Range(min=0.0, max=100.0)),
+    vol.Optional("loans_enabled"): bool,
+    vol.Optional("loan_max"): vol.All(vol.Coerce(int), vol.Range(min=1, max=MAX_LOAN_POINTS)),
+    vol.Optional("loan_repay_percent"): vol.All(vol.Coerce(int), vol.Range(min=1, max=100)),
     vol.Optional("give_jar_enabled"): bool,
     vol.Optional("give_jar_match_percent"): vol.All(vol.Coerce(int), vol.Range(min=0, max=200)),
     vol.Optional("celebration_notify"): bool,

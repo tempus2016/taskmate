@@ -2298,6 +2298,50 @@
           "description": "ID'et på valgsættet"
         }
       }
+    },
+    "request_loan": {
+      "name": "Bed om et pointlån",
+      "description": "Et barn beder om at låne de point, en belønning koster ud over det, barnet kan bruge. En forælder godkender eller afviser. Kræver at pointlån er slået til i Indstillinger.",
+      "fields": {
+        "child_id": {
+          "name": "Barn-ID",
+          "description": "Barnet, der spørger"
+        },
+        "reward_id": {
+          "name": "Belønnings-ID",
+          "description": "Belønningen, barnet endnu ikke har råd til"
+        }
+      }
+    },
+    "approve_loan": {
+      "name": "Godkend et pointlån",
+      "description": "Sig ja til et barns låneanmodning. Pointene sættes ind på barnets saldo, og en del af pointene fra hver pligt betaler lånet tilbage.",
+      "fields": {
+        "child_id": {
+          "name": "Barn-ID",
+          "description": "Barnet, der spurgte"
+        }
+      }
+    },
+    "decline_loan": {
+      "name": "Afvis et pointlån",
+      "description": "Sig nej til et barns låneanmodning. Intet ændres.",
+      "fields": {
+        "child_id": {
+          "name": "Barn-ID",
+          "description": "Barnet, der spurgte"
+        }
+      }
+    },
+    "forgive_loan": {
+      "name": "Eftergiv et pointlån",
+      "description": "Slet det, et barn stadig skylder på sit lån. Barnets saldo ændres ikke.",
+      "fields": {
+        "child_id": {
+          "name": "Barn-ID",
+          "description": "Barnet med lånet"
+        }
+      }
     }
   },
   "entity": {
@@ -3976,6 +4020,36 @@
     },
     "choice_set_not_found": {
       "message": "Valgsæt {set_id} blev ikke fundet"
+    },
+    "loans_off": {
+      "message": "Pointlån er slået fra"
+    },
+    "loan_children_only": {
+      "message": "Kun børn kan låne point"
+    },
+    "loan_already_asked": {
+      "message": "{child} har allerede bedt om et lån"
+    },
+    "loan_already_open": {
+      "message": "{child} skylder stadig {owed} på et lån"
+    },
+    "loan_reward_not_borrowable": {
+      "message": "{name} betales fra en sparekrukke, så der kan ikke lånes point til den"
+    },
+    "loan_not_short": {
+      "message": "Der er allerede point nok til {name}"
+    },
+    "loan_over_max": {
+      "message": "Der mangler {short} point, og der kan højst lånes {max}"
+    },
+    "loan_none_waiting": {
+      "message": "{child} har ingen låneanmodning, der venter"
+    },
+    "loan_none_open": {
+      "message": "{child} har intet lån at eftergive"
+    },
+    "gift_loan_open": {
+      "message": "{child} har et lån, der skal betales tilbage først"
     }
   },
   "issues": {

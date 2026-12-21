@@ -46,6 +46,7 @@ from .coord_handover import HandoverMixin
 from .coord_home_away import HomeAwayMixin
 from .coord_house_celebrations import HouseCelebrationsMixin
 from .coord_inspections import InspectionsMixin
+from .coord_loans import LoansMixin
 from .coord_mandatory import MandatoryMixin
 from .coord_money import MoneyLedgerMixin
 from .coord_notifications import NotificationCoordinator
@@ -149,6 +150,7 @@ class TaskMateCoordinator(
     StepsMixin,
     HandoverMixin,
     TrainingMixin,
+    LoansMixin,
     WishlistMixin,
     FulfilmentMixin,
     PersonalBestsMixin,
@@ -1236,6 +1238,8 @@ class TaskMateCoordinator(
         self.storage.remove_handover_notes_from_child(child_id)
         # And how far they had got with any chore they were learning.
         self.storage.remove_training_for_child(child_id)
+        # And their loan: there is nobody left to pay it back.
+        self.storage.remove_loan(child_id)
         # Their wishes (#932) go too — and the pictures stored for them.
         await self._async_remove_wishes_for_child(child_id)
         # Free any bounty they had claimed and take them off eligibility (#931).

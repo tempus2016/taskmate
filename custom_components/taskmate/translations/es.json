@@ -2298,6 +2298,50 @@
           "description": "El ID del grupo a elegir"
         }
       }
+    },
+    "request_loan": {
+      "name": "Pedir un préstamo de puntos",
+      "description": "Un niño pide prestados los puntos que cuesta una recompensa por encima de lo que puede gastar. Un adulto lo aprueba o lo rechaza. Los préstamos de puntos deben estar activados en Ajustes.",
+      "fields": {
+        "child_id": {
+          "name": "ID del niño",
+          "description": "El niño que lo pide"
+        },
+        "reward_id": {
+          "name": "ID del premio",
+          "description": "La recompensa que el niño aún no puede pagar"
+        }
+      }
+    },
+    "approve_loan": {
+      "name": "Aprobar un préstamo de puntos",
+      "description": "Aceptar la solicitud de préstamo de un niño. Los puntos se suman a su saldo y una parte de los puntos de cada tarea devuelve el préstamo.",
+      "fields": {
+        "child_id": {
+          "name": "ID del niño",
+          "description": "El niño que lo pidió"
+        }
+      }
+    },
+    "decline_loan": {
+      "name": "Rechazar un préstamo de puntos",
+      "description": "Rechazar la solicitud de préstamo de un niño. No cambia nada.",
+      "fields": {
+        "child_id": {
+          "name": "ID del niño",
+          "description": "El niño que lo pidió"
+        }
+      }
+    },
+    "forgive_loan": {
+      "name": "Perdonar un préstamo de puntos",
+      "description": "Cancelar lo que un niño todavía debe de su préstamo. Su saldo no cambia.",
+      "fields": {
+        "child_id": {
+          "name": "ID del niño",
+          "description": "El niño con el préstamo"
+        }
+      }
     }
   },
   "entity": {
@@ -3976,6 +4020,36 @@
     },
     "choice_set_not_found": {
       "message": "No se encontró el grupo a elegir {set_id}"
+    },
+    "loans_off": {
+      "message": "Los préstamos de puntos están desactivados"
+    },
+    "loan_children_only": {
+      "message": "Solo los niños pueden pedir puntos prestados"
+    },
+    "loan_already_asked": {
+      "message": "{child} ya ha pedido un préstamo"
+    },
+    "loan_already_open": {
+      "message": "{child} todavía debe {owed} de un préstamo"
+    },
+    "loan_reward_not_borrowable": {
+      "message": "{name} se paga con una hucha de ahorro, así que no se pueden pedir puntos prestados para ella"
+    },
+    "loan_not_short": {
+      "message": "Ya hay puntos suficientes para {name}"
+    },
+    "loan_over_max": {
+      "message": "Faltan {short} puntos y lo máximo que se puede pedir prestado es {max}"
+    },
+    "loan_none_waiting": {
+      "message": "{child} no tiene ninguna solicitud de préstamo pendiente"
+    },
+    "loan_none_open": {
+      "message": "{child} no tiene ningún préstamo que perdonar"
+    },
+    "gift_loan_open": {
+      "message": "{child} tiene que devolver antes un préstamo"
     }
   },
   "issues": {

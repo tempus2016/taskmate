@@ -2298,6 +2298,50 @@
           "description": "ID zestawu do wyboru"
         }
       }
+    },
+    "request_loan": {
+      "name": "Poproś o pożyczkę punktów",
+      "description": "Dziecko prosi o pożyczenie punktów, których nagroda kosztuje więcej, niż może wydać. Rodzic zatwierdza lub odrzuca. Pożyczki punktów muszą być włączone w Ustawieniach.",
+      "fields": {
+        "child_id": {
+          "name": "ID dziecka",
+          "description": "Dziecko, które prosi"
+        },
+        "reward_id": {
+          "name": "ID nagrody",
+          "description": "Nagroda, na którą dziecka jeszcze nie stać"
+        }
+      }
+    },
+    "approve_loan": {
+      "name": "Zatwierdź pożyczkę punktów",
+      "description": "Zgódź się na prośbę dziecka o pożyczkę. Punkty trafiają na jego saldo, a część punktów z każdego obowiązku spłaca pożyczkę.",
+      "fields": {
+        "child_id": {
+          "name": "ID dziecka",
+          "description": "Dziecko, które prosiło"
+        }
+      }
+    },
+    "decline_loan": {
+      "name": "Odrzuć pożyczkę punktów",
+      "description": "Odmów prośbie dziecka o pożyczkę. Nic się nie zmienia.",
+      "fields": {
+        "child_id": {
+          "name": "ID dziecka",
+          "description": "Dziecko, które prosiło"
+        }
+      }
+    },
+    "forgive_loan": {
+      "name": "Umórz pożyczkę punktów",
+      "description": "Skreśl to, co dziecko ma jeszcze do spłaty. Jego saldo się nie zmienia.",
+      "fields": {
+        "child_id": {
+          "name": "ID dziecka",
+          "description": "Dziecko z pożyczką"
+        }
+      }
     }
   },
   "entity": {
@@ -3976,6 +4020,36 @@
     },
     "choice_set_not_found": {
       "message": "Nie znaleziono zestawu do wyboru {set_id}"
+    },
+    "loans_off": {
+      "message": "Pożyczki punktów są wyłączone"
+    },
+    "loan_children_only": {
+      "message": "Tylko dzieci mogą pożyczać punkty"
+    },
+    "loan_already_asked": {
+      "message": "{child} już prosi o pożyczkę"
+    },
+    "loan_already_open": {
+      "message": "{child} ma jeszcze {owed} do spłaty z pożyczki"
+    },
+    "loan_reward_not_borrowable": {
+      "message": "Za „{name}” płaci się ze skarbonki, więc nie można pożyczyć na nią punktów"
+    },
+    "loan_not_short": {
+      "message": "Na „{name}” jest już dość punktów"
+    },
+    "loan_over_max": {
+      "message": "Brakuje {short} punktów, a pożyczyć można najwyżej {max}"
+    },
+    "loan_none_waiting": {
+      "message": "{child} nie ma oczekującej prośby o pożyczkę"
+    },
+    "loan_none_open": {
+      "message": "{child} nie ma pożyczki do umorzenia"
+    },
+    "gift_loan_open": {
+      "message": "{child} musi najpierw spłacić pożyczkę"
     }
   },
   "issues": {

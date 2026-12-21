@@ -93,6 +93,16 @@ Rewards saving: periodically credit interest on each child's spendable balance. 
 | **Interest period** (`interest_period`) | `weekly` | `weekly` / `monthly` | `weekly` runs Mondays, `monthly` runs on the 1st |
 | **Interest percent** (`interest_percent`) | `5` | 0–100 | Percent of the balance credited each period |
 
+### Points Loans
+
+Let a child borrow the points a reward is short by; a share of every chore's points pays it back. See [Points Loans](Points-Loans.md).
+
+| Setting | Default | Range | Description |
+|---------|---------|-------|-------------|
+| **Points loans** (`loans_enabled`) | `false` (off) | on / off | Master toggle |
+| **Largest loan** (`loan_max`) | `50` | 1–100000 | The most a child can ask to borrow |
+| **Repayment share %** (`loan_repay_percent`) | `50` | 1–100 | Share of each chore's points that pays the loan back |
+
 ### Reward Spending Cap (v4.0.0)
 
 Limit how many points a child can spend on rewards per period. Enforced at reward approval. See [Points Economy](Points-Economy.md).

@@ -2298,6 +2298,50 @@
           "description": "L’ID del gruppo a scelta"
         }
       }
+    },
+    "request_loan": {
+      "name": "Chiedi un prestito di punti",
+      "description": "Un bambino chiede in prestito i punti che un premio costa oltre quelli che può spendere. Un genitore approva o rifiuta. I prestiti di punti devono essere attivi nelle Impostazioni.",
+      "fields": {
+        "child_id": {
+          "name": "ID bambino",
+          "description": "Il bambino che chiede"
+        },
+        "reward_id": {
+          "name": "ID premio",
+          "description": "Il premio che il bambino non può ancora permettersi"
+        }
+      }
+    },
+    "approve_loan": {
+      "name": "Approva un prestito di punti",
+      "description": "Accetta la richiesta di prestito di un bambino. I punti vanno sul suo saldo, e una parte dei punti di ogni faccenda ripaga il prestito.",
+      "fields": {
+        "child_id": {
+          "name": "ID bambino",
+          "description": "Il bambino che ha chiesto"
+        }
+      }
+    },
+    "decline_loan": {
+      "name": "Rifiuta un prestito di punti",
+      "description": "Rifiuta la richiesta di prestito di un bambino. Non cambia nulla.",
+      "fields": {
+        "child_id": {
+          "name": "ID bambino",
+          "description": "Il bambino che ha chiesto"
+        }
+      }
+    },
+    "forgive_loan": {
+      "name": "Condona un prestito di punti",
+      "description": "Cancella ciò che un bambino deve ancora del suo prestito. Il suo saldo non cambia.",
+      "fields": {
+        "child_id": {
+          "name": "ID bambino",
+          "description": "Il bambino con il prestito"
+        }
+      }
     }
   },
   "entity": {
@@ -3976,6 +4020,36 @@
     },
     "choice_set_not_found": {
       "message": "Gruppo a scelta {set_id} non trovato"
+    },
+    "loans_off": {
+      "message": "I prestiti di punti sono disattivati"
+    },
+    "loan_children_only": {
+      "message": "Solo i bambini possono prendere punti in prestito"
+    },
+    "loan_already_asked": {
+      "message": "{child} ha già chiesto un prestito"
+    },
+    "loan_already_open": {
+      "message": "{child} deve ancora {owed} di un prestito"
+    },
+    "loan_reward_not_borrowable": {
+      "message": "{name} si paga con un salvadanaio, quindi non si possono prendere punti in prestito per averlo"
+    },
+    "loan_not_short": {
+      "message": "Ci sono già abbastanza punti per {name}"
+    },
+    "loan_over_max": {
+      "message": "Mancano {short} punti, e al massimo se ne possono prendere in prestito {max}"
+    },
+    "loan_none_waiting": {
+      "message": "{child} non ha richieste di prestito in attesa"
+    },
+    "loan_none_open": {
+      "message": "{child} non ha un prestito da condonare"
+    },
+    "gift_loan_open": {
+      "message": "{child} deve prima ripagare un prestito"
     }
   },
   "issues": {

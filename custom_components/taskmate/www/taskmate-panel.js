@@ -740,6 +740,7 @@ class TaskMatePanel extends HTMLElement {
       "Weekly goal reached", "Weekly goal reversed", "All times done", "Early-bird bonus", "Combo bonus", "Green bonus",
       "Appeal:", "Sibling check:", "Surprise bonus",
       "Perfect week bonus reversed", "Streak milestone reversed", "Pet shop:",
+      "Loan",
     ];
   }
 
@@ -17245,6 +17246,17 @@ class TaskMatePanel extends HTMLElement {
                     <option value="monthly" ${s.interest_period === "monthly" ? "selected" : ""}>${this._t("panel.reward_restock_monthly")}</option>
                   </select>
                 </label>
+              </div>
+            </div>
+            <div class="tm-setting-row">
+              <div class="tm-setting-label">${this._t("panel.settings_loans_enabled_label")}<small>${this._t("panel.settings_loans_enabled_hint")}</small></div>
+              <ha-switch data-setting="loans_enabled" ${s.loans_enabled ? "checked" : ""}></ha-switch>
+            </div>
+            <div class="tm-setting-row">
+              <div class="tm-setting-label">${this._t("panel.settings_loans_params_label")}<small>${this._t("panel.settings_loans_params_hint")}</small></div>
+              <div class="tm-difficulty-mults">
+                <label>${this._t("panel.settings_loan_max", { points_name: this._esc(this._pointsName()) })}<input type="number" class="tm-input" step="1" min="1" data-setting="loan_max" value="${this._num(s.loan_max, 50)}"></label>
+                <label>${this._t("panel.settings_loan_repay_percent")}<input type="number" class="tm-input" step="1" min="1" max="100" data-setting="loan_repay_percent" value="${this._num(s.loan_repay_percent, 50)}"></label>
               </div>
             </div>
           </div>

@@ -2298,6 +2298,50 @@
           "description": "えらべるセットのID"
         }
       }
+    },
+    "request_loan": {
+      "name": "ポイントローンをお願いする",
+      "description": "子どもが、使えるポイントでは足りないごほうびの不足分を借りたいとお願いします。保護者が承認または却下します。設定でポイントローンをオンにする必要があります。",
+      "fields": {
+        "child_id": {
+          "name": "子どもID",
+          "description": "お願いする子ども"
+        },
+        "reward_id": {
+          "name": "ごほうびID",
+          "description": "子どもがまだ買えないごほうび"
+        }
+      }
+    },
+    "approve_loan": {
+      "name": "ポイントローンを承認する",
+      "description": "子どものローンのお願いを承認します。ポイントが残高に加わり、お手伝いのポイントの一部がローンの返済にあてられます。",
+      "fields": {
+        "child_id": {
+          "name": "子どもID",
+          "description": "お願いした子ども"
+        }
+      }
+    },
+    "decline_loan": {
+      "name": "ポイントローンを却下する",
+      "description": "子どものローンのお願いを却下します。何も変わりません。",
+      "fields": {
+        "child_id": {
+          "name": "子どもID",
+          "description": "お願いした子ども"
+        }
+      }
+    },
+    "forgive_loan": {
+      "name": "ポイントローンを免除する",
+      "description": "子どものローンの残りを帳消しにします。残高は変わりません。",
+      "fields": {
+        "child_id": {
+          "name": "子どもID",
+          "description": "ローンのある子ども"
+        }
+      }
     }
   },
   "entity": {
@@ -3976,6 +4020,36 @@
     },
     "choice_set_not_found": {
       "message": "えらべるセット {set_id} が見つかりません"
+    },
+    "loans_off": {
+      "message": "ポイントローンはオフになっています"
+    },
+    "loan_children_only": {
+      "message": "ポイントを借りられるのは子どもだけです"
+    },
+    "loan_already_asked": {
+      "message": "{child}はすでにローンをお願いしています"
+    },
+    "loan_already_open": {
+      "message": "{child}にはまだ{owed}のローンが残っています"
+    },
+    "loan_reward_not_borrowable": {
+      "message": "「{name}」は貯金箱で支払うごほうびなので、ポイントを借りることはできません"
+    },
+    "loan_not_short": {
+      "message": "「{name}」に必要なポイントはすでにあります"
+    },
+    "loan_over_max": {
+      "message": "あと{short}ポイント必要ですが、借りられるのは最大{max}です"
+    },
+    "loan_none_waiting": {
+      "message": "{child}のローンのお願いはありません"
+    },
+    "loan_none_open": {
+      "message": "{child}には免除するローンがありません"
+    },
+    "gift_loan_open": {
+      "message": "{child}は先にローンを返す必要があります"
     }
   },
   "issues": {

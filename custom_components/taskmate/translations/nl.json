@@ -2298,6 +2298,50 @@
           "description": "De ID van de keuzeset"
         }
       }
+    },
+    "request_loan": {
+      "name": "Vraag een puntenlening aan",
+      "description": "Een kind vraagt om de punten te lenen die een beloning meer kost dan het kan uitgeven. Een ouder keurt goed of wijst af. Puntenleningen moeten aanstaan in Instellingen.",
+      "fields": {
+        "child_id": {
+          "name": "Kind-ID",
+          "description": "Het kind dat vraagt"
+        },
+        "reward_id": {
+          "name": "Belonings-ID",
+          "description": "De beloning die het kind nog niet kan betalen"
+        }
+      }
+    },
+    "approve_loan": {
+      "name": "Keur een puntenlening goed",
+      "description": "Zeg ja tegen het leenverzoek van een kind. De punten komen op het saldo, en een deel van de punten van elk klusje betaalt de lening terug.",
+      "fields": {
+        "child_id": {
+          "name": "Kind-ID",
+          "description": "Het kind dat vroeg"
+        }
+      }
+    },
+    "decline_loan": {
+      "name": "Wijs een puntenlening af",
+      "description": "Zeg nee tegen het leenverzoek van een kind. Er verandert niets.",
+      "fields": {
+        "child_id": {
+          "name": "Kind-ID",
+          "description": "Het kind dat vroeg"
+        }
+      }
+    },
+    "forgive_loan": {
+      "name": "Scheld een puntenlening kwijt",
+      "description": "Schrap wat een kind nog schuldig is van de lening. Het saldo verandert niet.",
+      "fields": {
+        "child_id": {
+          "name": "Kind-ID",
+          "description": "Het kind met de lening"
+        }
+      }
     }
   },
   "entity": {
@@ -3976,6 +4020,36 @@
     },
     "choice_set_not_found": {
       "message": "Keuzeset {set_id} niet gevonden"
+    },
+    "loans_off": {
+      "message": "Puntenleningen staan uit"
+    },
+    "loan_children_only": {
+      "message": "Alleen kinderen kunnen punten lenen"
+    },
+    "loan_already_asked": {
+      "message": "{child} heeft al om een lening gevraagd"
+    },
+    "loan_already_open": {
+      "message": "{child} heeft nog {owed} schuld van een lening"
+    },
+    "loan_reward_not_borrowable": {
+      "message": "{name} wordt uit een spaarpot betaald, dus er kunnen geen punten voor worden geleend"
+    },
+    "loan_not_short": {
+      "message": "Er zijn al genoeg punten voor {name}"
+    },
+    "loan_over_max": {
+      "message": "Daarvoor zijn {short} punten meer nodig, en er kan hoogstens {max} worden geleend"
+    },
+    "loan_none_waiting": {
+      "message": "Er wacht geen leenverzoek van {child}"
+    },
+    "loan_none_open": {
+      "message": "{child} heeft geen lening om kwijt te schelden"
+    },
+    "gift_loan_open": {
+      "message": "{child} moet eerst een lening terugbetalen"
     }
   },
   "issues": {
