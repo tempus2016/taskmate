@@ -50,6 +50,7 @@ class TaskMateParentDashboardCardEditor extends LitElement {
       { name: 'show_claims', selector: { boolean: {} } },
       { name: 'show_wishes', selector: { boolean: {} } },
       { name: 'show_inspections', selector: { boolean: {} } },
+      { name: 'show_money_owed', selector: { boolean: {} } },
     ];
   }
 
@@ -63,6 +64,7 @@ class TaskMateParentDashboardCardEditor extends LitElement {
       show_claims: this._t('dashboard.editor.show_claims'),
       show_wishes: this._t('dashboard.editor.show_wishes'),
       show_inspections: this._t('dashboard.editor.show_inspections'),
+      show_money_owed: this._t('dashboard.editor.show_money_owed'),
     };
     return labels[entry.name] ?? entry.name;
   };
@@ -74,6 +76,7 @@ class TaskMateParentDashboardCardEditor extends LitElement {
       quick_points_amount: this._t('dashboard.editor.quick_points_helper'),
       show_wishes: this._t('dashboard.editor.show_wishes_helper'),
       show_inspections: this._t('dashboard.editor.show_inspections_helper'),
+      show_money_owed: this._t('dashboard.editor.show_money_owed_helper'),
     };
     return helpers[entry.name] ?? '';
   };
@@ -88,6 +91,7 @@ class TaskMateParentDashboardCardEditor extends LitElement {
       show_claims: this.config.show_claims !== false,
       show_wishes: this.config.show_wishes !== false,
       show_inspections: this.config.show_inspections !== false,
+      show_money_owed: this.config.show_money_owed !== false,
     };
     return html`
       <ha-form
@@ -125,7 +129,7 @@ class TaskMateParentDashboardCardEditor extends LitElement {
         delete newConfig[key];
       } else if (key === 'card_design' && value === 'global') {
         delete newConfig[key];
-      } else if ((key === 'show_claims' || key === 'show_wishes' || key === 'show_inspections') && value === true) {
+      } else if ((key === 'show_claims' || key === 'show_wishes' || key === 'show_inspections' || key === 'show_money_owed') && value === true) {
         delete newConfig[key];
       } else if (key === 'quick_points_amount' && value === 5) {
         delete newConfig[key];

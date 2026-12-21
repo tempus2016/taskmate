@@ -266,6 +266,10 @@
         "completed_date": {
           "name": "Feita em",
           "description": "Registra a tarefa em um dia anterior (até 7 dias atrás, não hoje) em que foi feita mas não marcada. Só responsáveis; aprovada na hora. O limite diário desse dia continua valendo."
+        },
+        "handover_note": {
+          "name": "Recado de passagem",
+          "description": "Um recado curto da criança para quem ficar com a tarefa depois, com até 140 caracteres de texto simples. Só é usado em uma tarefa em rodízio ou por ordem de chegada com os recados de passagem ativados."
         }
       }
     },
@@ -1359,6 +1363,16 @@
         }
       }
     },
+    "clear_handover_note": {
+      "name": "Remover recado de passagem",
+      "description": "Remove o recado que uma criança deixou em uma tarefa para quem ficar com ela depois. Somente pais.",
+      "fields": {
+        "chore_id": {
+          "name": "ID da tarefa",
+          "description": "O ID da tarefa cujo recado será removido"
+        }
+      }
+    },
     "gift_points": {
       "name": "Presentear pontos",
       "description": "Transfere pontos disponíveis de uma criança para outra (controlado pelos pais).",
@@ -1456,6 +1470,36 @@
         "points": {
           "name": "Pontos",
           "description": "Pontos a converter em dinheiro e deduzir"
+        }
+      }
+    },
+    "record_money_entry": {
+      "name": "Registrar lançamento de dinheiro",
+      "description": "Registro de dinheiro de verdade: registra dinheiro entregue a uma criança, ou soma ou retira do que é devido a ela. Só dinheiro: os pontos não mudam. Somente administradores, e o registro precisa estar ativado.",
+      "fields": {
+        "child_id": {
+          "name": "ID da criança",
+          "description": "O ID da criança a quem o dinheiro se refere"
+        },
+        "type": {
+          "name": "Tipo",
+          "description": "paid (dinheiro entregue), add (dever mais) ou subtract (dever menos)."
+        },
+        "amount": {
+          "name": "Valor",
+          "description": "Quanto, na sua moeda, com no máximo duas casas decimais. Sempre acima de zero."
+        },
+        "method": {
+          "name": "Método",
+          "description": "Como foi pago: cash, bank ou other. Usado somente com paid."
+        },
+        "note": {
+          "name": "Observação",
+          "description": "Uma observação curta guardada com o lançamento."
+        },
+        "date": {
+          "name": "Data",
+          "description": "O dia em que aconteceu. Deixe em branco para hoje."
         }
       }
     },
@@ -1610,6 +1654,24 @@
         "pledge_id": {
           "name": "ID da promessa",
           "description": "O ID da promessa a remover"
+        }
+      }
+    },
+    "set_wish_match": {
+      "name": "Definir reforço do desejo",
+      "description": "Prometa um reforço único para um desejo: quando ele chega à marca pela primeira vez, os pontos são adicionados ao desejo. A meta não muda.",
+      "fields": {
+        "wish_id": {
+          "name": "ID do desejo",
+          "description": "O ID do desejo"
+        },
+        "match_percent": {
+          "name": "Marca (%)",
+          "description": "Parte da meta que o desejo precisa alcançar, de 1 a 99. Use 0 com 0 pontos para remover o reforço."
+        },
+        "match_points": {
+          "name": "Pontos a adicionar",
+          "description": "Pontos que os pais adicionam ao desejo quando ele chega à marca"
         }
       }
     },
@@ -1815,6 +1877,24 @@
         }
       }
     },
+    "give_points": {
+      "name": "Doar pontos",
+      "description": "Uma criança move pontos do seu saldo para uma das causas do pote de doações da família. Os pontos doados não voltam.",
+      "fields": {
+        "child_id": {
+          "name": "ID da criança",
+          "description": "A criança que doa"
+        },
+        "cause_id": {
+          "name": "ID da causa",
+          "description": "A causa que recebe"
+        },
+        "points": {
+          "name": "Pontos",
+          "description": "Quantos pontos doar"
+        }
+      }
+    },
     "reset_family_goal": {
       "name": "Redefinir meta da família",
       "description": "Recomeça a meta da família do 0. Só contam os pontos ganhos a partir de agora; os saldos de pontos das crianças não mudam."
@@ -1884,6 +1964,28 @@
         "family_index": {
           "name": "Bichinho da família",
           "description": "A posição na família de bichinhos, contando a partir de 0. Deixe de fora para mostrar o bichinho que cresce."
+        }
+      }
+    },
+    "export_csv": {
+      "name": "Exportar CSV",
+      "description": "Grava o histórico de pontos, as tarefas concluídas ou os pagamentos de mesada em um arquivo CSV na pasta taskmate_exports da pasta de configuração do Home Assistant e retorna o caminho do arquivo. Somente administradores.",
+      "fields": {
+        "kind": {
+          "name": "O quê",
+          "description": "Qual arquivo: transactions (histórico de pontos), completions (tarefas concluídas) ou payouts (pagamentos de mesada). ledger é o registro de dinheiro de verdade."
+        },
+        "start_date": {
+          "name": "De",
+          "description": "Primeiro dia a incluir. Deixe em branco para não limitar o início."
+        },
+        "end_date": {
+          "name": "Até",
+          "description": "Último dia a incluir. Deixe em branco para não limitar o fim."
+        },
+        "child_id": {
+          "name": "ID da criança",
+          "description": "Somente as linhas desta criança. Deixe em branco para todos."
         }
       }
     },
@@ -2317,6 +2419,7 @@
               "chore_auto_approved": "Tarefa aprovada automaticamente",
               "penalty_redeemed": "Penalidade recuperada",
               "raffle_won": "Sorteio ganho",
+              "points_given": "Pontos doados",
               "pet_evolved": "O bichinho cresceu",
               "pet_item_bought": "Item do bichinho comprado",
               "reward_delivered": "Recompensa entregue",
@@ -2359,6 +2462,9 @@
     "binary_sensor": {
       "has_pending_approvals": {
         "name": "Há aprovações pendentes"
+      },
+      "school_holiday": {
+        "name": "Férias escolares TaskMate"
       }
     },
     "button": {
@@ -2422,6 +2528,9 @@
     "child_not_found": {
       "message": "Criança {child_id} não encontrada"
     },
+    "export_range_invalid": {
+      "message": "A data inicial é posterior à data final."
+    },
     "chore_not_found": {
       "message": "Tarefa {chore_id} não encontrada"
     },
@@ -2466,6 +2575,9 @@
     },
     "chore_steps_none": {
       "message": "A tarefa “{name}” não tem etapas."
+    },
+    "chore_training_off": {
+      "message": "O modo de aprendizado está desligado para a tarefa “{name}”."
     },
     "chore_step_not_found": {
       "message": "Etapa {step_id} não encontrada na tarefa “{name}”."
@@ -2676,6 +2788,36 @@
     },
     "gift_not_enough_points": {
       "message": "Pontos insuficientes: {child} tem {points}, presente {gift}"
+    },
+    "give_jar_off": {
+      "message": "O pote de doações está desativado."
+    },
+    "give_cause_not_found": {
+      "message": "Essa causa não foi encontrada."
+    },
+    "give_amount_positive": {
+      "message": "Doe pelo menos 1 ponto."
+    },
+    "give_amount_max": {
+      "message": "Você pode doar no máximo {max} pontos por vez."
+    },
+    "give_not_enough_points": {
+      "message": "Pontos insuficientes: {child} pode doar {points}, não {give}."
+    },
+    "give_cause_name_required": {
+      "message": "Dê um nome à causa."
+    },
+    "give_cause_limit": {
+      "message": "Você pode ter no máximo {max} causas."
+    },
+    "give_cause_has_points": {
+      "message": "{name} ainda tem pontos. Marque-a primeiro como doada."
+    },
+    "give_nothing_to_donate": {
+      "message": "{name} ainda não tem pontos para doar."
+    },
+    "give_undo_donated": {
+      "message": "Esta doação já foi entregue, então não pode ser desfeita."
     },
     "reward_jackpot_pool_short": {
       "message": "“{name}” é um jackpot compartilhado e o cofrinho não está cheio. São necessários {cost}, há {saved} guardados"
@@ -2934,6 +3076,27 @@
     },
     "wish_pledge_not_found": {
       "message": "Promessa não encontrada"
+    },
+    "match_incomplete": {
+      "message": "Um reforço dos pais precisa de uma marca e de uma quantidade de pontos"
+    },
+    "match_too_big": {
+      "message": "Um reforço de {points} ao chegar a {mark} passaria dos {target} que “{name}” precisa. Diminua o reforço ou a marca"
+    },
+    "reward_match_not_jackpot": {
+      "message": "“{name}” é um jackpot compartilhado. O reforço dos pais só funciona no cofrinho de uma única criança"
+    },
+    "reward_match_needs_pool": {
+      "message": "“{name}” não é um cofrinho. Ative o modo pool antes de adicionar um reforço dos pais"
+    },
+    "wish_match_not_open": {
+      "message": "Não é possível juntar pontos para “{name}”, então não dá para definir um reforço"
+    },
+    "wish_match_already_paid": {
+      "message": "O reforço de “{name}” já foi pago ({points}) e não pode ser alterado"
+    },
+    "wish_match_mark_passed": {
+      "message": "“{name}” já tem {saved} e chegou à marca de {mark}. Escolha uma marca mais alta"
     },
     "wish_claim_missing": {
       "message": "Desejo ou criança não encontrados para o pedido {claim_id}"
@@ -3352,6 +3515,18 @@
     "vacation_periods_bad_dates": {
       "message": "cada período de férias precisa de datas de início e fim válidas (AAAA-MM-DD)"
     },
+    "school_holidays_too_many": {
+      "message": "férias escolares demais (máx. {max})"
+    },
+    "school_holidays_bad_dates": {
+      "message": "cada período de férias escolares precisa de datas de início e fim válidas (AAAA-MM-DD)"
+    },
+    "chore_term_time_only": {
+      "message": "“{name}” é só para o período de aulas, e hoje são férias escolares"
+    },
+    "chore_holidays_only": {
+      "message": "“{name}” é só para as férias escolares, e hoje é período de aulas"
+    },
     "template_apply_empty": {
       "message": "Não é possível aplicar um modelo sem tarefas"
     },
@@ -3471,6 +3646,15 @@
     },
     "allowance_not_enough_points": {
       "message": "{name} só tem {points} {points_name} para pagar."
+    },
+    "money_ledger_not_enabled": {
+      "message": "O registro de dinheiro está desativado."
+    },
+    "money_amount_invalid": {
+      "message": "Digite um valor acima de zero com no máximo duas casas decimais."
+    },
+    "money_date_future": {
+      "message": "A data não pode estar no futuro."
     },
     "appeals_off": {
       "message": "Os recursos estão desativados."

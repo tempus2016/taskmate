@@ -53,6 +53,7 @@ ENGLISH_NAMES: dict[str, dict[str, str]] = {
     },
     "binary_sensor": {
         "has_pending_approvals": "Has Pending Approvals",
+        "school_holiday": "TaskMate School Holiday",
     },
     "button": {
         "complete_chore": "{child}: Complete {chore}",

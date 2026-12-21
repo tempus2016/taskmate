@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING
 from homeassistant.util import dt as dt_util
 
 from . import notify_strings, photos
+from .coord_give_jar import GIVE_REASON_PREFIX
 from .errors import TaskMateError
 from .models import Bonus, Child, Penalty, PointsTransaction, generate_id
 
@@ -323,6 +324,8 @@ class PointsMixin:
                 and d.isoformat() not in frozen
                 and not self.is_birthday_day_off(child, d)
                 and not (child is not None and self.is_child_day_off(child.id, d))
+                and not (child is not None and self.is_sick_day(child.id, d))
+                and not (child is not None and self.is_training_try_day(child.id, d))
             ):
                 missed.append(d)
             d += timedelta(days=1)
@@ -348,6 +351,8 @@ class PointsMixin:
                 not self.is_vacation_day(d)
                 and not self.is_birthday_day_off(child, d)
                 and not self.is_child_day_off(child.id, d)
+                and not self.is_sick_day(child.id, d)
+                and not self.is_training_try_day(child.id, d)
             ):
                 return False
             d += timedelta(days=1)
@@ -668,6 +673,10 @@ class PointsMixin:
         "Wish refund",
         "Wish pledge",
         "Wish redeemed",
+        # Parent match: a zero-point row for a top-up paid into a wish or a
+        # jar. There is nothing in a balance to reverse.
+        "Wish match",
+        "Pool match",
         # Each of these is the consequence of something else — a draw, a
         # payout ledger, a chore, a quest step, a decision — and has its own
         # way back (or none). The panel and the activity card carry the same
@@ -683,6 +692,9 @@ class PointsMixin:
         "Weekly goal reached",
         "Weekly goal reversed",
         "All times done",
+        # Its completion owns it: undo or reject that instead.
+        "Early-bird bonus",
+        "Green bonus",
         "Appeal:",
         "Sibling check:",
         "Surprise bonus",
@@ -695,8 +707,8 @@ class PointsMixin:
     async def async_undo_transaction(self, transaction_id: str) -> None:
         """Reverse a discrete points transaction (the inverse of an admin action).
 
-        Reversible: penalties, bonuses, manual add/remove adjustments, and gifts
-        (both legs, via ``link_id``). Refused: derived/automatic transactions
+        Reversible: penalties, bonuses, manual add/remove adjustments, gifts
+        (both legs, via ``link_id``) and give-jar gifts not yet donated. Refused: derived/automatic transactions
         (see ``_UNDO_DENY_PREFIXES``) — reversing them alone would desync state.
         """
         txns = self.storage.get_points_transactions()
@@ -707,6 +719,12 @@ class PointsMixin:
 
         if reason.startswith(self._UNDO_DENY_PREFIXES):
             raise TaskMateError("undo_not_undoable")
+
+        # Give jar: the points go back to the child and come off the cause,
+        # unless the cause has since been marked as donated.
+        if reason.startswith(GIVE_REASON_PREFIX):
+            await self._async_undo_give(target)
+            return
 
         # Gifts move spendable balance between two children — reverse every leg
         # sharing the gift's link_id (neither child's earned/penalty totals

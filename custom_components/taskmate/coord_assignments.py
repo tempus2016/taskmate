@@ -184,6 +184,12 @@ class AssignmentsMixin:
                 visibility.add(chore.visibility_entity)
             if getattr(chore, "weather_entity", ""):
                 visibility.add(chore.weather_entity)
+        # School terms: a holiday starting or ending on the chosen calendar
+        # changes which chores show, like any other visibility entity.
+        school_calendar = getattr(self, "school_calendar_entity", lambda: "")()
+        if school_calendar:
+            visibility.add(school_calendar)
+        self._tracked_school_calendar = school_calendar
         self._tracked_visibility_entities = visibility
 
         # A child's photo is read from their picture entity, so a photo changed
@@ -193,6 +199,10 @@ class AssignmentsMixin:
         self._tracked_picture_entities = {
             entity for c in self.storage.get_children() if (entity := (getattr(c, "picture_entity", "") or "").strip())
         }
+
+        # Green bonus: the one family-wide source, when one is chosen.
+        if hasattr(self, "_refresh_green_tracking"):
+            self._refresh_green_tracking()
 
     @callback
     def _availability_state_changed(self, event: Any) -> None:
@@ -210,10 +220,18 @@ class AssignmentsMixin:
         if entity_id in getattr(self, "_tracked_picture_entities", set()):
             self._picture_entity_changed(data)
 
+        # Green bonus: the cards' "green now" flag, republished only on a flip.
+        if entity_id == getattr(self, "_green_tracked_entity", ""):
+            self._green_state_changed(data)
+
         is_availability = entity_id in getattr(self, "_tracked_availability_entities", set())
         is_visibility = entity_id in getattr(self, "_tracked_visibility_entities", set())
         if not (is_availability or is_visibility):
             return
+
+        # School terms: read the calendar again on the next minutely tick.
+        if entity_id == getattr(self, "_tracked_school_calendar", ""):
+            self.school_calendar_changed()
 
         # The data snapshot is reused while storage.data_version is unchanged,
         # so without this the chores/availability sensors would keep serving

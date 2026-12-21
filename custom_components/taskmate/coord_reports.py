@@ -17,6 +17,7 @@ from typing import Any
 from homeassistant.util import dt as dt_util
 
 from .const import recurrence_period_days
+from .coord_school_terms import chore_term_mode, term_hidden
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -46,6 +47,26 @@ ECONOMY_RECENT_WEEKS = 4
 ECONOMY_RATIO = 1.5
 ECONOMY_MIN_EARNED = 50
 ECONOMY_CANDIDATES = 3
+
+# Load balancer (Fairness suggestions): the week ahead in estimated minutes.
+# A child's fair share is weighted by stage, so a five-year-old isn't measured
+# against a teenager's load; a child with no stage set (and a grown-up) counts
+# as a full share. A child more than LOAD_GAP_FLAG percent off their own fair
+# share is flagged, and up to LOAD_MAX_SUGGESTIONS single-chore moves offered.
+LOAD_WINDOW_DAYS = 7
+LOAD_GAP_FLAG = 20.0
+LOAD_MAX_SUGGESTIONS = 3
+LOAD_STAGE_WEIGHTS = {"3_5": 0.4, "6_8": 0.6, "9_12": 0.8, "13_plus": 1.0}
+_GUEST_ARCHIVED = "__guest_archived__"
+
+
+def _load_gaps(minutes: dict[str, float], weights: dict[str, float]) -> tuple[dict[str, float], dict[str, float]]:
+    """({child: fair minutes}, {child: percent over (+) or under (-) that share})."""
+    total = sum(minutes.values())
+    weight_sum = sum(weights.values())
+    fair = {cid: (total * w / weight_sum if weight_sum else 0.0) for cid, w in weights.items()}
+    gaps = {cid: ((minutes[cid] - fair[cid]) / fair[cid] * 100 if fair[cid] else 0.0) for cid in weights}
+    return fair, gaps
 
 
 class ReportsMixin:
@@ -89,13 +110,17 @@ class ReportsMixin:
                 out.append(comp)
         return out
 
-    def fairness_report(self, days: int | None = None) -> dict[str, Any]:
+    def fairness_report(self, days: int | None = None, *, suggestions: bool = False) -> dict[str, Any]:
         """Who is actually doing the work, and is it evenly split?
 
         Reports both a chore count and a points total because they can
         disagree: one child doing three quick jobs and another doing one hard
         one is balanced by points and lopsided by count. Showing both lets the
         parent decide which they meant.
+
+        ``suggestions`` adds ``load``: the week ahead in estimated minutes and
+        the moves that would even it out (see ``load_balance``). It is only
+        worked out when asked for; without it the report is unchanged.
         """
         start, end, span = self._report_window(days)
         children = self.storage.get_children()
@@ -165,7 +190,9 @@ class ReportsMixin:
             )
 
         rows.sort(key=lambda r: (-r["completions"], r["name"]))
+        extra = {"load": self.load_balance()} if suggestions else {}
         return {
+            **extra,
             "days": span,
             "start": start.isoformat(),
             "end": end.isoformat(),
@@ -178,6 +205,154 @@ class ReportsMixin:
             "children": rows,
             "balanced": all(r["status"] in ("balanced", "idle") for r in rows),
         }
+
+    # ── Load balancer (Fairness suggestions) ─────────────────────────────
+
+    def load_balance(self) -> dict[str, Any]:
+        """The next seven days in estimated minutes, and moves to even it out.
+
+        Pure: nothing is written. A suggestion only names the chore and the
+        ``assigned_to`` it would have; the panel applies it through the normal
+        chore update, so nothing moves on its own.
+
+        Only chores with an estimate count. A chore everyone assigned does is
+        each child's in full; a first-come chore is shared across its pool; a
+        rotating chore goes to whoever the rotation picks each day. Only the
+        first kind, with named children, is ever suggested for a move: a
+        rotation already shares itself out, and a chore left to "everyone" has
+        nobody to move it from.
+        """
+        today = dt_util.as_local(dt_util.now()).date()
+        end = today + timedelta(days=LOAD_WINDOW_DAYS - 1)
+        # The same profiles the report above lists, minus guests whose stay
+        # has ended: they are not here to take a chore.
+        children = [c for c in self.storage.get_children() if getattr(c, "availability_entity", "") != _GUEST_ARCHIVED]
+        by_id = {c.id: c for c in children}
+        weights = {c.id: LOAD_STAGE_WEIGHTS.get(getattr(c, "age_group", "") or "", 1.0) for c in children}
+        minutes: dict[str, float] = dict.fromkeys(by_id, 0.0)
+        chores = [
+            c
+            for c in self.storage.get_chores()
+            if getattr(c, "enabled", True) and int(getattr(c, "estimated_minutes", 0) or 0) > 0
+        ]
+        # chore id -> how many days it comes up, for the chores that could move.
+        movable: dict[str, int] = {}
+
+        for offset in range(LOAD_WINDOW_DAYS):
+            day = today + timedelta(days=offset)
+            daily_assignments = self._compute_daily_assignments(day)
+            for chore in chores:
+                if not self._chore_falls_on(chore, day):
+                    continue
+                per_day = self._load_minutes_per_day(chore)
+                mode = getattr(chore, "assignment_mode", "everyone")
+                assigned = [cid for cid in (getattr(chore, "assigned_to", []) or []) if cid in by_id]
+                if mode == "unassigned":
+                    continue
+                if mode in ("everyone", "first_come"):
+                    pool = assigned or ([] if getattr(chore, "assigned_to", None) else list(by_id))
+                    if not pool:
+                        continue
+                    share = per_day if mode == "everyone" else per_day / len(pool)
+                    for cid in pool:
+                        minutes[cid] += share
+                    if mode == "everyone" and assigned and not int(getattr(chore, "team_size", 0) or 0):
+                        movable[chore.id] = movable.get(chore.id, 0) + 1
+                else:
+                    cid = daily_assignments.get(chore.id, "")
+                    if cid in minutes:
+                        minutes[cid] += per_day
+
+        fair, gaps = _load_gaps(minutes, weights)
+        gap = max((abs(g) for g in gaps.values()), default=0.0)
+        flagged = gap > LOAD_GAP_FLAG
+
+        rows = []
+        for child in children:
+            delta = gaps[child.id]
+            rows.append(
+                {
+                    "id": child.id,
+                    "name": child.name,
+                    "minutes": round(minutes[child.id]),
+                    "fair_minutes": round(fair[child.id]),
+                    "gap": round(delta),
+                    "status": "over" if delta > LOAD_GAP_FLAG else "under" if delta < -LOAD_GAP_FLAG else "balanced",
+                }
+            )
+        rows.sort(key=lambda r: (-r["minutes"], r["name"]))
+
+        moves: list[dict[str, Any]] = []
+        if flagged:
+            for chore in chores:
+                occurrences = movable.get(chore.id, 0)
+                if not occurrences:
+                    continue
+                best = self._load_best_move(chore, occurrences, by_id, minutes, weights, gaps, gap)
+                if best is not None:
+                    moves.append(best)
+            moves.sort(key=lambda m: (m["gap_after"], m["chore_name"]))
+
+        return {
+            "days": LOAD_WINDOW_DAYS,
+            "start": today.isoformat(),
+            "end": end.isoformat(),
+            "threshold": LOAD_GAP_FLAG,
+            "total_minutes": round(sum(minutes.values())),
+            "weighted": len(set(weights.values())) > 1,
+            "gap": round(gap),
+            "flagged": flagged,
+            "children": rows,
+            "suggestions": moves[:LOAD_MAX_SUGGESTIONS],
+        }
+
+    @staticmethod
+    def _load_minutes_per_day(chore) -> int:
+        """A chore's estimate for one day: a chore done twice a day counts twice."""
+        return int(getattr(chore, "estimated_minutes", 0) or 0) * max(1, len(getattr(chore, "times", None) or []))
+
+    def _load_best_move(self, chore, occurrences, by_id, minutes, weights, gaps, gap) -> dict[str, Any] | None:
+        """The one move of ``chore`` that narrows the gap most, or None.
+
+        From a child over their fair share to one under it who isn't already on
+        the chore, and never to a child it is marked "Later" (not yet) for.
+        """
+        assigned = list(getattr(chore, "assigned_to", []) or [])
+        moved = self._load_minutes_per_day(chore) * occurrences
+        best: dict[str, Any] | None = None
+        for src in assigned:
+            if src not in by_id or gaps[src] <= 0:
+                continue
+            for dst, target in by_id.items():
+                if dst in assigned or gaps[dst] >= 0:
+                    continue
+                if (getattr(target, "chore_stage", None) or {}).get(chore.id) == "later":
+                    continue
+                trial = dict(minutes)
+                trial[src] -= moved
+                trial[dst] += moved
+                after = max(abs(g) for g in _load_gaps(trial, weights)[1].values())
+                # Must be a real improvement, not a rounding wobble.
+                if round(after) >= round(gap):
+                    continue
+                if best is None or after < best["_after"]:
+                    best = {
+                        "chore_id": chore.id,
+                        "chore_name": chore.name,
+                        "from_id": src,
+                        "from_name": by_id[src].name,
+                        "to_id": dst,
+                        "to_name": target.name,
+                        "minutes": self._load_minutes_per_day(chore),
+                        "occurrences": occurrences,
+                        "gap_before": round(gap),
+                        "gap_after": round(after),
+                        "assigned_to": [dst if cid == src else cid for cid in assigned],
+                        "_after": after,
+                    }
+        if best is not None:
+            best.pop("_after")
+        return best
 
     # ── Friction (#680) ──────────────────────────────────────────────────
 
@@ -193,6 +368,12 @@ class ReportsMixin:
 
         if mode == "one_shot":
             return 1
+
+        # School terms: only the days the chore's "When" leaves it on count.
+        days = [start + timedelta(days=i) for i in range(span)]
+        if chore_term_mode(chore):
+            days = [d for d in days if not term_hidden(self, chore, d)]
+            span = len(days)
 
         # Calendar moves/removals (#977): every entry took an occurrence off its
         # original day, and a move put one back on its new day.
@@ -223,7 +404,7 @@ class ReportsMixin:
         targets = {wanted[d] for d in due_days if d in wanted}
         if not targets:
             return max(0, span + shift)
-        return max(0, sum(1 for i in range(span) if (start + timedelta(days=i)).weekday() in targets) + shift)
+        return max(0, sum(1 for d in days if d.weekday() in targets) + shift)
 
     def friction_report(self, days: int | None = None) -> dict[str, Any]:
         """Which chores are not working, and what to do about them.
@@ -349,7 +530,10 @@ class ReportsMixin:
         Schedule only. Entity-driven gates (weather, visibility, availability)
         are current-state facts that can't be known for a future date, so the
         projection is explicitly "what the calendar says", not a promise.
+        School terms are dates, so they are known and do count.
         """
+        if term_hidden(self, chore, day):
+            return False
         mode = getattr(chore, "schedule_mode", "specific_days")
         if mode == "one_shot":
             created = getattr(chore, "created_date", "")

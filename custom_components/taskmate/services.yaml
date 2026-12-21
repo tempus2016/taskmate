@@ -64,6 +64,12 @@ complete_chore:
       required: false
       selector:
         text:
+    handover_note:
+      name: Handover note
+      description: A short note from the child for whoever has the chore next, up to 140 characters of plain text. Only used on a rotating or first-come chore with handover notes switched on.
+      required: false
+      selector:
+        text:
 
 complete_bonus_subtask:
   name: Complete Bonus Sub-task
@@ -182,6 +188,17 @@ postpone_mandatory_chore:
       selector:
         text:
 
+clear_handover_note:
+  name: Clear Handover Note
+  description: Remove the note a child left on a chore for whoever has it next. Parents only.
+  fields:
+    chore_id:
+      name: Chore ID
+      description: The ID of the chore whose note to remove
+      required: true
+      selector:
+        text:
+
 dismiss_mandatory_chore:
   name: Dismiss Mandatory Chore
   description: Clear a missed mandatory chore review item with no penalty.
@@ -255,6 +272,56 @@ record_allowance_payout:
           min: 1
           max: 100000
           mode: box
+
+record_money_entry:
+  name: Record Money Entry
+  description: "Real-money ledger: record money handed to a child, or add to or take off what they are owed. Money only: points do not change. Admin only, and the ledger must be switched on."
+  fields:
+    child_id:
+      name: Child ID
+      description: The ID of the child the money is for.
+      required: true
+      selector:
+        text:
+    type:
+      name: Type
+      description: paid (money handed over), add (owe more) or subtract (owe less).
+      required: true
+      selector:
+        select:
+          options:
+            - paid
+            - add
+            - subtract
+    amount:
+      name: Amount
+      description: How much, in your currency, with at most two decimal places. Always above zero.
+      required: true
+      example: "7.50"
+      selector:
+        text:
+    method:
+      name: Method
+      description: "How it was paid: cash, bank or other. Only used with paid."
+      required: false
+      selector:
+        select:
+          options:
+            - cash
+            - bank
+            - other
+    note:
+      name: Note
+      description: A short note to keep with the entry.
+      required: false
+      selector:
+        text:
+    date:
+      name: Date
+      description: The day it happened. Leave it out for today.
+      required: false
+      selector:
+        date:
 
 gift_points:
   name: Gift Points
@@ -2336,6 +2403,35 @@ remove_wish_pledge:
       selector:
         text:
 
+set_wish_match:
+  name: Set Wish Match
+  description: "Promise a one-off top-up on a wish: when it first reaches the mark, the points are added to the wish. The target does not change."
+  fields:
+    wish_id:
+      name: Wish ID
+      description: The ID of the wish
+      required: true
+      selector:
+        text:
+    match_percent:
+      name: Mark (%)
+      description: Share of the target the wish must reach, 1 to 99. Use 0 with 0 points to remove the match.
+      required: true
+      selector:
+        number:
+          min: 0
+          max: 99
+          mode: box
+    match_points:
+      name: Points to add
+      description: Points the parents add to the wish when it reaches the mark
+      required: true
+      selector:
+        number:
+          min: 0
+          max: 100000
+          mode: box
+
 remove_wish:
   name: Remove Wish
   description: Delete a wish. Saved points go back to the child and pledges are voided.
@@ -2802,6 +2898,32 @@ draw_raffle:
       selector:
         text:
 
+give_points:
+  name: Give points
+  description: A child moves points from their balance into one of the family's give jar causes. Given points do not come back.
+  fields:
+    child_id:
+      name: Child ID
+      description: The child giving
+      required: true
+      selector:
+        text:
+    cause_id:
+      name: Cause ID
+      description: The cause to give to
+      required: true
+      selector:
+        text:
+    points:
+      name: Points
+      description: How many points to give
+      required: true
+      selector:
+        number:
+          min: 1
+          max: 10000
+          mode: box
+
 reset_family_goal:
   name: Reset family goal
   description: Start the family goal again at 0. Only points earned from now on count; the children's point balances don't change.
@@ -2904,6 +3026,40 @@ show_pet:
           min: 0
           max: 11
           mode: box
+
+export_csv:
+  name: Export CSV
+  description: "Write points history, chore completions or allowance payouts to a CSV file in the taskmate_exports folder of your Home Assistant config folder, and return the file's path. Admin only."
+  fields:
+    kind:
+      name: What
+      description: "Which file: transactions (points history), completions (chore completions) or payouts (allowance payouts). ledger is the real-money ledger."
+      required: true
+      selector:
+        select:
+          options:
+            - transactions
+            - completions
+            - payouts
+            - ledger
+    start_date:
+      name: From
+      description: First day to include. Leave it out for no start limit.
+      required: false
+      selector:
+        date:
+    end_date:
+      name: To
+      description: Last day to include. Leave it out for no end limit.
+      required: false
+      selector:
+        date:
+    child_id:
+      name: Child ID
+      description: Only this child's rows. Leave it out for everyone.
+      required: false
+      selector:
+        text:
 
 rate_reward:
   name: Rate a reward

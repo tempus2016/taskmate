@@ -266,6 +266,10 @@
         "completed_date": {
           "name": "Yapıldığı gün",
           "description": "Yapılmış ama işaretlenmemiş bir işi önceki bir güne kaydet (en fazla 7 gün geriye, bugün değil). Yalnızca ebeveynler; hemen onaylanır. O günün günlük limiti yine geçerlidir."
+        },
+        "handover_note": {
+          "name": "Devir notu",
+          "description": "Çocuğun, görevi bir sonraki yapacak kişiye bıraktığı kısa not; en fazla 140 karakter düz metin. Yalnızca devir notları açık olan dönüşümlü veya ilk gelen alır görevlerinde kullanılır."
         }
       }
     },
@@ -1359,6 +1363,16 @@
         }
       }
     },
+    "clear_handover_note": {
+      "name": "Devir notunu kaldır",
+      "description": "Bir çocuğun, görevi bir sonraki yapacak kişi için bıraktığı notu kaldırır. Yalnızca ebeveynler.",
+      "fields": {
+        "chore_id": {
+          "name": "Görev kimliği",
+          "description": "Notu kaldırılacak görevin kimliği"
+        }
+      }
+    },
     "gift_points": {
       "name": "Puan Hediye Et",
       "description": "Harcanabilir puanları bir çocuktan diğerine aktar (ebeveyn denetiminde).",
@@ -1456,6 +1470,36 @@
         "points": {
           "name": "Puan",
           "description": "Paraya çevrilip düşülecek puan"
+        }
+      }
+    },
+    "record_money_entry": {
+      "name": "Para kaydı ekle",
+      "description": "Gerçek para defteri: bir çocuğa verilen parayı kaydeder veya ona borçlu olunan tutarı artırır ya da azaltır. Yalnızca para: puanlar değişmez. Yalnızca yöneticiler; defter açık olmalıdır.",
+      "fields": {
+        "child_id": {
+          "name": "Çocuk kimliği",
+          "description": "Paranın ilgili olduğu çocuğun kimliği"
+        },
+        "type": {
+          "name": "Tür",
+          "description": "paid (para verildi), add (borç artar) veya subtract (borç azalır)."
+        },
+        "amount": {
+          "name": "Tutar",
+          "description": "Kendi para biriminde, en fazla iki ondalık basamaklı tutar. Her zaman sıfırdan büyük."
+        },
+        "method": {
+          "name": "Yöntem",
+          "description": "Nasıl ödendi: cash, bank veya other. Yalnızca paid ile kullanılır."
+        },
+        "note": {
+          "name": "Not",
+          "description": "Kayıtla birlikte saklanan kısa bir not."
+        },
+        "date": {
+          "name": "Tarih",
+          "description": "Gerçekleştiği gün. Bugün için boş bırak."
         }
       }
     },
@@ -1610,6 +1654,24 @@
         "pledge_id": {
           "name": "Katkı sözü kimliği",
           "description": "Kaldırılacak katkı sözünün kimliği"
+        }
+      }
+    },
+    "set_wish_match": {
+      "name": "Dileğe Katkı Ayarla",
+      "description": "Bir dilek için tek seferlik katkı sözü verin: dilek eşiğe ilk kez ulaştığında puanlar dileğe eklenir. Hedef değişmez.",
+      "fields": {
+        "wish_id": {
+          "name": "Dilek kimliği",
+          "description": "Dileğin kimliği"
+        },
+        "match_percent": {
+          "name": "Eşik (%)",
+          "description": "Dileğin ulaşması gereken hedef oranı, 1 ile 99 arası. Katkıyı kaldırmak için 0 ve 0 puan girin."
+        },
+        "match_points": {
+          "name": "Eklenecek puan",
+          "description": "Dilek eşiğe ulaştığında ebeveynlerin dileğe eklediği puan"
         }
       }
     },
@@ -1815,6 +1877,24 @@
         }
       }
     },
+    "give_points": {
+      "name": "Puan bağışla",
+      "description": "Bir çocuk kendi bakiyesinden ailenin bağış kavanozundaki amaçlardan birine puan aktarır. Bağışlanan puanlar geri gelmez.",
+      "fields": {
+        "child_id": {
+          "name": "Çocuk kimliği",
+          "description": "Bağış yapan çocuk"
+        },
+        "cause_id": {
+          "name": "Amaç kimliği",
+          "description": "Bağış yapılacak amaç"
+        },
+        "points": {
+          "name": "Puan",
+          "description": "Kaç puan bağışlanacağı"
+        }
+      }
+    },
     "reset_family_goal": {
       "name": "Aile hedefini sıfırla",
       "description": "Aile hedefini 0'dan yeniden başlatır. Yalnızca şu andan itibaren kazanılan puanlar sayılır; çocukların puan bakiyeleri değişmez."
@@ -1884,6 +1964,28 @@
         "family_index": {
           "name": "Aile hayvanı",
           "description": "Evcil hayvan ailesindeki yeri, 0'dan sayılır. Boş bırakılırsa büyüyen hayvan gösterilir."
+        }
+      }
+    },
+    "export_csv": {
+      "name": "CSV dışa aktar",
+      "description": "Puan geçmişini, tamamlanan görevleri veya harçlık ödemelerini Home Assistant yapılandırma klasöründeki taskmate_exports klasörüne CSV dosyası olarak yazar ve dosyanın yolunu döndürür. Yalnızca yöneticiler.",
+      "fields": {
+        "kind": {
+          "name": "Ne",
+          "description": "Hangi dosya: transactions (puan geçmişi), completions (tamamlanan görevler) veya payouts (harçlık ödemeleri). ledger, gerçek para defteridir."
+        },
+        "start_date": {
+          "name": "Başlangıç tarihi",
+          "description": "Dahil edilecek ilk gün. Başlangıç sınırı olmaması için boş bırak."
+        },
+        "end_date": {
+          "name": "Bitiş tarihi",
+          "description": "Dahil edilecek son gün. Bitiş sınırı olmaması için boş bırak."
+        },
+        "child_id": {
+          "name": "Çocuk kimliği",
+          "description": "Yalnızca bu çocuğun satırları. Herkes için boş bırak."
         }
       }
     },
@@ -2317,6 +2419,7 @@
               "chore_auto_approved": "Görev otomatik onaylandı",
               "penalty_redeemed": "Ceza geri kazanıldı",
               "raffle_won": "Çekiliş kazanıldı",
+              "points_given": "Puan bağışlandı",
               "pet_evolved": "Evcil hayvan büyüdü",
               "pet_item_bought": "Evcil hayvan eşyası alındı",
               "reward_delivered": "Ödül teslim edildi",
@@ -2359,6 +2462,9 @@
     "binary_sensor": {
       "has_pending_approvals": {
         "name": "Bekleyen Onay Var"
+      },
+      "school_holiday": {
+        "name": "TaskMate Okul Tatili"
       }
     },
     "button": {
@@ -2422,6 +2528,9 @@
     "child_not_found": {
       "message": "Çocuk bulunamadı: {child_id}"
     },
+    "export_range_invalid": {
+      "message": "Başlangıç tarihi bitiş tarihinden sonra."
+    },
     "chore_not_found": {
       "message": "Görev bulunamadı: {chore_id}"
     },
@@ -2466,6 +2575,9 @@
     },
     "chore_steps_none": {
       "message": "“{name}” görevinin adımı yok."
+    },
+    "chore_training_off": {
+      "message": "“{name}” görevi için öğrenme modu kapalı."
     },
     "chore_step_not_found": {
       "message": "“{name}” görevinde {step_id} adımı bulunamadı."
@@ -2676,6 +2788,36 @@
     },
     "gift_not_enough_points": {
       "message": "Yeterli puan yok: {child} için {points} var, hediye {gift}"
+    },
+    "give_jar_off": {
+      "message": "Bağış kavanozu kapalı."
+    },
+    "give_cause_not_found": {
+      "message": "Bu bağış amacı bulunamadı."
+    },
+    "give_amount_positive": {
+      "message": "En az 1 puan bağışla."
+    },
+    "give_amount_max": {
+      "message": "Bir seferde en fazla {max} puan bağışlayabilirsin."
+    },
+    "give_not_enough_points": {
+      "message": "Yeterli puan yok: {child} en fazla {points} bağışlayabilir, {give} değil."
+    },
+    "give_cause_name_required": {
+      "message": "Amaca bir ad ver."
+    },
+    "give_cause_limit": {
+      "message": "En fazla {max} amaç olabilir."
+    },
+    "give_cause_has_points": {
+      "message": "{name} içinde hâlâ puan var. Önce bağışlandı olarak işaretle."
+    },
+    "give_nothing_to_donate": {
+      "message": "{name} içinde henüz bağışlanacak puan yok."
+    },
+    "give_undo_donated": {
+      "message": "Bu bağış zaten teslim edildi, bu yüzden geri alınamaz."
     },
     "reward_jackpot_pool_short": {
       "message": "“{name}” ortak bir büyük ikramiye ve havuzu dolu değil. Gereken {cost}, biriken {saved}"
@@ -2934,6 +3076,27 @@
     },
     "wish_pledge_not_found": {
       "message": "Katkı sözü bulunamadı"
+    },
+    "match_incomplete": {
+      "message": "Ebeveyn katkısı için hem bir eşik hem de bir puan sayısı gerekir"
+    },
+    "match_too_big": {
+      "message": "{mark} eşiğinde {points} katkı, “{name}” için gereken {target} puanı aşar. Katkıyı ya da eşiği düşürün"
+    },
+    "reward_match_not_jackpot": {
+      "message": "“{name}” ortak bir büyük ikramiye. Ebeveyn katkısı yalnızca bir çocuğun kendi kumbarasında çalışır"
+    },
+    "reward_match_needs_pool": {
+      "message": "“{name}” bir kumbara değil. Ebeveyn katkısı eklemeden önce havuz modunu açın"
+    },
+    "wish_match_not_open": {
+      "message": "“{name}” biriktirmeye açık değil, bu yüzden katkı ayarlanamaz"
+    },
+    "wish_match_already_paid": {
+      "message": "“{name}” için katkı zaten ödendi ({points}) ve değiştirilemez"
+    },
+    "wish_match_mark_passed": {
+      "message": "“{name}” içinde zaten {saved} var ve {mark} eşiğine ulaşıldı. Daha yüksek bir eşik seçin"
     },
     "wish_claim_missing": {
       "message": "Talep için dilek veya çocuk bulunamadı: {claim_id}"
@@ -3352,6 +3515,18 @@
     "vacation_periods_bad_dates": {
       "message": "her tatil döneminin geçerli başlangıç ve bitiş tarihi olmalı (YYYY-MM-DD)"
     },
+    "school_holidays_too_many": {
+      "message": "çok fazla okul tatili (en fazla {max})"
+    },
+    "school_holidays_bad_dates": {
+      "message": "her okul tatili için geçerli başlangıç ve bitiş tarihleri gerekir (YYYY-AA-GG)"
+    },
+    "chore_term_time_only": {
+      "message": "“{name}” yalnızca okul dönemi içindir ve bugün okul tatili"
+    },
+    "chore_holidays_only": {
+      "message": "“{name}” yalnızca okul tatilleri içindir ve bugün okul dönemi"
+    },
     "template_apply_empty": {
       "message": "Görevi olmayan şablon uygulanamaz"
     },
@@ -3471,6 +3646,15 @@
     },
     "allowance_not_enough_points": {
       "message": "{name} için ödenecek yalnızca {points} {points_name} var."
+    },
+    "money_ledger_not_enabled": {
+      "message": "Para defteri kapalı."
+    },
+    "money_amount_invalid": {
+      "message": "Sıfırdan büyük, en fazla iki ondalık basamaklı bir tutar gir."
+    },
+    "money_date_future": {
+      "message": "Tarih gelecekte olamaz."
     },
     "appeals_off": {
       "message": "İtirazlar kapalı."

@@ -266,6 +266,10 @@
         "completed_date": {
           "name": "한 날짜",
           "description": "했지만 체크하지 않은 이전 날(오늘 제외 최대 7일 전)의 할 일을 기록해요. 부모 전용이고 바로 승인돼요. 그날의 하루 횟수 제한은 그대로 적용돼요."
+        },
+        "handover_note": {
+          "name": "인계 메모",
+          "description": "다음에 집안일을 맡는 사람에게 아이가 남기는 짧은 메모로, 일반 텍스트 140자까지예요. 인계 메모를 켠 순환 또는 선착순 집안일에서만 쓰여요."
         }
       }
     },
@@ -1359,6 +1363,16 @@
         }
       }
     },
+    "clear_handover_note": {
+      "name": "인계 메모 삭제",
+      "description": "아이가 다음 사람을 위해 집안일에 남긴 메모를 삭제해요. 부모만 가능해요.",
+      "fields": {
+        "chore_id": {
+          "name": "집안일 ID",
+          "description": "메모를 삭제할 집안일의 ID"
+        }
+      }
+    },
     "gift_points": {
       "name": "포인트 선물",
       "description": "한 아이의 사용 가능 포인트를 다른 아이에게 옮겨요 (부모 관리).",
@@ -1456,6 +1470,36 @@
         "points": {
           "name": "포인트",
           "description": "현금으로 바꿔서 뺄 포인트"
+        }
+      }
+    },
+    "record_money_entry": {
+      "name": "돈 기록 추가",
+      "description": "실제 돈 장부: 아이에게 건넨 돈을 기록하거나, 줘야 할 돈을 늘리거나 줄여요. 돈만 다루며 포인트는 바뀌지 않아요. 관리자 전용이며 장부가 켜져 있어야 해요.",
+      "fields": {
+        "child_id": {
+          "name": "아이 ID",
+          "description": "돈을 받을 아이의 ID"
+        },
+        "type": {
+          "name": "종류",
+          "description": "paid(돈을 건넴), add(줄 돈 늘리기), subtract(줄 돈 줄이기)."
+        },
+        "amount": {
+          "name": "금액",
+          "description": "사용하는 통화 기준 금액. 소수점 둘째 자리까지, 항상 0보다 커야 해요."
+        },
+        "method": {
+          "name": "방법",
+          "description": "건넨 방법: cash, bank, other. paid 에서만 사용해요."
+        },
+        "note": {
+          "name": "메모",
+          "description": "기록과 함께 남길 짧은 메모."
+        },
+        "date": {
+          "name": "날짜",
+          "description": "실제로 일어난 날. 비워 두면 오늘이에요."
         }
       }
     },
@@ -1610,6 +1654,24 @@
         "pledge_id": {
           "name": "기부 ID",
           "description": "삭제할 기부의 ID"
+        }
+      }
+    },
+    "set_wish_match": {
+      "name": "소원에 보탬 정하기",
+      "description": "소원에 한 번만 주는 보탬을 약속해요. 처음으로 기준에 닿으면 포인트가 소원에 더해져요. 목표는 바뀌지 않아요.",
+      "fields": {
+        "wish_id": {
+          "name": "소원 ID",
+          "description": "소원의 ID"
+        },
+        "match_percent": {
+          "name": "기준 (%)",
+          "description": "소원이 닿아야 하는 목표의 비율, 1~99. 0과 0포인트를 넣으면 보탬이 없어져요."
+        },
+        "match_points": {
+          "name": "더할 포인트",
+          "description": "소원이 기준에 닿았을 때 부모님이 소원에 더하는 포인트"
         }
       }
     },
@@ -1815,6 +1877,24 @@
         }
       }
     },
+    "give_points": {
+      "name": "포인트 나누기",
+      "description": "아이가 자기 잔액의 포인트를 가족 나눔 저금통의 나눔 대상으로 옮겨요. 나눈 포인트는 돌아오지 않아요.",
+      "fields": {
+        "child_id": {
+          "name": "아이 ID",
+          "description": "나눔을 하는 아이"
+        },
+        "cause_id": {
+          "name": "나눔 대상 ID",
+          "description": "포인트를 나눌 대상"
+        },
+        "points": {
+          "name": "포인트",
+          "description": "나눌 포인트 수"
+        }
+      }
+    },
     "reset_family_goal": {
       "name": "가족 목표 초기화",
       "description": "가족 목표를 0부터 다시 시작해요. 지금부터 얻은 포인트만 세고, 아이들의 포인트 잔액은 바뀌지 않아요."
@@ -1884,6 +1964,28 @@
         "family_index": {
           "name": "가족 펫",
           "description": "펫 가족에서의 위치(0부터). 비우면 자라는 펫을 보여줍니다."
+        }
+      }
+    },
+    "export_csv": {
+      "name": "CSV 내보내기",
+      "description": "포인트 내역, 집안일 완료 기록, 용돈 지급 내역을 Home Assistant 설정 폴더의 taskmate_exports 폴더에 CSV 파일로 저장하고 파일 경로를 돌려줘요. 관리자 전용.",
+      "fields": {
+        "kind": {
+          "name": "내보낼 내용",
+          "description": "내보낼 파일: transactions(포인트 내역), completions(집안일 완료 기록), payouts(용돈 지급 내역). ledger 는 실제 돈 장부예요."
+        },
+        "start_date": {
+          "name": "시작일",
+          "description": "포함할 첫 날. 비워 두면 시작 제한이 없어요."
+        },
+        "end_date": {
+          "name": "종료일",
+          "description": "포함할 마지막 날. 비워 두면 끝 제한이 없어요."
+        },
+        "child_id": {
+          "name": "아이 ID",
+          "description": "이 아이의 행만. 비워 두면 모두."
         }
       }
     },
@@ -2317,6 +2419,7 @@
               "chore_auto_approved": "집안일 자동 승인",
               "penalty_redeemed": "벌점 만회",
               "raffle_won": "추첨 당첨",
+              "points_given": "포인트 나눔",
               "pet_evolved": "펫 성장",
               "pet_item_bought": "펫 아이템 구매",
               "reward_delivered": "보상 전달",
@@ -2359,6 +2462,9 @@
     "binary_sensor": {
       "has_pending_approvals": {
         "name": "승인 대기 있음"
+      },
+      "school_holiday": {
+        "name": "TaskMate 학교 방학"
       }
     },
     "button": {
@@ -2422,6 +2528,9 @@
     "child_not_found": {
       "message": "아이 {child_id} 찾을 수 없음"
     },
+    "export_range_invalid": {
+      "message": "시작일이 종료일보다 늦어요."
+    },
     "chore_not_found": {
       "message": "집안일 {chore_id} 찾을 수 없음"
     },
@@ -2466,6 +2575,9 @@
     },
     "chore_steps_none": {
       "message": "집안일 “{name}”에는 단계가 없습니다."
+    },
+    "chore_training_off": {
+      "message": "집안일 “{name}”의 연습 모드가 꺼져 있습니다."
     },
     "chore_step_not_found": {
       "message": "집안일 “{name}”에서 단계 {step_id}을(를) 찾을 수 없습니다."
@@ -2676,6 +2788,36 @@
     },
     "gift_not_enough_points": {
       "message": "포인트 부족: {child} 보유 {points}, 선물 {gift}"
+    },
+    "give_jar_off": {
+      "message": "나눔 저금통이 꺼져 있어요."
+    },
+    "give_cause_not_found": {
+      "message": "나눔 대상을 찾을 수 없어요."
+    },
+    "give_amount_positive": {
+      "message": "1포인트 이상 나눠 주세요."
+    },
+    "give_amount_max": {
+      "message": "한 번에 최대 {max}포인트까지 나눌 수 있어요."
+    },
+    "give_not_enough_points": {
+      "message": "포인트 부족: {child}이(가) 나눌 수 있는 포인트는 {points}이고, {give}는 나눌 수 없어요."
+    },
+    "give_cause_name_required": {
+      "message": "나눔 대상의 이름을 입력하세요."
+    },
+    "give_cause_limit": {
+      "message": "나눔 대상은 최대 {max}개까지 만들 수 있어요."
+    },
+    "give_cause_has_points": {
+      "message": "{name}에 아직 포인트가 있어요. 먼저 기부 완료로 표시하세요."
+    },
+    "give_nothing_to_donate": {
+      "message": "{name}에는 아직 기부할 포인트가 없어요."
+    },
+    "give_undo_donated": {
+      "message": "이 나눔은 이미 기부되어 취소할 수 없어요."
     },
     "reward_jackpot_pool_short": {
       "message": "“{name}”: 공동 잭팟인데 저금이 다 차지 않았어요. 필요 {cost}, 모은 양 {saved}"
@@ -2934,6 +3076,27 @@
     },
     "wish_pledge_not_found": {
       "message": "기부를 찾을 수 없어요"
+    },
+    "match_incomplete": {
+      "message": "부모님 보탬에는 기준과 포인트 수가 모두 필요해요"
+    },
+    "match_too_big": {
+      "message": "{mark}에서 {points}을(를) 보태면 “{name}”에 필요한 {target}을(를) 넘어요. 보탬이나 기준을 낮춰 주세요"
+    },
+    "reward_match_not_jackpot": {
+      "message": "“{name}”: 함께 모으는 잭팟이에요. 부모님 보탬은 아이 혼자 쓰는 저금통에서만 쓸 수 있어요"
+    },
+    "reward_match_needs_pool": {
+      "message": "“{name}”: 저금통이 아니에요. 부모님 보탬을 추가하기 전에 공동 저금 모드를 켜 주세요"
+    },
+    "wish_match_not_open": {
+      "message": "“{name}”: 저금할 수 없는 상태라서 보탬을 정할 수 없어요"
+    },
+    "wish_match_already_paid": {
+      "message": "“{name}”: 보탬이 이미 들어가서({points}) 바꿀 수 없어요"
+    },
+    "wish_match_mark_passed": {
+      "message": "“{name}”: 이미 {saved}이(가) 모여 기준 {mark}에 닿았어요. 더 높은 기준을 골라 주세요"
     },
     "wish_claim_missing": {
       "message": "요청 {claim_id}의 소원이나 아이를 찾을 수 없어요"
@@ -3352,6 +3515,18 @@
     "vacation_periods_bad_dates": {
       "message": "각 휴가 기간에는 올바른 시작일과 종료일이 필요해요 (YYYY-MM-DD)"
     },
+    "school_holidays_too_many": {
+      "message": "학교 방학이 너무 많아요(최대 {max}개)"
+    },
+    "school_holidays_bad_dates": {
+      "message": "방학마다 올바른 시작일과 종료일(YYYY-MM-DD)이 필요해요"
+    },
+    "chore_term_time_only": {
+      "message": "“{name}”은(는) 학기 중에만 하는 집안일인데, 오늘은 방학이에요"
+    },
+    "chore_holidays_only": {
+      "message": "“{name}”은(는) 방학에만 하는 집안일인데, 오늘은 학기 중이에요"
+    },
     "template_apply_empty": {
       "message": "집안일이 없는 템플릿은 적용할 수 없어요"
     },
@@ -3471,6 +3646,15 @@
     },
     "allowance_not_enough_points": {
       "message": "{name}: 지급할 수 있는 건 {points} {points_name}뿐이에요."
+    },
+    "money_ledger_not_enabled": {
+      "message": "돈 장부가 꺼져 있어요."
+    },
+    "money_amount_invalid": {
+      "message": "0보다 큰 금액을 소수점 둘째 자리까지 입력하세요."
+    },
+    "money_date_future": {
+      "message": "미래 날짜는 쓸 수 없어요."
     },
     "appeals_off": {
       "message": "이의 제기가 꺼져 있어요."

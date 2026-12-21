@@ -99,7 +99,7 @@ TaskMate fires Home Assistant bus events for most state changes. Trigger your ow
 
 | Event | Data fields |
 |-------|-------------|
-| `taskmate_chore_completed` | `child_id`, `child_name`, `chore_id`, `chore_name`, `points`, `difficulty`, `timestamp`, plus `note` and `suggested_points` when the child [described the work](Open-Ended-Chores.md#where-its-stored) |
+| `taskmate_chore_completed` | `child_id`, `child_name`, `chore_id`, `chore_name`, `points`, `difficulty`, `timestamp`, plus `note` and `suggested_points` when the child [described the work](Open-Ended-Chores.md#where-its-stored), and `handover_note` when they left a [handover note](Handover-Notes.md) |
 | `taskmate_chore_approved` | `child_id`, `chore_id`, `completion_id`, `timestamp`, plus `note` and `suggested_points` when the child [described the work](Open-Ended-Chores.md#where-its-stored) |
 | `taskmate_chore_rejected` | `child_id`, `child_name`, `chore_id`, `chore_name`, `completion_id`, `reason` (v6.0.0, empty when none was given), `timestamp`, plus `note` and `suggested_points` when the child [described the work](Open-Ended-Chores.md#where-its-stored) |
 | `taskmate_swap_approved` | `chore_id`, `requester_id`, `from_child_id`, `timestamp` |
@@ -214,6 +214,8 @@ All wish events carry `wish_id`, `wish_name`, `child_id`, `child_name`, `target`
 | `taskmate_wish_pledged` | `points`, `pledger` — someone pledged points towards it |
 | `taskmate_wish_saved` | `points` — the child moved points into it |
 
+`taskmate_savings_match_paid` fires when a [parent match](Wishlist.md#parent-match) is paid into a wish or a savings jar. It carries `kind` (`wish` or `jar`), `child_id`, `child_name`, `name`, `points`, `timestamp`, and `wish_id` or `reward_id`.
+
 **Inspections** — see [Surprise Inspections](Surprise-Inspections.md)
 
 All inspection events carry `inspection_id`, `completion_id`, `child_id`, `child_name`, `chore_id`, `chore_name`, `bonus`, `status` and `timestamp`.
@@ -254,6 +256,8 @@ All auction events carry `auction_id`, `chore_id`, `chore_name`, `occurrence` (t
 | `taskmate_sick_day` | `child_id`, `child_name`, `date`, `sick`, `timestamp` — a [sick day](Sick-Days.md) was given (`sick: true`) or taken back (`sick: false`) |
 | `taskmate_weekly_goal_reached` | `child_id`, `child_name`, `target`, `earned`, `bonus`, `points_name`, `recipients` (no `timestamp`) — a child reached their [weekly goal](Weekly-Goals.md) |
 | `taskmate_penalty_redeemed` | `child_id`, `child_name`, `penalty_name`, `chore_name`, `points`, `points_name`, `recipients` (no `timestamp`) — a child did the [make-it-right](Make-It-Right-Penalties.md) chore and earned `points` back |
+| `taskmate_points_given` | `child_id`, `child_name`, `cause_id`, `cause_name`, `points`, `matched`, `timestamp` — a child gave points to a [give jar](Give-Jar.md) cause; `matched` is what the family added |
+| `taskmate_give_jar_donated` | `cause_id`, `cause_name`, `points`, `matched`, `total`, `timestamp` — a parent marked a give jar cause as donated |
 | `taskmate_raffle_won` | `child_id`, `child_name`, `raffle_id`, `raffle_name`, `prize`, `tickets`, `timestamp` — the winner of a [raffle](Raffles.md); `tickets` is how many they held |
 | `taskmate_raffle_drawn` | `raffle_id`, `raffle_name`, `prize`, `winner_id`, `winner_name`, `tickets`, `recipients` (no `timestamp`) — a raffle was drawn; `tickets` is the total in the draw. Fires even when nobody entered (`winner_id` empty) |
 | `taskmate_reward_delivered` | `child_id`, `child_name`, `reward_id`, `reward_name`, `claim_id`, `delivered_by` (`parent` / `child`), `timestamp` — (v7.1.0) a redeemed reward was handed over. See [Reward Fulfilment](Reward-Fulfilment.md) |
@@ -339,6 +343,17 @@ TaskMate ships a set of ready-made Home Assistant **automation blueprints** so y
 | `mandatory_missed.yaml` | `taskmate_mandatory_missed` | React when a mandatory chore's time window closes incomplete — pause the TV, turn a light red, alert a parent | Your **Action** (fires for every child) |
 
 The first three accept an optional **Only this child** name: leave it blank to react to every child, or enter a child's exact name to restrict the automation to them. `mandatory_missed` has no child filter — it runs for any missed mandatory chore. (For more control, you can still build your own automation off these events directly — see [Bus Events Reference](#bus-events-reference) above.)
+
+### Device-finished chores
+
+Four more blueprints work the other way round: they watch a device and make a chore appear in TaskMate when it finishes. Setup and import buttons are on the [Reactive Chores](Reactive-Chores.md#ready-made-when-a-device-finishes) page. These four need Home Assistant 2024.10 or newer.
+
+| Blueprint | When | Chore that appears |
+|-----------|------|--------------------|
+| `washer_finished.yaml` | The washing machine finishes | Hang the washing |
+| `dishwasher_finished.yaml` | The dishwasher finishes | Unload the dishwasher |
+| `dryer_finished.yaml` | The tumble dryer finishes | Fold the laundry |
+| `bin_full.yaml` | A bin sensor says the bin is full | Empty the bin |
 
 ### Importing a blueprint
 

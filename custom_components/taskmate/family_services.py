@@ -6,7 +6,7 @@ So does ``show_pet``: a child picks which of their own pets the cards show.
 
 Kept out of ``__init__.py`` like the wishlist and inspection services. A child
 may ask for help, save screen time in their jar, log a mood, set their own weekly goal and buy raffle
-tickets for themselves (through the same linked-child gate as completing a
+tickets and give points to a cause for themselves (through the same linked-child gate as completing a
 chore); answering help, sick days and running raffles are parent actions.
 """
 
@@ -23,6 +23,7 @@ from . import authz
 from .const import DOMAIN
 from .coord_appeals import APPEAL_KINDS, APPEAL_MESSAGE_MAX, APPEAL_NOTE_MAX
 from .coord_boosts import BOOST_MAX_MINUTES, BOOST_MAX_MULTIPLIER, BOOST_MIN_MULTIPLIER, BOOST_NAME_MAX
+from .coord_give_jar import GIVE_POINTS_MAX
 from .coord_goals import WEEKLY_GOAL_MAX
 from .coord_pets import PET_FAMILY_LIMIT, PET_NAME_MAX, PET_SPECIES
 from .coord_screen_time import SCREEN_TIME_MAX_MINUTES
@@ -40,6 +41,7 @@ SERVICE_SET_AWAY_DAY = "set_away_day"
 SERVICE_SET_WEEKLY_GOAL = "set_weekly_goal"
 SERVICE_BUY_RAFFLE_TICKETS = "buy_raffle_tickets"
 SERVICE_DRAW_RAFFLE = "draw_raffle"
+SERVICE_GIVE_POINTS = "give_points"
 SERVICE_ADOPT_PET = "adopt_pet"
 SERVICE_BUY_PET_ITEM = "buy_pet_item"
 SERVICE_EQUIP_PET_ITEM = "equip_pet_item"
@@ -75,6 +77,7 @@ FAMILY_SERVICES: tuple[str, ...] = (
     SERVICE_SET_WEEKLY_GOAL,
     SERVICE_BUY_RAFFLE_TICKETS,
     SERVICE_DRAW_RAFFLE,
+    SERVICE_GIVE_POINTS,
     SERVICE_ADOPT_PET,
     SERVICE_BUY_PET_ITEM,
     SERVICE_EQUIP_PET_ITEM,
@@ -133,6 +136,9 @@ def async_register_family_services(
 
     async def buy_raffle_tickets(coordinator, call):
         await coordinator.async_buy_raffle_tickets(call.data["raffle_id"], call.data["child_id"], call.data["tickets"])
+
+    async def give_points(coordinator, call):
+        await coordinator.async_give_points(call.data["child_id"], call.data["cause_id"], call.data["points"])
 
     async def adopt_pet(coordinator, call):
         await coordinator.async_adopt_pet(
@@ -282,6 +288,17 @@ def async_register_family_services(
             },
         ),
         (SERVICE_DRAW_RAFFLE, draw_raffle, False, {vol.Required("raffle_id"): cv.string}),
+        # Give jar: a child moves their own points into one of the family's causes.
+        (
+            SERVICE_GIVE_POINTS,
+            give_points,
+            True,
+            {
+                vol.Required("child_id"): cv.string,
+                vol.Required("cause_id"): cv.string,
+                vol.Required("points"): vol.All(vol.Coerce(int), vol.Range(min=1, max=GIVE_POINTS_MAX)),
+            },
+        ),
         # Starting the family goal again (#1282) is a parent action from the card.
         (SERVICE_RESET_FAMILY_GOAL, reset_family_goal, False, {}),
         (
