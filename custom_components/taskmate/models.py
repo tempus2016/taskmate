@@ -731,6 +731,9 @@ class Chore:
     # Off unless both are set.
     early_bird_time: str = ""
     early_bird_points: int = 0
+    # Green bonus: marked done while the family's green source says green
+    # earns green_bonus_points on top, paid on approval as its own line.
+    green_bonus_points: int = 0
     # Mandatory chores (#532): when True, a missed completion at the chore's
     # time-period end raises a parent review item (Apply Penalty / Postpone /
     # Dismiss). mandatory_penalty_points is the fixed deduction Apply Penalty applies.
@@ -882,6 +885,7 @@ class Chore:
             late_penalty=int(data.get("late_penalty", 0) or 0),
             early_bird_time=str(data.get("early_bird_time", "") or ""),
             early_bird_points=_clamp_int(data.get("early_bird_points"), 0, MAX_EARLY_BIRD_POINTS),
+            green_bonus_points=_clamp_int(data.get("green_bonus_points"), 0, MAX_GREEN_BONUS_POINTS),
             mandatory=bool(data.get("mandatory", False)),
             mandatory_penalty_points=max(0, int(data.get("mandatory_penalty_points", 0) or 0)),
             require_photo=data.get("require_photo", False),
@@ -972,6 +976,7 @@ class Chore:
             "late_penalty": self.late_penalty,
             "early_bird_time": self.early_bird_time,
             "early_bird_points": self.early_bird_points,
+            "green_bonus_points": self.green_bonus_points,
             "mandatory": self.mandatory,
             "mandatory_penalty_points": self.mandatory_penalty_points,
             "require_photo": self.require_photo,
@@ -1030,6 +1035,8 @@ MAX_QUANTITY = 10000
 QUANTITY_UNIT_MAX_LENGTH = 30
 # The most an early-bird bonus can be worth.
 MAX_EARLY_BIRD_POINTS = 1000
+# The most a green bonus can be worth.
+MAX_GREEN_BONUS_POINTS = 1000
 
 
 def _clamp_int(value: Any, lo: int, hi: int) -> int:
@@ -1699,6 +1706,10 @@ class ChoreCompletion:
     # chore's early-bird time; 0 on every other completion. Paid as its own
     # line when the completion is approved, taken back when that is reversed.
     early_bird_points: int = 0
+    # Green bonus this completion earned by being marked done while the green
+    # source said green; 0 on every other completion. Paid and taken back
+    # like the early-bird bonus.
+    green_bonus_points: int = 0
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> ChoreCompletion:
@@ -1736,6 +1747,7 @@ class ChoreCompletion:
             checked_by=str(data.get("checked_by", "") or ""),
             check_note=clean_label(data.get("check_note", ""), PRAISE_NOTE_MAX),
             early_bird_points=_clamp_int(data.get("early_bird_points"), 0, MAX_EARLY_BIRD_POINTS),
+            green_bonus_points=_clamp_int(data.get("green_bonus_points"), 0, MAX_GREEN_BONUS_POINTS),
         )
 
     def child_note_fields(self) -> dict[str, Any]:
@@ -1801,6 +1813,8 @@ class ChoreCompletion:
                 data["check_note"] = self.check_note
         if self.early_bird_points:
             data["early_bird_points"] = self.early_bird_points
+        if self.green_bonus_points:
+            data["green_bonus_points"] = self.green_bonus_points
         return data
 
 

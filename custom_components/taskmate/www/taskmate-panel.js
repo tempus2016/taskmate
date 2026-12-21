@@ -731,7 +731,7 @@ class TaskMatePanel extends HTMLElement {
       "Wish match", "Pool match",
       "Raffle tickets", "Raffle called off", "Allowance payout", "Made it right",
       "Quest complete", "Quest reversed", "Challenge complete", "Challenge reversed",
-      "Weekly goal reached", "Weekly goal reversed", "All times done", "Early-bird bonus",
+      "Weekly goal reached", "Weekly goal reversed", "All times done", "Early-bird bonus", "Green bonus",
       "Appeal:", "Sibling check:", "Surprise bonus",
       "Perfect week bonus reversed", "Streak milestone reversed", "Pet shop:",
     ];
@@ -787,6 +787,8 @@ class TaskMatePanel extends HTMLElement {
       ['Made it right:', 'activity.reason_made_it_right'],
       ['Early-bird bonus reversed:', 'activity.reason_early_bird_bonus_reversed'],
       ['Early-bird bonus:', 'activity.reason_early_bird_bonus'],
+      ['Green bonus reversed:', 'activity.reason_green_bonus_reversed'],
+      ['Green bonus:', 'activity.reason_green_bonus'],
       ['All times done reversed:', 'activity.reason_all_times_done_reversed'],
       ['All times done:', 'activity.reason_all_times_done'],
       ['Weekly target bonus reversed:', 'activity.reason_weekly_target_bonus_reversed'],
@@ -3194,6 +3196,7 @@ class TaskMatePanel extends HTMLElement {
       created_date: "",
       due_time: "", early_bonus: 0, late_penalty: 0,
       early_bird_time: "", early_bird_points: 0,
+      green_bonus_points: 0,
       mandatory: false, mandatory_penalty_points: 0,
       require_photo: false,
       open_ended: false,
@@ -3539,6 +3542,9 @@ class TaskMatePanel extends HTMLElement {
       // Early-bird bonus: not for set times or a timed chore; no time = off.
       early_bird_time: setTimes || (d.task_type || "standard") === "timed" ? "" : (d.early_bird_time || "").trim(),
       early_bird_points: Math.min(1000, Math.max(0, Math.round(Number(d.early_bird_points) || 0))),
+      // Green bonus: the same kinds of chore; 0 = off.
+      green_bonus_points: setTimes || (d.task_type || "standard") === "timed" ? 0
+        : Math.min(1000, Math.max(0, Math.round(Number(d.green_bonus_points) || 0))),
       mandatory: !!d.mandatory,
       mandatory_penalty_points: Math.max(0, Number(d.mandatory_penalty_points) || 0),
       require_photo: !!d.require_photo,
@@ -7422,6 +7428,41 @@ class TaskMatePanel extends HTMLElement {
       `${d.rule_id ? `<button type="button" class="tm-btn tm-btn-danger" data-act="boost-rule-delete" style="margin-inline-end:auto">${this._t("panel.boost_rule_delete")}</button>` : ""}
        <button type="button" class="tm-btn" data-act="close-dialog">${this._t("panel.btn_cancel")}</button>
        <button type="button" class="tm-btn tm-btn-raised" data-act="boost-rule-save">${this._t("panel.btn_save")}</button>`);
+  }
+
+  // Green bonus: is a "green now" source chosen (the feature is hidden without one).
+  _greenSourceSet() {
+    return /^(binary_sensor|sensor)\.[a-z0-9_]+$/.test((this._state && this._state.settings && this._state.settings.green_source_entity) || "");
+  }
+
+  // Green window: the one family-wide source that says "power is green now".
+  // A binary sensor needs nothing else; a number sensor needs a side and a value.
+  _renderGreenSettings(s) {
+    const entity = this._settingsEntityDraft?.green_source_entity ?? (s.green_source_entity || "");
+    const numeric = entity.startsWith("sensor.");
+    const direction = s.green_source_direction === "above" ? "above" : "below";
+    const threshold = Number.isFinite(Number(s.green_source_threshold)) ? Number(s.green_source_threshold) : 0;
+    const unit = numeric ? (this._hass?.states?.[entity]?.attributes?.unit_of_measurement || "") : "";
+    return `
+        <div class="tm-section">
+          <div class="tm-section-head"><div><h3>${this._t("panel.green_title")}</h3><p class="tm-meta">${this._t("panel.green_hint")}</p></div></div>
+          <div class="tm-section-body">
+            <div class="tm-tour-speaker">
+              ${this._entityPickerField(this._t("panel.green_source_label"), "green_source_entity", entity, ["binary_sensor", "sensor"], this._t("panel.green_source_hint"))}
+            </div>
+            ${numeric ? `
+            <div class="tm-setting-row">
+              <div class="tm-setting-label">${this._t("panel.green_direction_label")}</div>
+              <select class="tm-select" data-setting="green_source_direction">
+                ${["below", "above"].map(v => `<option value="${v}" ${v === direction ? "selected" : ""}>${this._esc(this._t("panel.green_direction_" + v))}</option>`).join("")}
+              </select>
+            </div>
+            <div class="tm-setting-row">
+              <div class="tm-setting-label">${this._t("panel.green_threshold_label")}${unit ? `<small>${this._esc(unit)}</small>` : ""}</div>
+              <input type="number" class="tm-input" step="any" data-setting="green_source_threshold" value="${threshold}">
+            </div>` : ""}
+          </div>
+        </div>`;
   }
 
   _renderBoostSettings(s) {
@@ -16772,6 +16813,7 @@ class TaskMatePanel extends HTMLElement {
         </div>
         ${this._renderRewardExtrasSettings(s)}
         ${this._renderBoostSettings(s)}
+        ${this._renderGreenSettings(s)}
         ${this._renderScreenTimeSettings(s)}
         ${this._renderBinDaySettings(s)}
         ${this._renderShoppingJobsSettings(s)}
@@ -18457,6 +18499,11 @@ class TaskMatePanel extends HTMLElement {
               this._esc(this._t("panel.chore_early_bird_time_hint")))}
             ${this._field(this._t("panel.chore_early_bird_points_label"), "early_bird_points", d.early_bird_points || 0, "number",
               this._esc(this._t("panel.chore_early_bird_points_hint")))}
+          </div>`,
+          // Green bonus: only once a green source is chosen in Settings.
+          isTimedTask || d._freq === "set" || !this._greenSourceSet() ? "" : `<div class="tm-field-row">
+            ${this._field(this._t("panel.chore_green_bonus_label"), "green_bonus_points", d.green_bonus_points || 0, "number",
+              this._esc(this._t("panel.chore_green_bonus_hint")))}
           </div>`,
           `<div class="tm-field-row">
             ${this._select(this._t("panel.chore_difficulty_label"), "difficulty", d.difficulty || "medium", [

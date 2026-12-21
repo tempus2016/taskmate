@@ -38,6 +38,7 @@ from .coord_chores import ChoresMixin
 from .coord_early_bird import EarlyBirdMixin
 from .coord_fulfilment import FulfilmentMixin
 from .coord_goals import WeeklyGoalsMixin
+from .coord_green_bonus import GreenBonusMixin
 from .coord_guests import GuestsMixin
 from .coord_inspections import InspectionsMixin
 from .coord_mandatory import MandatoryMixin
@@ -115,6 +116,7 @@ class TaskMateCoordinator(
     ChoresMixin,
     SetTimesMixin,
     EarlyBirdMixin,
+    GreenBonusMixin,
     MandatoryMixin,
     AssignmentsMixin,
     RewardsMixin,

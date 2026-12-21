@@ -23,6 +23,7 @@ from .chore_sort import chore_sort_mode, effective_chore_order
 from .chore_undo import child_undo_metadata, undo_window_seconds
 from .const import BOUNTY_RECENT_HOURS, DOMAIN, WISH_MAX_OPEN_PER_CHILD
 from .coord_early_bird import early_bird_config
+from .coord_green_bonus import green_bonus_of
 from .coord_rewards import reward_is_time_locked
 from .coord_school_terms import chore_term_mode, term_hidden
 from .coord_set_times import set_time_label, set_time_of
@@ -440,6 +441,7 @@ def _build_chores_list(coordinator: TaskMateCoordinator, common: dict) -> list[d
     today = dt_util.as_local(dt_util.now()).date()
     # Calendar moves older than the calendar card's week view are history only.
     moved_floor = (today - timedelta(days=7)).isoformat()
+    green_on = coordinator.green_bonus_enabled()
     for c in chores:
         assigned_to = c.assigned_to if isinstance(c.assigned_to, list) else []
         depends_on = c.depends_on if isinstance(getattr(c, "depends_on", None), list) else []
@@ -594,6 +596,9 @@ def _build_chores_list(coordinator: TaskMateCoordinator, common: dict) -> list[d
         if early_bird is not None:
             record["early_bird_time"] = c.early_bird_time
             record["early_bird_points"] = early_bird[1]
+        # Green bonus: only while a green source is chosen, on chores with one.
+        if green_on and (green_bonus := green_bonus_of(c)):
+            record["green_bonus_points"] = green_bonus
         if getattr(c, "require_photo", False):
             record["require_photo"] = True
         # Open-ended chores (#832): the child card asks for a description and a
@@ -1631,6 +1636,9 @@ class TaskMateChoresSensor(_CachedAttrsSensor):
             "custom_sounds": self.coordinator.custom_sounds_state(),
             "task_groups": task_groups,
             "active_timed_sessions": _build_active_timed_sessions(self.coordinator),
+            # Green bonus: is the family's green source green right now. Only
+            # while a source is chosen; the cards never read that entity.
+            **({"green_now": self.coordinator.green_now()} if self.coordinator.green_bonus_enabled() else {}),
             "vacation_active": active_vacation is not None,
             "vacation_name": active_vacation.get("name", "") if active_vacation else "",
             "vacation_end": active_vacation.get("end", "") if active_vacation else "",

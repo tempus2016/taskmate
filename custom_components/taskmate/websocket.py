@@ -107,6 +107,14 @@ from .coord_bin_days import BIN_DAY_MAX_CALENDARS, BIN_DAY_MAX_POINTS, BIN_DAY_M
 from .coord_birthdays import normalize_birthday
 from .coord_boosts import BOOST_STACKING_MODES
 from .coord_choice_sets import MISS_REVIEW_LOCATIONS
+from .coord_green_bonus import (
+    GREEN_DIRECTIONS,
+    GREEN_ENTITY_RE,
+    GREEN_SOURCE_DIRECTION_KEY,
+    GREEN_SOURCE_ENTITY_KEY,
+    GREEN_SOURCE_THRESHOLD_KEY,
+    GREEN_THRESHOLD_LIMIT,
+)
 from .coord_inspections import INSPECTION_BONUS_MAX, INSPECTION_FAIL_MODES, INSPECTION_WINDOWS
 from .coord_pets import PET_BOOL_SETTINGS, PET_INT_SETTINGS
 from .coord_points_expiry import POINTS_EXPIRY_MAX_DAYS, POINTS_EXPIRY_MAX_WARN
@@ -134,6 +142,7 @@ from .models import (
     MAX_CHORE_TIME_POINTS,
     MAX_EARLY_BIRD_POINTS,
     MAX_ESTIMATED_MINUTES,
+    MAX_GREEN_BONUS_POINTS,
     MAX_QUANTITY,
     MAX_TRAINING_TIMES,
     PRAISE_NOTE_MAX,
@@ -1001,6 +1010,7 @@ _CHORE_EDITABLE_FIELDS = {
     "late_penalty",
     "early_bird_time",
     "early_bird_points",
+    "green_bonus_points",
     "require_photo",
     "open_ended",
     "team_size",
@@ -1161,6 +1171,8 @@ def _chore_payload_schema(*, require_name: bool):
         # Early-bird bonus: "" / 0 = off.
         vol.Optional("early_bird_time"): _validate_hhmm_or_empty,
         vol.Optional("early_bird_points"): vol.All(int, vol.Range(min=0, max=MAX_EARLY_BIRD_POINTS)),
+        # Green bonus: 0 = off.
+        vol.Optional("green_bonus_points"): vol.All(int, vol.Range(min=0, max=MAX_GREEN_BONUS_POINTS)),
         vol.Optional("mandatory"): bool,
         vol.Optional("mandatory_penalty_points"): vol.All(int, vol.Range(min=0)),
         vol.Optional("require_photo"): bool,
@@ -2528,6 +2540,10 @@ _SUBKEY_SETTINGS = {
     "bin_day_points",
     "bin_day_bring_in",
     "bin_day_bring_in_time",
+    # Green bonus: the family-wide "green now" source ("" = feature off).
+    GREEN_SOURCE_ENTITY_KEY,
+    GREEN_SOURCE_DIRECTION_KEY,
+    GREEN_SOURCE_THRESHOLD_KEY,
     "sibling_check_enabled",
     "sibling_check_pairs",
     "sibling_check_bonus",
@@ -2962,6 +2978,11 @@ _UPDATE_SETTINGS_SCHEMA = {
     vol.Optional("bin_day_points"): vol.All(vol.Coerce(int), vol.Range(min=0, max=BIN_DAY_MAX_POINTS)),
     vol.Optional("bin_day_bring_in"): bool,
     vol.Optional("bin_day_bring_in_time"): vol.Match(r"^([01]\d|2[0-3]):[0-5]\d$"),
+    vol.Optional(GREEN_SOURCE_ENTITY_KEY): vol.Any("", vol.All(str, vol.Match(GREEN_ENTITY_RE))),
+    vol.Optional(GREEN_SOURCE_DIRECTION_KEY): vol.In(GREEN_DIRECTIONS),
+    vol.Optional(GREEN_SOURCE_THRESHOLD_KEY): vol.All(
+        vol.Coerce(float), vol.Range(min=-GREEN_THRESHOLD_LIMIT, max=GREEN_THRESHOLD_LIMIT)
+    ),
     vol.Optional("sibling_check_enabled"): bool,
     vol.Optional("sibling_check_pairs"): _validate_sibling_check_pairs,
     vol.Optional("sibling_check_bonus"): vol.All(vol.Coerce(int), vol.Range(min=0, max=SIBLING_CHECK_MAX_BONUS)),

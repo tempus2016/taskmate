@@ -182,6 +182,7 @@ header_color: "#9b59b6"       # leave unset to use the child's own colour
 - **Difficulty badge** — each chore shows a small badge for its difficulty tier (easy / medium / hard). See [Difficulty Tiers](Difficulty-Tiers.md)
 - **Mandatory badge** — chores marked mandatory show a **⚠ Mandatory** badge
 - **Early-bird tag** — a chore with an [early-bird bonus](Early-Bird-Bonus.md) shows **🐦 +3 before 08:00** until that time passes or the chore is ticked, with a countdown in the last hour
+- **Green tag** — a chore with a [green bonus](Green-Bonus.md) shows **🌱 +4 now** while your green source says green, until the chore is ticked
 - **Take over a chore** — an optional swap section lets a child take over a chore assigned to someone else. Controlled by `show_swaps` (default on). See [Chore Swaps](Chore-Swaps.md)
 - **Chore roulette** — an optional spin button that picks a random outstanding chore for a multiplier. Needs both `show_roulette: true` here **and** the global roulette setting. See [Chore Roulette](Chore-Roulette.md)
 - **Pre-reader mode** — `pre_reader: true` replaces names and numbers with a big picture and a row of stars, for children who can't read yet. `pre_reader_labels: true` puts the names back underneath. See [Pre-Reader Mode](Pre-Reader-Mode.md)
@@ -970,6 +971,7 @@ header_color: "#3f51b5"
 - **Tap a to-do or missed chore** to complete it for that child. If the chore has a button entity the card presses it, so automations on the button fire; otherwise it calls `taskmate.complete_chore`. The chore's completion sound plays and a toast offers **Undo** (a parent's Undo rejects the completion; a child can undo inside their [undo window](Child-Undo-Window.md))
 - Done and awaiting-approval chips can't be tapped, so a passing tap can't undo anyone's chore
 - A to-do chore with an [early-bird bonus](Early-Bird-Bonus.md) still to be had shows a small **🐦 +3** after its name; the tooltip says by when
+- A to-do chore with a [green bonus](Green-Bonus.md) shows a small **🌱 +4** after its name while it is green
 - Photo, timed, open-ended, teamwork and (v7.0.0) quantity chores carry a small icon and can't be finished from the board. Tapping one says to finish it on the child's card
 - **This week** shows each child's done/total for the last 7 days. Days before TaskMate started recording show as grey
 - With a single child in `children`, the card becomes a simple list grouped by time of day with a progress bar

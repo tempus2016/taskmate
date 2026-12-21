@@ -402,6 +402,16 @@ In **Settings → Seasons & events** (it used to be called *Seasonal themes*; th
 
 **Preview** lists everything a pack holds with its points. **Remove pack** deletes what it installed (chores, reward and quest via [Recently Deleted](Recently-Deleted.md)) and switches it off. A badge a child has already earned is kept for the children who have it.
 
+### Green Window
+
+One family-wide source that says when electricity is "green" (cheap, or spare solar power), so chosen chores can pay a [green bonus](Green-Bonus.md) while it is. Off until a source is chosen.
+
+| Setting | Default | Description |
+|---------|---------|-------------|
+| **Green when** (`green_source_entity`) | empty | A `binary_sensor` (on = green) or a number `sensor`. Empty = off, and the green bonus is hidden everywhere |
+| **Green while the reading is** (`green_source_direction`) | `below` | For a number sensor: `below` or `above` the value |
+| **This value** (`green_source_threshold`) | `0` | For a number sensor: the value to compare with |
+
 ### Children
 
 | Setting | Default | Options | Description |
