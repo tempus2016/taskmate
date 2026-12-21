@@ -16,6 +16,14 @@ are re-rolled on every pass so a late approval or an undo still lands.
 Recaps are built at midnight and announced later, at the configured send time,
 so nobody is woken up. Turning a frequency on never back-fills: the first recap
 covers the period the frequency was switched on in.
+
+The year in review is the same ledger added up over a calendar year, for one
+child or for the family. It is worked out when the card asks, so it needs no
+switch and stores nothing for a family that has no history. The ledger only
+reaches back ``_LEDGER_KEEP_DAYS`` and to the day it was first rolled, so a
+review says where its figures start (``counted_from``) whenever that is after
+1 January. A finished year is frozen into ``recap_years`` at the midnight pass
+so it can still be opened once the ledger has retired its days.
 """
 
 from __future__ import annotations
@@ -80,6 +88,12 @@ PREVIEW_DAYS = 30
 PREVIEW_FREQUENCY = "preview"
 _PREVIEW_TTL = timedelta(hours=24)
 _MAX_LIST_ITEMS = 6
+# The year in review: who="family" adds the children up.
+YEAR_FAMILY = "family"
+YEAR_FREQUENCY = "year"
+# On 1 January the review of the year before is announced; a Home Assistant
+# that was off that morning still sends it for this many days.
+_YEAR_ANNOUNCE_DAYS = 7
 
 # CLDR first-day-of-week by country. Everything not listed starts on Monday.
 _SUNDAY_FIRST = frozenset(
@@ -430,12 +444,30 @@ class RecapsMixin:
             cursor = nxt
         return buckets
 
+    def _recap_top_chore(self, per_chore: dict[str, int]) -> dict[str, Any] | None:
+        """The most-done chore, named even when it has since been deleted."""
+        if not per_chore:
+            return None
+        chore_id, count = max(per_chore.items(), key=lambda kv: (kv[1], kv[0]))
+        name, icon = (self._recap_ledger()["chores"].get(chore_id) or ["", ""])[:2]
+        chore = self.storage.get_chore(chore_id)
+        if chore is not None:
+            name, icon = chore.name, getattr(chore, "icon", "") or icon
+        if not name:
+            return None
+        return {"name": name, "icon": icon or "", "count": count}
+
     def _recap_highlights(self, child_id: str, start: date, end: date) -> tuple[list[dict], list[dict]]:
         """Badges earned and rewards redeemed inside the period."""
+        badges, rewards = self._recap_all_highlights({child_id}, start, end)
+        return badges[-_MAX_LIST_ITEMS:], rewards[-_MAX_LIST_ITEMS:]
+
+    def _recap_all_highlights(self, child_ids: set[str], start: date, end: date) -> tuple[list[dict], list[dict]]:
+        """Every badge earned and reward redeemed by ``child_ids`` in the period, oldest first."""
         badges_by_id = {b.id: b for b in self.storage.get_badges()}
         badges: list[dict] = []
         for award in sorted(self.storage.get_awarded_badges(), key=lambda a: a.earned_at):
-            if award.child_id != child_id or getattr(award, "silent", False):
+            if award.child_id not in child_ids or getattr(award, "silent", False):
                 continue
             badge = badges_by_id.get(award.badge_id)
             if badge is None:
@@ -450,7 +482,7 @@ class RecapsMixin:
         rewards_by_id = {r.id: r for r in self.storage.get_rewards()}
         rewards: list[dict] = []
         for claim in self.storage.get_reward_claims():
-            if claim.child_id != child_id or not getattr(claim, "approved", False):
+            if claim.child_id not in child_ids or not getattr(claim, "approved", False):
                 continue
             reward = rewards_by_id.get(claim.reward_id)
             if reward is None:
@@ -464,7 +496,7 @@ class RecapsMixin:
                 rewards.append(
                     {"name": reward.name, "cost": int(cost or 0), "icon": getattr(reward, "icon", "") or "mdi:gift"}
                 )
-        return badges[-_MAX_LIST_ITEMS:], rewards[-_MAX_LIST_ITEMS:]
+        return badges, rewards
 
     def _recap_previous(self, child_id: str, freq: str, start: date, week_start: int) -> dict | None:
         """Figures for the period before, from its stored recap or the ledger."""
@@ -520,15 +552,7 @@ class RecapsMixin:
             days = ledger["days"].get(child_id, {})
         week_start = self.recap_week_start()
         totals = self._recap_totals(days, start, end)
-        top = None
-        if totals["per_chore"]:
-            chore_id, count = max(totals["per_chore"].items(), key=lambda kv: (kv[1], kv[0]))
-            name, icon = (ledger["chores"].get(chore_id) or ["", ""])[:2]
-            chore = self.storage.get_chore(chore_id)
-            if chore is not None:
-                name, icon = chore.name, getattr(chore, "icon", "") or icon
-            if name:
-                top = {"name": name, "icon": icon or "", "count": count}
+        top = self._recap_top_chore(totals["per_chore"])
         badges, rewards = self._recap_highlights(child_id, start, end)
         recap: dict[str, Any] = {
             "id": generate_id(),
@@ -635,6 +659,7 @@ class RecapsMixin:
                     built.append(recap)
                     marker["last"] = end.isoformat()
         self._recap_prune(today)
+        self._year_freeze(today)
         await self.storage.async_save()
         if built:
             _LOGGER.info("Built %d recap(s)", len(built))
@@ -787,6 +812,227 @@ class RecapsMixin:
         )
         return len(per_child)
 
+    # ── the year in review ───────────────────────────────────────────────
+
+    def _year_store(self, create: bool = False) -> dict:
+        """Frozen reviews of finished years: ``{"reviews": {year: {who: review}}, "announced": year}``.
+
+        Absent until the first finished year with something in it is frozen.
+        """
+        data = self.storage.data
+        store = data.get("recap_years")
+        if not isinstance(store, dict):
+            if not create:
+                return {}
+            store = data["recap_years"] = {}
+        if create and not isinstance(store.get("reviews"), dict):
+            store["reviews"] = {}
+        return store
+
+    def _year_retired(self, year: int, today: date) -> bool:
+        """True when "Keep recaps for" says this year is too old to show."""
+        keep_days = RECAP_RETENTION_DAYS.get(
+            str(self.storage.get_setting("recap_retention", DEFAULT_RECAP_RETENTION)), None
+        )
+        return bool(keep_days) and date(year, 12, 31) < today - timedelta(days=keep_days)
+
+    def _year_counted_from(self, today: date) -> date | None:
+        """The first day the ledger can still answer for, or None with no ledger yet."""
+        try:
+            since = date.fromisoformat(self._recap_ledger().get("since", ""))
+        except (TypeError, ValueError):
+            return None
+        return max(since, today - timedelta(days=_LEDGER_KEEP_DAYS))
+
+    def _year_family_ids(self) -> list[str]:
+        """The children a family review adds up: adult profiles are left out."""
+        return [c.id for c in self.storage.get_children() if not getattr(c, "is_adult", False)]
+
+    def _year_days(self, child_id: str, today: date) -> dict[str, dict]:
+        """A child's ledger days plus today, which the ledger has not rolled yet."""
+        days = dict(self._recap_ledger()["days"].get(child_id, {}))
+        live = self._recap_day_rows({today.isoformat()}).get(child_id, {}).get(today.isoformat())
+        if live:
+            days[today.isoformat()] = live
+        return days
+
+    def _year_build(self, who: str, year: int, today: date) -> dict[str, Any] | None:
+        """Add up one calendar year for a child or the family, from the ledger.
+
+        Returns None when the ledger holds nothing for that year. Every figure
+        covers the same window: from ``counted_from`` (or 1 January) to the end
+        of the year, or to today in the current year.
+        """
+        counted_from = self._year_counted_from(today)
+        if counted_from is None:
+            return None
+        year_start, year_end = date(year, 1, 1), date(year, 12, 31)
+        start = max(year_start, counted_from)
+        end = min(year_end, today)
+        if start > end:
+            return None
+        child_ids = self._year_family_ids() if who == YEAR_FAMILY else [who]
+        per_chore: dict[str, int] = {}
+        months = [0] * 12
+        active: set[str] = set()
+        chores = points = 0
+        streak: dict[str, Any] | None = None
+        for child_id in child_ids:
+            days = self._year_days(child_id, today)
+            totals = self._recap_totals(days, start, end)
+            chores += totals["chores"]
+            points += totals["points"]
+            for chore_id, n in totals["per_chore"].items():
+                per_chore[chore_id] = per_chore.get(chore_id, 0) + n
+            for iso, row in days.items():
+                if start.isoformat() <= iso <= end.isoformat() and int(row.get("c", 0) or 0):
+                    active.add(iso)
+                    months[int(iso[5:7]) - 1] += int(row.get("c", 0) or 0)
+            best = totals["streak"]
+            if best and (streak is None or best["days"] > streak["days"]):
+                streak = dict(best)
+                if who == YEAR_FAMILY:
+                    child = self.storage.get_child(child_id)
+                    streak["child_name"] = child.name if child else ""
+        if not chores and not points:
+            return None
+        badges, rewards = self._recap_all_highlights(set(child_ids), start, end)
+        busiest = max(range(12), key=lambda m: (months[m], -m))
+        review: dict[str, Any] = {
+            "who": who,
+            "year": year,
+            "start": start.isoformat(),
+            "end": end.isoformat(),
+            "complete": today > year_end,
+            # Only set when the figures start after 1 January, so the card can
+            # say "since March" and never pass a part-year off as a whole one.
+            "counted_from": start.isoformat() if start > year_start else None,
+            "chores": chores,
+            "points": points,
+            "days_active": len(active),
+            "streak": streak,
+            "top_chore": self._recap_top_chore(per_chore),
+            "busiest_month": {"month": busiest + 1, "chores": months[busiest]} if months[busiest] else None,
+            "badges": len(badges),
+            "newest_badge": badges[-1] if badges else None,
+            "rewards": len(rewards),
+            "biggest_reward": max(rewards, key=lambda r: r["cost"]) if rewards else None,
+        }
+        return review
+
+    def _year_freeze(self, today: date) -> None:
+        """Keep a copy of each finished year, and drop the ones retention retires.
+
+        A year is frozen again while its last days can still be re-rolled, so
+        a chore done on 31 December and approved on 2 January is counted.
+        """
+        ledger_years = {int(day[:4]) for per_child in self._recap_ledger()["days"].values() for day in per_child}
+        still_settling = today - timedelta(days=_LEDGER_REFRESH_DAYS)
+        for year in sorted(y for y in ledger_years if y < today.year):
+            if self._year_retired(year, today):
+                continue
+            frozen = self._year_store().get("reviews", {}).get(str(year))
+            if frozen and date(year, 12, 31) < still_settling:
+                continue
+            reviews: dict[str, dict] = {}
+            for who in [YEAR_FAMILY, *(c.id for c in self.storage.get_children())]:
+                review = self._year_build(who, year, today)
+                if review:
+                    reviews[who] = review
+            if reviews:
+                self._year_store(create=True)["reviews"][str(year)] = reviews
+
+        store = self._year_store()
+        known = {c.id for c in self.storage.get_children()} | {YEAR_FAMILY}
+        for key in list(store.get("reviews", {})):
+            reviews = store["reviews"][key]
+            if not key.isdigit() or not isinstance(reviews, dict) or self._year_retired(int(key), today):
+                del store["reviews"][key]
+                continue
+            for who in [w for w in reviews if w not in known]:
+                del reviews[who]
+
+    def year_review(self, who: str, year: int, today: date | None = None) -> dict[str, Any] | None:
+        """One year for a child id or ``"family"``; None when nothing is kept for it."""
+        today = today or self._recap_today()
+        if year > today.year or self._year_retired(year, today):
+            return None
+        if year < today.year:
+            frozen = self._year_store().get("reviews", {}).get(str(year), {}).get(who)
+            if frozen:
+                return dict(frozen)
+        return self._year_build(who, year, today)
+
+    def year_review_years(self, who: str, today: date | None = None) -> list[int]:
+        """The years that can be opened for a child id or ``"family"``, newest first."""
+        today = today or self._recap_today()
+        child_ids = set(self._year_family_ids() if who == YEAR_FAMILY else [who])
+        years = {int(key) for key, reviews in self._year_store().get("reviews", {}).items() if who in reviews}
+        counted_from = self._year_counted_from(today)
+        if counted_from is not None:
+            for child_id, per_child in self._recap_ledger()["days"].items():
+                if child_id in child_ids:
+                    years |= {int(day[:4]) for day in per_child if day >= counted_from.isoformat()}
+        years.add(today.year)
+        return [y for y in sorted(years, reverse=True) if self.year_review(who, y, today)]
+
+    async def async_send_year_review_notification(self, today: date | None = None) -> int:
+        """In the first days of January, tell the family last year's review is ready.
+
+        Uses the "Recap ready" notification, its routes and quiet hours, and
+        only for a family that already has recaps switched on. A child whose
+        recaps include Yearly is skipped: their yearly recap is announced by
+        the ordinary send. Returns the children told.
+        """
+        today = today or self._recap_today()
+        year = today.year - 1
+        if today.month != 1 or today.day > _YEAR_ANNOUNCE_DAYS or not self.recaps_enabled_anywhere():
+            return 0
+        try:
+            announced = int(self._year_store().get("announced") or 0)
+        except (TypeError, ValueError):
+            announced = 0
+        if announced >= year:
+            return 0
+        self._recap_rollup(today)
+        self._year_freeze(today)
+        # Marked first, so a failure half-way can never send it twice.
+        self._year_store(create=True)["announced"] = year
+        self.ensure_recap_routes()
+        await self.storage.async_save()
+
+        per_child: list[dict] = []
+        for child in self.storage.get_children():
+            wanted = self.recap_frequencies_for(child.id)
+            if not wanted or "yearly" in wanted or not self.year_review(child.id, year, today):
+                continue
+            per_child.append(
+                {
+                    "child_id": child.id,
+                    "child_name": child.name,
+                    "message": notify_strings.render(
+                        self.hass, "year_review_ready", {"year": year, "child_name": child.name}
+                    ),
+                    "recaps": [
+                        {
+                            "id": f"year-{year}",
+                            "frequency": YEAR_FREQUENCY,
+                            "start": date(year, 1, 1).isoformat(),
+                            "end": date(year, 12, 31).isoformat(),
+                        }
+                    ],
+                }
+            )
+        if not per_child:
+            return 0
+        await self.notifications.send_recap_ready(
+            per_child,
+            notify_strings.render(self.hass, "year_review_parent", {"year": year}),
+            to_children=_as_bool(self.storage.get_setting("recap_notify_children", True), True),
+            to_parents=_as_bool(self.storage.get_setting("recap_notify_parents", True), True),
+        )
+        return len(per_child)
+
     # ── scheduling ───────────────────────────────────────────────────────
 
     def arm_recap_schedules(self) -> None:
@@ -813,6 +1059,7 @@ class RecapsMixin:
     @callback
     def _recap_send_due(self, now: datetime) -> None:
         self.hass.async_create_task(self._async_recap_guarded(self.async_send_recap_notifications))
+        self.hass.async_create_task(self._async_recap_guarded(self.async_send_year_review_notification))
 
     async def _async_recap_guarded(self, step) -> None:
         try:
@@ -828,6 +1075,7 @@ class RecapsMixin:
         hour, minute = parse_hhmm(self.recap_send_time())
         if (now.hour, now.minute) >= (hour, minute):
             await self._async_recap_guarded(self.async_send_recap_notifications)
+            await self._async_recap_guarded(self.async_send_year_review_notification)
         self.arm_recap_schedules()
 
     async def async_recap_settings_changed(self) -> None:

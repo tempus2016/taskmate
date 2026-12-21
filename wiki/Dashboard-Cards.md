@@ -901,8 +901,9 @@ header_color: "#e91e63"
 ```yaml
 type: custom:taskmate-recap-card
 entity: sensor.taskmate_overview
-child_id: a8c8376a            # required — whose recaps this card shows
+child_id: a8c8376a            # required — whose recaps this card shows (optional with view: year)
 title: My recap               # optional
+view: story                   # story | both (adds a Year button) | year (only the year in review)
 default_frequency: monthly    # optional — which recap to open when there's nothing new (weekly | monthly | every_3_months | every_6_months | every_9_months | yearly)
 autoplay: false               # true = move to the next slide every few seconds
 header_color: "#9b59b6"
@@ -912,6 +913,7 @@ header_color: "#9b59b6"
 - A new recap opens first; older ones are one tap away
 - **Save as image** lets the child keep or share a slide
 - Nothing shows until a parent turns recaps on in **Settings → Recaps**
+- `view: both` or `view: year` adds the [year in review](Recaps.md#year-in-review): one printable page for the child's or the family's whole year. It says from when it has counted if that is not 1 January
 
 ---
 

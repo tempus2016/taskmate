@@ -5,7 +5,7 @@ on a child's own dashboard. Reading a child's recaps follows the linked-child
 rule the services use (``authz.async_context_allows_child``), so a child linked
 to one HA user can't read a sibling's. Recap content is fetched on demand
 rather than carried on a sensor attribute — a year of recaps would blow the
-16 KB attribute cap many times over.
+16 KB attribute cap many times over. The year in review is read the same way.
 """
 
 from __future__ import annotations
@@ -18,6 +18,7 @@ import voluptuous as vol
 from homeassistant.components import websocket_api
 
 from . import authz
+from .coord_recaps import YEAR_FAMILY
 from .errors import send_translated_error
 from .websocket import _admin_only, _get_coordinator
 
@@ -27,6 +28,8 @@ WS_RECAPS_LIST = "taskmate/recaps/list"
 WS_RECAPS_GET = "taskmate/recaps/get"
 WS_RECAPS_SCHEDULE = "taskmate/recaps/schedule"
 WS_RECAPS_PREVIEW = "taskmate/recaps/preview"
+WS_RECAPS_YEARS = "taskmate/recaps/years"
+WS_RECAPS_YEAR = "taskmate/recaps/year"
 
 
 def _reader(check_child: bool):
@@ -39,7 +42,8 @@ def _reader(check_child: bool):
             if not coordinator:
                 send_translated_error(connection, msg["id"], "no_coordinator", "taskmate_not_initialised")
                 return
-            if check_child:
+            # The year commands leave child_id out to ask for the family.
+            if check_child and "child_id" in msg:
                 child_id = msg["child_id"]
                 if coordinator.get_child(child_id) is None:
                     send_translated_error(connection, msg["id"], "not_found", "child_not_found", child_id=child_id)
@@ -114,4 +118,42 @@ async def ws_recaps_preview(hass, connection, msg, coordinator):
     connection.send_result(msg["id"], {"recap": coordinator.recap_summary(recap)})
 
 
-RECAP_COMMANDS = (ws_recaps_list, ws_recaps_get, ws_recaps_schedule, ws_recaps_preview)
+@websocket_api.websocket_command({vol.Required("type"): WS_RECAPS_YEARS, vol.Optional("child_id"): str})
+@websocket_api.async_response
+@_reader(check_child=True)
+async def ws_recaps_years(hass, connection, msg, coordinator):
+    """The years a year in review can be opened for (no child_id = the family)."""
+    who = msg.get("child_id") or YEAR_FAMILY
+    connection.send_result(msg["id"], {"years": coordinator.year_review_years(who)})
+
+
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): WS_RECAPS_YEAR,
+        vol.Optional("child_id"): str,
+        vol.Required("year"): vol.All(int, vol.Range(min=2000, max=9999)),
+    }
+)
+@websocket_api.async_response
+@_reader(check_child=True)
+async def ws_recaps_year(hass, connection, msg, coordinator):
+    """One year in review, worked out from the ledger (no child_id = the family).
+
+    The family review holds totals only, the figures every dashboard already
+    shows, so any signed-in user may read it.
+    """
+    review = coordinator.year_review(msg.get("child_id") or YEAR_FAMILY, msg["year"])
+    if review is None:
+        send_translated_error(connection, msg["id"], "not_found", "recap_not_found")
+        return
+    connection.send_result(msg["id"], {"review": review})
+
+
+RECAP_COMMANDS = (
+    ws_recaps_list,
+    ws_recaps_get,
+    ws_recaps_schedule,
+    ws_recaps_preview,
+    ws_recaps_years,
+    ws_recaps_year,
+)
