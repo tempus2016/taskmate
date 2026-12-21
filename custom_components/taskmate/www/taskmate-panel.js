@@ -20301,7 +20301,7 @@ class TaskMatePanel extends HTMLElement {
       }
       .tm-period-anytime ha-icon { margin: 0 auto; }
       .tm-period-actions {
-        display: flex; gap: 10px;
+        display: flex; flex-wrap: wrap; gap: 10px;
         padding: 14px 20px;
         border-top: 1px solid var(--tm-border-soft);
       }
