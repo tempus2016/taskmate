@@ -77,6 +77,17 @@ const __tmCombo = (attrs, childId, nowMs) => {
 // Green bonus to be had on a chore right now: its points, or 0. "Green now" is
 // TaskMate's own flag on the chores sensor, present only while a green source
 // is chosen in Settings; the cards never read that source themselves.
+// Skill tracks: a chore that needs a level of its skill stays hidden until
+// this child reaches it, as the backend refuses it until then. Levels come
+// from approved completions (SKILL_LEVEL_STEPS in models.py), and a level a
+// parent sets by hand is stored as that level's count, so the count decides.
+const __TM_SKILL_STEPS = [5, 15, 30, 60, 100];
+const __tmSkillLocked = (chore, child) => {
+  const needs = Number(chore && chore.skill_level) || 0;
+  if (!needs || !chore.skill_id) return false;
+  const count = Number(((child && child.skills) || {})[chore.skill_id]) || 0;
+  return __TM_SKILL_STEPS.filter((step) => count >= step).length < needs;
+};
 const __tmGreenBonus = (attrs, chore) => (attrs && attrs.green_now === true
   ? Math.max(0, Number(chore && chore.green_bonus_points) || 0) : 0);
 
@@ -5012,6 +5023,7 @@ class TaskMateChildCard extends LitElement {
           && String(c.child_id) === childId && !c.bonus_subtask_id)) return false;
       // Check if chore is disabled (one-shot chores that are completed or expired)
       if (chore.enabled === false) return false;
+      if (__tmSkillLocked(chore, child)) return false;
       const disabledFor = chore.disabled_for || [];
       if (disabledFor.includes(childId)) return false;
 
