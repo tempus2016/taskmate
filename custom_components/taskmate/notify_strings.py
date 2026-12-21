@@ -205,6 +205,12 @@ DEFAULTS: dict[str, str] = {
     "action_approve": "Approve",
     "action_reject": "Reject",
     "action_reject_placeholder": "Reason (optional)",
+    # Photo approval push: the two "send back" buttons, and the answers to a
+    # press that can no longer do anything.
+    "action_send_back": "Send back",
+    "action_send_back_reason": "Send back with a reason…",
+    "action_already_handled": "Already handled. Nothing was changed.",
+    "action_not_this_phone": "This approval was not sent to this phone. Open TaskMate to review it.",
     "approve_in_panel_hint": "Open the TaskMate panel to approve or reject.",
     # Kid onboarding tour: shown on the cards AND spoken by taskmate/tour/speak.
     "tour_hello_title": "Hi {name}! This is your jobs page",

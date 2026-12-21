@@ -289,6 +289,18 @@ Action identifiers follow the format `TASKMATE_APPROVE_{entry_id}` and `TASKMATE
 
 **Star ratings (v6.0.0).** With [quality ratings](Quality-Ratings.md) switched on, a chore approval push shows **★**, **★★** and **★★★** buttons instead of **Approve**, so you can rate from the lock screen (action IDs `TASKMATE_RATE_{n}_{entry_id}`). Android shows at most three buttons, so there the stars take priority and Reject is done from the panel or the approvals card. Reward claims always keep Approve / Reject.
 
+**With a proof photo.** When the push carries a [proof photo](#evidence-photos-in-the-approval-push), Reject is split in two so the common case is one tap:
+
+- **Approve**
+- **Send back** — sends the chore back straight away, with no reason (`TASKMATE_SENDBACK_{entry_id}`)
+- **Send back with a reason…** — opens the text box, exactly like Reject (`TASKMATE_REJECT_{entry_id}`)
+
+With star ratings on, the stars and Reject stay as they are. A reason typed on the phone gets the same treatment as one typed in the panel: one line, at most 200 characters.
+
+**Buttons work once.** If the chore or claim has already been approved or sent back, by you, by the other parent or from the panel, a press does nothing and the phone shows *"Already handled. Nothing was changed."* A late **Send back** can no longer undo a chore somebody approved a minute ago.
+
+**Who can press.** A press only counts when it comes from a Home Assistant user who is an admin or a TaskMate parent, **and** from a phone the approval was sent to. So with [parent routing](Multi-Parent-Approval-Routing.md) set to *home* or *round-robin*, only the parent who was told can answer from the notification; anyone else gets *"This approval was not sent to this phone"* and can still review it in TaskMate. After a Home Assistant restart TaskMate no longer remembers who was told, so a press counts from any parent phone that has the notification ticked on the Notifications tab.
+
 > **Requirement:** The HA Companion app must be installed on the parent's device and the notify service must be a `mobile_app` service.
 
 ### Auto-clearing when reviewed *(v4.4.4+)*
@@ -572,6 +584,24 @@ the lock screen without opening the app.
 through the Home Assistant companion app's own push payload, so a persistent
 notification, a Telegram bridge or an e-mail notifier receives the usual text
 message with no picture.
+
+The same payload works on Android and iPhone. With the photo on it, the push
+offers **Approve**, **Send back** and **Send back with a reason…**; see
+[Actionable Notifications](#actionable-notifications-mobile).
+
+**The link is signed and expires.** The phone loads the picture from your own
+Home Assistant through a signed link that stops working after 24 hours. The
+photo is never copied anywhere else and never made public. That also means the
+picture only shows when the phone can reach Home Assistant: at home, or away
+from home if you have remote access set up. If it can't, the notification
+still arrives with its text and buttons, just without the picture.
+
+**Turning it off.** On the **Notifications** tab, under **Pending chore
+approval**, untick **Show the proof photo in the notification, with Approve
+and Send back buttons**. The push then carries no picture (useful if you would
+rather photos never appear on a lock screen) and goes back to **Approve** and
+**Reject**. It is on by default and only changes notifications for chores that
+have a photo.
 
 ---
 
