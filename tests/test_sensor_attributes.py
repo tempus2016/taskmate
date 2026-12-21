@@ -258,6 +258,9 @@ def _stress_coordinator():
     coord.penalty_warnings_for_child = MagicMock(return_value=[])
     coord.sibling_checks_for_child = MagicMock(return_value=[])
     coord.chore_reminder_settings = MagicMock(return_value=None)
+    # Nobody is on a scheduled away day; home and away has its own tests
+    # (test_home_away.py), including what the attribute costs.
+    coord.away_back_on = MagicMock(return_value=None)
     coord.sibling_checks_enabled = MagicMock(return_value=False)
     coord.completion_heatmap = MagicMock(return_value={c.id: [3] * 42 for c in children})
     coord.recent_sibling_checks = MagicMock(return_value=[])

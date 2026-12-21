@@ -266,6 +266,10 @@
         "completed_date": {
           "name": "Gjord den",
           "description": "Logga jobbet för en tidigare dag (upp till 7 dagar bakåt, inte idag) som gjordes men inte bockades av. Bara föräldrar; godkänns direkt. Dagens dagliga gräns gäller fortfarande."
+        },
+        "handover_note": {
+          "name": "Överlämningslapp",
+          "description": "En kort lapp från barnet till den som har sysslan nästa gång, upp till 140 tecken ren text. Används bara på en syssla som roterar eller är först till kvarn, där överlämningslappar är påslagna."
         }
       }
     },
@@ -1359,6 +1363,16 @@
         }
       }
     },
+    "clear_handover_note": {
+      "name": "Ta bort överlämningslapp",
+      "description": "Ta bort lappen som ett barn har lämnat på en syssla till den som har den nästa gång. Endast föräldrar.",
+      "fields": {
+        "chore_id": {
+          "name": "Syssla-ID",
+          "description": "ID för sysslan vars lapp ska tas bort"
+        }
+      }
+    },
     "gift_points": {
       "name": "Ge bort poäng",
       "description": "Flytta poäng från ett barn till ett annat (styrs av föräldern).",
@@ -1456,6 +1470,36 @@
         "points": {
           "name": "Poäng",
           "description": "Poäng att växla till pengar och dra av"
+        }
+      }
+    },
+    "record_money_entry": {
+      "name": "Registrera pengapost",
+      "description": "Kassabok för riktiga pengar: registrerar pengar som lämnats över till ett barn, eller lägger till eller drar från det barnet har att få. Bara pengar: poäng ändras inte. Endast administratörer, och kassaboken måste vara på.",
+      "fields": {
+        "child_id": {
+          "name": "Barn-ID",
+          "description": "ID för barnet som pengarna gäller"
+        },
+        "type": {
+          "name": "Typ",
+          "description": "paid (pengar överlämnade), add (skyldig mer) eller subtract (skyldig mindre)."
+        },
+        "amount": {
+          "name": "Belopp",
+          "description": "Hur mycket, i din valuta, med högst två decimaler. Alltid över noll."
+        },
+        "method": {
+          "name": "Metod",
+          "description": "Hur det betalades: cash, bank eller other. Används bara med paid."
+        },
+        "note": {
+          "name": "Anteckning",
+          "description": "En kort anteckning som sparas med posten."
+        },
+        "date": {
+          "name": "Datum",
+          "description": "Dagen det hände. Utelämna för i dag."
         }
       }
     },
@@ -1613,6 +1657,24 @@
         }
       }
     },
+    "set_wish_match": {
+      "name": "Sätt tillskott på önskan",
+      "description": "Lova ett engångstillskott till en önskan: när den når gränsen första gången läggs poängen i önskan. Målet ändras inte.",
+      "fields": {
+        "wish_id": {
+          "name": "Önskans ID",
+          "description": "Önskans ID"
+        },
+        "match_percent": {
+          "name": "Gräns (%)",
+          "description": "Andel av målet som önskan måste nå, 1 till 99. Använd 0 och 0 poäng för att ta bort tillskottet."
+        },
+        "match_points": {
+          "name": "Poäng som läggs till",
+          "description": "Poäng som föräldrarna lägger i önskan när den når gränsen"
+        }
+      }
+    },
     "remove_wish": {
       "name": "Ta bort önskan",
       "description": "Ta bort en önskan. Sparade poäng går tillbaka till barnet och bidrag ogiltigförklaras.",
@@ -1751,6 +1813,28 @@
         }
       }
     },
+    "set_away_day": {
+      "name": "Ställ in bortadag",
+      "description": "Byter en dag i ett barns schema för hemma och borta. En bortadag döljs sysslorna, inget missas och sviten behålls.",
+      "fields": {
+        "child_id": {
+          "name": "Barn-ID",
+          "description": "Barnet som dagen gäller"
+        },
+        "date": {
+          "name": "Datum",
+          "description": "Dagen (standard idag). Från en vecka bakåt till ett år framåt."
+        },
+        "away": {
+          "name": "Borta",
+          "description": "På för borta, av för här."
+        },
+        "clear": {
+          "name": "Tillbaka till mönstret",
+          "description": "Slå på för att ta bort bytet, så följer dagen mönstret igen."
+        }
+      }
+    },
     "set_weekly_goal": {
       "name": "Ange veckomål",
       "description": "Ange ett barns eget poängmål för veckan. Att nå det betalar familjens veckomålsbonus en gång i veckan. 0 rensar det.",
@@ -1793,53 +1877,27 @@
         }
       }
     },
+    "give_points": {
+      "name": "Ge poäng",
+      "description": "Ett barn flyttar poäng från sitt saldo till ett av familjens ändamål i gåvoburken. Poäng som getts kommer inte tillbaka.",
+      "fields": {
+        "child_id": {
+          "name": "Barn-ID",
+          "description": "Barnet som ger"
+        },
+        "cause_id": {
+          "name": "Ändamåls-ID",
+          "description": "Ändamålet som får gåvan"
+        },
+        "points": {
+          "name": "Poäng",
+          "description": "Hur många poäng som ges"
+        }
+      }
+    },
     "reset_family_goal": {
       "name": "Återställ familjemål",
       "description": "Börjar om familjemålet från 0. Bara poäng som tjänas från och med nu räknas; barnens poängsaldon ändras inte."
-    },
-    "request_loan": {
-      "name": "Be om ett poänglån",
-      "description": "Ett barn ber om att få låna poängen som en belöning kostar utöver vad barnet kan spendera. En förälder godkänner eller avslår. Kräver att poänglån är påslagna i Inställningar.",
-      "fields": {
-        "child_id": {
-          "name": "Barn-ID",
-          "description": "Barnet som frågar"
-        },
-        "reward_id": {
-          "name": "Belönings-ID",
-          "description": "Belöningen som barnet inte har råd med än"
-        }
-      }
-    },
-    "approve_loan": {
-      "name": "Godkänn ett poänglån",
-      "description": "Säg ja till ett barns låneförfrågan. Poängen sätts in på saldot, och en del av poängen från varje syssla betalar tillbaka lånet.",
-      "fields": {
-        "child_id": {
-          "name": "Barn-ID",
-          "description": "Barnet som frågade"
-        }
-      }
-    },
-    "decline_loan": {
-      "name": "Avslå ett poänglån",
-      "description": "Säg nej till ett barns låneförfrågan. Inget ändras.",
-      "fields": {
-        "child_id": {
-          "name": "Barn-ID",
-          "description": "Barnet som frågade"
-        }
-      }
-    },
-    "forgive_loan": {
-      "name": "Efterskänk ett poänglån",
-      "description": "Stryk det ett barn fortfarande är skyldigt på sitt lån. Saldot ändras inte.",
-      "fields": {
-        "child_id": {
-          "name": "Barn-ID",
-          "description": "Barnet med lånet"
-        }
-      }
     },
     "adopt_pet": {
       "name": "Adoptera ett husdjur",
@@ -1915,7 +1973,7 @@
       "fields": {
         "kind": {
           "name": "Vad",
-          "description": "Vilken fil: transactions (poänghistorik), completions (utförda sysslor) eller payouts (veckopengsutbetalningar)."
+          "description": "Vilken fil: transactions (poänghistorik), completions (utförda sysslor) eller payouts (veckopengsutbetalningar). ledger är kassaboken för riktiga pengar."
         },
         "start_date": {
           "name": "Från",
@@ -2240,6 +2298,50 @@
           "description": "ID för den valfria gruppen"
         }
       }
+    },
+    "request_loan": {
+      "name": "Be om ett poänglån",
+      "description": "Ett barn ber om att få låna poängen som en belöning kostar utöver vad barnet kan spendera. En förälder godkänner eller avslår. Kräver att poänglån är påslagna i Inställningar.",
+      "fields": {
+        "child_id": {
+          "name": "Barn-ID",
+          "description": "Barnet som frågar"
+        },
+        "reward_id": {
+          "name": "Belönings-ID",
+          "description": "Belöningen som barnet inte har råd med än"
+        }
+      }
+    },
+    "approve_loan": {
+      "name": "Godkänn ett poänglån",
+      "description": "Säg ja till ett barns låneförfrågan. Poängen sätts in på saldot, och en del av poängen från varje syssla betalar tillbaka lånet.",
+      "fields": {
+        "child_id": {
+          "name": "Barn-ID",
+          "description": "Barnet som frågade"
+        }
+      }
+    },
+    "decline_loan": {
+      "name": "Avslå ett poänglån",
+      "description": "Säg nej till ett barns låneförfrågan. Inget ändras.",
+      "fields": {
+        "child_id": {
+          "name": "Barn-ID",
+          "description": "Barnet som frågade"
+        }
+      }
+    },
+    "forgive_loan": {
+      "name": "Efterskänk ett poänglån",
+      "description": "Stryk det ett barn fortfarande är skyldigt på sitt lån. Saldot ändras inte.",
+      "fields": {
+        "child_id": {
+          "name": "Barn-ID",
+          "description": "Barnet med lånet"
+        }
+      }
     }
   },
   "entity": {
@@ -2361,6 +2463,7 @@
               "chore_auto_approved": "Syssla automatiskt godkänd",
               "penalty_redeemed": "Avdrag tillbakatjänat",
               "raffle_won": "Lotteri vunnet",
+              "points_given": "Poäng givna",
               "pet_evolved": "Husdjuret växte",
               "pet_item_bought": "Husdjurssak köpt",
               "reward_delivered": "Belöning utlämnad",
@@ -2403,6 +2506,9 @@
     "binary_sensor": {
       "has_pending_approvals": {
         "name": "Har väntande godkännanden"
+      },
+      "school_holiday": {
+        "name": "TaskMate Skollov"
       }
     },
     "button": {
@@ -2607,6 +2713,9 @@
     "backdate_sick_day": {
       "message": "{weekday} var {child}s sjukdag, så inga jobb skulle göras."
     },
+    "backdate_away_day": {
+      "message": "{child} var borta den dagen, så inga sysslor skulle göras."
+    },
     "backdate_birthday": {
       "message": "{weekday} var {child}s födelsedag, en ledig dag från jobb."
     },
@@ -2724,35 +2833,35 @@
     "gift_not_enough_points": {
       "message": "Inte tillräckligt med poäng: {child} har {points}, gåva {gift}"
     },
-    "loans_off": {
-      "message": "Poänglån är avstängda"
+    "give_jar_off": {
+      "message": "Gåvoburken är avstängd."
     },
-    "loan_children_only": {
-      "message": "Bara barn kan låna poäng"
+    "give_cause_not_found": {
+      "message": "Ändamålet hittades inte."
     },
-    "loan_already_asked": {
-      "message": "{child} har redan bett om ett lån"
+    "give_amount_positive": {
+      "message": "Ge minst 1 poäng."
     },
-    "loan_already_open": {
-      "message": "{child} är fortfarande skyldig {owed} på ett lån"
+    "give_amount_max": {
+      "message": "Du kan ge högst {max} poäng åt gången."
     },
-    "loan_reward_not_borrowable": {
-      "message": "'{name}' betalas från en sparburk, så det går inte att låna poäng till den"
+    "give_not_enough_points": {
+      "message": "Inte tillräckligt med poäng: {child} har {points} att ge, inte {give}."
     },
-    "loan_not_short": {
-      "message": "Det finns redan tillräckligt med poäng till '{name}'"
+    "give_cause_name_required": {
+      "message": "Ge ändamålet ett namn."
     },
-    "loan_over_max": {
-      "message": "Det saknas {short} poäng, och det går att låna högst {max}"
+    "give_cause_limit": {
+      "message": "Du kan ha högst {max} ändamål."
     },
-    "loan_none_waiting": {
-      "message": "{child} har ingen låneförfrågan som väntar"
+    "give_cause_has_points": {
+      "message": "{name} innehåller fortfarande poäng. Markera det som donerat först."
     },
-    "loan_none_open": {
-      "message": "{child} har inget lån att efterskänka"
+    "give_nothing_to_donate": {
+      "message": "{name} har inga poäng att donera än."
     },
-    "gift_loan_open": {
-      "message": "{child} har ett lån som ska betalas tillbaka först"
+    "give_undo_donated": {
+      "message": "Den här gåvan är redan donerad och kan inte ångras."
     },
     "reward_jackpot_pool_short": {
       "message": "”{name}” är en gemensam jackpott och potten är inte full. Behöver {cost}, har {saved} sparat"
@@ -2919,6 +3028,15 @@
     "sick_day_range": {
       "message": "Välj en dag från en vecka bakåt till en månad framåt."
     },
+    "home_away_invalid": {
+      "message": "Schemat för hemma och borta är inte giltigt."
+    },
+    "home_away_too_many_swaps": {
+      "message": "Ett barn kan ha upp till {max} enstaka byten."
+    },
+    "home_away_swap_range": {
+      "message": "Välj en dag från en vecka bakåt till ett år framåt."
+    },
     "trash_nothing_to_restore": {
       "message": "Inget att återställa: den togs aldrig bort eller har rensats"
     },
@@ -3002,6 +3120,27 @@
     },
     "wish_pledge_not_found": {
       "message": "Bidraget hittades inte"
+    },
+    "match_incomplete": {
+      "message": "Ett föräldratillskott behöver både en gräns och ett antal poäng"
+    },
+    "match_too_big": {
+      "message": "Ett tillskott på {points} vid {mark} skulle gå över de {target} som ”{name}” behöver. Sänk tillskottet eller gränsen"
+    },
+    "reward_match_not_jackpot": {
+      "message": "”{name}” är en gemensam jackpott. Föräldratillskott fungerar bara på ett barns egen spargris"
+    },
+    "reward_match_needs_pool": {
+      "message": "”{name}” är ingen spargris. Slå på pottläget innan du lägger till ett föräldratillskott"
+    },
+    "wish_match_not_open": {
+      "message": "”{name}” är inte öppen för sparande, så det går inte att sätta ett tillskott på den"
+    },
+    "wish_match_already_paid": {
+      "message": "Tillskottet till ”{name}” är redan utbetalt ({points}) och kan inte ändras"
+    },
+    "wish_match_mark_passed": {
+      "message": "”{name}” har redan {saved} och har nått gränsen på {mark}. Välj en högre gräns"
     },
     "wish_claim_missing": {
       "message": "Önskan eller barn hittades inte för inlösen {claim_id}"
@@ -3420,6 +3559,18 @@
     "vacation_periods_bad_dates": {
       "message": "varje semesterperiod behöver giltiga start- och slutdatum (ÅÅÅÅ-MM-DD)"
     },
+    "school_holidays_too_many": {
+      "message": "för många skollov (högst {max})"
+    },
+    "school_holidays_bad_dates": {
+      "message": "varje skollov behöver giltiga start- och slutdatum (ÅÅÅÅ-MM-DD)"
+    },
+    "chore_term_time_only": {
+      "message": "”{name}” gäller bara under terminen, och i dag är det skollov"
+    },
+    "chore_holidays_only": {
+      "message": "”{name}” gäller bara på skolloven, och i dag är det skoldag"
+    },
     "template_apply_empty": {
       "message": "Kan inte använda en mall utan sysslor"
     },
@@ -3539,6 +3690,15 @@
     },
     "allowance_not_enough_points": {
       "message": "{name} har bara {points} {points_name} att betala ut."
+    },
+    "money_ledger_not_enabled": {
+      "message": "Kassaboken är avstängd."
+    },
+    "money_amount_invalid": {
+      "message": "Ange ett belopp över noll med högst två decimaler."
+    },
+    "money_date_future": {
+      "message": "Datumet kan inte ligga i framtiden."
     },
     "appeals_off": {
       "message": "Överklaganden är avstängda."
@@ -3833,6 +3993,36 @@
     },
     "choice_set_not_found": {
       "message": "Hittade inte den valfria gruppen {set_id}"
+    },
+    "loans_off": {
+      "message": "Poänglån är avstängda"
+    },
+    "loan_children_only": {
+      "message": "Bara barn kan låna poäng"
+    },
+    "loan_already_asked": {
+      "message": "{child} har redan bett om ett lån"
+    },
+    "loan_already_open": {
+      "message": "{child} är fortfarande skyldig {owed} på ett lån"
+    },
+    "loan_reward_not_borrowable": {
+      "message": "'{name}' betalas från en sparburk, så det går inte att låna poäng till den"
+    },
+    "loan_not_short": {
+      "message": "Det finns redan tillräckligt med poäng till '{name}'"
+    },
+    "loan_over_max": {
+      "message": "Det saknas {short} poäng, och det går att låna högst {max}"
+    },
+    "loan_none_waiting": {
+      "message": "{child} har ingen låneförfrågan som väntar"
+    },
+    "loan_none_open": {
+      "message": "{child} har inget lån att efterskänka"
+    },
+    "gift_loan_open": {
+      "message": "{child} har ett lån som ska betalas tillbaka först"
     }
   },
   "issues": {

@@ -96,6 +96,7 @@ from .const import (
     SERVICE_CHOOSE_AVATAR,
     SERVICE_CLAIM_BOUNTY,
     SERVICE_CLAIM_REWARD,
+    SERVICE_CLEAR_HANDOVER_NOTE,
     SERVICE_COMPLETE_BONUS_SUBTASK,
     SERVICE_COMPLETE_BOUNTY,
     SERVICE_COMPLETE_CHORE,
@@ -110,6 +111,7 @@ from .const import (
     SERVICE_PREVIEW_SOUND,
     SERVICE_READ_ALOUD,
     SERVICE_RECORD_ALLOWANCE_PAYOUT,
+    SERVICE_RECORD_MONEY_ENTRY,
     SERVICE_REJECT_CHORE,
     SERVICE_REJECT_REWARD,
     SERVICE_REJECT_SWAP,
@@ -646,6 +648,7 @@ async def _async_register_services(hass: HomeAssistant) -> None:
                 suggested_points=call.data.get("suggested_points", 0),
                 quantity=call.data.get("quantity", 0),
                 time_id=call.data.get("time_id", ""),
+                handover_note=call.data.get("handover_note", ""),
             )
         except ValueError as err:
             # Only genuinely bad input (unknown chore/child) raises now — expected
@@ -892,6 +895,14 @@ async def _async_register_services(hass: HomeAssistant) -> None:
             return
         await coordinator.async_dismiss_mandatory_chore(call.data["miss_id"])
 
+    async def handle_clear_handover_note(call: ServiceCall) -> None:
+        """Handle clear_handover_note (a parent removes the note left on a chore)."""
+        coordinator = _get_coordinator(hass)
+        if not coordinator:
+            _LOGGER.error("No TaskMate coordinator available")
+            return
+        await coordinator.async_clear_handover_note(call.data[ATTR_CHORE_ID])
+
     async def handle_undo_transaction(call: ServiceCall) -> None:
         """Handle undo_transaction (reverse a penalty/bonus/manual/gift)."""
         coordinator = _get_coordinator(hass)
@@ -945,6 +956,21 @@ async def _async_register_services(hass: HomeAssistant) -> None:
         await coordinator.async_record_allowance_payout(
             call.data["child_id"],
             call.data["points"],
+        )
+
+    async def handle_record_money_entry(call: ServiceCall) -> None:
+        """Real-money ledger: money handed over, or a manual plus or minus."""
+        coordinator = _get_coordinator(hass)
+        if not coordinator:
+            _LOGGER.error("No TaskMate coordinator available")
+            return
+        await coordinator.async_record_money_entry(
+            call.data["child_id"],
+            call.data["type"],
+            call.data["amount"],
+            method=call.data.get("method", ""),
+            note=call.data.get("note", ""),
+            day=call.data.get("date"),
         )
 
     async def handle_request_swap(call: ServiceCall) -> None:
@@ -1475,6 +1501,9 @@ async def _async_register_services(hass: HomeAssistant) -> None:
                 vol.Optional("quantity"): vol.All(vol.Coerce(int), vol.Range(min=0, max=10000)),
                 # Which set time this ticks off; blank = the one open now.
                 vol.Optional("time_id"): cv.string,
+                # A note for whoever has the chore next; cut to length and
+                # flattened to plain text by the coordinator, never refused.
+                vol.Optional("handover_note"): cv.string,
             }
         ),
     )
@@ -1692,6 +1721,13 @@ async def _async_register_services(hass: HomeAssistant) -> None:
 
     hass.services.async_register(
         DOMAIN,
+        SERVICE_CLEAR_HANDOVER_NOTE,
+        _parent(handle_clear_handover_note),
+        schema=vol.Schema({vol.Required(ATTR_CHORE_ID): cv.string}),
+    )
+
+    hass.services.async_register(
+        DOMAIN,
         SERVICE_UNDO_TRANSACTION,
         _parent(handle_undo_transaction),
         schema=vol.Schema(
@@ -1756,6 +1792,26 @@ async def _async_register_services(hass: HomeAssistant) -> None:
             {
                 vol.Required("child_id"): cv.string,
                 vol.Required("points"): vol.All(vol.Coerce(int), vol.Range(min=1)),
+            }
+        ),
+    )
+
+    # Real-money ledger: admin only, unlike the payout itself.
+    from .coord_money import MONEY_ENTRY_TYPES, MONEY_METHODS, MONEY_NOTE_MAX
+
+    hass.services.async_register(
+        DOMAIN,
+        SERVICE_RECORD_MONEY_ENTRY,
+        _admin(handle_record_money_entry),
+        schema=vol.Schema(
+            {
+                vol.Required("child_id"): cv.string,
+                vol.Required("type"): vol.In(MONEY_ENTRY_TYPES),
+                # Text or a number; the coordinator reads it as a decimal.
+                vol.Required("amount"): vol.Any(vol.Coerce(float), cv.string),
+                vol.Optional("method"): vol.In(MONEY_METHODS),
+                vol.Optional("note"): vol.All(cv.string, vol.Length(max=MONEY_NOTE_MAX)),
+                vol.Optional("date"): cv.date,
             }
         ),
     )
@@ -2251,6 +2307,7 @@ def _async_unregister_services(hass: HomeAssistant) -> None:
         SERVICE_TEST_NOTIFICATION,
         SERVICE_GIFT_POINTS,
         SERVICE_RECORD_ALLOWANCE_PAYOUT,
+        SERVICE_RECORD_MONEY_ENTRY,
         SERVICE_REQUEST_SWAP,
         SERVICE_APPROVE_SWAP,
         SERVICE_REJECT_SWAP,
@@ -2291,6 +2348,7 @@ def _async_unregister_services(hass: HomeAssistant) -> None:
         SERVICE_APPLY_MANDATORY_PENALTY,
         SERVICE_POSTPONE_MANDATORY_CHORE,
         SERVICE_DISMISS_MANDATORY_CHORE,
+        SERVICE_CLEAR_HANDOVER_NOTE,
         SERVICE_ADJUST_STREAK_FREEZES,
         SERVICE_READ_ALOUD,
         SERVICE_SPIN_ROULETTE,

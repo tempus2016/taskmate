@@ -121,3 +121,4 @@ actions:
 - [Kiosk Mode](Kiosk-Mode.md) — the same celebrations on a shared tablet
 - [Weekly Targets](Weekly-Targets.md) — the weekly target bonus
 - [Completion Sounds](Completion-Sounds.md) — the per-chore sound played on a tick-off
+- [Around the House](Around-the-House.md) — flash lights and speak when a chore is approved, with no automation to write

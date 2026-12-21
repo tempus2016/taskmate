@@ -60,6 +60,12 @@ const __tmEarlyBird = (hass, chore, now) => {
   return minsLeft > 0 ? { points, time: `${m[1].padStart(2, "0")}:${m[2]}`, minsLeft } : null;
 };
 
+// Green bonus to be had on a chore right now: its points, or 0. "Green now" is
+// TaskMate's own flag on the chores sensor, present only while a green source
+// is chosen in Settings; the cards never read that source themselves.
+const __tmGreenBonus = (attrs, chore) => (attrs && attrs.green_now === true
+  ? Math.max(0, Number(chore && chore.green_bonus_points) || 0) : 0);
+
 const LitElement = customElements.get("hui-masonry-view")
   ? Object.getPrototypeOf(customElements.get("hui-masonry-view"))
   : Object.getPrototypeOf(customElements.get("hui-view"));
@@ -442,10 +448,14 @@ class TaskMateChoreBoardCard extends LitElement {
     const bird = item.status === "todo" && !(Number(item.count) > 0) ? __tmEarlyBird(this.hass, chore) : null;
     const birdText = bird ? _ltrNums(this._t("child.early_bird_tag", { points: __tmNum(this.hass, bird.points), time: __tmClock(this.hass, bird.time) })) : "";
     const birdMark = bird ? html`<small class="cb-eb" aria-hidden="true">🐦 ${_ltrNums(`+${__tmNum(this.hass, bird.points)}`)}</small>` : "";
-    const inner = html`<i class="cb-dot" aria-hidden="true"></i><span class="cb-n">${chore.name}</span>${count}${birdMark}${extra}<span class="cb-sr">${statusLabel}${bird ? `. ${birdText}` : ""}</span>`;
+    // Green bonus: the same kind of mark, only while the green window is open.
+    const green = item.status === "todo" && !(Number(item.count) > 0) ? __tmGreenBonus(this._attrs(), chore) : 0;
+    const greenText = green ? _ltrNums(this._t("child.green_bonus_title", { points: __tmNum(this.hass, green) })) : "";
+    const greenMark = green ? html`<small class="cb-eb cb-gb" aria-hidden="true">🌱 ${_ltrNums(`+${__tmNum(this.hass, green)}`)}</small>` : "";
+    const inner = html`<i class="cb-dot" aria-hidden="true"></i><span class="cb-n">${chore.name}</span>${count}${birdMark}${greenMark}${extra}<span class="cb-sr">${statusLabel}${bird ? `. ${birdText}` : ""}${green ? `. ${greenText}` : ""}</span>`;
     const tappable = this.config.tap_to_complete !== false && (item.status === "todo" || item.status === "missed");
     const key = `${chore.id}|${kid.id}`;
-    const title = `${chore.name} · ${statusLabel}${bird ? ` · 🐦 ${birdText}` : ""}`;
+    const title = `${chore.name} · ${statusLabel}${bird ? ` · 🐦 ${birdText}` : ""}${green ? ` · 🌱 ${greenText}` : ""}`;
     return tappable
       ? html`<button type="button" class="cb-chip ${item.status}" title="${title}"
                 ?disabled=${!!this._busy[key]} @click=${() => this._tap(item, chore, kid, board)}>${inner}</button>`
@@ -637,6 +647,7 @@ class TaskMateChoreBoardCard extends LitElement {
         flex: none; white-space: nowrap; font-weight: 700; padding: 0 6px; border-radius: 99px;
         background: color-mix(in srgb, var(--tmd-warn, #f39c12) 24%, transparent);
       }
+      .cb-gb { background: color-mix(in srgb, var(--tmd-good, #27ae60) 24%, transparent); }
       .cb-x { --mdc-icon-size: 14px; flex: none; color: var(--tmd-dim, var(--secondary-text-color)); }
       .cb-dot {
         width: 14px; height: 14px; flex: none; border-radius: 50%; box-sizing: border-box;

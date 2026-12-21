@@ -266,6 +266,10 @@
         "completed_date": {
           "name": "Gedaan op",
           "description": "Registreer de taak voor een eerdere dag (tot 7 dagen terug, niet vandaag) waarop hij gedaan maar niet afgevinkt is. Alleen ouders; meteen goedgekeurd. De daglimiet van die dag blijft gelden."
+        },
+        "handover_note": {
+          "name": "Overdrachtsbriefje",
+          "description": "Een kort briefje van het kind voor wie de taak hierna heeft, maximaal 140 tekens platte tekst. Wordt alleen gebruikt bij een roulerende taak of een taak voor wie het eerst komt, waarbij overdrachtsbriefjes aanstaan."
         }
       }
     },
@@ -1359,6 +1363,16 @@
         }
       }
     },
+    "clear_handover_note": {
+      "name": "Overdrachtsbriefje verwijderen",
+      "description": "Verwijder het briefje dat een kind bij een taak heeft achtergelaten voor wie hem hierna heeft. Alleen voor ouders.",
+      "fields": {
+        "chore_id": {
+          "name": "Taak-ID",
+          "description": "Het ID van de taak waarvan het briefje wordt verwijderd"
+        }
+      }
+    },
     "gift_points": {
       "name": "Punten cadeau geven",
       "description": "Verplaats besteedbare punten van het ene kind naar het andere (alleen voor ouders).",
@@ -1456,6 +1470,36 @@
         "points": {
           "name": "Punten",
           "description": "Punten om om te zetten in geld en af te halen"
+        }
+      }
+    },
+    "record_money_entry": {
+      "name": "Geldregel vastleggen",
+      "description": "Kasboek voor echt geld: legt geld vast dat aan een kind is gegeven, of telt op bij of haalt af van wat het kind tegoed heeft. Alleen geld: punten veranderen niet. Alleen voor beheerders, en het kasboek moet aanstaan.",
+      "fields": {
+        "child_id": {
+          "name": "Kind-ID",
+          "description": "Het ID van het kind voor wie het geld is"
+        },
+        "type": {
+          "name": "Soort",
+          "description": "paid (geld gegeven), add (meer schuldig) of subtract (minder schuldig)."
+        },
+        "amount": {
+          "name": "Bedrag",
+          "description": "Hoeveel, in je valuta, met hooguit twee decimalen. Altijd boven nul."
+        },
+        "method": {
+          "name": "Manier",
+          "description": "Hoe er is betaald: cash, bank of other. Alleen bij paid."
+        },
+        "note": {
+          "name": "Notitie",
+          "description": "Een korte notitie bij de regel."
+        },
+        "date": {
+          "name": "Datum",
+          "description": "De dag waarop het gebeurde. Laat leeg voor vandaag."
         }
       }
     },
@@ -1613,6 +1657,24 @@
         }
       }
     },
+    "set_wish_match": {
+      "name": "Bijdrage voor wens instellen",
+      "description": "Beloof een eenmalige bijdrage voor een wens: zodra die voor het eerst de drempel haalt, komen de punten bij de wens. Het doel verandert niet.",
+      "fields": {
+        "wish_id": {
+          "name": "Wens-ID",
+          "description": "Het ID van de wens"
+        },
+        "match_percent": {
+          "name": "Drempel (%)",
+          "description": "Deel van het doel dat de wens moet halen, 1 tot 99. Gebruik 0 met 0 punten om de bijdrage weg te halen."
+        },
+        "match_points": {
+          "name": "Punten die erbij komen",
+          "description": "Punten die de ouders bij de wens doen als die de drempel haalt"
+        }
+      }
+    },
     "remove_wish": {
       "name": "Wens verwijderen",
       "description": "Verwijder een wens. Gespaarde punten gaan terug naar het kind en toezeggingen vervallen.",
@@ -1751,6 +1813,28 @@
         }
       }
     },
+    "set_away_day": {
+      "name": "Weg-dag instellen",
+      "description": "Ruilt één dag in het thuis-en-weg-schema van een kind. Op een weg-dag zijn de taken verborgen, telt niets als gemist en blijft de reeks staan.",
+      "fields": {
+        "child_id": {
+          "name": "Kind-ID",
+          "description": "Het kind waarvoor de dag geldt"
+        },
+        "date": {
+          "name": "Datum",
+          "description": "De dag (standaard vandaag). Van een week geleden tot een jaar vooruit."
+        },
+        "away": {
+          "name": "Weg",
+          "description": "Aan voor weg, uit voor hier."
+        },
+        "clear": {
+          "name": "Terug naar het patroon",
+          "description": "Zet aan om de ruil te verwijderen, zodat de dag het patroon weer volgt."
+        }
+      }
+    },
     "set_weekly_goal": {
       "name": "Weekdoel instellen",
       "description": "Stel het eigen wekelijkse puntendoel van een kind in. Wie het haalt, krijgt één keer per week de bonus voor persoonlijke weekdoelen uit de instellingen. 0 wist het doel.",
@@ -1793,53 +1877,27 @@
         }
       }
     },
+    "give_points": {
+      "name": "Punten geven",
+      "description": "Een kind verplaatst punten van het eigen saldo naar een van de doelen in de geefpot van het gezin. Gegeven punten komen niet terug.",
+      "fields": {
+        "child_id": {
+          "name": "Kind-ID",
+          "description": "Het kind dat geeft"
+        },
+        "cause_id": {
+          "name": "Doel-ID",
+          "description": "Het doel waaraan wordt gegeven"
+        },
+        "points": {
+          "name": "Punten",
+          "description": "Hoeveel punten er worden gegeven"
+        }
+      }
+    },
     "reset_family_goal": {
       "name": "Gezinsdoel opnieuw beginnen",
       "description": "Begint het gezinsdoel opnieuw bij 0. Alleen punten die vanaf nu verdiend worden tellen; de puntensaldi van de kinderen veranderen niet."
-    },
-    "request_loan": {
-      "name": "Vraag een puntenlening aan",
-      "description": "Een kind vraagt om de punten te lenen die een beloning meer kost dan het kan uitgeven. Een ouder keurt goed of wijst af. Puntenleningen moeten aanstaan in Instellingen.",
-      "fields": {
-        "child_id": {
-          "name": "Kind-ID",
-          "description": "Het kind dat vraagt"
-        },
-        "reward_id": {
-          "name": "Belonings-ID",
-          "description": "De beloning die het kind nog niet kan betalen"
-        }
-      }
-    },
-    "approve_loan": {
-      "name": "Keur een puntenlening goed",
-      "description": "Zeg ja tegen het leenverzoek van een kind. De punten komen op het saldo, en een deel van de punten van elk klusje betaalt de lening terug.",
-      "fields": {
-        "child_id": {
-          "name": "Kind-ID",
-          "description": "Het kind dat vroeg"
-        }
-      }
-    },
-    "decline_loan": {
-      "name": "Wijs een puntenlening af",
-      "description": "Zeg nee tegen het leenverzoek van een kind. Er verandert niets.",
-      "fields": {
-        "child_id": {
-          "name": "Kind-ID",
-          "description": "Het kind dat vroeg"
-        }
-      }
-    },
-    "forgive_loan": {
-      "name": "Scheld een puntenlening kwijt",
-      "description": "Schrap wat een kind nog schuldig is van de lening. Het saldo verandert niet.",
-      "fields": {
-        "child_id": {
-          "name": "Kind-ID",
-          "description": "Het kind met de lening"
-        }
-      }
     },
     "adopt_pet": {
       "name": "Huisdier adopteren",
@@ -1915,7 +1973,7 @@
       "fields": {
         "kind": {
           "name": "Wat",
-          "description": "Welk bestand: transactions (puntengeschiedenis), completions (voltooide taken) of payouts (zakgelduitbetalingen)."
+          "description": "Welk bestand: transactions (puntengeschiedenis), completions (voltooide taken) of payouts (zakgelduitbetalingen). ledger is het kasboek voor echt geld."
         },
         "start_date": {
           "name": "Van",
@@ -2240,6 +2298,50 @@
           "description": "De ID van de keuzeset"
         }
       }
+    },
+    "request_loan": {
+      "name": "Vraag een puntenlening aan",
+      "description": "Een kind vraagt om de punten te lenen die een beloning meer kost dan het kan uitgeven. Een ouder keurt goed of wijst af. Puntenleningen moeten aanstaan in Instellingen.",
+      "fields": {
+        "child_id": {
+          "name": "Kind-ID",
+          "description": "Het kind dat vraagt"
+        },
+        "reward_id": {
+          "name": "Belonings-ID",
+          "description": "De beloning die het kind nog niet kan betalen"
+        }
+      }
+    },
+    "approve_loan": {
+      "name": "Keur een puntenlening goed",
+      "description": "Zeg ja tegen het leenverzoek van een kind. De punten komen op het saldo, en een deel van de punten van elk klusje betaalt de lening terug.",
+      "fields": {
+        "child_id": {
+          "name": "Kind-ID",
+          "description": "Het kind dat vroeg"
+        }
+      }
+    },
+    "decline_loan": {
+      "name": "Wijs een puntenlening af",
+      "description": "Zeg nee tegen het leenverzoek van een kind. Er verandert niets.",
+      "fields": {
+        "child_id": {
+          "name": "Kind-ID",
+          "description": "Het kind dat vroeg"
+        }
+      }
+    },
+    "forgive_loan": {
+      "name": "Scheld een puntenlening kwijt",
+      "description": "Schrap wat een kind nog schuldig is van de lening. Het saldo verandert niet.",
+      "fields": {
+        "child_id": {
+          "name": "Kind-ID",
+          "description": "Het kind met de lening"
+        }
+      }
     }
   },
   "entity": {
@@ -2361,6 +2463,7 @@
               "chore_auto_approved": "Taak automatisch goedgekeurd",
               "penalty_redeemed": "Puntenaftrek goedgemaakt",
               "raffle_won": "Loterij gewonnen",
+              "points_given": "Punten gegeven",
               "pet_evolved": "Huisdier gegroeid",
               "pet_item_bought": "Huisdierspullen gekocht",
               "reward_delivered": "Beloning overhandigd",
@@ -2403,6 +2506,9 @@
     "binary_sensor": {
       "has_pending_approvals": {
         "name": "Iets wacht op goedkeuring"
+      },
+      "school_holiday": {
+        "name": "TaskMate Schoolvakantie"
       }
     },
     "button": {
@@ -2607,6 +2713,9 @@
     "backdate_sick_day": {
       "message": "{child} was ziek {weekday, select, Monday {op maandag} Tuesday {op dinsdag} Wednesday {op woensdag} Thursday {op donderdag} Friday {op vrijdag} Saturday {op zaterdag} Sunday {op zondag} other {op {weekday}}}, dus er waren geen taken."
     },
+    "backdate_away_day": {
+      "message": "{child} was die dag weg, dus er waren geen taken."
+    },
     "backdate_birthday": {
       "message": "{child} was jarig {weekday, select, Monday {op maandag} Tuesday {op dinsdag} Wednesday {op woensdag} Thursday {op donderdag} Friday {op vrijdag} Saturday {op zaterdag} Sunday {op zondag} other {op {weekday}}}, een dag zonder taken."
     },
@@ -2724,35 +2833,35 @@
     "gift_not_enough_points": {
       "message": "Niet genoeg punten: {child} heeft {points}, cadeau {gift}"
     },
-    "loans_off": {
-      "message": "Puntenleningen staan uit"
+    "give_jar_off": {
+      "message": "De geefpot staat uit."
     },
-    "loan_children_only": {
-      "message": "Alleen kinderen kunnen punten lenen"
+    "give_cause_not_found": {
+      "message": "Dat doel is niet gevonden."
     },
-    "loan_already_asked": {
-      "message": "{child} heeft al om een lening gevraagd"
+    "give_amount_positive": {
+      "message": "Geef minstens 1 punt."
     },
-    "loan_already_open": {
-      "message": "{child} heeft nog {owed} schuld van een lening"
+    "give_amount_max": {
+      "message": "Je kunt hoogstens {max} punten per keer geven."
     },
-    "loan_reward_not_borrowable": {
-      "message": "'{name}' wordt uit een spaarpot betaald, dus er kunnen geen punten voor worden geleend"
+    "give_not_enough_points": {
+      "message": "Niet genoeg punten: {child} kan {points} geven, niet {give}."
     },
-    "loan_not_short": {
-      "message": "Er zijn al genoeg punten voor '{name}'"
+    "give_cause_name_required": {
+      "message": "Geef het doel een naam."
     },
-    "loan_over_max": {
-      "message": "Daarvoor zijn {short} punten meer nodig, en er kan hoogstens {max} worden geleend"
+    "give_cause_limit": {
+      "message": "Je kunt hoogstens {max} doelen hebben."
     },
-    "loan_none_waiting": {
-      "message": "Er wacht geen leenverzoek van {child}"
+    "give_cause_has_points": {
+      "message": "{name} bevat nog punten. Markeer het eerst als gedoneerd."
     },
-    "loan_none_open": {
-      "message": "{child} heeft geen lening om kwijt te schelden"
+    "give_nothing_to_donate": {
+      "message": "{name} heeft nog geen punten om te doneren."
     },
-    "gift_loan_open": {
-      "message": "{child} moet eerst een lening terugbetalen"
+    "give_undo_donated": {
+      "message": "Deze gift is al gedoneerd en kan dus niet ongedaan worden gemaakt."
     },
     "reward_jackpot_pool_short": {
       "message": "‘{name}’ is een gezamenlijke jackpot en de pot is niet vol. Nodig: {cost}, gespaard: {saved}"
@@ -2919,6 +3028,15 @@
     "sick_day_range": {
       "message": "Kies een dag van een week geleden tot een maand vooruit."
     },
+    "home_away_invalid": {
+      "message": "Dat schema voor thuis en weg is niet geldig."
+    },
+    "home_away_too_many_swaps": {
+      "message": "Een kind kan maximaal {max} eenmalige ruilen hebben."
+    },
+    "home_away_swap_range": {
+      "message": "Kies een dag van een week geleden tot een jaar vooruit."
+    },
     "trash_nothing_to_restore": {
       "message": "Niets te herstellen: het is nooit verwijderd of al definitief opgeruimd"
     },
@@ -3002,6 +3120,27 @@
     },
     "wish_pledge_not_found": {
       "message": "Toezegging niet gevonden"
+    },
+    "match_incomplete": {
+      "message": "Een ouderbijdrage heeft een drempel en een aantal punten nodig"
+    },
+    "match_too_big": {
+      "message": "Een bijdrage van {points} bij {mark} gaat over de {target} heen die ‘{name}’ nodig heeft. Verlaag de bijdrage of de drempel"
+    },
+    "reward_match_not_jackpot": {
+      "message": "‘{name}’ is een gedeelde jackpot. Een ouderbijdrage werkt alleen op het eigen spaarpotje van een kind"
+    },
+    "reward_match_needs_pool": {
+      "message": "‘{name}’ is geen spaarpotje. Zet de spaarpotmodus aan voordat je een ouderbijdrage toevoegt"
+    },
+    "wish_match_not_open": {
+      "message": "Voor ‘{name}’ kan nu niet gespaard worden, dus er kan geen bijdrage op gezet worden"
+    },
+    "wish_match_already_paid": {
+      "message": "De bijdrage voor ‘{name}’ is al uitbetaald ({points}) en kan niet meer worden aangepast"
+    },
+    "wish_match_mark_passed": {
+      "message": "‘{name}’ heeft al {saved} en zit daarmee op of over de drempel van {mark}. Kies een hogere drempel"
     },
     "wish_claim_missing": {
       "message": "Wens of kind niet gevonden voor aanvraag {claim_id}"
@@ -3420,6 +3559,18 @@
     "vacation_periods_bad_dates": {
       "message": "elke vakantieperiode heeft een geldige begin- en einddatum nodig (JJJJ-MM-DD)"
     },
+    "school_holidays_too_many": {
+      "message": "te veel schoolvakanties (max. {max})"
+    },
+    "school_holidays_bad_dates": {
+      "message": "elke schoolvakantie heeft een geldige begin- en einddatum nodig (JJJJ-MM-DD)"
+    },
+    "chore_term_time_only": {
+      "message": "“{name}” is alleen voor schoolweken, en vandaag is het schoolvakantie"
+    },
+    "chore_holidays_only": {
+      "message": "“{name}” is alleen voor de schoolvakanties, en vandaag is het een schooldag"
+    },
     "template_apply_empty": {
       "message": "Een sjabloon zonder taken kan niet worden toegepast"
     },
@@ -3539,6 +3690,15 @@
     },
     "allowance_not_enough_points": {
       "message": "{name} heeft maar {points} {points_name} om uit te betalen."
+    },
+    "money_ledger_not_enabled": {
+      "message": "Het kasboek staat uit."
+    },
+    "money_amount_invalid": {
+      "message": "Vul een bedrag boven nul in met hooguit twee decimalen."
+    },
+    "money_date_future": {
+      "message": "De datum mag niet in de toekomst liggen."
     },
     "appeals_off": {
       "message": "Bezwaar maken staat uit."
@@ -3833,6 +3993,36 @@
     },
     "choice_set_not_found": {
       "message": "Keuzeset {set_id} niet gevonden"
+    },
+    "loans_off": {
+      "message": "Puntenleningen staan uit"
+    },
+    "loan_children_only": {
+      "message": "Alleen kinderen kunnen punten lenen"
+    },
+    "loan_already_asked": {
+      "message": "{child} heeft al om een lening gevraagd"
+    },
+    "loan_already_open": {
+      "message": "{child} heeft nog {owed} schuld van een lening"
+    },
+    "loan_reward_not_borrowable": {
+      "message": "'{name}' wordt uit een spaarpot betaald, dus er kunnen geen punten voor worden geleend"
+    },
+    "loan_not_short": {
+      "message": "Er zijn al genoeg punten voor '{name}'"
+    },
+    "loan_over_max": {
+      "message": "Daarvoor zijn {short} punten meer nodig, en er kan hoogstens {max} worden geleend"
+    },
+    "loan_none_waiting": {
+      "message": "Er wacht geen leenverzoek van {child}"
+    },
+    "loan_none_open": {
+      "message": "{child} heeft geen lening om kwijt te schelden"
+    },
+    "gift_loan_open": {
+      "message": "{child} moet eerst een lening terugbetalen"
     }
   },
   "issues": {

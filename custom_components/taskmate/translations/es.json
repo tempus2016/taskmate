@@ -266,6 +266,10 @@
         "completed_date": {
           "name": "Hecha el",
           "description": "Registra la tarea en un día anterior (hasta 7 días atrás, no hoy) en que se hizo pero no se marcó. Solo adultos; se aprueba al momento. Se sigue aplicando el límite diario de ese día."
+        },
+        "handover_note": {
+          "name": "Nota de relevo",
+          "description": "Una nota breve del niño para quien tenga la tarea después, de hasta 140 caracteres de texto sin formato. Solo se usa en una tarea rotativa o por orden de llegada con las notas de relevo activadas."
         }
       }
     },
@@ -1359,6 +1363,16 @@
         }
       }
     },
+    "clear_handover_note": {
+      "name": "Quitar nota de relevo",
+      "description": "Quita la nota que un niño dejó en una tarea para quien la tenga después. Solo para padres.",
+      "fields": {
+        "chore_id": {
+          "name": "ID de la tarea",
+          "description": "El ID de la tarea cuya nota se quita"
+        }
+      }
+    },
     "gift_points": {
       "name": "Regalar puntos",
       "description": "Transfiere puntos disponibles de un niño a otro (controlado por los padres).",
@@ -1456,6 +1470,36 @@
         "points": {
           "name": "Puntos",
           "description": "Puntos que convertir en dinero y descontar"
+        }
+      }
+    },
+    "record_money_entry": {
+      "name": "Registrar movimiento de dinero",
+      "description": "Registro de dinero real: anota dinero entregado a un niño, o suma o resta a lo que se le debe. Solo dinero: los puntos no cambian. Solo administradores, y el registro debe estar activado.",
+      "fields": {
+        "child_id": {
+          "name": "ID del niño",
+          "description": "El ID del niño al que corresponde el dinero"
+        },
+        "type": {
+          "name": "Tipo",
+          "description": "paid (dinero entregado), add (se debe más) o subtract (se debe menos)."
+        },
+        "amount": {
+          "name": "Importe",
+          "description": "Cuánto, en tu moneda, con dos decimales como máximo. Siempre mayor que cero."
+        },
+        "method": {
+          "name": "Método",
+          "description": "Cómo se pagó: cash, bank u other. Solo se usa con paid."
+        },
+        "note": {
+          "name": "Nota",
+          "description": "Una nota breve que se guarda con el movimiento."
+        },
+        "date": {
+          "name": "Fecha",
+          "description": "El día en que ocurrió. Déjalo vacío para hoy."
         }
       }
     },
@@ -1613,6 +1657,24 @@
         }
       }
     },
+    "set_wish_match": {
+      "name": "Poner aporte a un deseo",
+      "description": "Promete un aporte único a un deseo: cuando llega por primera vez a la marca, los puntos se añaden al deseo. El objetivo no cambia.",
+      "fields": {
+        "wish_id": {
+          "name": "ID del deseo",
+          "description": "El ID del deseo"
+        },
+        "match_percent": {
+          "name": "Marca (%)",
+          "description": "Parte del objetivo que debe alcanzar el deseo, de 1 a 99. Usa 0 con 0 puntos para quitar el aporte."
+        },
+        "match_points": {
+          "name": "Puntos que se añaden",
+          "description": "Puntos que los padres añaden al deseo cuando llega a la marca"
+        }
+      }
+    },
     "remove_wish": {
       "name": "Quitar deseo",
       "description": "Elimina un deseo. Los puntos ahorrados vuelven al niño y se anulan las aportaciones.",
@@ -1751,6 +1813,28 @@
         }
       }
     },
+    "set_away_day": {
+      "name": "Marcar día fuera",
+      "description": "Cambia un día del calendario de en casa y fuera de un niño. Un día fuera, sus tareas se ocultan, nada se pierde y su racha se mantiene.",
+      "fields": {
+        "child_id": {
+          "name": "ID del niño",
+          "description": "El niño al que se aplica el día"
+        },
+        "date": {
+          "name": "Fecha",
+          "description": "El día (hoy por defecto). Desde hace una semana hasta dentro de un año."
+        },
+        "away": {
+          "name": "Fuera",
+          "description": "Activado para fuera, desactivado para aquí."
+        },
+        "clear": {
+          "name": "Volver al patrón",
+          "description": "Actívalo para quitar el cambio y que el día vuelva a seguir el patrón."
+        }
+      }
+    },
     "set_weekly_goal": {
       "name": "Fijar meta semanal",
       "description": "Fija la meta semanal de puntos propia de un niño. Alcanzarla paga la bonificación de meta semanal de la familia una vez a la semana. 0 la borra.",
@@ -1793,53 +1877,27 @@
         }
       }
     },
+    "give_points": {
+      "name": "Donar puntos",
+      "description": "Un niño pasa puntos de su saldo a una de las causas del bote solidario de la familia. Los puntos donados no vuelven.",
+      "fields": {
+        "child_id": {
+          "name": "ID del niño",
+          "description": "El niño que dona"
+        },
+        "cause_id": {
+          "name": "ID de la causa",
+          "description": "La causa a la que se dona"
+        },
+        "points": {
+          "name": "Puntos",
+          "description": "Cuántos puntos se donan"
+        }
+      }
+    },
     "reset_family_goal": {
       "name": "Reiniciar meta familiar",
       "description": "Empieza la meta familiar de nuevo desde 0. Solo cuentan los puntos ganados a partir de ahora; los saldos de puntos de los niños no cambian."
-    },
-    "request_loan": {
-      "name": "Pedir un préstamo de puntos",
-      "description": "Un niño pide prestados los puntos que cuesta una recompensa por encima de lo que puede gastar. Un adulto lo aprueba o lo rechaza. Los préstamos de puntos deben estar activados en Ajustes.",
-      "fields": {
-        "child_id": {
-          "name": "ID del niño",
-          "description": "El niño que lo pide"
-        },
-        "reward_id": {
-          "name": "ID del premio",
-          "description": "La recompensa que el niño aún no puede pagar"
-        }
-      }
-    },
-    "approve_loan": {
-      "name": "Aprobar un préstamo de puntos",
-      "description": "Aceptar la solicitud de préstamo de un niño. Los puntos se suman a su saldo y una parte de los puntos de cada tarea devuelve el préstamo.",
-      "fields": {
-        "child_id": {
-          "name": "ID del niño",
-          "description": "El niño que lo pidió"
-        }
-      }
-    },
-    "decline_loan": {
-      "name": "Rechazar un préstamo de puntos",
-      "description": "Rechazar la solicitud de préstamo de un niño. No cambia nada.",
-      "fields": {
-        "child_id": {
-          "name": "ID del niño",
-          "description": "El niño que lo pidió"
-        }
-      }
-    },
-    "forgive_loan": {
-      "name": "Perdonar un préstamo de puntos",
-      "description": "Cancelar lo que un niño todavía debe de su préstamo. Su saldo no cambia.",
-      "fields": {
-        "child_id": {
-          "name": "ID del niño",
-          "description": "El niño con el préstamo"
-        }
-      }
     },
     "adopt_pet": {
       "name": "Adoptar una mascota",
@@ -1915,7 +1973,7 @@
       "fields": {
         "kind": {
           "name": "Qué",
-          "description": "Qué archivo: transactions (historial de puntos), completions (tareas completadas) o payouts (pagos de la paga)."
+          "description": "Qué archivo: transactions (historial de puntos), completions (tareas completadas) o payouts (pagos de la paga). ledger es el registro de dinero real."
         },
         "start_date": {
           "name": "Desde",
@@ -2240,6 +2298,50 @@
           "description": "El ID del grupo a elegir"
         }
       }
+    },
+    "request_loan": {
+      "name": "Pedir un préstamo de puntos",
+      "description": "Un niño pide prestados los puntos que cuesta una recompensa por encima de lo que puede gastar. Un adulto lo aprueba o lo rechaza. Los préstamos de puntos deben estar activados en Ajustes.",
+      "fields": {
+        "child_id": {
+          "name": "ID del niño",
+          "description": "El niño que lo pide"
+        },
+        "reward_id": {
+          "name": "ID del premio",
+          "description": "La recompensa que el niño aún no puede pagar"
+        }
+      }
+    },
+    "approve_loan": {
+      "name": "Aprobar un préstamo de puntos",
+      "description": "Aceptar la solicitud de préstamo de un niño. Los puntos se suman a su saldo y una parte de los puntos de cada tarea devuelve el préstamo.",
+      "fields": {
+        "child_id": {
+          "name": "ID del niño",
+          "description": "El niño que lo pidió"
+        }
+      }
+    },
+    "decline_loan": {
+      "name": "Rechazar un préstamo de puntos",
+      "description": "Rechazar la solicitud de préstamo de un niño. No cambia nada.",
+      "fields": {
+        "child_id": {
+          "name": "ID del niño",
+          "description": "El niño que lo pidió"
+        }
+      }
+    },
+    "forgive_loan": {
+      "name": "Perdonar un préstamo de puntos",
+      "description": "Cancelar lo que un niño todavía debe de su préstamo. Su saldo no cambia.",
+      "fields": {
+        "child_id": {
+          "name": "ID del niño",
+          "description": "El niño con el préstamo"
+        }
+      }
     }
   },
   "entity": {
@@ -2361,6 +2463,7 @@
               "chore_auto_approved": "Tarea aprobada automáticamente",
               "penalty_redeemed": "Penalización recuperada",
               "raffle_won": "Sorteo ganado",
+              "points_given": "Puntos donados",
               "pet_evolved": "La mascota ha crecido",
               "pet_item_bought": "Artículo de mascota comprado",
               "reward_delivered": "Premio entregado",
@@ -2403,6 +2506,9 @@
     "binary_sensor": {
       "has_pending_approvals": {
         "name": "Hay aprobaciones pendientes"
+      },
+      "school_holiday": {
+        "name": "Vacaciones escolares de TaskMate"
       }
     },
     "button": {
@@ -2607,6 +2713,9 @@
     "backdate_sick_day": {
       "message": "El {weekday} fue día de enfermo de {child}, así que no había tareas."
     },
+    "backdate_away_day": {
+      "message": "{child} estaba fuera ese día, así que no había tareas."
+    },
     "backdate_birthday": {
       "message": "El {weekday} fue el cumpleaños de {child}, un día libre de tareas."
     },
@@ -2724,35 +2833,35 @@
     "gift_not_enough_points": {
       "message": "No hay puntos suficientes: {child} tiene {points}, regalo {gift}"
     },
-    "loans_off": {
-      "message": "Los préstamos de puntos están desactivados"
+    "give_jar_off": {
+      "message": "El bote solidario está desactivado."
     },
-    "loan_children_only": {
-      "message": "Solo los niños pueden pedir puntos prestados"
+    "give_cause_not_found": {
+      "message": "No se encontró esa causa."
     },
-    "loan_already_asked": {
-      "message": "{child} ya ha pedido un préstamo"
+    "give_amount_positive": {
+      "message": "Dona al menos 1 punto."
     },
-    "loan_already_open": {
-      "message": "{child} todavía debe {owed} de un préstamo"
+    "give_amount_max": {
+      "message": "Puedes donar como máximo {max} puntos cada vez."
     },
-    "loan_reward_not_borrowable": {
-      "message": "'{name}' se paga con una hucha de ahorro, así que no se pueden pedir puntos prestados para ella"
+    "give_not_enough_points": {
+      "message": "No hay suficientes puntos: {child} puede donar {points}, no {give}."
     },
-    "loan_not_short": {
-      "message": "Ya hay puntos suficientes para '{name}'"
+    "give_cause_name_required": {
+      "message": "Ponle un nombre a la causa."
     },
-    "loan_over_max": {
-      "message": "Faltan {short} puntos y lo máximo que se puede pedir prestado es {max}"
+    "give_cause_limit": {
+      "message": "Puedes tener como máximo {max} causas."
     },
-    "loan_none_waiting": {
-      "message": "{child} no tiene ninguna solicitud de préstamo pendiente"
+    "give_cause_has_points": {
+      "message": "{name} todavía tiene puntos. Márcala primero como donada."
     },
-    "loan_none_open": {
-      "message": "{child} no tiene ningún préstamo que perdonar"
+    "give_nothing_to_donate": {
+      "message": "{name} aún no tiene puntos para donar."
     },
-    "gift_loan_open": {
-      "message": "{child} tiene que devolver antes un préstamo"
+    "give_undo_donated": {
+      "message": "Esta donación ya se ha entregado, así que no se puede deshacer."
     },
     "reward_jackpot_pool_short": {
       "message": "“{name}” es un bote compartido y su hucha no está llena. Hacen falta {cost}, hay {saved} ahorrados"
@@ -2919,6 +3028,15 @@
     "sick_day_range": {
       "message": "Elige un día entre hace una semana y dentro de un mes."
     },
+    "home_away_invalid": {
+      "message": "Ese calendario de en casa y fuera no es válido."
+    },
+    "home_away_too_many_swaps": {
+      "message": "Un niño puede tener hasta {max} cambios puntuales."
+    },
+    "home_away_swap_range": {
+      "message": "Elige un día entre hace una semana y dentro de un año."
+    },
     "trash_nothing_to_restore": {
       "message": "Nada que restaurar: nunca se eliminó o ya se ha borrado definitivamente"
     },
@@ -3002,6 +3120,27 @@
     },
     "wish_pledge_not_found": {
       "message": "No se encontró la aportación"
+    },
+    "match_incomplete": {
+      "message": "Un aporte de los padres necesita una marca y una cantidad de puntos"
+    },
+    "match_too_big": {
+      "message": "Un aporte de {points} al llegar a {mark} superaría los {target} que necesita “{name}”. Baja el aporte o la marca"
+    },
+    "reward_match_not_jackpot": {
+      "message": "“{name}” es un bote compartido. El aporte de los padres solo funciona en la hucha propia de un niño"
+    },
+    "reward_match_needs_pool": {
+      "message": "“{name}” no es una hucha. Activa el modo hucha antes de añadir un aporte de los padres"
+    },
+    "wish_match_not_open": {
+      "message": "“{name}” no admite ahorros, así que no se le puede poner un aporte"
+    },
+    "wish_match_already_paid": {
+      "message": "El aporte de “{name}” ya se ha pagado ({points}) y no se puede cambiar"
+    },
+    "wish_match_mark_passed": {
+      "message": "“{name}” ya tiene {saved} y ha llegado a la marca de {mark}. Elige una marca más alta"
     },
     "wish_claim_missing": {
       "message": "No se encontró el deseo o el niño del canje {claim_id}"
@@ -3420,6 +3559,18 @@
     "vacation_periods_bad_dates": {
       "message": "cada periodo de vacaciones necesita fechas de inicio y fin válidas (AAAA-MM-DD)"
     },
+    "school_holidays_too_many": {
+      "message": "demasiadas vacaciones escolares (máx. {max})"
+    },
+    "school_holidays_bad_dates": {
+      "message": "cada periodo de vacaciones escolares necesita fechas de inicio y fin válidas (AAAA-MM-DD)"
+    },
+    "chore_term_time_only": {
+      "message": "«{name}» es solo para el periodo lectivo, y hoy son vacaciones escolares"
+    },
+    "chore_holidays_only": {
+      "message": "«{name}» es solo para las vacaciones escolares, y hoy es periodo lectivo"
+    },
     "template_apply_empty": {
       "message": "No se puede aplicar una plantilla sin tareas"
     },
@@ -3539,6 +3690,15 @@
     },
     "allowance_not_enough_points": {
       "message": "{name} solo tiene {points} {points_name} para pagar."
+    },
+    "money_ledger_not_enabled": {
+      "message": "El registro de dinero está desactivado."
+    },
+    "money_amount_invalid": {
+      "message": "Escribe un importe mayor que cero con dos decimales como máximo."
+    },
+    "money_date_future": {
+      "message": "La fecha no puede estar en el futuro."
     },
     "appeals_off": {
       "message": "Las apelaciones están desactivadas."
@@ -3833,6 +3993,36 @@
     },
     "choice_set_not_found": {
       "message": "No se encontró el grupo a elegir {set_id}"
+    },
+    "loans_off": {
+      "message": "Los préstamos de puntos están desactivados"
+    },
+    "loan_children_only": {
+      "message": "Solo los niños pueden pedir puntos prestados"
+    },
+    "loan_already_asked": {
+      "message": "{child} ya ha pedido un préstamo"
+    },
+    "loan_already_open": {
+      "message": "{child} todavía debe {owed} de un préstamo"
+    },
+    "loan_reward_not_borrowable": {
+      "message": "'{name}' se paga con una hucha de ahorro, así que no se pueden pedir puntos prestados para ella"
+    },
+    "loan_not_short": {
+      "message": "Ya hay puntos suficientes para '{name}'"
+    },
+    "loan_over_max": {
+      "message": "Faltan {short} puntos y lo máximo que se puede pedir prestado es {max}"
+    },
+    "loan_none_waiting": {
+      "message": "{child} no tiene ninguna solicitud de préstamo pendiente"
+    },
+    "loan_none_open": {
+      "message": "{child} no tiene ningún préstamo que perdonar"
+    },
+    "gift_loan_open": {
+      "message": "{child} tiene que devolver antes un préstamo"
     }
   },
   "issues": {

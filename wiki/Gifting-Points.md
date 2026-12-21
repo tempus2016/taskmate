@@ -61,5 +61,6 @@ On success a `taskmate_points_gifted` event is fired with `from_child_id`, `from
 ## Related
 
 - [Points Economy](Points-Economy.md) — automatic point mechanics
+- [Give Jar](Give-Jar.md) — children giving their own points to a cause
 - [Children](Children.md) — managing children and their balances
 - [Services](Services.md) — full service-call reference

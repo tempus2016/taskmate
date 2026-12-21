@@ -266,6 +266,10 @@
         "completed_date": {
           "name": "完成日期",
           "description": "为之前某天（最多 7 天前，不含今天）已完成但未勾选的任务补记。仅限家长；立即批准。当天的每日次数上限仍然适用。"
+        },
+        "handover_note": {
+          "name": "交接便条",
+          "description": "孩子留给下一个做这项家务的人的简短便条，最多 140 个字符的纯文本。仅用于开启了交接便条的轮流或先到先得家务。"
         }
       }
     },
@@ -1359,6 +1363,16 @@
         }
       }
     },
+    "clear_handover_note": {
+      "name": "移除交接便条",
+      "description": "移除孩子在家务上留给下一个人的便条。仅限家长。",
+      "fields": {
+        "chore_id": {
+          "name": "家务 ID",
+          "description": "要移除便条的家务的 ID"
+        }
+      }
+    },
     "gift_points": {
       "name": "赠送积分",
       "description": "把可用积分从一个孩子转给另一个孩子（由家长控制）。",
@@ -1456,6 +1470,36 @@
         "points": {
           "name": "积分",
           "description": "要兑换成现金并扣除的积分"
+        }
+      }
+    },
+    "record_money_entry": {
+      "name": "记录一笔钱",
+      "description": "真实零花钱账本：记录交给孩子的钱，或增加、减少欠孩子的金额。只涉及钱，积分不变。仅限管理员，且账本必须已开启。",
+      "fields": {
+        "child_id": {
+          "name": "孩子 ID",
+          "description": "这笔钱对应的孩子的 ID"
+        },
+        "type": {
+          "name": "类型",
+          "description": "paid（已把钱交给孩子）、add（增加欠款）或 subtract（减少欠款）。"
+        },
+        "amount": {
+          "name": "金额",
+          "description": "按你的货币填写的金额，最多两位小数，必须大于零。"
+        },
+        "method": {
+          "name": "方式",
+          "description": "支付方式：cash、bank 或 other。仅在 paid 时使用。"
+        },
+        "note": {
+          "name": "备注",
+          "description": "随记录保存的简短备注。"
+        },
+        "date": {
+          "name": "日期",
+          "description": "实际发生的日期。留空表示今天。"
         }
       }
     },
@@ -1613,6 +1657,24 @@
         }
       }
     },
+    "set_wish_match": {
+      "name": "设置心愿追加",
+      "description": "为心愿承诺一次性追加：第一次达到标线时，积分会加入心愿。目标不会改变。",
+      "fields": {
+        "wish_id": {
+          "name": "心愿 ID",
+          "description": "心愿的 ID"
+        },
+        "match_percent": {
+          "name": "标线（%）",
+          "description": "心愿需要达到的目标比例，1 到 99。填 0 和 0 积分可取消追加。"
+        },
+        "match_points": {
+          "name": "追加的积分",
+          "description": "心愿达到标线时，家长加入心愿的积分"
+        }
+      }
+    },
     "remove_wish": {
       "name": "移除心愿",
       "description": "删除一个心愿。已存的积分退还给孩子，认捐作废。",
@@ -1751,6 +1813,28 @@
         }
       }
     },
+    "set_away_day": {
+      "name": "设置外出日",
+      "description": "调换孩子在家与外出安排中的某一天。外出日家务会隐藏，不算错过，连续打卡保持不变。",
+      "fields": {
+        "child_id": {
+          "name": "孩子 ID",
+          "description": "这一天所属的孩子"
+        },
+        "date": {
+          "name": "日期",
+          "description": "日期（默认今天）。从一周前到一年后。"
+        },
+        "away": {
+          "name": "外出",
+          "description": "开为外出，关为在家。"
+        },
+        "clear": {
+          "name": "恢复规律",
+          "description": "打开可移除调换，这一天重新按规律安排。"
+        }
+      }
+    },
     "set_weekly_goal": {
       "name": "设置每周目标",
       "description": "设置孩子自己的每周积分目标。达成后每周发放一次家庭设定的每周目标奖励。0 表示清除。",
@@ -1793,53 +1877,27 @@
         }
       }
     },
+    "give_points": {
+      "name": "捐出积分",
+      "description": "孩子把自己余额中的积分转入全家爱心罐的某个项目。捐出的积分不会退回。",
+      "fields": {
+        "child_id": {
+          "name": "孩子 ID",
+          "description": "捐赠的孩子"
+        },
+        "cause_id": {
+          "name": "项目 ID",
+          "description": "要捐给的项目"
+        },
+        "points": {
+          "name": "积分",
+          "description": "要捐出多少积分"
+        }
+      }
+    },
     "reset_family_goal": {
       "name": "重置家庭目标",
       "description": "让家庭目标从 0 重新开始。只计算从现在起获得的积分；孩子们的积分余额不会改变。"
-    },
-    "request_loan": {
-      "name": "申请积分借款",
-      "description": "孩子申请借用奖励价格超出其可用积分的部分。家长同意或拒绝。需要在设置中开启积分借款。",
-      "fields": {
-        "child_id": {
-          "name": "孩子 ID",
-          "description": "提出申请的孩子"
-        },
-        "reward_id": {
-          "name": "奖励 ID",
-          "description": "孩子还买不起的奖励"
-        }
-      }
-    },
-    "approve_loan": {
-      "name": "同意积分借款",
-      "description": "同意孩子的借款申请。积分会加到余额中，每项家务所得积分的一部分用来还款。",
-      "fields": {
-        "child_id": {
-          "name": "孩子 ID",
-          "description": "提出申请的孩子"
-        }
-      }
-    },
-    "decline_loan": {
-      "name": "拒绝积分借款",
-      "description": "拒绝孩子的借款申请。不会有任何变化。",
-      "fields": {
-        "child_id": {
-          "name": "孩子 ID",
-          "description": "提出申请的孩子"
-        }
-      }
-    },
-    "forgive_loan": {
-      "name": "免除积分借款",
-      "description": "免除孩子借款中尚未还清的部分。余额不变。",
-      "fields": {
-        "child_id": {
-          "name": "孩子 ID",
-          "description": "有借款的孩子"
-        }
-      }
     },
     "adopt_pet": {
       "name": "领养宠物",
@@ -1915,7 +1973,7 @@
       "fields": {
         "kind": {
           "name": "内容",
-          "description": "导出哪个文件：transactions（积分记录）、completions（家务完成记录）或 payouts（零花钱发放记录）。"
+          "description": "导出哪个文件：transactions（积分记录）、completions（家务完成记录）或 payouts（零花钱发放记录）。ledger 是真实零花钱账本。"
         },
         "start_date": {
           "name": "开始日期",
@@ -2240,6 +2298,50 @@
           "description": "自选组的 ID"
         }
       }
+    },
+    "request_loan": {
+      "name": "申请积分借款",
+      "description": "孩子申请借用奖励价格超出其可用积分的部分。家长同意或拒绝。需要在设置中开启积分借款。",
+      "fields": {
+        "child_id": {
+          "name": "孩子 ID",
+          "description": "提出申请的孩子"
+        },
+        "reward_id": {
+          "name": "奖励 ID",
+          "description": "孩子还买不起的奖励"
+        }
+      }
+    },
+    "approve_loan": {
+      "name": "同意积分借款",
+      "description": "同意孩子的借款申请。积分会加到余额中，每项家务所得积分的一部分用来还款。",
+      "fields": {
+        "child_id": {
+          "name": "孩子 ID",
+          "description": "提出申请的孩子"
+        }
+      }
+    },
+    "decline_loan": {
+      "name": "拒绝积分借款",
+      "description": "拒绝孩子的借款申请。不会有任何变化。",
+      "fields": {
+        "child_id": {
+          "name": "孩子 ID",
+          "description": "提出申请的孩子"
+        }
+      }
+    },
+    "forgive_loan": {
+      "name": "免除积分借款",
+      "description": "免除孩子借款中尚未还清的部分。余额不变。",
+      "fields": {
+        "child_id": {
+          "name": "孩子 ID",
+          "description": "有借款的孩子"
+        }
+      }
     }
   },
   "entity": {
@@ -2361,6 +2463,7 @@
               "chore_auto_approved": "家务已自动批准",
               "penalty_redeemed": "扣分已赢回",
               "raffle_won": "抽奖中奖",
+              "points_given": "已捐出积分",
               "pet_evolved": "宠物长大了",
               "pet_item_bought": "购买了宠物物品",
               "reward_delivered": "奖励已兑现",
@@ -2403,6 +2506,9 @@
     "binary_sensor": {
       "has_pending_approvals": {
         "name": "有待批准项"
+      },
+      "school_holiday": {
+        "name": "TaskMate 学校假期"
       }
     },
     "button": {
@@ -2607,6 +2713,9 @@
     "backdate_sick_day": {
       "message": "{weekday}是 {child} 的病假，没有要做的任务。"
     },
+    "backdate_away_day": {
+      "message": "{child}那天外出，所以没有家务。"
+    },
     "backdate_birthday": {
       "message": "{weekday}是 {child} 的生日，不用做任务。"
     },
@@ -2724,35 +2833,35 @@
     "gift_not_enough_points": {
       "message": "积分不足：{child} 有 {points}，要赠送 {gift}"
     },
-    "loans_off": {
-      "message": "积分借款已关闭"
+    "give_jar_off": {
+      "message": "爱心罐已关闭。"
     },
-    "loan_children_only": {
-      "message": "只有孩子可以借积分"
+    "give_cause_not_found": {
+      "message": "未找到该项目。"
     },
-    "loan_already_asked": {
-      "message": "{child} 已经申请了借款"
+    "give_amount_positive": {
+      "message": "至少捐出 1 积分。"
     },
-    "loan_already_open": {
-      "message": "{child} 的借款还欠 {owed}"
+    "give_amount_max": {
+      "message": "一次最多可捐出 {max} 积分。"
     },
-    "loan_reward_not_borrowable": {
-      "message": "“{name}”用存钱罐支付，不能为它借积分"
+    "give_not_enough_points": {
+      "message": "积分不足：{child} 可捐 {points}，不够 {give}。"
     },
-    "loan_not_short": {
-      "message": "兑换“{name}”的积分已经足够"
+    "give_cause_name_required": {
+      "message": "请给项目起个名字。"
     },
-    "loan_over_max": {
-      "message": "还差 {short} 积分，最多只能借 {max}"
+    "give_cause_limit": {
+      "message": "最多只能有 {max} 个项目。"
     },
-    "loan_none_waiting": {
-      "message": "{child} 没有等待处理的借款申请"
+    "give_cause_has_points": {
+      "message": "“{name}”里还有积分。请先标记为已捐出。"
     },
-    "loan_none_open": {
-      "message": "{child} 没有可免除的借款"
+    "give_nothing_to_donate": {
+      "message": "“{name}”还没有可捐出的积分。"
     },
-    "gift_loan_open": {
-      "message": "{child} 需要先还清借款"
+    "give_undo_donated": {
+      "message": "这笔捐赠已经捐出，无法撤销。"
     },
     "reward_jackpot_pool_short": {
       "message": "“{name}”是共享奖池，池子还没满。需要 {cost}，已存 {saved}"
@@ -2919,6 +3028,15 @@
     "sick_day_range": {
       "message": "请选择一周前到一个月后之间的日期。"
     },
+    "home_away_invalid": {
+      "message": "这份在家与外出安排无效。"
+    },
+    "home_away_too_many_swaps": {
+      "message": "每个孩子最多可有 {max} 次单次调换。"
+    },
+    "home_away_swap_range": {
+      "message": "请选择一周前到一年后之间的日期。"
+    },
     "trash_nothing_to_restore": {
       "message": "没有可恢复的内容：它从未被删除，或已被永久清除"
     },
@@ -3002,6 +3120,27 @@
     },
     "wish_pledge_not_found": {
       "message": "未找到认捐"
+    },
+    "match_incomplete": {
+      "message": "家长追加需要同时设置标线和积分数"
+    },
+    "match_too_big": {
+      "message": "在 {mark} 追加 {points} 会超过“{name}”所需的 {target}。请调低追加积分或标线"
+    },
+    "reward_match_not_jackpot": {
+      "message": "“{name}”是共享奖池。家长追加只能用于孩子自己的存钱罐"
+    },
+    "reward_match_needs_pool": {
+      "message": "“{name}”不是存钱罐。请先开启共享池模式，再添加家长追加"
+    },
+    "wish_match_not_open": {
+      "message": "“{name}”现在不能存积分，所以无法设置追加"
+    },
+    "wish_match_already_paid": {
+      "message": "“{name}”的追加已经存入（{points}），不能再修改"
+    },
+    "wish_match_mark_passed": {
+      "message": "“{name}”已经有 {saved}，达到了标线 {mark}。请选择更高的标线"
     },
     "wish_claim_missing": {
       "message": "领取 {claim_id} 对应的心愿或孩子不存在"
@@ -3420,6 +3559,18 @@
     "vacation_periods_bad_dates": {
       "message": "每个假期都需要有效的开始和结束日期（YYYY-MM-DD）"
     },
+    "school_holidays_too_many": {
+      "message": "学校假期太多（最多 {max} 个）"
+    },
+    "school_holidays_bad_dates": {
+      "message": "每个学校假期都需要有效的开始和结束日期（YYYY-MM-DD）"
+    },
+    "chore_term_time_only": {
+      "message": "“{name}”仅在上学期间进行，而今天是学校假期"
+    },
+    "chore_holidays_only": {
+      "message": "“{name}”仅在学校假期进行，而今天是上学期间"
+    },
     "template_apply_empty": {
       "message": "无法应用没有家务的模板"
     },
@@ -3539,6 +3690,15 @@
     },
     "allowance_not_enough_points": {
       "message": "{name} 只有 {points} {points_name} 可以发放。"
+    },
+    "money_ledger_not_enabled": {
+      "message": "账本已关闭。"
+    },
+    "money_amount_invalid": {
+      "message": "请输入大于零的金额，最多两位小数。"
+    },
+    "money_date_future": {
+      "message": "日期不能在未来。"
     },
     "appeals_off": {
       "message": "申诉功能已关闭。"
@@ -3833,6 +3993,36 @@
     },
     "choice_set_not_found": {
       "message": "找不到自选组 {set_id}"
+    },
+    "loans_off": {
+      "message": "积分借款已关闭"
+    },
+    "loan_children_only": {
+      "message": "只有孩子可以借积分"
+    },
+    "loan_already_asked": {
+      "message": "{child} 已经申请了借款"
+    },
+    "loan_already_open": {
+      "message": "{child} 的借款还欠 {owed}"
+    },
+    "loan_reward_not_borrowable": {
+      "message": "“{name}”用存钱罐支付，不能为它借积分"
+    },
+    "loan_not_short": {
+      "message": "兑换“{name}”的积分已经足够"
+    },
+    "loan_over_max": {
+      "message": "还差 {short} 积分，最多只能借 {max}"
+    },
+    "loan_none_waiting": {
+      "message": "{child} 没有等待处理的借款申请"
+    },
+    "loan_none_open": {
+      "message": "{child} 没有可免除的借款"
+    },
+    "gift_loan_open": {
+      "message": "{child} 需要先还清借款"
     }
   },
   "issues": {
