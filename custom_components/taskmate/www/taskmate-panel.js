@@ -23334,6 +23334,10 @@ ${this._renderAiCheckSettings(s)}
       .tm-allow-chip button {
         background: none; border: 0; cursor: pointer; padding: 0 2px;
         color: var(--tm-text-muted); font-size: 13px; line-height: 1;
+        /* A finger-sized target for the ✕, kept inside the chip's height by a
+           negative margin so the chip itself does not grow. */
+        min-width: 32px; min-height: 32px; margin-block: -8px; margin-inline-end: -6px;
+        display: inline-flex; align-items: center; justify-content: center; border-radius: 999px;
       }
 
       /* Scheduled config changes (#675) */
