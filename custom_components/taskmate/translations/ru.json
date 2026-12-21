@@ -2470,6 +2470,9 @@
     "chore_steps_none": {
       "message": "У задания «{name}» нет шагов."
     },
+    "chore_training_off": {
+      "message": "Режим обучения выключен для задания «{name}»."
+    },
     "chore_step_not_found": {
       "message": "Шаг {step_id} не найден в задании «{name}»."
     },

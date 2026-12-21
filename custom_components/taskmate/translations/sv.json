@@ -2470,6 +2470,9 @@
     "chore_steps_none": {
       "message": "Sysslan ”{name}” har inga steg."
     },
+    "chore_training_off": {
+      "message": "Övningsläget är avstängt för sysslan ”{name}”."
+    },
     "chore_step_not_found": {
       "message": "Steg {step_id} hittades inte i sysslan ”{name}”."
     },

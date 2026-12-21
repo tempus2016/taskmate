@@ -2470,6 +2470,9 @@
     "chore_steps_none": {
       "message": "Oppgåva «{name}» har ingen steg."
     },
+    "chore_training_off": {
+      "message": "Øvemodus er slått av for oppgåva «{name}»."
+    },
     "chore_step_not_found": {
       "message": "Fann ikkje steg {step_id} i oppgåva «{name}»."
     },

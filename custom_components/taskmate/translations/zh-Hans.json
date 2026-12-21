@@ -2470,6 +2470,9 @@
     "chore_steps_none": {
       "message": "家务“{name}”没有步骤。"
     },
+    "chore_training_off": {
+      "message": "家务“{name}”的练习模式已关闭。"
+    },
     "chore_step_not_found": {
       "message": "在家务“{name}”中找不到步骤 {step_id}。"
     },
