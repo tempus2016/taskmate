@@ -1187,6 +1187,8 @@ class TaskMatePanel extends HTMLElement {
     if (act === "save-adjust-remove") { this._saveAdjustDialog(-1); return; }
     if (act === "payout-open")        { this._openPayoutDialog(t.dataset.id || ""); return; }
     if (act === "save-payout")        { this._savePayoutDialog(); return; }
+    if (act === "money-open")         { this._openMoneyDialog(t.dataset.mode || "paid"); return; }
+    if (act === "save-money")         { this._saveMoneyDialog(); return; }
     if (act === "edit-child")   { this._openChildDialog(t.dataset.id); return; }
     if (act === "delete-child") { this._confirmDelete("child", t.dataset.id); return; }
     if (act === "save-child")   { this._doSaveChild(); return; }
@@ -4660,6 +4662,8 @@ class TaskMatePanel extends HTMLElement {
   _renderExportData() {
     const d = this._exportDraft || (this._exportDraft = this._exportDefaults());
     const kinds = ["transactions", "completions", "payouts"];
+    // The money ledger is offered only while it is switched on.
+    if (this._state.money_ledger) kinds.push("ledger");
     const children = this._state.children || [];
     return `
             <div class="tm-setting-row">
@@ -16501,6 +16505,10 @@ class TaskMatePanel extends HTMLElement {
               <div class="tm-setting-label">${this._t("panel.allowance_currency")}</div>
               <input type="text" class="tm-input" maxlength="8" data-setting="allowance_currency" value="${this._esc(s.allowance_currency || "")}" placeholder="£">
             </div>
+            <div class="tm-setting-row">
+              <div class="tm-setting-label">${this._t("panel.money_enabled")}<small>${this._t("panel.money_enabled_hint")}</small></div>
+              <ha-switch data-setting="money_ledger_enabled" ${s.money_ledger_enabled ? "checked" : ""}></ha-switch>
+            </div>
             ${this._state.settings?.allowance_enabled ? `
               <div class="tm-period-actions">
                 <button type="button" class="tm-btn" data-act="payout-open"><ha-icon icon="mdi:cash"></ha-icon> ${this._t("panel.payout_record")}</button>
@@ -16520,6 +16528,7 @@ class TaskMatePanel extends HTMLElement {
               </tbody></table></div>
               </div>
             ` : ""}
+            ${this._renderMoneyLedger()}
           </div>
         </div>
 
@@ -16962,7 +16971,8 @@ class TaskMatePanel extends HTMLElement {
         this._esc(this._t("panel.payout_balance", { amount: this._fmtNum(balance), points: pointsName })),
       );
       body += `<p class="tm-payout-preview" data-role="payout-preview" aria-live="polite">${this._esc(this._payoutPreview(d.points))}</p>`;
-      body += `<p class="tm-meta">${this._esc(this._t("panel.payout_hint", { name: child.name || "", points: pointsName }))}</p>`;
+      // With the money ledger on, a payout is money now owed, not money handed over.
+      body += `<p class="tm-meta">${this._esc(this._t(this._state.money_ledger ? "panel.payout_hint_ledger" : "panel.payout_hint", { name: child.name || "", points: pointsName }))}</p>`;
     }
     return this._dialogShell(
       this._t("panel.payout_dialog_title"),
@@ -16992,12 +17002,172 @@ class TaskMatePanel extends HTMLElement {
       if (!ok) { this._showToast("err", this._t("panel.toast_save_failed", { error: err })); return; }
       await this._fetchState();
       this._closeDialog(true);
-      this._showToast("ok", this._t("panel.payout_done", {
+      // With the money ledger on the cash is owed, not yet handed over.
+      this._showToast("ok", this._t(this._state.money_ledger ? "panel.payout_done_ledger" : "panel.payout_done", {
         child: child.name || "", money: this._payoutMoney(points),
         amount: this._fmtNum(points), points: this._pointsName(),
       }));
     } finally {
       this._adjustBusy.delete(child.id);
+    }
+  }
+
+  // ---- Real-money ledger ------------------------------------------------
+  // What each child is still owed in real money, and what was handed over.
+  // The backend sends it only while the ledger is on, with amounts as whole
+  // pence or cents; they are divided by 100 here for display only.
+  _fmtMinor(minor, currency, signed = false) {
+    const n = Math.trunc(Number(minor) || 0);
+    const text = this._t("panel.allowance_money", {
+      currency: currency || "",
+      amount: __tmNum(this._hass, Math.abs(n) / 100, { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
+    }).trim();
+    const sign = n < 0 ? "\u2212" : (signed && n > 0 ? "+" : "");
+    return this._ltrNums(`${sign}${text}`);
+  }
+
+  _moneyWhat(e) {
+    if (e.type === "payout") return this._t("panel.money_what_payout");
+    if (e.type === "paid") {
+      const method = ["cash", "bank", "other"].includes(e.method) ? e.method : "other";
+      return this._t("panel.money_what_paid", { method: this._t(`panel.money_method_${method}`) });
+    }
+    return this._t(e.type === "add" ? "panel.money_what_add" : "panel.money_what_subtract");
+  }
+
+  _renderMoneyLedger() {
+    const ledger = this._state.money_ledger;
+    if (!ledger) return "";
+    const kids = this._state.children || [];
+    const names = Object.fromEntries(kids.map(c => [c.id, c.name || this._t("panel.child_unnamed")]));
+    const balances = ledger.balances || {};
+    const entries = (ledger.entries || []).slice(0, 25);
+    const cur = ledger.currency || "";
+    return `
+      <div class="tm-section-pad">
+        <h4 class="tm-subhead">${this._t("panel.money_title")}</h4>
+        <p class="tm-meta">${this._t("panel.money_hint")}</p>
+        ${kids.length ? `
+          <div class="tm-money-owed">
+            ${kids.map(c => `
+              <div class="tm-stat"><div class="tm-stat-value">${this._esc(this._fmtMinor(balances[c.id], cur))}</div><div class="tm-stat-label">${this._esc(this._t("panel.money_owed_to", { name: names[c.id] }))}</div></div>
+            `).join("")}
+          </div>
+          <div class="tm-period-actions">
+            <button type="button" class="tm-btn" data-act="money-open" data-mode="paid"><ha-icon icon="mdi:cash-check"></ha-icon> ${this._t("panel.money_record_payment")}</button>
+            <button type="button" class="tm-btn" data-act="money-open" data-mode="adjust"><ha-icon icon="mdi:plus-minus-variant"></ha-icon> ${this._t("panel.money_adjust")}</button>
+          </div>
+        ` : ""}
+        ${entries.length ? `
+          <div class="tm-table-wrap"><table class="tm-table">
+            <thead><tr>
+              <th>${this._t("panel.money_col_date")}</th>
+              <th>${this._t("panel.money_col_who")}</th>
+              <th>${this._t("panel.money_col_what")}</th>
+              <th style="text-align:end">${this._t("panel.money_col_amount")}</th>
+              <th style="text-align:end">${this._t("panel.money_col_owed")}</th>
+            </tr></thead>
+            <tbody>
+              ${entries.map(e => `
+                <tr>
+                  <td>${this._esc(this._fmtIsoDate(e.date, { day: "numeric", month: "short" }))}</td>
+                  <td>${this._esc(names[e.child_id] || e.child_name || "")}</td>
+                  <td>${this._esc(this._moneyWhat(e))}${e.note ? `<div class="tm-meta">${this._esc(e.note)}</div>` : ""}</td>
+                  <td style="text-align:end">${this._esc(this._fmtMinor(e.amount, e.currency || cur, true))}</td>
+                  <td style="text-align:end">${this._esc(this._fmtMinor(e.balance, e.currency || cur))}</td>
+                </tr>
+              `).join("")}
+            </tbody>
+          </table></div>
+        ` : `<p class="tm-meta">${this._t("panel.money_empty")}</p>`}
+      </div>`;
+  }
+
+  _openMoneyDialog(mode) {
+    const kids = this._state.children || [];
+    this._openDialog({ kind: "money", data: {
+      mode: mode === "adjust" ? "adjust" : "paid",
+      child_id: kids.length === 1 ? kids[0].id : "",
+      type: "add",
+      amount: "",
+      method: "cash",
+      date: this._haTodayKey(),
+      note: "",
+    } });
+  }
+
+  // "7.50" or "7,50" as the plain text the service takes, or "" when it is
+  // not money. Kept as text: the amount is never turned into a float here.
+  _moneyAmountText(raw) {
+    const text = String(raw == null ? "" : raw).trim().replace(",", ".");
+    if (!/^\d{1,7}(\.\d{1,2})?$/.test(text)) return "";
+    return /[1-9]/.test(text) ? text : "";
+  }
+
+  _renderMoneyDialog() {
+    const d = this._dialog.data;
+    const kids = this._state.children || [];
+    const paid = d.mode !== "adjust";
+    const body = `
+      <div class="tm-field">
+        <span class="tm-field-label">${this._t("panel.payout_child")}</span>
+        <select class="tm-select" data-field="child_id">
+          ${d.child_id ? "" : `<option value="" selected>${this._t("panel.payout_pick_child")}</option>`}
+          ${kids.map(c => `<option value="${this._esc(c.id)}" ${c.id === d.child_id ? "selected" : ""}>${this._esc(c.name || this._t("panel.child_unnamed"))}</option>`).join("")}
+        </select>
+      </div>
+      ${paid ? "" : this._select(this._t("panel.money_adjust_kind"), "type", d.type, [
+        { v: "add", lk: "panel.money_what_add" },
+        { v: "subtract", lk: "panel.money_what_subtract" },
+      ])}
+      <div class="tm-field">
+        <span class="tm-field-label">${this._esc(this._t("panel.money_amount", { currency: this._state.money_ledger?.currency || "" }).trim())}</span>
+        <input class="tm-input" type="text" inputmode="decimal" autocomplete="off" maxlength="10" data-field="amount" value="${this._esc(d.amount || "")}" placeholder="0.00">
+      </div>
+      ${paid ? this._select(this._t("panel.money_method"), "method", d.method, [
+        { v: "cash", lk: "panel.money_method_cash" },
+        { v: "bank", lk: "panel.money_method_bank" },
+        { v: "other", lk: "panel.money_method_other" },
+      ]) : ""}
+      <div class="tm-field">
+        <span class="tm-field-label">${this._t("panel.money_col_date")}</span>
+        <input class="tm-input" type="date" data-field="date" value="${this._esc(d.date || "")}" max="${this._esc(this._haTodayKey())}">
+      </div>
+      <div class="tm-field">
+        <span class="tm-field-label">${this._t("panel.money_note")}</span>
+        <input class="tm-input" type="text" maxlength="200" data-field="note" value="${this._esc(d.note || "")}">
+      </div>
+      <p class="tm-meta">${this._t(paid ? "panel.money_paid_hint" : "panel.money_adjust_hint")}</p>`;
+    return this._dialogShell(
+      this._t(paid ? "panel.money_record_payment" : "panel.money_adjust"),
+      body,
+      `<button type="button" class="tm-btn" data-act="close-dialog">${this._t("panel.btn_cancel")}</button>
+       <button type="button" class="tm-btn tm-btn-raised" data-act="save-money">${this._t("panel.btn_save")}</button>`
+    );
+  }
+
+  async _saveMoneyDialog() {
+    const d = this._dialog.data;
+    const child = (this._state.children || []).find(c => c.id === d.child_id);
+    if (!child) { this._showToast("err", this._t("panel.payout_pick_child")); return; }
+    const amount = this._moneyAmountText(d.amount);
+    if (!amount) { this._showToast("err", this._t("panel.money_err_amount")); return; }
+    const paid = d.mode !== "adjust";
+    const data = { child_id: child.id, type: paid ? "paid" : (d.type === "subtract" ? "subtract" : "add"), amount };
+    if (paid) data.method = ["cash", "bank", "other"].includes(d.method) ? d.method : "cash";
+    if (d.date) data.date = d.date;
+    if ((d.note || "").trim()) data.note = d.note.trim();
+    // One write at a time, so a double tap can't record the money twice.
+    if (this._moneyBusy) return;
+    this._moneyBusy = true;
+    try {
+      const { ok, err } = await this._callService("record_money_entry", data);
+      if (!ok) { this._showToast("err", this._t("panel.toast_save_failed", { error: err })); return; }
+      await this._fetchState();
+      this._closeDialog(true);
+      this._showToast("ok", this._t("panel.money_saved"));
+    } finally {
+      this._moneyBusy = false;
     }
   }
 
@@ -17280,6 +17450,7 @@ class TaskMatePanel extends HTMLElement {
     if (this._dialog.kind === "gift")         return this._renderGiftDialog();
     if (this._dialog.kind === "adjust")       return this._renderAdjustDialog();
     if (this._dialog.kind === "payout")       return this._renderPayoutDialog();
+    if (this._dialog.kind === "money")        return this._renderMoneyDialog();
     if (this._dialog.kind === "backdate")     return this._renderBackdateDialog();
     if (this._dialog.kind === "child")        return this._renderChildDialog();
     if (this._dialog.kind === "chore")        return this._renderChoreDialog();
@@ -20252,6 +20423,9 @@ class TaskMatePanel extends HTMLElement {
         letter-spacing: 0.01em;
       }
       .tm-stat-highlight .tm-stat-value { color: var(--tm-gold); }
+      /* Real-money ledger: one "owed" tile per child, wrapping on a phone. */
+      .tm-money-owed { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
+      .tm-money-owed .tm-stat { flex: 1 1 130px; border: 1px solid var(--tm-border-soft); border-radius: var(--tm-radius); }
 
       /* Manual point adjustment strip on child cards (#746). Each -set is a
          nowrap group so the row folds as "minus / plus + ⋯" on a narrow card
@@ -20872,7 +21046,7 @@ class TaskMatePanel extends HTMLElement {
       }
       .tm-period-anytime ha-icon { margin: 0 auto; }
       .tm-period-actions {
-        display: flex; gap: 10px;
+        display: flex; flex-wrap: wrap; gap: 10px;
         padding: 14px 20px;
         border-top: 1px solid var(--tm-border-soft);
       }

@@ -41,6 +41,7 @@ from .coord_goals import WeeklyGoalsMixin
 from .coord_guests import GuestsMixin
 from .coord_inspections import InspectionsMixin
 from .coord_mandatory import MandatoryMixin
+from .coord_money import MoneyLedgerMixin
 from .coord_notifications import NotificationCoordinator
 from .coord_pet_shop import PetShopMixin
 from .coord_pets import PetsMixin
@@ -171,6 +172,7 @@ class TaskMateCoordinator(
     ChoreInsightsMixin,
     SiblingChecksMixin,
     ChoreRemindersMixin,
+    MoneyLedgerMixin,
     DataUpdateCoordinator,
 ):
     """Coordinator to manage TaskMate data."""
@@ -793,6 +795,8 @@ class TaskMateCoordinator(
             "date": dt_util.now().isoformat(),
         }
         self.storage.add_allowance_payout(entry)
+        # Real-money ledger: the cash is now owed, while the ledger is on.
+        self.money_note_payout(child, entry)
         await self.storage.async_save()
         self.hass.bus.async_fire("taskmate_allowance_paid", {**entry, "timestamp": entry["date"]})
         await self.async_refresh()
@@ -1223,6 +1227,7 @@ class TaskMateCoordinator(
         self.storage.remove_timed_sessions_for_child(child_id)
         # Help requests, moods, sick days, goals, redemptions, raffle tickets, pets.
         self.storage.remove_child_from_sections(child_id)
+        self.money_forget_child(child_id)
         routes_changed = self.storage.remove_notification_recipient(f"child:{child_id}")
         # Remove child from chore assigned_to lists, and clear any approved swap
         # override that pointed at them so the chore isn't left assigned to a

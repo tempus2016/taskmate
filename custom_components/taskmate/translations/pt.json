@@ -1459,6 +1459,36 @@
         }
       }
     },
+    "record_money_entry": {
+      "name": "Registar movimento de dinheiro",
+      "description": "Registo de dinheiro real: regista dinheiro entregue a uma criança, ou soma ou retira ao que lhe é devido. Só dinheiro: os pontos não mudam. Apenas administradores, e o registo tem de estar ativado.",
+      "fields": {
+        "child_id": {
+          "name": "ID da criança",
+          "description": "O ID da criança a quem o dinheiro diz respeito"
+        },
+        "type": {
+          "name": "Tipo",
+          "description": "paid (dinheiro entregue), add (dever mais) ou subtract (dever menos)."
+        },
+        "amount": {
+          "name": "Valor",
+          "description": "Quanto, na sua moeda, com duas casas decimais no máximo. Sempre acima de zero."
+        },
+        "method": {
+          "name": "Método",
+          "description": "Como foi pago: cash, bank ou other. Usado apenas com paid."
+        },
+        "note": {
+          "name": "Nota",
+          "description": "Uma nota curta guardada com o movimento."
+        },
+        "date": {
+          "name": "Data",
+          "description": "O dia em que aconteceu. Deixe vazio para hoje."
+        }
+      }
+    },
     "add_wish": {
       "name": "Adicionar desejo",
       "description": "Uma criança adiciona algo para o qual quer poupar. Fica à espera da aprovação de um adulto.",
@@ -1889,7 +1919,7 @@
       "fields": {
         "kind": {
           "name": "O quê",
-          "description": "Qual ficheiro: transactions (histórico de pontos), completions (tarefas concluídas) ou payouts (pagamentos de mesada)."
+          "description": "Qual ficheiro: transactions (histórico de pontos), completions (tarefas concluídas) ou payouts (pagamentos de mesada). ledger é o registo de dinheiro real."
         },
         "start_date": {
           "name": "De",
@@ -3519,6 +3549,15 @@
     },
     "allowance_not_enough_points": {
       "message": "{name} só tem {points} {points_name} para pagar."
+    },
+    "money_ledger_not_enabled": {
+      "message": "O registo de dinheiro está desativado."
+    },
+    "money_amount_invalid": {
+      "message": "Introduza um valor acima de zero com duas casas decimais no máximo."
+    },
+    "money_date_future": {
+      "message": "A data não pode estar no futuro."
     },
     "appeals_off": {
       "message": "Os recursos estão desligados."

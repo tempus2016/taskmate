@@ -2013,6 +2013,8 @@ class ChildPointsSensor(TaskMateBaseSensor):
             "best_streak": child.best_streak,
             "career_score": child.career_score,
             "total_penalties_received": child.total_penalties_received,
+            # Real-money ledger: what this child is owed, only while it is on.
+            **self.coordinator.money_owed_attrs(child.id),
         }
 
 
@@ -2338,6 +2340,7 @@ class PendingApprovalsSensor(TaskMateBaseSensor):
             "reward_claims",
             "mandatory_misses",
             "owed_rewards",
+            "money_owed",
             "swap_requests",
             "open_inspections",
             "inspectable_completions",
@@ -2627,6 +2630,10 @@ class PendingApprovalsSensor(TaskMateBaseSensor):
         # while the tracker is on and something is owed.
         if owed := self.coordinator.owed_rewards():
             attrs["owed_rewards"] = owed
+        # Real-money ledger: what each child is owed, for the parent
+        # dashboard's "Owed" line. Absent while the ledger is off.
+        if (money := self.coordinator.money_owed_summary()) is not None:
+            attrs["money_owed"] = money
         # Surprise inspections (#1285): open ones, what can still be flagged and
         # the start defaults, so the parent dashboard card can run them. All
         # absent while inspections are off.

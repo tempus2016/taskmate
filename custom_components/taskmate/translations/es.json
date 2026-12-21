@@ -1459,6 +1459,36 @@
         }
       }
     },
+    "record_money_entry": {
+      "name": "Registrar movimiento de dinero",
+      "description": "Registro de dinero real: anota dinero entregado a un niño, o suma o resta a lo que se le debe. Solo dinero: los puntos no cambian. Solo administradores, y el registro debe estar activado.",
+      "fields": {
+        "child_id": {
+          "name": "ID del niño",
+          "description": "El ID del niño al que corresponde el dinero"
+        },
+        "type": {
+          "name": "Tipo",
+          "description": "paid (dinero entregado), add (se debe más) o subtract (se debe menos)."
+        },
+        "amount": {
+          "name": "Importe",
+          "description": "Cuánto, en tu moneda, con dos decimales como máximo. Siempre mayor que cero."
+        },
+        "method": {
+          "name": "Método",
+          "description": "Cómo se pagó: cash, bank u other. Solo se usa con paid."
+        },
+        "note": {
+          "name": "Nota",
+          "description": "Una nota breve que se guarda con el movimiento."
+        },
+        "date": {
+          "name": "Fecha",
+          "description": "El día en que ocurrió. Déjalo vacío para hoy."
+        }
+      }
+    },
     "add_wish": {
       "name": "Añadir deseo",
       "description": "Un niño añade algo para lo que quiere ahorrar. Espera a que lo apruebe un adulto.",
@@ -1889,7 +1919,7 @@
       "fields": {
         "kind": {
           "name": "Qué",
-          "description": "Qué archivo: transactions (historial de puntos), completions (tareas completadas) o payouts (pagos de la paga)."
+          "description": "Qué archivo: transactions (historial de puntos), completions (tareas completadas) o payouts (pagos de la paga). ledger es el registro de dinero real."
         },
         "start_date": {
           "name": "Desde",
@@ -3519,6 +3549,15 @@
     },
     "allowance_not_enough_points": {
       "message": "{name} solo tiene {points} {points_name} para pagar."
+    },
+    "money_ledger_not_enabled": {
+      "message": "El registro de dinero está desactivado."
+    },
+    "money_amount_invalid": {
+      "message": "Escribe un importe mayor que cero con dos decimales como máximo."
+    },
+    "money_date_future": {
+      "message": "La fecha no puede estar en el futuro."
     },
     "appeals_off": {
       "message": "Las apelaciones están desactivadas."

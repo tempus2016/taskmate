@@ -664,6 +664,8 @@ def _build_state_snapshot(coordinator: TaskMateCoordinator) -> dict[str, Any]:
         "pet_shop": {"items": coordinator.pet_shop_items(), "pending": coordinator.pet_shop_pending_state()},
         # Settings → Seasons & events: each pack's state, window and contents.
         "season_packs": coordinator.season_packs_state(),
+        # Real-money ledger: balances and entries, only while it is on.
+        **({"money_ledger": ledger} if (ledger := coordinator.money_ledger_state()) is not None else {}),
         # School terms: every holiday TaskMate knows (hand-entered and from
         # the calendar). Left out until the feature is set up.
         **({"school_terms": coordinator.school_terms_state()} if coordinator.school_terms_configured() is True else {}),
@@ -2574,6 +2576,7 @@ _SUBKEY_SETTINGS = {
     "allowance_enabled",
     "allowance_rate",
     "allowance_currency",
+    "money_ledger_enabled",
     "family_goal_enabled",
     "family_goal_name",
     "family_goal_target",
@@ -3020,6 +3023,7 @@ _UPDATE_SETTINGS_SCHEMA = {
     vol.Optional("allowance_enabled"): bool,
     vol.Optional("allowance_rate"): vol.All(vol.Coerce(int), vol.Range(min=1, max=100000)),
     vol.Optional("allowance_currency"): vol.All(str, vol.Length(max=8)),
+    vol.Optional("money_ledger_enabled"): bool,
     vol.Optional("family_goal_enabled"): bool,
     vol.Optional("family_goal_name"): vol.All(str, vol.Length(max=120)),
     vol.Optional("family_goal_target"): vol.All(vol.Coerce(int), vol.Range(min=1, max=10000000)),

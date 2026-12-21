@@ -1459,6 +1459,36 @@
         }
       }
     },
+    "record_money_entry": {
+      "name": "Record Money Entry",
+      "description": "Real-money ledger: record money handed to a child, or add to or take off what they are owed. Money only: points do not change. Admin only, and the ledger must be switched on.",
+      "fields": {
+        "child_id": {
+          "name": "Child ID",
+          "description": "The ID of the child the money is for"
+        },
+        "type": {
+          "name": "Type",
+          "description": "paid (money handed over), add (owe more) or subtract (owe less)."
+        },
+        "amount": {
+          "name": "Amount",
+          "description": "How much, in your currency, with at most two decimal places. Always above zero."
+        },
+        "method": {
+          "name": "Method",
+          "description": "How it was paid: cash, bank or other. Only used with paid."
+        },
+        "note": {
+          "name": "Note",
+          "description": "A short note to keep with the entry."
+        },
+        "date": {
+          "name": "Date",
+          "description": "The day it happened. Leave it out for today."
+        }
+      }
+    },
     "add_wish": {
       "name": "Add Wish",
       "description": "A child adds something they want to save for. It waits for a parent to approve it.",
@@ -1889,7 +1919,7 @@
       "fields": {
         "kind": {
           "name": "What",
-          "description": "Which file: transactions (points history), completions (chore completions) or payouts (allowance payouts)."
+          "description": "Which file: transactions (points history), completions (chore completions) or payouts (allowance payouts). ledger is the real-money ledger."
         },
         "start_date": {
           "name": "From",
@@ -3519,6 +3549,15 @@
     },
     "allowance_not_enough_points": {
       "message": "{name} only has {points} {points_name} to pay out."
+    },
+    "money_ledger_not_enabled": {
+      "message": "The money ledger is switched off."
+    },
+    "money_amount_invalid": {
+      "message": "Enter an amount above zero with at most two decimal places."
+    },
+    "money_date_future": {
+      "message": "The date cannot be in the future."
     },
     "appeals_off": {
       "message": "Appeals are switched off."

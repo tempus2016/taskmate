@@ -1459,6 +1459,36 @@
         }
       }
     },
+    "record_money_entry": {
+      "name": "Para kaydı ekle",
+      "description": "Gerçek para defteri: bir çocuğa verilen parayı kaydeder veya ona borçlu olunan tutarı artırır ya da azaltır. Yalnızca para: puanlar değişmez. Yalnızca yöneticiler; defter açık olmalıdır.",
+      "fields": {
+        "child_id": {
+          "name": "Çocuk kimliği",
+          "description": "Paranın ilgili olduğu çocuğun kimliği"
+        },
+        "type": {
+          "name": "Tür",
+          "description": "paid (para verildi), add (borç artar) veya subtract (borç azalır)."
+        },
+        "amount": {
+          "name": "Tutar",
+          "description": "Kendi para biriminde, en fazla iki ondalık basamaklı tutar. Her zaman sıfırdan büyük."
+        },
+        "method": {
+          "name": "Yöntem",
+          "description": "Nasıl ödendi: cash, bank veya other. Yalnızca paid ile kullanılır."
+        },
+        "note": {
+          "name": "Not",
+          "description": "Kayıtla birlikte saklanan kısa bir not."
+        },
+        "date": {
+          "name": "Tarih",
+          "description": "Gerçekleştiği gün. Bugün için boş bırak."
+        }
+      }
+    },
     "add_wish": {
       "name": "Dilek Ekle",
       "description": "Çocuk biriktirmek istediği bir şeyi ekler. Bir ebeveynin onaylamasını bekler.",
@@ -1889,7 +1919,7 @@
       "fields": {
         "kind": {
           "name": "Ne",
-          "description": "Hangi dosya: transactions (puan geçmişi), completions (tamamlanan görevler) veya payouts (harçlık ödemeleri)."
+          "description": "Hangi dosya: transactions (puan geçmişi), completions (tamamlanan görevler) veya payouts (harçlık ödemeleri). ledger, gerçek para defteridir."
         },
         "start_date": {
           "name": "Başlangıç tarihi",
@@ -3519,6 +3549,15 @@
     },
     "allowance_not_enough_points": {
       "message": "{name} için ödenecek yalnızca {points} {points_name} var."
+    },
+    "money_ledger_not_enabled": {
+      "message": "Para defteri kapalı."
+    },
+    "money_amount_invalid": {
+      "message": "Sıfırdan büyük, en fazla iki ondalık basamaklı bir tutar gir."
+    },
+    "money_date_future": {
+      "message": "Tarih gelecekte olamaz."
     },
     "appeals_off": {
       "message": "İtirazlar kapalı."

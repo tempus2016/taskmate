@@ -1459,6 +1459,36 @@
         }
       }
     },
+    "record_money_entry": {
+      "name": "Registrer pengeføring",
+      "description": "Regnskap over ekte penger: registrerer penger gitt til et barn, eller legger til eller trekker fra det barnet har til gode. Bare penger: poeng endres ikke. Kun for administratorer, og regnskapet må være slått på.",
+      "fields": {
+        "child_id": {
+          "name": "Barne-ID",
+          "description": "ID-en til barnet pengene gjelder"
+        },
+        "type": {
+          "name": "Type",
+          "description": "paid (penger gitt), add (skylder mer) eller subtract (skylder mindre)."
+        },
+        "amount": {
+          "name": "Beløp",
+          "description": "Hvor mye, i din valuta, med høyst to desimaler. Alltid over null."
+        },
+        "method": {
+          "name": "Metode",
+          "description": "Hvordan det ble betalt: cash, bank eller other. Brukes bare med paid."
+        },
+        "note": {
+          "name": "Notat",
+          "description": "Et kort notat som lagres med føringen."
+        },
+        "date": {
+          "name": "Dato",
+          "description": "Dagen det skjedde. Utelat for i dag."
+        }
+      }
+    },
     "add_wish": {
       "name": "Legg til ønske",
       "description": "Et barn legger til noe det vil spare til. Det venter på at en forelder godkjenner det.",
@@ -1889,7 +1919,7 @@
       "fields": {
         "kind": {
           "name": "Hva",
-          "description": "Hvilken fil: transactions (poenghistorikk), completions (fullførte oppgaver) eller payouts (lommepengeutbetalinger)."
+          "description": "Hvilken fil: transactions (poenghistorikk), completions (fullførte oppgaver) eller payouts (lommepengeutbetalinger). ledger er regnskapet over ekte penger."
         },
         "start_date": {
           "name": "Fra",
@@ -3519,6 +3549,15 @@
     },
     "allowance_not_enough_points": {
       "message": "{name} har bare {points} {points_name} å betale ut."
+    },
+    "money_ledger_not_enabled": {
+      "message": "Pengeregnskapet er slått av."
+    },
+    "money_amount_invalid": {
+      "message": "Skriv et beløp over null med høyst to desimaler."
+    },
+    "money_date_future": {
+      "message": "Datoen kan ikke være i fremtiden."
     },
     "appeals_off": {
       "message": "Klager er slått av."
