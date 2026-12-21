@@ -761,6 +761,7 @@ Some v4.0.0 data is served to the [Admin Panel](Admin-Panel.md) over the websock
 | **Audit log** | websocket commands `taskmate/audit/list` + `/clear`; initial state `audit_log` (newest 100) | See [Admin Audit Log](Admin-Audit-Log.md) |
 | **Auction bids** | websocket `taskmate/auctions/list` | (v6.0.0) A child only ever gets their own bid back. See [Chore Auctions](Chore-Auctions.md) |
 | **Recaps** | websocket `taskmate/recaps/list` + `/get` | (v6.0.0) Stored [recaps](Recaps.md) per child, read by the recap card |
+| **Year in review** | websocket `taskmate/recaps/years` + `/year` | A child's or the family's [year in review](Recaps.md#year-in-review), read by the recap card. Not on a sensor: it is worked out when the card asks |
 | **Kiosk PINs** | websocket `taskmate/kiosk/status` | (v6.0.0) Only whether a child has a PIN; PINs are stored hashed. See [Kiosk Mode](Kiosk-Mode.md) |
 | **Raffles** | websocket `taskmate/raffles/list` | (v7.0.0) Every raffle, including old ones, for the panel's **Raffles** tab. Cards read open and recent raffles from `sensor.taskmate_rewards` |
 | **Moods** | websocket `taskmate/reports/moods` | (v7.0.0) Each child's moods for the last 14 days (up to 90), for **Insights → Moods**. See [Mood Check-In](Mood-Check-In.md) |

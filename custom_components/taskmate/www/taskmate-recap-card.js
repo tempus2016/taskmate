@@ -8,6 +8,10 @@
  *
  * Recaps are fetched over the websocket (taskmate/recaps/*) rather than read
  * from a sensor attribute — a year of them would blow the 16 KB cap.
+ *
+ * view: both | year adds the year in review: one child's or the family's
+ * calendar year added up on one printable page. It is fetched the same way,
+ * and only once the view is opened.
  */
 
 // Dates and times follow Home Assistant's language and time format, not the
@@ -71,6 +75,10 @@ function _day(iso) {
   return new Date(Date.UTC(y || 1970, (m || 1) - 1, d || 1));
 }
 
+const _ESC = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
+/** Text for the print page, which is built as a string rather than a template. */
+const _esc = (v) => String(v == null ? "" : v).replace(/[&<>"']/g, (c) => _ESC[c]);
+
 function _loadSeen() {
   try { return JSON.parse(window.localStorage.getItem(SEEN_KEY) || "{}") || {}; } catch (e) { return {}; }
 }
@@ -87,6 +95,11 @@ class TaskMateRecapCard extends LitElement {
       _filter: { state: true },
       _error: { state: true },
       _toast: { state: true },
+      _view: { state: true },
+      _yearWho: { state: true },
+      _years: { state: true },
+      _review: { state: true },
+      _yearStatus: { state: true },
     };
   }
 
@@ -102,6 +115,14 @@ class TaskMateRecapCard extends LitElement {
     this._cache = new Map();
     this._lastFetch = 0;
     this._loadedFor = null;
+    this._view = "story";
+    this._yearWho = "child";
+    this._years = null;
+    this._review = null;
+    this._yearStatus = "loading";
+    this._yearCache = new Map();
+    this._yearFetch = 0;
+    this._yearLoadedFor = null;
   }
 
   shouldUpdate(changedProps) {
@@ -157,9 +178,15 @@ class TaskMateRecapCard extends LitElement {
       header_color: "#9b59b6",
       default_frequency: null,
       autoplay: false,
+      view: "story",
       ...config,
     };
     this._loadedFor = null;
+    this._view = this.config.view === "year" ? "year" : "story";
+    this._yearWho = this.config.child_id ? "child" : "family";
+    this._yearLoadedFor = null;
+    this._review = null;
+    this._years = null;
     this._armAutoplay();
   }
 
@@ -180,7 +207,9 @@ class TaskMateRecapCard extends LitElement {
 
   _maybeRefetch(force = false) {
     const childId = this.config?.child_id;
-    if (!this.hass || !childId) return;
+    if (this.hass && this.config && this._view === "year") this._maybeRefetchYear(force);
+    // A card that only shows the year in review never needs the stories.
+    if (!this.hass || !childId || this.config.view === "year") return;
     const stale = Date.now() - this._lastFetch > REFETCH_MS;
     if (force || this._loadedFor !== childId || stale) this._load();
   }
@@ -254,6 +283,232 @@ class TaskMateRecapCard extends LitElement {
     if (!summary || this._seenIds().has(summary.id)) return false;
     const created = Date.parse(summary.created_at || "");
     return !Number.isNaN(created) && Date.now() - created < NEW_WINDOW_DAYS * 86400000;
+  }
+
+  // ── the year in review ──────────────────────────────────────────────────
+
+  /** The child the year view is showing, or null for the family. */
+  _yearChildId() {
+    return this._yearWho === "child" && this.config.child_id ? this.config.child_id : null;
+  }
+
+  _maybeRefetchYear(force = false) {
+    const scope = this._yearChildId() || "family";
+    const stale = Date.now() - this._yearFetch > REFETCH_MS;
+    if (!force && this._yearLoadedFor === scope && !stale) return;
+    if (force || stale) this._yearCache.clear();
+    this._loadYear(this._yearLoadedFor === scope ? this._review?.year : null);
+  }
+
+  async _loadYear(year) {
+    const childId = this._yearChildId();
+    const scope = childId || "family";
+    const who = childId ? { child_id: childId } : {};
+    this._yearLoadedFor = scope;
+    this._yearFetch = Date.now();
+    try {
+      let years = this._yearCache.get(scope);
+      if (!years) {
+        years = (await this.hass.callWS({ type: "taskmate/recaps/years", ...who })).years || [];
+        this._yearCache.set(scope, years);
+      }
+      const pick = years.includes(year) ? year : years[0];
+      let review = null;
+      if (pick != null) {
+        review = this._yearCache.get(`${scope}:${pick}`);
+        if (!review) {
+          review = (await this.hass.callWS({ type: "taskmate/recaps/year", ...who, year: pick })).review;
+          this._yearCache.set(`${scope}:${pick}`, review);
+        }
+      }
+      // A slow answer for a view the user has already left is dropped.
+      if (this._yearLoadedFor !== scope) return;
+      this._years = years;
+      this._review = review;
+      this._yearStatus = review ? "ok" : "empty";
+      this._error = "";
+    } catch (err) {
+      this._error = this._errText(err) || (err && err.code) || String(err);
+      this._yearStatus = "error";
+    }
+  }
+
+  _setView(view, e) {
+    if (e) e.stopPropagation();
+    this._view = view;
+    this._sheet = false;
+    if (view === "year") this._maybeRefetchYear();
+  }
+
+  _setYearWho(who) {
+    if (this._yearWho === who) return;
+    this._yearWho = who;
+    this._review = null;
+    this._years = null;
+    this._yearStatus = "loading";
+    this._maybeRefetchYear();
+  }
+
+  _pickYear(year) {
+    if (this._review?.year === year) return;
+    this._loadYear(year);
+  }
+
+  /** "March" when the count starts on the 1st, else "14 March". */
+  _sinceLabel(iso) {
+    return _day(iso).getUTCDate() === 1
+      ? this._fmt(iso, { month: "long" })
+      : this._fmt(iso, { day: "numeric", month: "long" });
+  }
+
+  _yearTitle(v) {
+    if (this._yearWho === "family" || !this.config.child_id) return this._t("recap.year.family_title", { year: v.year });
+    return this._t("recap.title", { name: this._child()?.name || "", period: v.year });
+  }
+
+  /** The three headline figures: [value, label, small print]. */
+  _yearStats(v) {
+    return [
+      [this._num(v.chores), this._t("recap.cmp.chores"), ""],
+      [this._num(v.points), this._t("recap.cmp.points", { points_name: this._pointsName() }), ""],
+      [this._num(v.streak?.days || 0), this._t("recap.year.best_streak"), v.streak?.child_name || ""],
+    ];
+  }
+
+  /** The rows under the figures: [icon, title, detail]. A row with nothing to say is left out. */
+  _yearRows(v) {
+    const rows = [];
+    const top = v.top_chore;
+    if (top) {
+      rows.push(["mdi:trophy", this._t("recap.year.favourite"),
+        `${top.name} · ${this._tn("recap.slide.times", top.count, { count: this._num(top.count) })}`]);
+    }
+    if (v.badges) {
+      rows.push(["mdi:medal", this._tn("recap.year.badges", v.badges, { count: this._num(v.badges) }),
+        v.newest_badge ? this._t("recap.year.newest", { name: v.newest_badge.name }) : ""]);
+    }
+    if (v.rewards) {
+      const big = v.biggest_reward;
+      rows.push(["mdi:gift", this._tn("recap.year.rewards", v.rewards, { count: this._num(v.rewards) }),
+        big ? this._t("recap.year.biggest", { name: big.name, cost: `${this._num(big.cost)} ${this._pointsName()}` }) : ""]);
+    }
+    const busy = v.busiest_month;
+    if (busy) {
+      const month = this._fmt(`${v.year}-${String(busy.month).padStart(2, "0")}-01`, { month: "long" });
+      rows.push(["mdi:chart-line", this._t("recap.year.busiest"),
+        `${month} · ${this._tn("recap.chores_count", busy.chores, { count: this._num(busy.chores) })}`]);
+    }
+    return rows;
+  }
+
+  /** What the figures cover, said plainly: where they start, and that the year isn't over. */
+  _yearNotes(v) {
+    const notes = [];
+    if (v.counted_from) notes.push(this._t("recap.year.since", { date: this._sinceLabel(v.counted_from) }));
+    if (!v.complete) notes.push(this._t("recap.year.so_far"));
+    return notes;
+  }
+
+  _renderYear() {
+    const v = this._review;
+    const child = this._child();
+    const years = this._years || [];
+    const controls = html`
+      ${this.config.child_id ? html`
+        <div class="yr-chips">
+          <button class="rc-chip ${this._yearWho === "child" ? "on" : ""}" aria-pressed="${this._yearWho === "child"}"
+                  @click=${() => this._setYearWho("child")}>${child?.name || "?"}</button>
+          <button class="rc-chip ${this._yearWho === "family" ? "on" : ""}" aria-pressed="${this._yearWho === "family"}"
+                  @click=${() => this._setYearWho("family")}>${this._t("recap.year.family")}</button>
+        </div>` : ""}
+      ${years.length > 1 ? html`
+        <div class="yr-chips">
+          ${years.map((y) => html`
+            <button class="rc-chip ${v?.year === y ? "on" : ""}" aria-pressed="${v?.year === y}"
+                    @click=${() => this._pickYear(y)}>${y}</button>`)}
+        </div>` : ""}`;
+    if (!v) {
+      const text = this._yearStatus === "error"
+        ? this._t("recap.load_failed", { error: this._error })
+        : this._yearStatus === "empty"
+          ? this._t("recap.year.empty")
+          : this._t("recap.loading");
+      return html`<div class="yr">${controls}<div class="rc-empty"><ha-icon icon="mdi:calendar-star"></ha-icon><div>${text}</div></div></div>`;
+    }
+    const notes = this._yearNotes(v);
+    return html`
+      <div class="yr">
+        ${controls}
+        ${notes.length ? html`<div class="yr-note"><ha-icon icon="mdi:information-outline"></ha-icon><span>${notes.join(" · ")}</span></div>` : ""}
+        <div class="yr-three">
+          ${this._yearStats(v).map(([value, label, small]) => html`
+            <div class="yr-stat"><b>${value}</b><span>${label}</span>${small ? html`<small>${small}</small>` : ""}</div>`)}
+        </div>
+        ${this._yearRows(v).map(([icon, title, detail]) => html`
+          <div class="yr-row">
+            <span class="ic"><ha-icon icon="${icon}"></ha-icon></span>
+            <span class="grow"><span class="t">${title}</span>${detail ? html`<span class="s">${detail}</span>` : ""}</span>
+          </div>`)}
+        <div class="yr-acts">
+          <button class="yr-print" @click=${(e) => this._printYear(e)}><ha-icon icon="mdi:printer"></ha-icon> ${this._t("recap.year.print")}</button>
+        </div>
+        ${this._toast ? html`<div class="rc-toast" role="status">${this._toast}</div>` : ""}
+      </div>`;
+  }
+
+  /** The year in review as a page of its own, so printing leaves the dashboard out. */
+  _yearPrintHtml(v) {
+    const dir = this.getAttribute?.("dir") === "rtl" ? "rtl" : "ltr";
+    const lang = this.hass?.locale?.language || this.hass?.language || "en";
+    const title = this.config.title || this._yearTitle(v);
+    const stats = this._yearStats(v).map(([value, label, small]) =>
+      `<div class="stat"><b>${_esc(value)}</b><span>${_esc(label)}</span>${small ? `<small>${_esc(small)}</small>` : ""}</div>`).join("");
+    const rows = this._yearRows(v).map(([, head, detail]) =>
+      `<div class="row"><b>${_esc(head)}</b>${detail ? `<span>${_esc(detail)}</span>` : ""}</div>`).join("");
+    const notes = this._yearNotes(v).map(_esc).join(" · ");
+    return `<!DOCTYPE html><html lang="${_esc(lang)}" dir="${dir}"><head><meta charset="utf-8"><title>${_esc(title)}</title><style>
+@page { margin: 16mm; }
+body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: #111; margin: 0; }
+h1 { font-size: 30pt; margin: 0 0 2pt; }
+.sub { font-size: 13pt; color: #444; margin: 0 0 4pt; }
+.note { font-size: 10pt; color: #444; margin: 0 0 14pt; }
+.three { display: flex; gap: 10pt; margin: 14pt 0; }
+.stat { flex: 1; border: 1.5pt solid #111; border-radius: 10pt; padding: 12pt 8pt; text-align: center; }
+.stat b { display: block; font-size: 26pt; }
+.stat span, .stat small { display: block; font-size: 10pt; color: #333; }
+.row { border-top: 0.75pt solid #999; padding: 9pt 0; break-inside: avoid; }
+.row b { display: block; font-size: 13pt; }
+.row span { font-size: 11pt; color: #333; }
+.brand { margin-top: 18pt; font-size: 9pt; color: #666; }
+</style></head><body>
+<h1>${_esc(title)}</h1><p class="sub">${_esc(this._t("recap.year.subtitle"))}</p>${notes ? `<p class="note">${notes}</p>` : ""}
+<div class="three">${stats}</div>${rows}<p class="brand">TaskMate</p>
+</body></html>`;
+  }
+
+  _printYear(e) {
+    if (e) e.stopPropagation();
+    const v = this._review;
+    if (!v) return;
+    try {
+      const frame = document.createElement("iframe");
+      frame.setAttribute("aria-hidden", "true");
+      frame.style.cssText = "position:fixed;inset-inline-end:0;bottom:0;width:0;height:0;border:0;";
+      frame.onload = () => {
+        try {
+          frame.contentWindow.focus();
+          frame.contentWindow.print();
+        } catch (err) {
+          this._showToast(this._t("recap.year.print_failed"));
+        }
+        // Left in place while the print dialog is open, then cleared away.
+        setTimeout(() => frame.remove(), 60000);
+      };
+      frame.srcdoc = this._yearPrintHtml(v);
+      document.body.appendChild(frame);
+    } catch (err) {
+      this._showToast(this._t("recap.year.print_failed"));
+    }
   }
 
   // ── labels ──────────────────────────────────────────────────────────────
@@ -339,26 +594,29 @@ class TaskMateRecapCard extends LitElement {
 
   _title() {
     const child = this._child();
+    if (this._view === "year" && this._review && !this.config.title) return this._yearTitle(this._review);
     return this.config.title || (child?.name ? this._t("recap.default_title", { name: child.name }) : this._t("recap.default_title_none"));
   }
 
   _subtitle() {
+    if (this._view === "year") return this._t("recap.year.subtitle");
     const r = this._recap;
     if (!r) return "";
     return `${this._periodLabel(r)} · ${this._freqName(r.frequency)}`;
   }
 
   _classicHeader() {
+    const sub = this._subtitle();
     return html`
       <div class="card-header">
         <div class="header-content">
           <ha-icon class="header-icon" icon="mdi:creation"></ha-icon>
           <div class="header-text">
             <div class="header-title">${this._title()}</div>
-            ${this._recap ? html`<div class="header-sub">${this._subtitle()}</div>` : ""}
+            ${sub ? html`<div class="header-sub">${sub}</div>` : ""}
           </div>
         </div>
-        ${this._olderPill("header-pill")}
+        ${this._headerPills("header-pill")}
       </div>`;
   }
 
@@ -368,8 +626,23 @@ class TaskMateRecapCard extends LitElement {
       <div class="tmd-hd">
         <span class="ic"><ha-icon icon="mdi:creation"></ha-icon></span>
         <span class="tt">${this._title()}${sub ? html`<small>${sub}</small>` : ""}</span>
-        ${this._olderPill("pill rc-older")}
+        ${this._headerPills("pill rc-older")}
       </div>`;
+  }
+
+  /** Older, plus the switch between the stories and the year in review (view: both). */
+  _headerPills(cls) {
+    const both = this.config.view === "both";
+    if (this._view === "year") {
+      return both ? html`
+        <button class="${cls}" @click=${(e) => this._setView("story", e)}>
+          <ha-icon icon="mdi:creation"></ha-icon>${this._t("recap.year.back")}
+        </button>` : "";
+    }
+    return html`${this._olderPill(cls)}${both ? html`
+      <button class="${cls}" @click=${(e) => this._setView("year", e)}>
+        <ha-icon icon="mdi:calendar-star"></ha-icon>${this._t("recap.year.button")}
+      </button>` : ""}`;
   }
 
   _olderPill(cls) {
@@ -384,6 +657,7 @@ class TaskMateRecapCard extends LitElement {
   }
 
   _renderBody() {
+    if (this._view === "year") return html`<div class="rc-body">${this._renderYear()}</div>`;
     if (!this.config.child_id) {
       return html`<div class="rc-body"><div class="rc-empty">${this._t("recap.choose_child")}</div></div>`;
     }
@@ -1033,6 +1307,51 @@ class TaskMateRecapCard extends LitElement {
         padding: 10px 16px; border-radius: 8px; font-size: 13px; z-index: 20; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4);
         max-width: 90%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
       }
+
+      /* The year in review: one still page, no motion. */
+      .yr { display: flex; flex-direction: column; gap: 10px; font-family: var(--tmd-font-body, inherit); color: var(--tmd-text, var(--primary-text-color)); }
+      .yr-chips { display: flex; gap: 6px; flex-wrap: wrap; }
+      .yr .rc-chip { min-height: 36px; padding: 6px 14px; font-size: 13px; }
+      .yr-note {
+        display: flex; align-items: flex-start; gap: 6px; font-size: 12.5px; line-height: 1.4;
+        color: var(--tmd-dim, var(--secondary-text-color));
+      }
+      .yr-note ha-icon { --mdc-icon-size: 16px; flex: none; }
+      .yr-three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+      .yr-stat {
+        display: flex; flex-direction: column; align-items: center; gap: 2px; text-align: center; min-width: 0;
+        padding: 12px 6px; border-radius: var(--tmd-radius-sm, 12px);
+        background: var(--tmd-surface-2, color-mix(in srgb, var(--hd) 10%, transparent));
+        border: 1px solid var(--tmd-border, var(--divider-color, #e0e0e0));
+      }
+      .yr-stat b {
+        font-family: var(--tmd-font-display, inherit); font-size: clamp(20px, 7vw, 28px); font-weight: 800; line-height: 1.1;
+        font-variant-numeric: tabular-nums; max-width: 100%; overflow-wrap: anywhere;
+      }
+      .yr-stat span, .yr-stat small { font-size: 11.5px; line-height: 1.3; color: var(--tmd-dim, var(--secondary-text-color)); overflow-wrap: anywhere; }
+      .yr-stat small { font-weight: 600; }
+      .yr-row {
+        display: flex; align-items: center; gap: 12px; padding: 10px 4px;
+        border-top: 1px solid var(--tmd-border, var(--divider-color, #e0e0e0));
+      }
+      .yr-row .ic {
+        width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; flex: none;
+        background: color-mix(in srgb, var(--hd) 22%, transparent); color: var(--hd);
+      }
+      .yr-row .ic ha-icon { --mdc-icon-size: 18px; }
+      .yr-row .grow { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+      .yr-row .t { font-weight: 600; overflow-wrap: anywhere; }
+      .yr-row .s { font-size: 12.5px; color: var(--tmd-dim, var(--secondary-text-color)); overflow-wrap: anywhere; }
+      .yr-acts { display: flex; justify-content: flex-end; }
+      .yr-print {
+        display: inline-flex; align-items: center; gap: 6px; min-height: 40px; cursor: pointer;
+        border: 1px solid var(--tmd-border, var(--divider-color, #ddd)); border-radius: var(--tmd-radius-sm, 10px);
+        padding: 8px 16px; font: inherit; font-size: 0.9rem; font-weight: 600;
+        background: none; color: var(--tmd-text, var(--primary-text-color));
+      }
+      .yr-print ha-icon { --mdc-icon-size: 18px; }
+      /* Two header buttons sit together at the end, not spread apart. */
+      .tmd-hd .rc-older + .rc-older { margin-inline-start: 0; }
 
       /* ── Per-design treatments of the story (the body is shared) ───────── */
       :host([data-tm-design="playroom"]) .story { border-radius: 26px; }
