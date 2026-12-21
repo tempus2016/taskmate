@@ -2377,6 +2377,9 @@
     "binary_sensor": {
       "has_pending_approvals": {
         "name": "승인 대기 있음"
+      },
+      "school_holiday": {
+        "name": "TaskMate 학교 방학"
       }
     },
     "button": {
@@ -3384,6 +3387,18 @@
     },
     "vacation_periods_bad_dates": {
       "message": "각 휴가 기간에는 올바른 시작일과 종료일이 필요해요 (YYYY-MM-DD)"
+    },
+    "school_holidays_too_many": {
+      "message": "학교 방학이 너무 많아요(최대 {max}개)"
+    },
+    "school_holidays_bad_dates": {
+      "message": "방학마다 올바른 시작일과 종료일(YYYY-MM-DD)이 필요해요"
+    },
+    "chore_term_time_only": {
+      "message": "“{name}”은(는) 학기 중에만 하는 집안일인데, 오늘은 방학이에요"
+    },
+    "chore_holidays_only": {
+      "message": "“{name}”은(는) 방학에만 하는 집안일인데, 오늘은 학기 중이에요"
     },
     "template_apply_empty": {
       "message": "집안일이 없는 템플릿은 적용할 수 없어요"

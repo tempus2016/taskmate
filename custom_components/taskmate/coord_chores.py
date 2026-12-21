@@ -20,6 +20,7 @@ from .const import (
     recurrence_interval_days,
 )
 from .coord_rejections import clean_reject_reason
+from .coord_school_terms import chore_term_mode, term_hidden
 from .coord_set_times import chore_has_times, set_time_label
 from .coord_teamwork import teamwork_config_error
 from .errors import TaskMateError
@@ -994,6 +995,16 @@ class ChoresMixin:
                     child.name,
                 )
                 return None
+
+        # School terms: a chore that is off today because of its "School terms"
+        # choice can't be done today, by the child or for them, and the caller
+        # is told why. A make-it-right offer is the one thing that outranks it,
+        # as it does in is_chore_available_for_child.
+        if term_hidden(self, chore) and self.open_redemption_for(chore.id, child_id) is None:
+            raise TaskMateError(
+                "chore_term_time_only" if chore_term_mode(chore) == "term" else "chore_holidays_only",
+                name=chore.name,
+            )
 
         # Chores were historically only filtered by the child card (see
         # get_due_chores_for_child), so a crafted service / entity / Dev Tools
@@ -2546,6 +2557,11 @@ class ChoresMixin:
             if self._is_rotation_done_today(chore):
                 return False
 
+        # School terms: a "term time only" chore is off in the holidays and a
+        # "holidays only" chore is off in term time.
+        if term_hidden(self, chore):
+            return False
+
         # Check visibility entity first — if not visible, chore is not available
         visibility_entity = getattr(chore, "visibility_entity", "")
         visibility_state = getattr(chore, "visibility_state", "on")
@@ -2724,7 +2740,7 @@ class ChoresMixin:
         for step in range(1, 367):
             day = today + timedelta(days=step)
             override = self.occurrence_override(chore, day)
-            if override is False:
+            if override is False or term_hidden(self, chore, day):
                 continue
             if self._recurrence_open_on(chore, child_id, day, override) and not self.min_gap_rest_until(
                 chore, child_id, day

@@ -2377,6 +2377,9 @@
     "binary_sensor": {
       "has_pending_approvals": {
         "name": "Har afventende godkendelser"
+      },
+      "school_holiday": {
+        "name": "TaskMate Skoleferie"
       }
     },
     "button": {
@@ -3384,6 +3387,18 @@
     },
     "vacation_periods_bad_dates": {
       "message": "hver ferieperiode skal have gyldige start- og slutdatoer (ÅÅÅÅ-MM-DD)"
+    },
+    "school_holidays_too_many": {
+      "message": "for mange skoleferier (højst {max})"
+    },
+    "school_holidays_bad_dates": {
+      "message": "hver skoleferie skal have gyldige start- og slutdatoer (ÅÅÅÅ-MM-DD)"
+    },
+    "chore_term_time_only": {
+      "message": "“{name}” er kun til skoletiden, og i dag er det skoleferie"
+    },
+    "chore_holidays_only": {
+      "message": "“{name}” er kun til skoleferierne, og i dag er det skoledag"
     },
     "template_apply_empty": {
       "message": "En skabelon uden opgaver kan ikke bruges"

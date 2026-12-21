@@ -2377,6 +2377,9 @@
     "binary_sensor": {
       "has_pending_approvals": {
         "name": "承認待ちあり"
+      },
+      "school_holiday": {
+        "name": "TaskMate 学校の休み"
       }
     },
     "button": {
@@ -3384,6 +3387,18 @@
     },
     "vacation_periods_bad_dates": {
       "message": "各休暇期間には有効な開始日と終了日（YYYY-MM-DD）が必要です"
+    },
+    "school_holidays_too_many": {
+      "message": "学校の休みが多すぎます（最大{max}）"
+    },
+    "school_holidays_bad_dates": {
+      "message": "学校の休みには有効な開始日と終了日（YYYY-MM-DD）が必要です"
+    },
+    "chore_term_time_only": {
+      "message": "「{name}」は登校期間だけのお手伝いで、今日は学校の休みです"
+    },
+    "chore_holidays_only": {
+      "message": "「{name}」は学校の休みだけのお手伝いで、今日は登校期間です"
     },
     "template_apply_empty": {
       "message": "お手伝いのないテンプレートは適用できません"

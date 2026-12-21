@@ -110,6 +110,7 @@ from .coord_choice_sets import MISS_REVIEW_LOCATIONS
 from .coord_inspections import INSPECTION_BONUS_MAX, INSPECTION_FAIL_MODES, INSPECTION_WINDOWS
 from .coord_pets import PET_BOOL_SETTINGS, PET_INT_SETTINGS
 from .coord_points_expiry import POINTS_EXPIRY_MAX_DAYS, POINTS_EXPIRY_MAX_WARN
+from .coord_school_terms import MAX_SCHOOL_HOLIDAYS, SCHOOL_CALENDAR_KEY, SCHOOL_HOLIDAYS_KEY, TERM_MODES
 from .coord_screen_time import (
     SCREEN_TIME_DOMAINS,
     SCREEN_TIME_MAX_ALLOWANCE,
@@ -663,6 +664,9 @@ def _build_state_snapshot(coordinator: TaskMateCoordinator) -> dict[str, Any]:
         "pet_shop": {"items": coordinator.pet_shop_items(), "pending": coordinator.pet_shop_pending_state()},
         # Settings → Seasons & events: each pack's state, window and contents.
         "season_packs": coordinator.season_packs_state(),
+        # School terms: every holiday TaskMate knows (hand-entered and from
+        # the calendar). Left out until the feature is set up.
+        **({"school_terms": coordinator.school_terms_state()} if coordinator.school_terms_configured() is True else {}),
     }
 
 
@@ -701,6 +705,7 @@ _CHORE_MANAGER_STATE_KEYS = (
     "choice_sets",
     "custom_sounds",
     "settings",
+    "school_terms",
 )
 
 
@@ -1020,6 +1025,7 @@ _CHORE_EDITABLE_FIELDS = {
     "times",
     "times_bonus",
     "steps",
+    "term_mode",
     "training_times",
 }
 
@@ -1132,6 +1138,8 @@ def _chore_payload_schema(*, require_name: bool):
         vol.Optional("visibility_state"): str,
         vol.Optional("visibility_operator"): str,
         vol.Optional("weather_entity"): str,
+        # School terms: "" = always, "term" = term time only, "holidays" = holidays only.
+        vol.Optional("term_mode"): vol.In(TERM_MODES),
         vol.Optional("weather_block_conditions"): [str],
         # None clears the limit — 0 is a real threshold, so it can't double as "off".
         vol.Optional("weather_temp_min"): vol.Any(None, vol.Coerce(float)),
@@ -2582,6 +2590,7 @@ _SUBKEY_SETTINGS = {
     "calendar_projection_days",
     "skip_confirmation_enabled",
     "vacation_calendar",
+    SCHOOL_CALENDAR_KEY,
     "time_morning_start",
     "time_morning_end",
     "time_afternoon_start",
@@ -2677,6 +2686,49 @@ def _validate_time_periods(raw: list, coordinator) -> tuple[list[dict] | None, T
 
 
 MAX_VACATION_PERIODS: Final = 50
+
+
+def _school_calendar(value):
+    """A ``calendar.*`` entity id, or blank for none."""
+    text = str(value or "").strip()
+    if text and not (text.startswith("calendar.") and len(text) <= 255):
+        raise vol.Invalid("school_calendar must be a calendar entity")
+    return text
+
+
+def _validate_school_holidays(raw: list) -> tuple[list[dict] | None, TaskMateError | None]:
+    """Normalise a school_holidays payload, the same way as vacation periods.
+
+    An empty list is valid (no hand-entered holidays). Bounds are swapped if
+    reversed; ids are generated when missing; sorted by start.
+    """
+    if not isinstance(raw, list) or any(not isinstance(e, dict) for e in raw):
+        return None, TaskMateError("school_holidays_bad_dates")
+    if len(raw) > MAX_SCHOOL_HOLIDAYS:
+        return None, TaskMateError("school_holidays_too_many", max=MAX_SCHOOL_HOLIDAYS)
+    holidays: list[dict] = []
+    taken: set[str] = set()
+    for entry in raw:
+        try:
+            start = date.fromisoformat(str(entry.get("start")))
+            end = date.fromisoformat(str(entry.get("end")))
+        except (TypeError, ValueError):
+            return None, TaskMateError("school_holidays_bad_dates")
+        if end < start:
+            start, end = end, start
+        hid = str(entry.get("id") or "").strip()[:64]
+        if not hid or hid in taken:
+            hid = f"{start.isoformat()}_{len(holidays)}"
+        taken.add(hid)
+        holidays.append(
+            {
+                "id": hid,
+                "name": str(entry.get("name") or "").strip()[:60],
+                "start": start.isoformat(),
+                "end": end.isoformat(),
+            }
+        )
+    return sorted(holidays, key=lambda p: p["start"]), None
 
 
 def _validate_vacation_periods(raw: list) -> tuple[list[dict] | None, TaskMateError | None]:
@@ -2995,6 +3047,9 @@ _UPDATE_SETTINGS_SCHEMA = {
     vol.Optional("time_night_end"): vol.Match(r"^\d{2}:\d{2}$"),
     vol.Optional("time_periods"): list,
     vol.Optional("vacation_periods"): list,
+    # School terms: the hand-entered holidays, and/or a calendar to read them from.
+    vol.Optional(SCHOOL_HOLIDAYS_KEY): list,
+    vol.Optional(SCHOOL_CALENDAR_KEY): _school_calendar,
     vol.Optional("parent_user_ids"): [str],
     # Listed parents may add and edit chores in the panel (#1324).
     vol.Optional("parents_manage_chores"): bool,
@@ -3021,6 +3076,13 @@ async def _ws_update_settings(hass, connection, msg, coordinator):
             return
         storage.set_setting("vacation_periods", vacations)
         changed.append("vacation_periods")
+    if SCHOOL_HOLIDAYS_KEY in msg:
+        holidays, herr = _validate_school_holidays(msg[SCHOOL_HOLIDAYS_KEY])
+        if herr:
+            connection.send_error(msg["id"], "invalid_school_holidays", str(herr), **error_translation(herr))
+            return
+        storage.set_setting(SCHOOL_HOLIDAYS_KEY, holidays)
+        changed.append(SCHOOL_HOLIDAYS_KEY)
     if "parent_user_ids" in msg:
         # Non-admin parent role (#661). Admin-gated write (this whole handler is
         # @_admin_only) so a parent can never grant/escalate the role.
@@ -3032,7 +3094,7 @@ async def _ws_update_settings(hass, connection, msg, coordinator):
     # Family style (#1260): a covered switch changed by hand makes it Custom.
     style_switches_before = switch_values(storage.get_settings())
     for k, v in msg.items():
-        if k in {"id", "type", "time_periods", "vacation_periods", "parent_user_ids"}:
+        if k in {"id", "type", "time_periods", "vacation_periods", SCHOOL_HOLIDAYS_KEY, "parent_user_ids"}:
             continue
         if k == "points_name":
             storage.set_points_name(v.strip())
@@ -3081,6 +3143,13 @@ async def _ws_update_settings(hass, connection, msg, coordinator):
                     await coordinator.async_set_season_pack_children(season)
         if any(k.startswith("season") for k in changed):
             await coordinator.async_sync_season_packs(refresh=False)
+        # School terms: read a newly chosen calendar now (it never raises),
+        # or drop the copy of one that was taken away.
+        if SCHOOL_CALENDAR_KEY in changed:
+            if coordinator.school_calendar_entity():
+                await coordinator.async_read_school_calendar()
+            else:
+                await coordinator.async_check_school_calendar()
         await coordinator.async_refresh()
     connection.send_result(msg["id"], {"updated": changed})
 

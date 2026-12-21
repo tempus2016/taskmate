@@ -58,6 +58,7 @@ from .coord_reward_extras import RewardExtrasMixin
 from .coord_rewards import RewardsMixin
 from .coord_roulette import RouletteMixin
 from .coord_scheduled import ScheduledChangesMixin
+from .coord_school_terms import SchoolTermsMixin
 from .coord_screen_time import ScreenTimeMixin
 from .coord_season_packs import SeasonPacksMixin
 from .coord_set_times import SetTimesMixin
@@ -162,6 +163,7 @@ class TaskMateCoordinator(
     PetsMixin,
     ScreenTimeMixin,
     BinDaysMixin,
+    SchoolTermsMixin,
     RecentlyDeletedMixin,
     ShoppingJobsMixin,
     PointsExpiryMixin,
@@ -566,6 +568,7 @@ class TaskMateCoordinator(
             self.async_check_boosts,
             self.async_check_screen_time,
             self.async_check_bin_days,
+            self.async_check_school_calendar,
             self.async_purge_recently_deleted,
             self.async_check_shopping_jobs,
             self.async_check_points_expiry,

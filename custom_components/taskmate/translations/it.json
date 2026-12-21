@@ -2377,6 +2377,9 @@
     "binary_sensor": {
       "has_pending_approvals": {
         "name": "Approvazioni in attesa presenti"
+      },
+      "school_holiday": {
+        "name": "Vacanze scolastiche TaskMate"
       }
     },
     "button": {
@@ -3384,6 +3387,18 @@
     },
     "vacation_periods_bad_dates": {
       "message": "ogni periodo di vacanza ha bisogno di date di inizio e fine valide (AAAA-MM-GG)"
+    },
+    "school_holidays_too_many": {
+      "message": "troppe vacanze scolastiche (max {max})"
+    },
+    "school_holidays_bad_dates": {
+      "message": "ogni vacanza scolastica richiede date di inizio e fine valide (AAAA-MM-GG)"
+    },
+    "chore_term_time_only": {
+      "message": "«{name}» vale solo nel periodo scolastico, e oggi è vacanza scolastica"
+    },
+    "chore_holidays_only": {
+      "message": "«{name}» vale solo nelle vacanze scolastiche, e oggi è un giorno di scuola"
     },
     "template_apply_empty": {
       "message": "Impossibile applicare un modello senza faccende"

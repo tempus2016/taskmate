@@ -97,6 +97,13 @@ const SCHEDULE_MODES = [
   { v: "one_shot",      lk: "panel.schedule_one_shot" },
 ];
 
+// School terms: when a chore shows. "" = always (every chore's default).
+const TERM_MODES = [
+  { v: "",         lk: "panel.chore_term_mode_always" },
+  { v: "term",     lk: "panel.chore_term_mode_term" },
+  { v: "holidays", lk: "panel.chore_term_mode_holidays" },
+];
+
 const RECURRENCES = [
   { v: "every_2_days",   lk: "panel.recurrence_every_2_days" },
   { v: "every_n_days",   lk: "panel.recurrence_every_n_days" },
@@ -468,6 +475,7 @@ class TaskMatePanel extends HTMLElement {
     this._loading = false;
     this._timePeriodsDraft = null;  // local edit state for the period editor
     this._vacationDraft = null;     // local edit state for the vacation editor
+    this._schoolDraft = null;       // local edit state for the school holidays editor
     this._bulkMode = false;         // chores multi-select mode
     this._bulkSel = new Set();      // selected chore ids for bulk actions
     this._choreSort = null;         // Earn table: {key, dir} from a header click (#1173)
@@ -1574,6 +1582,19 @@ class TaskMatePanel extends HTMLElement {
       this._render();
       return;
     }
+    // School terms: the holidays editor
+    if (act === "sch-add") {
+      this._syncSchoolInputs();
+      this._schoolDraft.push({ id: "", name: "", start: "", end: "" });
+      this._render();
+      return;
+    }
+    if (act === "sch-remove") {
+      this._syncSchoolInputs();
+      this._schoolDraft.splice(Number(t.dataset.idx), 1);
+      this._render();
+      return;
+    }
 
     // Activity / approvals
     // Wishlists (#932)
@@ -1730,6 +1751,11 @@ class TaskMatePanel extends HTMLElement {
       this._vacationDraft[Number(vacIdx)][vacField] = t.value;
       return;
     }
+    // School holidays editor field edits
+    if (t.dataset?.schField && t.dataset.schIdx != null && this._schoolDraft?.[Number(t.dataset.schIdx)]) {
+      this._schoolDraft[Number(t.dataset.schIdx)][t.dataset.schField] = t.value;
+      return;
+    }
     // Template preview chore field edits
     const tplField = t.dataset?.tplField;
     const tplIdx = t.dataset?.tplIdx;
@@ -1872,6 +1898,11 @@ class TaskMatePanel extends HTMLElement {
     // Vacation editor (date inputs fire change on blur)
     if (t.dataset?.vacField && t.dataset.vacIdx != null && this._vacationDraft?.[Number(t.dataset.vacIdx)]) {
       this._vacationDraft[Number(t.dataset.vacIdx)][t.dataset.vacField] = t.value;
+      return;
+    }
+    // School holidays editor (date inputs fire change on blur)
+    if (t.dataset?.schField && t.dataset.schIdx != null && this._schoolDraft?.[Number(t.dataset.schIdx)]) {
+      this._schoolDraft[Number(t.dataset.schIdx)][t.dataset.schField] = t.value;
       return;
     }
     // Notifications tab change-driven actions
@@ -3140,6 +3171,7 @@ class TaskMatePanel extends HTMLElement {
       visibility_entity: "", visibility_state: "on", visibility_operator: "none",
       weather_entity: "", weather_block_conditions: [],
       weather_temp_min: "", weather_temp_max: "", weather_wind_max: "",
+      term_mode: "",
       enabled: true,
       expires_on: "",
       created_date: "",
@@ -3478,6 +3510,8 @@ class TaskMatePanel extends HTMLElement {
       weather_temp_min: this._optNum(d.weather_temp_min),
       weather_temp_max: this._optNum(d.weather_temp_max),
       weather_wind_max: this._optNum(d.weather_wind_max),
+      // School terms: "" = always. A one-off has its own date, so never gated.
+      term_mode: d.schedule_mode !== "one_shot" && ["term", "holidays"].includes(d.term_mode) ? d.term_mode : "",
       enabled: d.enabled !== false,
       expires_on: (d.expires_on || "").trim(),
       // Blank = today on a new one-off, "keep its day" on an existing one.
@@ -4462,6 +4496,106 @@ class TaskMatePanel extends HTMLElement {
         </div>`;
   }
 
+  // -- School terms -------------------------------------------------------
+  // Settings → School terms: the school holidays, entered by hand and/or read
+  // from a calendar. Any day outside them is term time. A chore's "School
+  // terms" choice (chore editor) then shows it always, in term time only or
+  // in the holidays only; the backend decides, the cards just follow.
+
+  _schoolDaysUntil(iso) {
+    const today = this._haTodayKey();
+    return Math.round((Date.parse(`${iso}T00:00:00Z`) - Date.parse(`${today}T00:00:00Z`)) / 86400000);
+  }
+
+  // "On now" / "In 3 days" beside a holiday; nothing for one that is over
+  // or more than a month away.
+  _schoolWhenTag(start, end) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(start || "") || !/^\d{4}-\d{2}-\d{2}$/.test(end || "")) return "";
+    const from = this._schoolDaysUntil(start);
+    const to = this._schoolDaysUntil(end);
+    if (Number.isNaN(from) || Number.isNaN(to) || to < 0 || from > 31) return "";
+    const text = from <= 0 ? this._t("panel.school_now") : this._tn("panel.school_in_days", from);
+    return `<span class="tm-pill ${from <= 0 ? "tm-pill-success" : "tm-pill-warn"}">${this._esc(text)}</span>`;
+  }
+
+  _schoolDateRange(start, end) {
+    return start === end ? this._fmtIsoDate(start) : `${this._fmtIsoDate(start)} – ${this._fmtIsoDate(end)}`;
+  }
+
+  _renderSchoolTermsSection() {
+    if (!this._schoolDraft) {
+      const saved = (this._state?.settings?.school_holidays) || [];
+      this._schoolDraft = saved.map(p => ({ id: p.id || "", name: p.name || "", start: p.start || "", end: p.end || "" }));
+    }
+    const rows = this._schoolDraft.map((p, i) => `
+            <div class="tm-setting-row tm-vacation-row tm-school-row">
+              <input type="text" class="tm-input" data-sch-field="name" data-sch-idx="${i}" maxlength="60" value="${this._esc(p.name || "")}" placeholder="${this._esc(this._t("panel.school_name_placeholder"))}" aria-label="${this._esc(this._t("panel.school_name_placeholder"))}">
+              <div class="tm-time-pair">
+                <input type="date" class="tm-input" data-sch-field="start" data-sch-idx="${i}" value="${this._esc(p.start || "")}">
+                <span>–</span>
+                <input type="date" class="tm-input" data-sch-field="end" data-sch-idx="${i}" value="${this._esc(p.end || "")}">
+              </div>
+              ${this._schoolWhenTag(p.start, p.end)}
+              <button type="button" class="tm-icon-btn tm-period-del" data-act="sch-remove" data-idx="${i}" title="${this._esc(this._t("panel.school_delete_title"))}" aria-label="${this._esc(this._t("panel.school_delete_title"))}"><ha-icon icon="mdi:trash-can-outline"></ha-icon></button>
+            </div>`).join("");
+    const calValue = this._settingsEntityDraft?.school_calendar
+      ?? this._state?.settings?.school_calendar ?? "";
+    // What the backend last read from the saved calendar.
+    const cal = this._state?.school_terms?.calendar;
+    let calInfo = "";
+    if (cal && cal.entity_id === calValue) {
+      const found = (cal.holidays || []).map(h => `
+              <div class="tm-setting-row">
+                <div><strong>${this._esc(h.name || this._t("panel.school_unnamed"))}</strong>
+                  <div class="tm-meta">${this._esc(this._schoolDateRange(h.start, h.end))}</div></div>
+                ${this._schoolWhenTag(h.start, h.end)}
+              </div>`).join("");
+      calInfo = `
+            ${cal.ok ? "" : `<div class="tm-meta" style="padding: 4px 20px 8px;"><ha-icon icon="mdi:alert-outline"></ha-icon> ${this._t("panel.school_calendar_unavailable")}</div>`}
+            <div class="tm-meta" style="padding: 8px 20px 0;"><strong>${this._t("panel.school_calendar_found")}</strong></div>
+            ${found || `<div class="tm-meta" style="padding: 4px 20px 8px;">${this._t("panel.school_calendar_empty")}</div>`}`;
+    }
+    const st = this._state?.school_terms;
+    const status = st && st.configured
+      ? `<span class="tm-pill ${st.holiday ? "tm-pill-success" : "tm-pill-accent"}">${this._t(st.holiday ? "panel.school_status_holiday" : "panel.school_status_term")}</span>`
+      : "";
+    return `
+        <div class="tm-section">
+          <div class="tm-section-head"><div><h3>${this._t("panel.school_title")} ${status}</h3><p class="tm-meta">${this._t("panel.school_hint")}</p></div></div>
+          <div class="tm-section-body">
+            ${rows || `<div class="tm-meta" style="padding: 4px 20px 8px;">${this._t("panel.school_none")}</div>`}
+            <div class="tm-period-actions">
+              <button type="button" class="tm-btn" data-act="sch-add"><ha-icon icon="mdi:plus"></ha-icon> ${this._t("panel.school_add")}</button>
+            </div>
+            <div style="padding: 12px 20px 4px;">
+              ${this._entityPickerField(this._t("panel.school_calendar_label"), "school_calendar", calValue, ["calendar"], this._t("panel.school_calendar_hint"))}
+            </div>
+            ${calInfo}
+          </div>
+        </div>`;
+  }
+
+  _syncSchoolInputs() {
+    if (!this._schoolDraft) return;
+    this.querySelectorAll("[data-sch-field]").forEach(el => {
+      const idx = Number(el.dataset.schIdx);
+      const field = el.dataset.schField;
+      if (this._schoolDraft[idx] && el.value != null) this._schoolDraft[idx][field] = el.value;
+    });
+  }
+
+  // True on a day a chore's "School terms" choice takes it off. Mirrors
+  // school_term_hides in coord_school_terms.py: nothing is hidden until the
+  // feature is set up.
+  _schoolTermHides(c, iso) {
+    const mode = c.term_mode;
+    if (mode !== "term" && mode !== "holidays") return false;
+    const st = this._state?.school_terms;
+    if (!st || !st.configured) return false;
+    const holiday = (st.spans || []).some(([a, b]) => a <= iso && iso <= b);
+    return mode === "term" ? holiday : !holiday;
+  }
+
   _syncVacationInputs() {
     if (!this._vacationDraft) return;
     this.querySelectorAll("[data-vac-field]").forEach(el => {
@@ -4760,6 +4894,22 @@ class TaskMatePanel extends HTMLElement {
       }
       payload.vacation_periods = vacs;
     }
+    if (this._schoolDraft) {
+      // School terms: the hand-entered holidays, saved whole like vacations.
+      this._syncSchoolInputs();
+      const holidays = [];
+      for (const p of this._schoolDraft) {
+        const name = (p.name || "").trim();
+        const start = p.start || "";
+        const end = p.end || "";
+        if (!start && !end && !name) continue;  // skip wholly-empty rows
+        if (!start || !end) { this._showToast("err", this._t("panel.school_dates_required")); return; }
+        holidays.push({ ...(p.id ? { id: p.id } : {}), name, start, end });
+      }
+      const saved = this._state?.settings?.school_holidays || [];
+      // An install that never used the feature sends nothing.
+      if (holidays.length || saved.length) payload.school_holidays = holidays;
+    }
     if (this._recapDraft) {
       // Recaps (#929): only children that still exist keep a Custom override.
       const ids = new Set((this._state.children || []).map(c => c.id));
@@ -4772,6 +4922,7 @@ class TaskMatePanel extends HTMLElement {
     this._recapDraft = null;
     this._timePeriodsDraft = null;  // rebuild from saved state on next render
     this._vacationDraft = null;
+    this._schoolDraft = null;
     this._settingsEntityDraft = null;
     await this._fetchState();
     this._captureSettingsBaseline();
@@ -11085,6 +11236,10 @@ class TaskMatePanel extends HTMLElement {
     const weeklyPill = Number(c.weekly_target) > 0
       ? ` <span class="tm-pill tm-pill-accent">${this._t("panel.chore_weekly_target_pill", { count: Number(c.weekly_target) })}</span>`
       : "";
+    // School terms: say so on the row when the chore isn't an every-term one.
+    const termPill = (c.term_mode === "term" || c.term_mode === "holidays") && c.schedule_mode !== "one_shot"
+      ? ` <span class="tm-pill tm-pill-accent">${this._t(`panel.chore_term_mode_${c.term_mode}`)}</span>`
+      : "";
     const teamPill = Number(c.team_size) >= 2
       ? ` <span class="tm-pill tm-pill-accent">${this._t("panel.chore_team_pill", { count: Number(c.team_size) })}</span>`
       : "";
@@ -11114,7 +11269,7 @@ class TaskMatePanel extends HTMLElement {
         <td>${assignedNames}${teamPill}</td>
         <td>${modeBadge || `<span class="tm-text-muted">${this._t("panel.chore_mode_everyone")}</span>`}</td>
         <td>${currentName}</td>
-        <td><span class="tm-pill ${schedClass} tm-pill-dot">${this._esc(schedLabel)}</span>${weeklyPill}</td>
+        <td><span class="tm-pill ${schedClass} tm-pill-dot">${this._esc(schedLabel)}</span>${weeklyPill}${termPill}</td>
         <td>${c.requires_approval ? `<span class='tm-yes'>${this._t("panel.common_yes")}</span>` : `<span class='tm-no'>${this._t("panel.common_no")}</span>`}</td>
         <td>${c.enabled === false ? `<span class="tm-pill">${this._t("panel.chore_status_disabled")}</span>` : `<span class="tm-text-muted">${this._t("panel.chore_status_enabled")}</span>`}</td>
       </tr>
@@ -11237,6 +11392,8 @@ class TaskMatePanel extends HTMLElement {
 
   _plOccurs(c, iso, today) {
     if (c.enabled === false) return false;
+    // School terms: off on a holiday (or a term day), as on the backend.
+    if (this._schoolTermHides(c, iso)) return false;
     const o = this._plOverride(c, iso);
     return o === null ? this._plBaseOn(c, iso, today) : o;
   }
@@ -15487,7 +15644,7 @@ class TaskMatePanel extends HTMLElement {
     if (!this._setSecCache || this._setSecCache.state !== this._state) {
       // A dry render: it must not start the recap fetch or seed the drafts
       // the Settings page builds when it is really shown.
-      const kept = [this._recapScheduleLoading, this._timePeriodsDraft, this._vacationDraft];
+      const kept = [this._recapScheduleLoading, this._timePeriodsDraft, this._vacationDraft, this._schoolDraft];
       this._recapScheduleLoading = true;
       let sections = [];
       try {
@@ -15495,7 +15652,7 @@ class TaskMatePanel extends HTMLElement {
       } catch (err) {
         console.warn("TaskMate: settings sections unavailable for search", err);
       } finally {
-        [this._recapScheduleLoading, this._timePeriodsDraft, this._vacationDraft] = kept;
+        [this._recapScheduleLoading, this._timePeriodsDraft, this._vacationDraft, this._schoolDraft] = kept;
       }
       this._setSecCache = { state: this._state, sections };
     }
@@ -15616,6 +15773,7 @@ class TaskMatePanel extends HTMLElement {
   _discardSettings() {
     this._timePeriodsDraft = null;
     this._vacationDraft = null;
+    this._schoolDraft = null;
     this._recapDraft = null;
     this._settingsEntityDraft = null;
     if (this._zoneCache) this._zoneCache.body = null;
@@ -16144,6 +16302,8 @@ class TaskMatePanel extends HTMLElement {
         ${this._renderTimePeriodsSection()}
 
         ${this._renderVacationSection()}
+
+        ${this._renderSchoolTermsSection()}
 
         ${this._renderInspectionsSection()}
 
@@ -17902,6 +18062,9 @@ class TaskMatePanel extends HTMLElement {
               ${this._select(this._t("panel.chore_first_occurrence_label"), "first_occurrence_mode", d.first_occurrence_mode, FIRST_OCCURRENCE)}
             </div>
           ` : "",
+          // School terms: always, term time only, or school holidays only.
+          showOneOff ? "" : this._select(this._t("panel.chore_term_mode_label"), "term_mode", d.term_mode || "", TERM_MODES,
+            this._esc(this._t(this._state?.school_terms?.configured ? "panel.chore_term_mode_hint" : "panel.chore_term_mode_setup_hint"))),
           // Minimum days between completions (#1267): a rest after each go.
           // A one-off is only ever done once, so it has nothing to rest from.
           showOneOff ? "" : this._field(this._t("panel.chore_min_days_between_label"), "min_days_between",
@@ -20659,6 +20822,15 @@ class TaskMatePanel extends HTMLElement {
         gap: 12px;
       }
       .tm-vacation-row > .tm-input { max-width: none; }
+      /* School holiday rows carry a "when" pill between the dates and the bin. */
+      .tm-school-row { grid-template-columns: minmax(140px, 1fr) auto auto 36px; }
+      .tm-school-row .tm-pill { white-space: nowrap; justify-self: start; }
+      @media (max-width: 720px) {
+        .tm-school-row { grid-template-columns: minmax(0, 1fr) 36px; }
+        .tm-school-row > .tm-input { grid-column: 1 / -1; }
+        .tm-school-row .tm-time-pair { grid-column: 1 / -1; flex-wrap: wrap; }
+        .tm-school-row .tm-time-pair .tm-input { flex: 1 1 120px; min-width: 0; max-width: none; }
+      }
       .tm-bulk-bar {
         display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
         padding: 10px 16px; margin: 0 0 10px;

@@ -2377,6 +2377,9 @@
     "binary_sensor": {
       "has_pending_approvals": {
         "name": "Har väntande godkännanden"
+      },
+      "school_holiday": {
+        "name": "TaskMate Skollov"
       }
     },
     "button": {
@@ -3384,6 +3387,18 @@
     },
     "vacation_periods_bad_dates": {
       "message": "varje semesterperiod behöver giltiga start- och slutdatum (ÅÅÅÅ-MM-DD)"
+    },
+    "school_holidays_too_many": {
+      "message": "för många skollov (högst {max})"
+    },
+    "school_holidays_bad_dates": {
+      "message": "varje skollov behöver giltiga start- och slutdatum (ÅÅÅÅ-MM-DD)"
+    },
+    "chore_term_time_only": {
+      "message": "”{name}” gäller bara under terminen, och i dag är det skollov"
+    },
+    "chore_holidays_only": {
+      "message": "”{name}” gäller bara på skolloven, och i dag är det skoldag"
     },
     "template_apply_empty": {
       "message": "Kan inte använda en mall utan sysslor"

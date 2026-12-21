@@ -2377,6 +2377,9 @@
     "binary_sensor": {
       "has_pending_approvals": {
         "name": "Є завдання на схвалення"
+      },
+      "school_holiday": {
+        "name": "TaskMate: шкільні канікули"
       }
     },
     "button": {
@@ -3384,6 +3387,18 @@
     },
     "vacation_periods_bad_dates": {
       "message": "кожен період відпустки потребує коректних дат початку й кінця (YYYY-MM-DD)"
+    },
+    "school_holidays_too_many": {
+      "message": "забагато шкільних канікул (не більше {max})"
+    },
+    "school_holidays_bad_dates": {
+      "message": "для кожних канікул потрібні коректні дати початку й кінця (РРРР-ММ-ДД)"
+    },
+    "chore_term_time_only": {
+      "message": "«{name}» — лише для навчального часу, а сьогодні канікули"
+    },
+    "chore_holidays_only": {
+      "message": "«{name}» — лише для канікул, а сьогодні навчальний день"
     },
     "template_apply_empty": {
       "message": "Не можна застосувати шаблон без завдань"

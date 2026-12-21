@@ -145,6 +145,7 @@ This is the main sensor. Its `extra_state_attributes` contain everything most ca
 | `recurrence` / `recurrence_day` / `recurrence_start` | — | Used in `recurring` mode |
 | `first_occurrence_mode` | string | `available_immediately` / `wait_for_first_occurrence` |
 | `visibility_entity` / `visibility_state` / `visibility_operator` | — | Optional dynamic visibility guard |
+| `term_mode` | string | `term` or `holidays`, only on a chore set to show in term time only or in the school holidays only — see [School Terms](School-Terms.md) |
 | `enabled` | bool | False = soft-disabled (one-shot completed or expired) |
 | `disabled_for` | list[string] | Child IDs this chore is disabled for |
 | `created_date` | string | ISO date for one-shot chore expiry |
@@ -204,7 +205,7 @@ The overview sensor's heavy data has been split across companion sensors to stay
 
 | Sensor | State | Key attributes |
 |--------|-------|----------------|
-| `sensor.taskmate_chores` | Chore count | `chores`, `todays_completions` |
+| `sensor.taskmate_chores` | Chore count | `chores`, `todays_completions`, and `school_holidays` once [School Terms](School-Terms.md) are in use |
 | `sensor.taskmate_chore_availability` | Available chore/child pairs | `chore_availability` (matrix `{chore_id: {child_id: bool}}`) |
 | `sensor.taskmate_rewards` | Reward count | `rewards`, `pending_reward_claims`, `pool_allocations`, (v7.0.0) `raffles` — open [raffles](Raffles.md) and those finished in the last day. Not recorded in history |
 | `sensor.taskmate_activity` | All-time completion count | `recent_completions` (max 35), `recent_transactions` (max 20), `career_score_history`, `photo_gallery` (v4.4.0, max 40) |

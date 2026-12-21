@@ -2377,6 +2377,9 @@
     "binary_sensor": {
       "has_pending_approvals": {
         "name": "Есть ожидающие одобрения"
+      },
+      "school_holiday": {
+        "name": "TaskMate: школьные каникулы"
       }
     },
     "button": {
@@ -3384,6 +3387,18 @@
     },
     "vacation_periods_bad_dates": {
       "message": "каждому отпуску нужны верные даты начала и окончания (YYYY-MM-DD)"
+    },
+    "school_holidays_too_many": {
+      "message": "слишком много школьных каникул (не больше {max})"
+    },
+    "school_holidays_bad_dates": {
+      "message": "для каждых каникул нужны корректные даты начала и окончания (ГГГГ-ММ-ДД)"
+    },
+    "chore_term_time_only": {
+      "message": "«{name}» — только для учебного времени, а сегодня каникулы"
+    },
+    "chore_holidays_only": {
+      "message": "«{name}» — только для каникул, а сегодня учебный день"
     },
     "template_apply_empty": {
       "message": "Нельзя применить шаблон без заданий"

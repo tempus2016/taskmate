@@ -55,6 +55,7 @@ You can add chores one at a time or in bulk (multiple chores with the same setti
 | **Steps** | none | Required steps the child ticks off one by one; the points come only once every step is done — see [Multipart Chores](Multipart-Chores.md) |
 | **Bonus Subtasks** | none | Optional extra-credit tasks within this chore — see [Bonus Subtasks](Bonus-Subtasks.md) |
 | **Weather conditions** | none | Hide the chore in unsuitable weather — see [Weather-Aware Chores](Weather-Aware-Chores.md) |
+| **School terms** | Always | Show the chore always, in term time only or in the school holidays only — see [School Terms](School-Terms.md) |
 | **Scheduled changes** | none | Queue a field change for a future date — see [Scheduled Config Changes](Scheduled-Config-Changes.md) |
 | **Visibility entity / operator / value** | none | Gate the chore on a Home Assistant entity — see [Dynamic Chore Visibility](Dynamic-Chore-Visibility.md) |
 

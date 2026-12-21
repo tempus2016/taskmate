@@ -2377,6 +2377,9 @@
     "binary_sensor": {
       "has_pending_approvals": {
         "name": "Approbations en attente présentes"
+      },
+      "school_holiday": {
+        "name": "Vacances scolaires TaskMate"
       }
     },
     "button": {
@@ -3384,6 +3387,18 @@
     },
     "vacation_periods_bad_dates": {
       "message": "chaque période de vacances doit avoir des dates de début et de fin valides (AAAA-MM-JJ)"
+    },
+    "school_holidays_too_many": {
+      "message": "trop de périodes de vacances scolaires (max. {max})"
+    },
+    "school_holidays_bad_dates": {
+      "message": "chaque période de vacances scolaires doit avoir des dates de début et de fin valides (AAAA-MM-JJ)"
+    },
+    "chore_term_time_only": {
+      "message": "« {name} » est réservée à la période scolaire, et aujourd'hui ce sont les vacances scolaires"
+    },
+    "chore_holidays_only": {
+      "message": "« {name} » est réservée aux vacances scolaires, et aujourd'hui c'est la période scolaire"
     },
     "template_apply_empty": {
       "message": "Impossible d’appliquer un modèle sans tâches"

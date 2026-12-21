@@ -2377,6 +2377,9 @@
     "binary_sensor": {
       "has_pending_approvals": {
         "name": "Genehmigungen ausstehend"
+      },
+      "school_holiday": {
+        "name": "TaskMate-Schulferien"
       }
     },
     "button": {
@@ -3384,6 +3387,18 @@
     },
     "vacation_periods_bad_dates": {
       "message": "jeder Urlaubszeitraum braucht ein gültiges Start- und Enddatum (JJJJ-MM-TT)"
+    },
+    "school_holidays_too_many": {
+      "message": "zu viele Schulferien (höchstens {max})"
+    },
+    "school_holidays_bad_dates": {
+      "message": "jede Ferienzeit braucht ein gültiges Start- und Enddatum (JJJJ-MM-TT)"
+    },
+    "chore_term_time_only": {
+      "message": "„{name}“ gilt nur in der Schulzeit, und heute sind Schulferien"
+    },
+    "chore_holidays_only": {
+      "message": "„{name}“ gilt nur in den Schulferien, und heute ist Schulzeit"
     },
     "template_apply_empty": {
       "message": "Eine Vorlage ohne Aufgaben kann nicht angewendet werden"

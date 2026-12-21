@@ -2377,6 +2377,9 @@
     "binary_sensor": {
       "has_pending_approvals": {
         "name": "有待批准项"
+      },
+      "school_holiday": {
+        "name": "TaskMate 学校假期"
       }
     },
     "button": {
@@ -3384,6 +3387,18 @@
     },
     "vacation_periods_bad_dates": {
       "message": "每个假期都需要有效的开始和结束日期（YYYY-MM-DD）"
+    },
+    "school_holidays_too_many": {
+      "message": "学校假期太多（最多 {max} 个）"
+    },
+    "school_holidays_bad_dates": {
+      "message": "每个学校假期都需要有效的开始和结束日期（YYYY-MM-DD）"
+    },
+    "chore_term_time_only": {
+      "message": "“{name}”仅在上学期间进行，而今天是学校假期"
+    },
+    "chore_holidays_only": {
+      "message": "“{name}”仅在学校假期进行，而今天是上学期间"
     },
     "template_apply_empty": {
       "message": "无法应用没有家务的模板"

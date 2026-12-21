@@ -2377,6 +2377,9 @@
     "binary_sensor": {
       "has_pending_approvals": {
         "name": "Has Pending Approvals"
+      },
+      "school_holiday": {
+        "name": "TaskMate School Holiday"
       }
     },
     "button": {
@@ -3384,6 +3387,18 @@
     },
     "vacation_periods_bad_dates": {
       "message": "each vacation period needs valid start and end dates (YYYY-MM-DD)"
+    },
+    "school_holidays_too_many": {
+      "message": "too many school holidays (max {max})"
+    },
+    "school_holidays_bad_dates": {
+      "message": "each school holiday needs valid start and end dates (YYYY-MM-DD)"
+    },
+    "chore_term_time_only": {
+      "message": "“{name}” is for term time only, and today is a school holiday"
+    },
+    "chore_holidays_only": {
+      "message": "“{name}” is for the school holidays only, and today is term time"
     },
     "template_apply_empty": {
       "message": "Cannot apply template with no chores"
