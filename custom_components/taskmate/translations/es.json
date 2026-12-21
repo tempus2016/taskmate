@@ -4016,10 +4016,10 @@
       "message": "{child} todavía debe {owed} de un préstamo"
     },
     "loan_reward_not_borrowable": {
-      "message": "'{name}' se paga con una hucha de ahorro, así que no se pueden pedir puntos prestados para ella"
+      "message": "{name} se paga con una hucha de ahorro, así que no se pueden pedir puntos prestados para ella"
     },
     "loan_not_short": {
-      "message": "Ya hay puntos suficientes para '{name}'"
+      "message": "Ya hay puntos suficientes para {name}"
     },
     "loan_over_max": {
       "message": "Faltan {short} puntos y lo máximo que se puede pedir prestado es {max}"

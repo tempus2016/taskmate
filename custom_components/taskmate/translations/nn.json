@@ -4016,10 +4016,10 @@
       "message": "{child} skuldar framleis {owed} på eit lån"
     },
     "loan_reward_not_borrowable": {
-      "message": "'{name}' blir betalt frå ei sparekrukke, så det kan ikkje lånast poeng til ho"
+      "message": "{name} blir betalt frå ei sparekrukke, så det kan ikkje lånast poeng til ho"
     },
     "loan_not_short": {
-      "message": "Det er allereie nok poeng til '{name}'"
+      "message": "Det er allereie nok poeng til {name}"
     },
     "loan_over_max": {
       "message": "Det manglar {short} poeng, og det kan lånast høgst {max}"

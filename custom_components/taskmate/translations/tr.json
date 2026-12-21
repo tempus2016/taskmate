@@ -4016,10 +4016,10 @@
       "message": "{child} adlı çocuğun hâlâ {owed} borcu var"
     },
     "loan_reward_not_borrowable": {
-      "message": "'{name}' bir kumbaradan ödenir, bu yüzden onun için puan ödünç alınamaz"
+      "message": "{name} bir kumbaradan ödenir, bu yüzden onun için puan ödünç alınamaz"
     },
     "loan_not_short": {
-      "message": "'{name}' için zaten yeterli puan var"
+      "message": "{name} için zaten yeterli puan var"
     },
     "loan_over_max": {
       "message": "{short} puan daha gerekiyor, en fazla {max} ödünç alınabilir"

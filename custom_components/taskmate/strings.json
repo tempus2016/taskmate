@@ -4016,10 +4016,10 @@
       "message": "{child} still owes {owed} on a loan"
     },
     "loan_reward_not_borrowable": {
-      "message": "'{name}' is paid for from a savings jar, so points cannot be borrowed for it"
+      "message": "{name} is paid for from a savings jar, so points cannot be borrowed for it"
     },
     "loan_not_short": {
-      "message": "There are already enough points for '{name}'"
+      "message": "There are already enough points for {name}"
     },
     "loan_over_max": {
       "message": "That needs {short} more points, and the most that can be borrowed is {max}"

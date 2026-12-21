@@ -4016,10 +4016,10 @@
       "message": "{child} heeft nog {owed} schuld van een lening"
     },
     "loan_reward_not_borrowable": {
-      "message": "'{name}' wordt uit een spaarpot betaald, dus er kunnen geen punten voor worden geleend"
+      "message": "{name} wordt uit een spaarpot betaald, dus er kunnen geen punten voor worden geleend"
     },
     "loan_not_short": {
-      "message": "Er zijn al genoeg punten voor '{name}'"
+      "message": "Er zijn al genoeg punten voor {name}"
     },
     "loan_over_max": {
       "message": "Daarvoor zijn {short} punten meer nodig, en er kan hoogstens {max} worden geleend"

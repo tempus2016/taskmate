@@ -4016,10 +4016,10 @@
       "message": "{child} deve ancora {owed} di un prestito"
     },
     "loan_reward_not_borrowable": {
-      "message": "'{name}' si paga con un salvadanaio, quindi non si possono prendere punti in prestito per averlo"
+      "message": "{name} si paga con un salvadanaio, quindi non si possono prendere punti in prestito per averlo"
     },
     "loan_not_short": {
-      "message": "Ci sono già abbastanza punti per '{name}'"
+      "message": "Ci sono già abbastanza punti per {name}"
     },
     "loan_over_max": {
       "message": "Mancano {short} punti, e al massimo se ne possono prendere in prestito {max}"

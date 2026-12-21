@@ -4016,10 +4016,10 @@
       "message": "{child} ainda deve {owed} de um empréstimo"
     },
     "loan_reward_not_borrowable": {
-      "message": "'{name}' é paga com um mealheiro, por isso não se podem pedir pontos emprestados para ela"
+      "message": "{name} é paga com um mealheiro, por isso não se podem pedir pontos emprestados para ela"
     },
     "loan_not_short": {
-      "message": "Já há pontos suficientes para '{name}'"
+      "message": "Já há pontos suficientes para {name}"
     },
     "loan_over_max": {
       "message": "Faltam {short} pontos, e o máximo que se pode pedir emprestado é {max}"
