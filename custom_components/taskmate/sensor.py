@@ -127,7 +127,10 @@ def _compute_common(coordinator: TaskMateCoordinator) -> dict:
     for pa in pool_alloc_objs:
         pool_by_child_reward.setdefault(pa.child_id, {})[pa.reward_id] = pa.allocated_points
         pool_total_by_reward[pa.reward_id] = pool_total_by_reward.get(pa.reward_id, 0) + pa.allocated_points
-        total_allocated_by_child[pa.child_id] = total_allocated_by_child.get(pa.child_id, 0) + pa.allocated_points
+        # A parent match sits in the jar but was never the child's: it is
+        # left out of "what this child has put away".
+        own = pa.allocated_points - getattr(pa, "match_points", 0)
+        total_allocated_by_child[pa.child_id] = total_allocated_by_child.get(pa.child_id, 0) + own
 
     common = {
         "data_id": data_id,
@@ -525,6 +528,17 @@ def _build_chores_list(coordinator: TaskMateCoordinator, common: dict) -> list[d
                     step_done[kid] = ticked
             if step_done:
                 record["step_done"] = step_done
+        # Training mode: only a chore somebody is still learning carries this.
+        # {"times": N, "done": {child_id: approved so far}} lists just the
+        # children still learning; the reference picture rides along so the
+        # child card can show what the job looks like done well.
+        if getattr(c, "training_times", 0):
+            training = coordinator.training_state(c, common.get("children") or [])
+            if training:
+                reference = getattr(c, "reference_image_url", "") or ""
+                if reference:
+                    training["reference_image_url"] = images.sign_image_url(common["hass"], reference)
+                record["training"] = training
         due_days = getattr(c, "due_days", []) or []
         if due_days:
             record["due_days"] = due_days
@@ -912,6 +926,10 @@ def _build_rewards_list(common: dict, coordinator: TaskMateCoordinator | None = 
     children = common["children"]
     pool_by_child_reward = common["pool_by_child_reward"]
     pool_total_by_reward = common["pool_total_by_reward"]
+    pool_match_by_child_reward: dict[str, dict[str, int]] = {}
+    for pa in common.get("pool_alloc_objs", []):
+        if getattr(pa, "match_points", 0):
+            pool_match_by_child_reward.setdefault(pa.child_id, {})[pa.reward_id] = pa.match_points
     now = dt_util.now()
     today = now.date()
     out = []
@@ -963,6 +981,12 @@ def _build_rewards_list(common: dict, coordinator: TaskMateCoordinator | None = 
         # Screen-time bank: only on rewards that buy minutes.
         if getattr(r, "screen_minutes", 0):
             out[-1]["screen_minutes"] = r.screen_minutes
+        # Parent match: the promise (where the mark is, what is added), and
+        # which children's jars already hold it. Only on rewards that have one.
+        if getattr(r, "has_match", False):
+            out[-1]["match"] = {"at": r.match_mark, "points": r.match_points}
+        if matched := {cid: n for cid in assigned if (n := pool_match_by_child_reward.get(cid, {}).get(r.id, 0))}:
+            out[-1]["pool_matched"] = matched
         # Per-child limit, and who has hit it (the day it opens again).
         if getattr(r, "limit_count", 0) and coordinator is not None:
             out[-1]["limit"] = {"count": r.limit_count, "period": r.limit_period}

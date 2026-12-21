@@ -1613,6 +1613,24 @@
         }
       }
     },
+    "set_wish_match": {
+      "name": "Set Wish Match",
+      "description": "Promise a one-off top-up on a wish: when it first reaches the mark, the points are added to the wish. The target does not change.",
+      "fields": {
+        "wish_id": {
+          "name": "Wish ID",
+          "description": "The ID of the wish"
+        },
+        "match_percent": {
+          "name": "Mark (%)",
+          "description": "Share of the target the wish must reach, 1 to 99. Use 0 with 0 points to remove the match."
+        },
+        "match_points": {
+          "name": "Points to add",
+          "description": "Points the parents add to the wish when it reaches the mark"
+        }
+      }
+    },
     "remove_wish": {
       "name": "Remove Wish",
       "description": "Delete a wish. Saved points go back to the child and pledges are voided.",
@@ -2473,6 +2491,9 @@
     "chore_steps_none": {
       "message": "Chore “{name}” has no steps."
     },
+    "chore_training_off": {
+      "message": "Training mode is off for chore “{name}”."
+    },
     "chore_step_not_found": {
       "message": "Step {step_id} not found on chore “{name}”."
     },
@@ -2928,6 +2949,27 @@
     },
     "wish_pledge_not_found": {
       "message": "Pledge not found"
+    },
+    "match_incomplete": {
+      "message": "A parent match needs both a mark and a number of points"
+    },
+    "match_too_big": {
+      "message": "A match of {points} at {mark} would go past the {target} that “{name}” needs. Lower the match or the mark"
+    },
+    "reward_match_not_jackpot": {
+      "message": "“{name}” is a shared jackpot. A parent match only works on a child's own savings jar"
+    },
+    "reward_match_needs_pool": {
+      "message": "“{name}” isn't a savings jar. Switch on pool mode before adding a parent match"
+    },
+    "wish_match_not_open": {
+      "message": "“{name}” isn't open for saving, so a match can't be set on it"
+    },
+    "wish_match_already_paid": {
+      "message": "The match on “{name}” has already been paid ({points}) and can't be changed"
+    },
+    "wish_match_mark_passed": {
+      "message": "“{name}” already holds {saved}, at or past the mark of {mark}. Choose a higher mark"
     },
     "wish_claim_missing": {
       "message": "Wish or child not found for claim {claim_id}"

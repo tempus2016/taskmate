@@ -721,6 +721,7 @@ class TaskMatePanel extends HTMLElement {
       "Allocated to pool:", "Pool refund", "Points decay", "Points expired",
       "Savings interest", "Badge", "Streak freeze",
       "Wish savings", "Wish refund", "Wish pledge", "Wish redeemed",
+      "Wish match", "Pool match",
       "Raffle tickets", "Raffle called off", "Allowance payout", "Made it right",
       "Quest complete", "Quest reversed", "Challenge complete", "Challenge reversed",
       "Weekly goal reached", "Weekly goal reversed", "All times done", "Early-bird bonus",
@@ -1198,6 +1199,7 @@ class TaskMatePanel extends HTMLElement {
     // Chores
     if (act === "add-chore")    { this._openChoreDialog(null); return; }
     if (act === "edit-chore")   { this._openChoreDialog(t.dataset.id); return; }
+    if (act === "chore-training-restart") { this._restartChoreTraining(t.dataset.id, t.dataset.child); return; }
     if (act === "toggle-row-menu") { this._toggleRowMenu(t); return; }
     if (act === "clone-chore")  { this._doCloneChore(t.dataset.id); return; }
     if (act === "request-swap") { this._openSwapDialog(t.dataset.id); return; }
@@ -1319,6 +1321,14 @@ class TaskMatePanel extends HTMLElement {
       this._loadFairness(this._insightDays);
       return;
     }
+    if (act === "fairness-suggest") {
+      this._fairnessSuggest = true;
+      this._fairness = null;
+      this._loadFairness(this._insightDays || 7);
+      this._render();
+      return;
+    }
+    if (act === "fairness-apply") { this._applyLoadMove(Number(t.dataset.id)); return; }
     if (act === "remove-allowlist")         { this._removeFromAllowlist(t.dataset.id); return; }
     if (act === "add-scheduled")            { this._addScheduledChange(); return; }
     if (act === "remove-scheduled")         { this._removeScheduledChange(t.dataset.id); return; }
@@ -1596,6 +1606,9 @@ class TaskMatePanel extends HTMLElement {
     if (act === "wish-pledge-who")   { if (this._dialog) { this._dialog.data.name = t.dataset.name || ""; this._render(); } return; }
     if (act === "wish-pledge-amt")   { if (this._dialog) { this._dialog.data.points = Number(t.dataset.points) || 0; this._render(); } return; }
     if (act === "save-wish-pledge")  { this._doPledgeWish(); return; }
+    if (act === "wish-match")        { this._openWishMatch(t.dataset.id); return; }
+    if (act === "save-wish-match")   { this._doSaveWishMatch(); return; }
+    if (act === "clear-wish-match")  { this._doSaveWishMatch(true); return; }
     if (act === "wish-unpledge")     { this._doWishService("remove_wish_pledge", { wish_id: t.dataset.id, pledge_id: t.dataset.pledge }, "panel.wish_toast_pledge_removed", "panel.wish_confirm_unpledge"); return; }
     if (act === "wish-fulfil")       { this._doApprove("reward", t.dataset.id); return; }
     if (act === "wish-delete")       { this._doWishService("remove_wish", { wish_id: t.dataset.id }, "panel.wish_toast_removed", "panel.wish_confirm_delete"); return; }
@@ -3179,6 +3192,8 @@ class TaskMatePanel extends HTMLElement {
       tag_ids: [],
       // Set times (several times a day): "once" | "limit" (daily_limit) | "set".
       times: [], times_bonus: 0, _freq: "once",
+      // Training mode: off, and three goes when it is switched on.
+      training_times: 0, _training_on: false,
     };
     // NFC / QR tags (#923): the picker lists HA's tag registry. Load it once in
     // the background — the dialog opens straight away and repaints when it lands.
@@ -3197,6 +3212,7 @@ class TaskMatePanel extends HTMLElement {
         tag_ids: [...(c.tag_ids || [])],
         bonus_subtasks: (c.bonus_subtasks || []).map(b => ({...b})),
         steps: (c.steps || []).map(s => ({...s})),
+        _training_on: Number(c.training_times) > 0,
         visibility_operator: c.visibility_operator || "none",
         weather_block_conditions: [...(c.weather_block_conditions || [])],
         // null/undefined limits render as an empty input, not "null"
@@ -3453,6 +3469,7 @@ class TaskMatePanel extends HTMLElement {
         .filter(s => s && String(s.name || "").trim())
         .map(s => ({ ...(s.id ? { id: s.id } : {}), name: String(s.name).trim().slice(0, 100) })),
       estimated_minutes: Math.min(600, Math.max(0, Math.round(Number(d.estimated_minutes) || 0))),
+      training_times: this._choreTrainingTimes(d),
       quantity_unit: (d.task_type || "standard") === "timed" || d.open_ended ? "" : String(d.quantity_unit || "").trim().slice(0, 30),
       quantity_max: Math.min(10000, Math.max(0, Math.round(Number(d.quantity_max) || 0))),
       points: Number(d.points) || 0,
@@ -3613,7 +3630,8 @@ class TaskMatePanel extends HTMLElement {
       restock_enabled: false, restock_amount: 0, restock_period: "weekly",
       unlock_entity: "", unlock_minutes: 30,
       time_lock_enabled: false, available_days: [], available_from: "", available_until: "",
-      streak_freeze: false, screen_minutes: 0, limit_count: 0, limit_period: "week", image_url: "" };
+      streak_freeze: false, screen_minutes: 0, limit_count: 0, limit_period: "week", image_url: "",
+      match_pct: 0, match_points: 0 };
     if (id) {
       const r = (this._state.rewards || []).find(x => x.id === id);
       if (!r) return;
@@ -3661,6 +3679,8 @@ class TaskMatePanel extends HTMLElement {
       limit_count: Math.max(0, Math.min(99, Math.round(Number(d.limit_count) || 0))),
       limit_period: ["day", "week", "month"].includes(d.limit_period) ? d.limit_period : "week",
       image_url: this._safeChoreImage(d.image_url),
+      // Parent match: only a child's own savings jar can carry one.
+      ...this._rewardMatchPayload(d),
     };
     const payload = wasAdd ? { type: "taskmate/add_reward", ...base } : { type: "taskmate/update_reward", reward_id: d.id, ...base };
     const { ok, err } = await this._callWS(payload);
@@ -6265,8 +6285,87 @@ class TaskMatePanel extends HTMLElement {
           </div>
           <span class="tm-field-hint">${this._t("panel.insights_fairness_note", { tolerance: report.tolerance })}</span>
         `}
+        ${this._renderLoadBalance(report.load)}
       </div>
     `;
+  }
+
+  /**
+   * Load balancer: the next 7 days in estimated minutes against each child's
+   * stage-weighted fair share, with up to three single-chore moves. Only asked
+   * for once the parent presses the button; Apply goes through the ordinary
+   * chore update, so nothing moves on its own.
+   */
+  _renderLoadBalance(load) {
+    if (!load) {
+      return `
+        <div class="tm-load-ask">
+          <button type="button" class="tm-btn tm-btn-sm" data-act="fairness-suggest">${this._t("panel.insights_load_show")}</button>
+        </div>`;
+    }
+    const head = `
+      <h3 class="tm-section-title tm-load-title">${this._t("panel.insights_load_title")}</h3>
+      <span class="tm-field-hint">${this._t(load.weighted ? "panel.insights_load_intro_weighted" : "panel.insights_load_intro", {
+        start: this._fmtIsoDate(load.start), end: this._fmtIsoDate(load.end),
+      })}</span>`;
+    if (!load.total_minutes) {
+      return `${head}<div class="tm-empty">${this._t("panel.insights_load_none")}</div>`;
+    }
+    const scale = Math.max(1, ...load.children.map(c => Math.max(c.minutes, c.fair_minutes)));
+    const tag = (c) => c.status === "over"
+      ? this._t("panel.insights_load_over", { percent: Math.abs(c.gap) })
+      : c.status === "under"
+        ? this._t("panel.insights_load_under", { percent: Math.abs(c.gap) })
+        : this._t("panel.insights_status_balanced");
+    return `
+      ${head}
+      <div class="tm-fairness tm-load">
+        ${load.children.map(c => `
+          <div class="tm-fair-row">
+            <div class="tm-fair-name">${this._esc(c.name)}</div>
+            <div class="tm-fair-bar">
+              <i class="tm-fair-${c.status}" style="width:${Math.round(c.minutes / scale * 100)}%"></i>
+              <span class="tm-fair-target" style="inset-inline-start:${Math.round(c.fair_minutes / scale * 100)}%"></span>
+            </div>
+            <div class="tm-fair-figs">${this._t("panel.insights_load_minutes", { minutes: this._num(c.minutes), fair: this._num(c.fair_minutes) })}</div>
+            <div class="tm-fair-status tm-fair-${c.status}">${tag(c)}</div>
+          </div>
+        `).join("")}
+      </div>
+      <h3 class="tm-section-title tm-load-title">${this._t("panel.insights_load_suggestions")}</h3>
+      ${load.suggestions.length ? `
+        <div class="tm-load-moves">
+          ${load.suggestions.map((m, i) => `
+            <div class="tm-load-move">
+              <div class="tm-load-move-main">
+                <strong>${this._t("panel.insights_load_move", { chore: this._esc(m.chore_name), from: this._esc(m.from_name), to: this._esc(m.to_name) })}</strong>
+                <span class="tm-field-hint">${this._t("panel.insights_load_move_detail", {
+                  minutes: this._num(m.minutes), count: this._num(m.occurrences), before: m.gap_before, after: m.gap_after,
+                })}</span>
+              </div>
+              <button type="button" class="tm-btn tm-btn-raised tm-btn-sm" data-act="fairness-apply" data-id="${i}">${this._t("panel.insights_load_apply")}</button>
+            </div>
+          `).join("")}
+        </div>
+      ` : `
+        <div class="tm-empty">${this._t(load.flagged ? "panel.insights_load_no_move" : "panel.insights_load_ok", { threshold: load.threshold })}</div>
+      `}
+    `;
+  }
+
+  /** Apply one suggested move: an ordinary chore update of who it is assigned to. */
+  async _applyLoadMove(index) {
+    const move = this._fairness?.load?.suggestions?.[index];
+    if (!move || this._loadApplying) return;
+    this._loadApplying = true;
+    const { ok, err } = await this._callWS({ type: "taskmate/update_chore", chore_id: move.chore_id, assigned_to: move.assigned_to });
+    this._loadApplying = false;
+    if (!ok) { this._showToast("err", err); return; }
+    await this._fetchState();
+    this._showToast("ok", this._t("panel.insights_load_applied", { chore: move.chore_name, to: move.to_name }));
+    this._fairness = null;
+    this._loadFairness(this._insightDays || 7);
+    this._render();
   }
 
   /**
@@ -6351,7 +6450,10 @@ class TaskMatePanel extends HTMLElement {
   async _loadFairness(days) {
     if (this._fairnessLoading) return;
     this._fairnessLoading = true;
-    const { ok, res, err } = await this._callWS({ type: "taskmate/reports/fairness", days });
+    const msg = { type: "taskmate/reports/fairness", days };
+    // The week-ahead suggestions are only worked out once they're asked for.
+    if (this._fairnessSuggest) msg.suggestions = true;
+    const { ok, res, err } = await this._callWS(msg);
     this._fairnessLoading = false;
     if (!ok) { this._showToast("err", err); return; }
     this._fairness = res;
@@ -11141,13 +11243,17 @@ class TaskMatePanel extends HTMLElement {
     const teamPill = Number(c.team_size) >= 2
       ? ` <span class="tm-pill tm-pill-accent">${this._t("panel.chore_team_pill", { count: Number(c.team_size) })}</span>`
       : "";
+    // Training mode: on the row while the chore has it switched on.
+    const trainingPill = Number(c.training_times) > 0
+      ? ` <span class="tm-pill tm-pill-info" title="${this._esc(this._t("panel.chore_training_pill_title", { count: Number(c.training_times) }))}">🎓 ${this._t("panel.chore_training_pill")}</span>`
+      : "";
     const modeBadge = c.assignment_mode && c.assignment_mode !== "everyone"
       ? `<span class="tm-pill tm-pill-${this._esc(c.assignment_mode)}">${this._t(`panel.assign_${c.assignment_mode}_short`)}</span>` : "";
     const nameCell = renaming
       ? `<input class="tm-inline-input" type="text" data-field="_inlineRename" value="${this._esc(this._inlineRename.value)}" autofocus>
          <button type="button" class="tm-icon-btn" data-act="rename-chore-commit" title="${this._t("panel.tooltip_save")}">✓</button>
          <button type="button" class="tm-icon-btn" data-act="rename-chore-cancel" title="${this._t("panel.tooltip_cancel")}">✕</button>`
-      : `<strong data-rename="chore" data-id="${this._esc(c.id)}" title="${this._t("panel.tooltip_rename")}">${this._esc(c.name)}</strong>${this._idBadge(c.id)}`;
+      : `<strong data-rename="chore" data-id="${this._esc(c.id)}" title="${this._t("panel.tooltip_rename")}">${this._esc(c.name)}</strong>${this._idBadge(c.id)}${trainingPill}`;
     return `
       <tr class="tm-row ${c.enabled === false ? "tm-row-disabled" : ""}">
         ${this._bulkMode ? `<td><input type="checkbox" data-act="bulk-toggle-row" data-id="${this._esc(c.id)}" ${this._bulkSel.has(c.id) ? "checked" : ""}></td>` : ""}
@@ -12356,10 +12462,17 @@ class TaskMatePanel extends HTMLElement {
     const target = this._num(w.target);
     const saved = this._num(w.saved);
     const pledged = this._num(w.pledged);
+    // Parent match: a paid one is part of the bar; a promised one is a line.
+    const matched = this._num(w.match_paid);
     const pct = (n) => (target > 0 ? Math.max(0, Math.min(100, (n / target) * 100)) : 0);
+    const matchLine = matched > 0
+      ? `<div class="tm-meta">${this._esc(this._t("panel.wish_match_paid", { points: this._fmtNum(matched) }))}</div>`
+      : (this._num(w.match_at) > 0
+        ? `<div class="tm-meta">${this._esc(this._t("panel.wish_match_promise", { mark: this._fmtNum(w.match_at), points: this._fmtNum(w.match_points) }))}</div>`
+        : "");
     return `
-      <div class="tm-wl-split"><i class="tm-wl-me" style="width:${pct(saved)}%"></i><i class="tm-wl-fam" style="width:${pct(Math.min(pledged, Math.max(0, target - saved)))}%"></i></div>
-      <div class="tm-meta tm-numeric">${this._ltrNums(`${this._fmtNum(Math.min(target, saved + pledged))} / ${this._fmtNum(target)}`)}</div>`;
+      <div class="tm-wl-split"><i class="tm-wl-me" style="width:${pct(saved)}%"></i><i class="tm-wl-fam" style="width:${pct(Math.min(pledged, Math.max(0, target - saved)))}%"></i>${matched > 0 ? `<i class="tm-wl-match" style="width:${pct(Math.min(matched, Math.max(0, target - saved - pledged)))}%"></i>` : ""}</div>
+      <div class="tm-meta tm-numeric">${this._ltrNums(`${this._fmtNum(Math.min(target, saved + pledged + matched))} / ${this._fmtNum(target)}`)}</div>${matchLine}`;
   }
 
   _renderWishlistsTab() {
@@ -12424,7 +12537,8 @@ class TaskMatePanel extends HTMLElement {
               const main = w.status === "redeem_requested" && w.claim_id
                 ? `<button type="button" class="tm-btn tm-btn-raised tm-btn-sm" data-act="wish-fulfil" data-id="${this._esc(w.claim_id)}">${this._mdi("mdi:gift-outline")} ${this._t("panel.wish_fulfil")}</button>`
                 : (!w.funded && w.status === "active")
-                  ? `<button type="button" class="tm-btn tm-btn-sm" data-act="wish-pledge" data-id="${this._esc(w.id)}">${this._mdi("mdi:heart-outline")} ${this._t("panel.wish_pledge")}</button>`
+                  ? `<button type="button" class="tm-btn tm-btn-sm" data-act="wish-pledge" data-id="${this._esc(w.id)}">${this._mdi("mdi:heart-outline")} ${this._t("panel.wish_pledge")}</button>${
+                    this._num(w.match_paid) > 0 ? "" : `<button type="button" class="tm-btn tm-btn-sm" data-act="wish-match" data-id="${this._esc(w.id)}">${this._mdi("mdi:hand-coin-outline")} ${this._t("panel.wish_match")}</button>`}`
                   : "";
               return `
                 <tr class="tm-row">
@@ -12552,13 +12666,53 @@ class TaskMatePanel extends HTMLElement {
         <i class="tm-wl-fam" style="width:${pct(this._num(w.pledged))}%"></i>
         <i class="tm-wl-new" style="width:${pct(amount)}%"></i>
       </div>
-      <p class="tm-meta">${this._ltrNums(this._t("panel.wish_pledge_preview", { total: this._fmtNum(Math.min(target, this._num(w.saved) + this._num(w.pledged) + amount)), target: this._fmtNum(target) }))}</p>`;
+      <p class="tm-meta">${this._ltrNums(this._t("panel.wish_pledge_preview", { total: this._fmtNum(Math.min(target, this._num(w.saved) + this._num(w.pledged) + this._num(w.match_paid) + amount)), target: this._fmtNum(target) }))}</p>`;
     return this._dialogShell(
       this._t("panel.wish_pledge_title", { child: child.name || "", wish: w.name }),
       body,
       `<button type="button" class="tm-btn" data-act="close-dialog">${this._t("panel.btn_cancel")}</button>
        <button type="button" class="tm-btn tm-btn-raised" data-act="save-wish-pledge">${this._mdi("mdi:heart-outline")} ${this._t("panel.wish_pledge_add")}</button>`
     );
+  }
+
+  // Parent match on a wish: "when it reaches X%, we add Y". A one-off top-up
+  // paid into the wish; the target stays what it is.
+  _openWishMatch(wishId) {
+    const w = (this._state.wishes || []).find(x => x.id === wishId);
+    if (!w) return;
+    this._openDialog({ kind: "wish-match", data: { wish_id: w.id, match_pct: this._num(w.match_pct), match_points: this._num(w.match_points) } });
+  }
+
+  _renderWishMatchDialog() {
+    const d = this._dialog.data;
+    const w = (this._state.wishes || []).find(x => x.id === d.wish_id);
+    if (!w) return "";
+    const child = (this._state.children || []).find(c => c.id === w.child_id) || {};
+    const body = `
+      <div class="tm-field-row">
+        ${this._field(this._t("panel.match_pct"), "match_pct", d.match_pct || 0, "number")}
+        ${this._field(this._t("panel.match_points"), "match_points", d.match_points || 0, "number")}
+      </div>
+      <span class="tm-field-hint">${this._t("panel.match_hint")}</span>`;
+    return this._dialogShell(
+      this._t("panel.wish_match_title", { child: child.name || "", wish: w.name }),
+      body,
+      `<button type="button" class="tm-btn" data-act="close-dialog">${this._t("panel.btn_cancel")}</button>
+       ${this._num(w.match_pct) > 0 ? `<button type="button" class="tm-btn" data-act="clear-wish-match">${this._t("panel.wish_match_remove")}</button>` : ""}
+       <button type="button" class="tm-btn tm-btn-raised" data-act="save-wish-match">${this._mdi("mdi:hand-coin-outline")} ${this._t("panel.wish_match_save")}</button>`
+    );
+  }
+
+  async _doSaveWishMatch(clear = false) {
+    const d = this._dialog.data;
+    const pct = clear ? 0 : Math.round(Number(d.match_pct));
+    const points = clear ? 0 : Math.round(Number(d.match_points));
+    if (!clear && !(pct >= 1 && pct <= 99 && points >= 1)) {
+      this._showToast("err", this._t("panel.wish_err_match"));
+      return;
+    }
+    const data = { wish_id: d.wish_id, match_percent: pct, match_points: points };
+    if (await this._doWishService("set_wish_match", data, clear ? "panel.wish_toast_match_removed" : "panel.wish_toast_match_saved")) this._closeDialog(true);
   }
 
   _renderWishDeclineDialog() {
@@ -17157,6 +17311,7 @@ class TaskMatePanel extends HTMLElement {
     if (this._dialog.kind === "badge")       return this._renderBadgeDialog();
     if (this._dialog.kind === "award-badge") return this._renderAwardDialog();
     if (this._dialog.kind === "wish-pledge")  return this._renderWishPledgeDialog();
+    if (this._dialog.kind === "wish-match")   return this._renderWishMatchDialog();
     if (this._dialog.kind === "wish-decline") return this._renderWishDeclineDialog();
     if (this._dialog.kind === "reject")       return this._renderRejectDialog();
     if (this._dialog.kind === "wizard-confirm") return this._renderWizardConfirmDialog();
@@ -17944,6 +18099,7 @@ class TaskMatePanel extends HTMLElement {
           this._switch(this._t("panel.chore_require_photo_label"), "require_photo", d.require_photo,
             this._t("panel.chore_require_photo_hint")),
           this._choreImageField(d.reference_image_url || "", "reference_image_url"),
+          this._renderChoreTraining(d),
           this._switch(this._t("panel.chore_open_ended_label"), "open_ended", d.open_ended,
             this._t("panel.chore_open_ended_hint")),
           this._switch(this._t("panel.chore_require_availability"), "require_availability", d.require_availability,
@@ -18302,7 +18458,7 @@ class TaskMatePanel extends HTMLElement {
         (d.streak_freeze || Number(d.screen_minutes) > 0) ? "" : this._switch(this._t("panel.reward_is_jackpot_label"), "is_jackpot", d.is_jackpot,
           this._t("panel.reward_is_jackpot_hint"), true),
         (d.is_jackpot && !d.streak_freeze && !(Number(d.screen_minutes) > 0)) ? "" : this._switch(this._t("panel.reward_pool_label"), "pool_enabled", d.pool_enabled,
-          this._t("panel.reward_pool_hint")),
+          this._t("panel.reward_pool_hint"), true),
         `<div class="tm-field-row">
           ${this._field(this._t("panel.reward_quantity_label"), "quantity_str", d.quantity_str, "text", this._t("panel.reward_quantity_hint"))}
           ${this._dateField(this._t("panel.reward_expires_label"), "expires_at", d.expires_at, this._t("panel.reward_expires_hint"))}
@@ -18321,6 +18477,7 @@ class TaskMatePanel extends HTMLElement {
         this._renderRewardUnlock(d),
         this._renderRewardScreenTime(d),
         this._renderRewardLimit(d),
+        this._renderRewardMatch(d),
       ].join(""),
       `<button type="button" class="tm-btn" data-act="close-dialog">${this._t("panel.btn_cancel")}</button>
        <button type="button" class="tm-btn tm-btn-raised" data-act="save-reward">${this._t("panel.btn_save")}</button>`
@@ -18409,6 +18566,39 @@ class TaskMatePanel extends HTMLElement {
         ${this._select(this._t("panel.reward_unlock_entity"), "unlock_entity", d.unlock_entity || "", options)}
         ${d.unlock_entity ? this._field(this._t("panel.reward_unlock_minutes"), "unlock_minutes",
           d.unlock_minutes ?? 30, "number", this._t("panel.reward_unlock_minutes_hint")) : ""}
+      </div>
+    </details>`;
+  }
+
+  /** True when this reward is one child's own savings jar (not a jackpot, not wallet). */
+  _rewardIsOwnJar(d) {
+    const jackpot = !d.streak_freeze && !(Number(d.screen_minutes) > 0) && !!d.is_jackpot;
+    return !!d.pool_enabled && !jackpot;
+  }
+
+  _rewardMatchPayload(d) {
+    if (!this._rewardIsOwnJar(d)) return { match_pct: 0, match_points: 0 };
+    return {
+      match_pct: Math.max(0, Math.min(99, Math.round(Number(d.match_pct) || 0))),
+      match_points: Math.max(0, Math.min(100000, Math.round(Number(d.match_points) || 0))),
+    };
+  }
+
+  /**
+   * Parent match on a savings jar: "when saved reaches X%, add Y points".
+   * A one-off top-up paid INTO the jar. The reward's cost is never touched.
+   */
+  _renderRewardMatch(d) {
+    if (!this._rewardIsOwnJar(d)) return "";
+    const open = this._dialog._openAdvanced?.has("match") || Number(d.match_pct) > 0 || Number(d.match_points) > 0;
+    return `<details class="tm-advanced" data-section="match"${open ? " open" : ""}>
+      <summary>${this._t("panel.match_section")}</summary>
+      <div>
+        <div class="tm-field-row">
+          ${this._field(this._t("panel.match_pct"), "match_pct", d.match_pct || 0, "number")}
+          ${this._field(this._t("panel.match_points"), "match_points", d.match_points || 0, "number")}
+        </div>
+        <span class="tm-field-hint">${this._t("panel.match_hint")}</span>
       </div>
     </details>`;
   }
@@ -18868,6 +19058,70 @@ class TaskMatePanel extends HTMLElement {
           ${hintHtml ? `<span class="tm-field-hint">${hintHtml}</span>` : ""}
         </div>
       </div>`;
+  }
+
+  // ── Training mode ───────────────────────────────────────────────────────
+
+  /** What the editor saves: 0 while the switch is off, else 1 to 10 (3 when blank). */
+  _choreTrainingTimes(d) {
+    if (!d || !d._training_on) return 0;
+    return Math.min(10, Math.max(1, Math.round(Number(d.training_times) || 3)));
+  }
+
+  /**
+   * Each child's place in a chore's training, for the editor:
+   * [{ id, name, done, total, finished }]. Adults never train, and a chore
+   * given to some children lists only those. `saved` is the chore as the
+   * backend last sent it (its training_done counts approved goes).
+   */
+  _choreTrainingRows(saved, children) {
+    const total = Math.min(10, Math.max(0, Math.round(Number(saved && saved.training_times) || 0)));
+    if (!total) return [];
+    const assigned = (saved.assigned_to || []);
+    const done = saved.training_done || {};
+    return (children || [])
+      .filter(k => k && !k.is_adult && (!assigned.length || assigned.includes(k.id)))
+      .map(k => {
+        const n = Math.max(0, Math.round(Number(done[k.id]) || 0));
+        return { id: k.id, name: k.name, done: Math.min(n, total), total, finished: n >= total };
+      });
+  }
+
+  /** The Training switch, how many goes, and where each child is. */
+  _renderChoreTraining(d) {
+    const parts = [
+      this._switch(this._t("panel.chore_training_label"), "_training_on", d._training_on,
+        this._t("panel.chore_training_hint"), true),
+    ];
+    if (!d._training_on) return parts.join("");
+    parts.push(this._field(this._t("panel.chore_training_times_label"), "training_times",
+      Number(d.training_times) > 0 ? d.training_times : 3, "number", this._t("panel.chore_training_times_hint")));
+    const saved = d.id ? (this._state.chores || []).find(c => c.id === d.id) : null;
+    const rows = saved ? this._choreTrainingRows(saved, this._state.children || []) : [];
+    if (rows.length) {
+      parts.push(`
+        <div class="tm-field">
+          <span class="tm-field-label">${this._t("panel.chore_training_progress_label")}</span>
+          ${rows.map(r => `
+            <div class="tm-check-row">
+              <div style="flex:1;min-width:0">${this._esc(r.finished
+                ? this._t("panel.chore_training_finished", { name: r.name })
+                : this._t("panel.chore_training_progress", { name: r.name, done: r.done, total: r.total }))}</div>
+              ${r.done > 0 ? `<button type="button" class="tm-btn" data-act="chore-training-restart"
+                data-id="${this._esc(d.id)}" data-child="${this._esc(r.id)}">${this._t("panel.chore_training_restart")}</button>` : ""}
+            </div>`).join("")}
+        </div>`);
+    }
+    return parts.join("");
+  }
+
+  async _restartChoreTraining(choreId, childId) {
+    if (!choreId || !childId) return;
+    const { ok, err } = await this._callWS({ type: "taskmate/restart_chore_training", chore_id: choreId, child_id: childId });
+    if (!ok) { this._showToast("err", this._t("panel.toast_save_failed", { error: err })); return; }
+    await this._fetchState();
+    const kid = (this._state.children || []).find(k => k.id === childId);
+    this._showToast("ok", this._t("panel.toast_chore_training_restarted", { name: kid ? kid.name : "" }));
   }
 
   /** The chore picture well (#750): thumbnail or empty state, Upload, Remove. */
@@ -20981,6 +21235,16 @@ class TaskMatePanel extends HTMLElement {
         .tm-fair-row { grid-template-columns: 1fr auto; }
         .tm-fair-bar { grid-column: 1 / -1; }
       }
+      /* Load balancer: the week ahead and its suggested moves. */
+      .tm-load-ask { margin-top: 16px; }
+      .tm-load-title { margin-top: 20px; }
+      .tm-load { margin-top: 10px; }
+      .tm-load-moves { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+      .tm-load-move {
+        display: flex; align-items: center; gap: 12px; padding: 10px 12px;
+        border: 1px solid var(--tm-border); border-radius: 10px;
+      }
+      .tm-load-move-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; overflow-wrap: anywhere; }
 
       /* Health & diagnostics (#682) */
       .tm-health-issues { display: flex; flex-direction: column; gap: 8px; margin-bottom: 18px; }
@@ -21975,6 +22239,7 @@ class TaskMatePanel extends HTMLElement {
       .tm-wl-me { background: #e91e63; }
       .tm-wl-fam { background: repeating-linear-gradient(135deg, #f1c40f 0 6px, #f39c12 6px 12px); }
       .tm-wl-new { background: var(--tm-text); opacity: .35; }
+      .tm-wl-match { background: #3498db; }
       @media (max-width: 700px) {
         .tm-wl-appr { flex-wrap: wrap; }
         .tm-wl-progress { min-width: 120px; }

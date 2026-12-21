@@ -1613,6 +1613,24 @@
         }
       }
     },
+    "set_wish_match": {
+      "name": "소원에 보탬 정하기",
+      "description": "소원에 한 번만 주는 보탬을 약속해요. 처음으로 기준에 닿으면 포인트가 소원에 더해져요. 목표는 바뀌지 않아요.",
+      "fields": {
+        "wish_id": {
+          "name": "소원 ID",
+          "description": "소원의 ID"
+        },
+        "match_percent": {
+          "name": "기준 (%)",
+          "description": "소원이 닿아야 하는 목표의 비율, 1~99. 0과 0포인트를 넣으면 보탬이 없어져요."
+        },
+        "match_points": {
+          "name": "더할 포인트",
+          "description": "소원이 기준에 닿았을 때 부모님이 소원에 더하는 포인트"
+        }
+      }
+    },
     "remove_wish": {
       "name": "소원 삭제",
       "description": "소원을 삭제해요. 저금한 포인트는 아이에게 돌아가고 기부는 무효가 돼요.",
@@ -2473,6 +2491,9 @@
     "chore_steps_none": {
       "message": "집안일 “{name}”에는 단계가 없습니다."
     },
+    "chore_training_off": {
+      "message": "집안일 “{name}”의 연습 모드가 꺼져 있습니다."
+    },
     "chore_step_not_found": {
       "message": "집안일 “{name}”에서 단계 {step_id}을(를) 찾을 수 없습니다."
     },
@@ -2928,6 +2949,27 @@
     },
     "wish_pledge_not_found": {
       "message": "기부를 찾을 수 없어요"
+    },
+    "match_incomplete": {
+      "message": "부모님 보탬에는 기준과 포인트 수가 모두 필요해요"
+    },
+    "match_too_big": {
+      "message": "{mark}에서 {points}을(를) 보태면 “{name}”에 필요한 {target}을(를) 넘어요. 보탬이나 기준을 낮춰 주세요"
+    },
+    "reward_match_not_jackpot": {
+      "message": "“{name}”: 함께 모으는 잭팟이에요. 부모님 보탬은 아이 혼자 쓰는 저금통에서만 쓸 수 있어요"
+    },
+    "reward_match_needs_pool": {
+      "message": "“{name}”: 저금통이 아니에요. 부모님 보탬을 추가하기 전에 공동 저금 모드를 켜 주세요"
+    },
+    "wish_match_not_open": {
+      "message": "“{name}”: 저금할 수 없는 상태라서 보탬을 정할 수 없어요"
+    },
+    "wish_match_already_paid": {
+      "message": "“{name}”: 보탬이 이미 들어가서({points}) 바꿀 수 없어요"
+    },
+    "wish_match_mark_passed": {
+      "message": "“{name}”: 이미 {saved}이(가) 모여 기준 {mark}에 닿았어요. 더 높은 기준을 골라 주세요"
     },
     "wish_claim_missing": {
       "message": "요청 {claim_id}의 소원이나 아이를 찾을 수 없어요"

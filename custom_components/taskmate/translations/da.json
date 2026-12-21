@@ -1613,6 +1613,24 @@
         }
       }
     },
+    "set_wish_match": {
+      "name": "Sæt tilskud på ønske",
+      "description": "Lov et engangstilskud til et ønske: Når det første gang når grænsen, lægges pointene i ønsket. Målet ændres ikke.",
+      "fields": {
+        "wish_id": {
+          "name": "Ønske-ID",
+          "description": "ID'et på ønsket"
+        },
+        "match_percent": {
+          "name": "Grænse (%)",
+          "description": "Den andel af målet, ønsket skal nå, 1 til 99. Brug 0 og 0 point for at fjerne tilskuddet."
+        },
+        "match_points": {
+          "name": "Point der lægges til",
+          "description": "Point, som forældrene lægger i ønsket, når det når grænsen"
+        }
+      }
+    },
     "remove_wish": {
       "name": "Fjern ønske",
       "description": "Slet et ønske. Sparede point går tilbage til barnet, og tilsagn annulleres.",
@@ -2473,6 +2491,9 @@
     "chore_steps_none": {
       "message": "Opgaven “{name}” har ingen trin."
     },
+    "chore_training_off": {
+      "message": "Øvetilstand er slået fra for opgaven “{name}”."
+    },
     "chore_step_not_found": {
       "message": "Trin {step_id} blev ikke fundet i opgaven “{name}”."
     },
@@ -2928,6 +2949,27 @@
     },
     "wish_pledge_not_found": {
       "message": "Tilsagnet blev ikke fundet"
+    },
+    "match_incomplete": {
+      "message": "Et forældretilskud kræver både en grænse og et antal point"
+    },
+    "match_too_big": {
+      "message": "Et tilskud på {points} ved {mark} går over de {target}, som »{name}« kræver. Sænk tilskuddet eller grænsen"
+    },
+    "reward_match_not_jackpot": {
+      "message": "»{name}« er en fælles jackpot. Et forældretilskud virker kun på et barns egen sparebøsse"
+    },
+    "reward_match_needs_pool": {
+      "message": "»{name}« er ikke en sparebøsse. Slå puljetilstand til, før du tilføjer et forældretilskud"
+    },
+    "wish_match_not_open": {
+      "message": "Der kan ikke spares op til »{name}«, så der kan ikke sættes et tilskud på det"
+    },
+    "wish_match_already_paid": {
+      "message": "Tilskuddet til »{name}« er allerede udbetalt ({points}) og kan ikke ændres"
+    },
+    "wish_match_mark_passed": {
+      "message": "»{name}« har allerede {saved}, og grænsen på {mark} er nået. Vælg en højere grænse"
     },
     "wish_claim_missing": {
       "message": "Ønsket eller barnet blev ikke fundet for anmodning {claim_id}"

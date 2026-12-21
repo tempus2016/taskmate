@@ -1613,6 +1613,24 @@
         }
       }
     },
+    "set_wish_match": {
+      "name": "Poner aporte a un deseo",
+      "description": "Promete un aporte único a un deseo: cuando llega por primera vez a la marca, los puntos se añaden al deseo. El objetivo no cambia.",
+      "fields": {
+        "wish_id": {
+          "name": "ID del deseo",
+          "description": "El ID del deseo"
+        },
+        "match_percent": {
+          "name": "Marca (%)",
+          "description": "Parte del objetivo que debe alcanzar el deseo, de 1 a 99. Usa 0 con 0 puntos para quitar el aporte."
+        },
+        "match_points": {
+          "name": "Puntos que se añaden",
+          "description": "Puntos que los padres añaden al deseo cuando llega a la marca"
+        }
+      }
+    },
     "remove_wish": {
       "name": "Quitar deseo",
       "description": "Elimina un deseo. Los puntos ahorrados vuelven al niño y se anulan las aportaciones.",
@@ -2473,6 +2491,9 @@
     "chore_steps_none": {
       "message": "La tarea «{name}» no tiene pasos."
     },
+    "chore_training_off": {
+      "message": "El modo aprendizaje está desactivado para la tarea «{name}»."
+    },
     "chore_step_not_found": {
       "message": "No se encontró el paso {step_id} en la tarea «{name}»."
     },
@@ -2928,6 +2949,27 @@
     },
     "wish_pledge_not_found": {
       "message": "No se encontró la aportación"
+    },
+    "match_incomplete": {
+      "message": "Un aporte de los padres necesita una marca y una cantidad de puntos"
+    },
+    "match_too_big": {
+      "message": "Un aporte de {points} al llegar a {mark} superaría los {target} que necesita “{name}”. Baja el aporte o la marca"
+    },
+    "reward_match_not_jackpot": {
+      "message": "“{name}” es un bote compartido. El aporte de los padres solo funciona en la hucha propia de un niño"
+    },
+    "reward_match_needs_pool": {
+      "message": "“{name}” no es una hucha. Activa el modo hucha antes de añadir un aporte de los padres"
+    },
+    "wish_match_not_open": {
+      "message": "“{name}” no admite ahorros, así que no se le puede poner un aporte"
+    },
+    "wish_match_already_paid": {
+      "message": "El aporte de “{name}” ya se ha pagado ({points}) y no se puede cambiar"
+    },
+    "wish_match_mark_passed": {
+      "message": "“{name}” ya tiene {saved} y ha llegado a la marca de {mark}. Elige una marca más alta"
     },
     "wish_claim_missing": {
       "message": "No se encontró el deseo o el niño del canje {claim_id}"
