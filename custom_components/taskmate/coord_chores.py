@@ -2315,6 +2315,10 @@ class ChoresMixin:
                         else getattr(chore, "points", 0) or 0
                     ),
                 )
+                if chore is not None:
+                    # The completion is gone; the Needs attention report still
+                    # has to count how often this chore gets sent back.
+                    self.note_chore_rejected(chore.id, target_completion.child_id, reason)
             # An open inspection of it is void; a redo it was is owed again (#981).
             self._inspection_on_completion_removed(completion_id)
         await self.storage.async_save()
