@@ -58,7 +58,7 @@ The "Family has given" figure on the card is the running total since you switche
 - **Given points leave the balance for good.** A child can't take a gift back, and the card says so before they confirm.
 - **Matched points never touch the child's balance.** They go straight to the cause. The child's balance, earned total, XP and career score do not change because of a match.
 - **Giving earns nothing.** A gift lowers the spendable balance only. It is not a penalty and does not count as earned points, so it can't be used to climb the leaderboard.
-- **A gift is not spending.** It is not a reward claim, so it does not count towards the [spending cap](Rewards.md#per-period-spending-cap-v400) or the "spent" side of the [Economy report](Insights.md#economy-are-rewards-too-cheap).
+- **A gift is not spending.** It is not a reward claim, so it does not count towards the [spending cap](Rewards.md#per-period-spending-cap-v400) or the "spent" side of the [Economy report](Insights.md).
 - **[Savings interest](Points-Economy.md#savings-interest)** is paid on what is in the balance when interest is due. Points a child has given away are no longer there, so they earn no interest, but giving does not reduce or cancel interest in any other way.
 - **Points promised elsewhere can't be given.** Points set aside for a reward or pet-shop item that is waiting for your approval are held back, the same as for raffle tickets.
 - **A child gives only for themselves.** Giving goes through the same linked-child check as completing a chore. A parent or an automation can give on a child's behalf.
