@@ -33,6 +33,7 @@ from .entity import taskmate_device_info
 from .entity_names import TranslatedNameMixin
 from .family_style import current_style, features_off
 from .models import Child
+from .mystery_box import claim_reward_name, drawable_prizes, prize_tiers
 from .seasons import active_season
 from .watch import DEFAULT_STATE_STRINGS, today_board, watch_state, watch_summary
 
@@ -352,6 +353,10 @@ def _build_children_summary(coordinator: TaskMateCoordinator, common: dict) -> l
                 ),
                 **({"appeals": mine} if (mine := coordinator.appeals_for_child(c.id)) else {}),
                 **({"advent": doors} if (doors := advent_doors.get(c.id)) else {}),
+                # Points loans: what the child has asked for or still owes, only
+                # while loans are on and there is one.
+                # (`isinstance`: a stand-in coordinator answers with a non-dict.)
+                **({"loan": loan} if isinstance(loan := coordinator.loan_state(c.id), dict) else {}),
                 # Points expiry: the next points to fade, inside the warning window.
                 **({"points_expiry": exp} if (exp := coordinator.points_expiry_summary(c.id)) else {}),
                 # Savings forecast: average points earned a day, when there are any.
@@ -813,6 +818,22 @@ def _bounty_title(common: dict, comp) -> str:
     return bounty.title if bounty else ""
 
 
+def _ai_verdict_fields(comp) -> dict:
+    """``ai_verdict`` / ``ai_reason`` of a completion the AI photo check looked at.
+
+    Empty for every other completion, so an install that never uses the
+    check gains nothing in its attributes.
+    """
+    verdict = getattr(comp, "ai_verdict", "") or ""
+    if not verdict:
+        return {}
+    out = {"ai_verdict": verdict}
+    reason = getattr(comp, "ai_reason", "") or ""
+    if reason:
+        out["ai_reason"] = reason
+    return out
+
+
 def _build_todays_completions(common: dict) -> list[dict]:
     """Build today's completions (both approved and pending)."""
     now = dt_util.now()
@@ -887,6 +908,9 @@ def _build_todays_completions(common: dict) -> list[dict]:
         photo = getattr(comp, "photo_url", "") or ""
         if photo:
             rec["photo_url"] = photo
+        # AI photo check: only on a waiting completion that was checked.
+        if not comp.approved:
+            rec.update(_ai_verdict_fields(comp))
         out.append(rec)
     return out
 
@@ -1022,6 +1046,27 @@ def _build_rewards_list(common: dict, coordinator: TaskMateCoordinator | None = 
         # Reward picture, signed so a card's <img> loads.
         if getattr(r, "image_url", ""):
             out[-1]["image_url"] = images.sign_image_url(common["hass"], r.image_url)
+        # Mystery box: only on rewards that are one. Children can read this
+        # sensor, so the chances never leave the server: the prize list goes
+        # out only when the parent chose to show it, and then as words
+        # (common / rare / very_rare), not numbers.
+        if getattr(r, "mystery_box", False):
+            can_win = drawable_prizes(r.mystery_prizes)
+            if not can_win:
+                out[-1]["mystery"] = {"empty": True}
+                out[-1]["is_available"] = False
+            else:
+                out[-1]["mystery"] = {"count": len(can_win)}
+                if r.mystery_show_odds:
+                    tiers = prize_tiers(can_win)
+                    out[-1]["mystery"]["prizes"] = [
+                        {
+                            "name": p["name"],
+                            "tier": tiers.get(p["id"], "common"),
+                            **({"points": p["points"]} if p.get("points") else {}),
+                        }
+                        for p in can_win
+                    ]
         if getattr(r, "time_lock_enabled", False):
             out[-1]["time_lock"] = {
                 "days": list(getattr(r, "available_days", []) or []),
@@ -1065,12 +1110,18 @@ def _build_pending_reward_claims(common: dict) -> list[dict]:
                 # face from the overview sensor's children[], and a copy per
                 # claim pushed this sensor past the 16KB recorder limit.
                 "child_avatar": getattr(child, "avatar", "mdi:account-circle") or "mdi:account-circle",
-                "reward_name": reward.name,
+                "reward_name": claim_reward_name(reward.name, rc),
                 "reward_icon": reward.icon or "mdi:gift",
                 "cost": reward.cost,
                 "claimed_at": rc.claimed_at.isoformat() if hasattr(rc.claimed_at, "isoformat") else str(rc.claimed_at),
             }
         )
+        # A mystery box claim: the prize that was drawn, for the reveal.
+        if getattr(rc, "prize", None):
+            out[-1]["prize"] = {
+                "name": rc.prize["name"],
+                **({"points": rc.prize["points"]} if rc.prize.get("points") else {}),
+            }
         # A gift: who it is for.
         if rc.recipient_id and (recipient := child_lookup.get(rc.recipient_id)):
             out[-1]["recipient_id"] = recipient.id
@@ -1216,7 +1267,7 @@ def _build_recent_transactions(
                 "child_id": rc.child_id,
                 "child_name": child.name,
                 "reward_id": rc.reward_id,
-                "reward_name": reward.name,
+                "reward_name": claim_reward_name(reward.name, rc),
                 "reward_icon": reward.icon or "mdi:gift",
                 # An approved purchase is worth what it cost that day, not what
                 # the reward has been re-priced to since.
@@ -1441,6 +1492,8 @@ class TaskMateOverallStatsSensor(_CachedAttrsSensor):
             "badge_entities",
             "boosts",
             "skills",
+            "combo_chains",
+            "boss",
         }
     )
 
@@ -1530,12 +1583,18 @@ class TaskMateOverallStatsSensor(_CachedAttrsSensor):
             time_boundaries[f"{cat}_end"] = period["end"] if period else def_end
 
         boosts = self.coordinator.boosts_state()
+        boss = self.coordinator.boss_state()
         reminders = self.coordinator.chore_reminder_settings()
         return {
             # Boost windows: live and upcoming boosts, only when there is one.
             **({"boosts": boosts} if boosts else {}),
             # Skill tracks: [{id, name, icon}], only once a parent has made one.
             **({"skills": skills} if isinstance(skills := self.coordinator.skills(), list) and skills else {}),
+            # Co-op boss week: the boss being fought (or just finished), only
+            # while a parent has one set up.
+            **({"boss": boss} if boss else {}),
+            # Combo chain: each child's running chain, only while there is one.
+            **({"combo_chains": combos} if (combos := self.coordinator.combo_state()) else {}),
             # Gifts between children: the rewards card offers "Who is it for?".
             **({"reward_gifting": True} if self.coordinator.reward_gifting_enabled() else {}),
             # Give jar: the causes, their totals and the match rate, only while it's on.
@@ -1758,7 +1817,16 @@ class TaskMateRewardsSensor(_CachedAttrsSensor):
             # A parent's own order (panel drag): the rewards card keeps the list
             # as it comes instead of sorting by price. Only sent once one is set.
             **({"rewards_ordered": True} if self.coordinator.storage.has_reward_order() else {}),
+            # Points loans: the largest loan and the repayment share, only
+            # while loans are on (it is what makes the card offer "Borrow").
+            **({"loans": loans} if (loans := self._loan_settings()) else {}),
         }
+
+    def _loan_settings(self) -> dict | None:
+        getter = getattr(self.coordinator, "loan_card_settings", None)
+        settings = getter() if callable(getter) else None
+        # A stand-in coordinator answers with a non-dict.
+        return settings if isinstance(settings, dict) else None
 
 
 class TaskMateActivitySensor(_CachedAttrsSensor):
@@ -2388,6 +2456,7 @@ class PendingApprovalsSensor(TaskMateBaseSensor):
             "inspectable_completions",
             "inspection_settings",
             "wish_requests",
+            "loan_requests",
         }
     )
 
@@ -2407,7 +2476,20 @@ class PendingApprovalsSensor(TaskMateBaseSensor):
         """Return the number of pending approvals."""
         pending_completions = self.coordinator.data.get("pending_completions", [])
         pending_rewards = self.coordinator.data.get("pending_reward_claims", [])
-        return len(pending_completions) + len(pending_rewards) + len(self._swap_details()) + len(self._wish_details())
+        return (
+            len(pending_completions)
+            + len(pending_rewards)
+            + len(self._swap_details())
+            + len(self._wish_details())
+            + len(self._loan_details())
+        )
+
+    def _loan_details(self) -> list[dict]:
+        """Points loans a child has asked for and a parent has not answered yet."""
+        getter = getattr(self.coordinator, "loan_requests", None)
+        rows = getter() if callable(getter) else None
+        # A stand-in coordinator answers with a non-list.
+        return rows if isinstance(rows, list) else []
 
     def _wish_details(self) -> list[dict]:
         """New wishes waiting for a parent's yes or no (#1284), oldest first.
@@ -2605,6 +2687,9 @@ class PendingApprovalsSensor(TaskMateBaseSensor):
                 photo = getattr(comp, "photo_url", "") or ""
                 if photo:
                     detail["photo_url"] = photo
+                # AI photo check: what the AI made of the photo, only when
+                # it was checked.
+                detail.update(_ai_verdict_fields(comp))
                 # The child's description and their own estimate (#832). Both
                 # are emitted only when set — an ordinary tap-to-complete
                 # carries neither, and this slice is capped at 16KB.
@@ -2638,7 +2723,7 @@ class PendingApprovalsSensor(TaskMateBaseSensor):
                         "type": "reward",
                         "child_name": child.name,
                         "child_id": child.id,
-                        "reward_name": reward.name,
+                        "reward_name": claim_reward_name(reward.name, claim),
                         "reward_id": reward.id,
                         "cost": reward.cost,
                         "claimed_at": claim.claimed_at.isoformat(),
@@ -2664,6 +2749,10 @@ class PendingApprovalsSensor(TaskMateBaseSensor):
         if wishes := self._wish_details():
             attrs["pending_wish_requests"] = len(wishes)
             attrs["wish_requests"] = wishes
+        # Points loans: requests waiting for a parent, only while there are any.
+        if loans := self._loan_details():
+            attrs["pending_loan_requests"] = len(loans)
+            attrs["loan_requests"] = loans
         # Missed chores and sets reviewed in the admin panel (#1259): tells the
         # approvals card to leave them out. Absent while it is the card.
         if (where := self.coordinator.miss_review_location()) != "card":

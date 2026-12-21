@@ -27,6 +27,16 @@ _UTC = _dt.timezone.utc
 # ── homeassistant.core ──────────────────────────────────────────────────────
 
 
+class FakeStates:
+    """An empty state machine: no entity has a state."""
+
+    def get(self, entity_id):
+        return None
+
+    def async_all(self, domain_filter=None):
+        return []
+
+
 class FakeHass:
     """Minimal mock of HomeAssistant."""
 
@@ -34,6 +44,7 @@ class FakeHass:
         self.services = MagicMock()
         self.services.async_call = AsyncMock()
         self.bus = MagicMock()
+        self.states = FakeStates()
 
     def async_create_task(self, coro):
         # Don't schedule; just close to avoid 'coroutine never awaited' warnings

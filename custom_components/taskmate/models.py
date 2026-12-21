@@ -7,7 +7,7 @@ import re
 import uuid
 from dataclasses import dataclass, field
 from datetime import date, datetime, timezone
-from typing import Any
+from typing import Any, Final
 
 from .const import (
     AGE_GROUPS,
@@ -20,6 +20,7 @@ from .const import (
     TAG_ID_MAX_LENGTH,
 )
 from .errors import TaskMateError
+from .mystery_box import clean_claim_prize, clean_id_lists, clean_id_map, load_prizes
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -841,6 +842,10 @@ class Chore:
     # approved completions each child has is in storage["skill_progress"].
     skill_id: str = ""
     skill_level: int = 0
+    # AI photo check: Home Assistant's AI Task entity looks at this chore's
+    # evidence photo and advises the parent. Only with require_photo, and only
+    # while a parent has picked an AI entity in Settings.
+    ai_photo_check: bool = False
     id: str = field(default_factory=generate_id)
 
     @classmethod
@@ -943,6 +948,7 @@ class Chore:
             training_times=_clamp_int(data.get("training_times"), 0, MAX_TRAINING_TIMES),
             skill_id=str(data.get("skill_id", "") or ""),
             skill_level=_clamp_int(data.get("skill_level"), 0, len(SKILL_LEVEL_STEPS)),
+            ai_photo_check=data.get("ai_photo_check") is True,
             id=data.get("id") or generate_id(),
         )
 
@@ -1034,6 +1040,8 @@ class Chore:
             # Skill tracks: written only on a chore that is on a skill.
             **({"skill_id": self.skill_id} if self.skill_id else {}),
             **({"skill_level": self.skill_level} if self.skill_id and self.skill_level else {}),
+            # Written only when on, like training above.
+            **({"ai_photo_check": True} if self.ai_photo_check else {}),
             "id": self.id,
         }
         # School terms: only a chore with a "When" stores it, so chores that
@@ -1059,6 +1067,10 @@ MAX_QUANTITY = 10000
 QUANTITY_UNIT_MAX_LENGTH = 30
 # The most an early-bird bonus can be worth.
 MAX_EARLY_BIRD_POINTS = 1000
+# The largest points loan a family can allow.
+MAX_LOAN_POINTS = 100000
+# The most a combo chain's bonus can be worth.
+MAX_COMBO_POINTS = 1000
 # The most a green bonus can be worth.
 MAX_GREEN_BONUS_POINTS = 1000
 
@@ -1173,6 +1185,21 @@ class Reward:
     limit_period: str = "week"
     # An uploaded picture shown instead of the icon (/api/taskmate/image/...).
     image_url: str = ""
+    # Mystery box: the child pays the one fixed `cost` above and wins one of
+    # `mystery_prizes` ({id, name, weight, points}), drawn on the server when
+    # they claim. `mystery_show_odds` lets children see the prize list (with
+    # Common / Rare / Very rare, never the numbers). `mystery_no_repeats`
+    # gives each child every prize once before any repeats.
+    # `mystery_held` (child id -> prize id) is the prize a child has drawn
+    # but not yet paid for: a rejected claim hands the same prize back, so
+    # nobody re-rolls for free. `mystery_won` (child id -> prize ids) is the
+    # no-repeats tally. All of it is absent on an ordinary reward.
+    mystery_box: bool = False
+    mystery_prizes: list[dict[str, Any]] = field(default_factory=list)
+    mystery_show_odds: bool = False
+    mystery_no_repeats: bool = False
+    mystery_held: dict[str, str] = field(default_factory=dict)
+    mystery_won: dict[str, list[str]] = field(default_factory=dict)
     # Parent match (savings jars only): when a child's jar first holds
     # `match_pct` percent of the cost, the parents add `match_points` to the
     # jar, once. The cost itself never changes. Both 0 = no match.
@@ -1181,9 +1208,14 @@ class Reward:
     id: str = field(default_factory=generate_id)
 
     def __post_init__(self) -> None:
-        # A streak freeze or screen time belongs to the one child who bought
-        # it, so it can never be a shared jackpot.
+        # A streak freeze or screen time is granted by TaskMate itself, so it
+        # cannot also be a box of prizes.
         if self.streak_freeze or self.screen_minutes:
+            self.mystery_box = False
+        # A streak freeze or screen time belongs to the one child who bought
+        # it, so it can never be a shared jackpot. Nor can a mystery box: one
+        # child opens it and the prize is theirs.
+        if self.streak_freeze or self.screen_minutes or self.mystery_box:
             self.is_jackpot = False
         # Jackpots are inherently pooled (#552): everyone deposits into the shared
         # jar, so pool mode is always on. Enforced here so every construction path
@@ -1240,6 +1272,12 @@ class Reward:
             limit_count=_clamp_int(data.get("limit_count", 0), 0, REWARD_LIMIT_MAX),
             limit_period=_reward_limit_period(data.get("limit_period")),
             image_url=_clean_wish_image(data.get("image_url")),
+            mystery_box=bool(data.get("mystery_box", False)),
+            mystery_prizes=load_prizes(data.get("mystery_prizes")),
+            mystery_show_odds=bool(data.get("mystery_show_odds", False)),
+            mystery_no_repeats=bool(data.get("mystery_no_repeats", False)),
+            mystery_held=clean_id_map(data.get("mystery_held")),
+            mystery_won=clean_id_lists(data.get("mystery_won")),
             match_pct=_clamp_int(data.get("match_pct", 0), 0, MATCH_PCT_MAX),
             match_points=_clamp_int(data.get("match_points", 0), 0, MATCH_POINTS_MAX),
             id=data.get("id") or generate_id(),
@@ -1247,7 +1285,7 @@ class Reward:
 
     def to_dict(self) -> dict[str, Any]:
         """Convert to dictionary."""
-        return {
+        out = {
             # Only written when a match is set (see PoolAllocation.to_dict).
             **({"match_pct": self.match_pct, "match_points": self.match_points} if self.has_match else {}),
             "name": self.name,
@@ -1277,6 +1315,18 @@ class Reward:
             "image_url": self.image_url,
             "id": self.id,
         }
+        # Mystery box fields only exist on a reward that is (or was) one, so
+        # every other reward keeps the shape it always had.
+        if self.mystery_box or self.mystery_prizes:
+            out["mystery_box"] = self.mystery_box
+            out["mystery_prizes"] = [dict(p) for p in self.mystery_prizes]
+            out["mystery_show_odds"] = self.mystery_show_odds
+            out["mystery_no_repeats"] = self.mystery_no_repeats
+        if self.mystery_held:
+            out["mystery_held"] = dict(self.mystery_held)
+        if self.mystery_won:
+            out["mystery_won"] = {k: list(v) for k, v in self.mystery_won.items()}
+        return out
 
 
 @dataclass
@@ -1737,6 +1787,22 @@ class ChoreCompletion:
     # chore's early-bird time; 0 on every other completion. Paid as its own
     # line when the completion is approved, taken back when that is reversed.
     early_bird_points: int = 0
+    # AI photo check: what the AI Task entity made of the evidence photo
+    # ("looks_done", "not_sure", "not_done", or "unavailable" when the check
+    # could not run) and its one short reason. Advice for the parent only.
+    # Both are "" on a completion that was never checked.
+    ai_verdict: str = ""
+    ai_reason: str = ""
+    # Points loans: how many of this completion's points went to pay back the
+    # child's loan when it was approved; 0 on every other completion. Handed
+    # back when the approval is reversed.
+    loan_repaid: int = 0
+    # Combo chain: the chain this completion is a link of ("" = none). The
+    # link that finished the chain also carries the bonus it earned
+    # (combo_points) and whether that has been paid (combo_paid).
+    combo_id: str = ""
+    combo_points: int = 0
+    combo_paid: bool = False
     # Green bonus this completion earned by being marked done while the green
     # source said green; 0 on every other completion. Paid and taken back
     # like the early-bird bonus.
@@ -1780,6 +1846,12 @@ class ChoreCompletion:
             check_note=clean_label(data.get("check_note", ""), PRAISE_NOTE_MAX),
             handover_note=clean_handover_note(data.get("handover_note", "")),
             early_bird_points=_clamp_int(data.get("early_bird_points"), 0, MAX_EARLY_BIRD_POINTS),
+            ai_verdict=clean_ai_verdict(data.get("ai_verdict")),
+            ai_reason=clean_ai_reason(data.get("ai_reason")) if clean_ai_verdict(data.get("ai_verdict")) else "",
+            loan_repaid=_clamp_int(data.get("loan_repaid"), 0, MAX_LOAN_POINTS),
+            combo_id=str(data.get("combo_id", "") or ""),
+            combo_points=_clamp_int(data.get("combo_points"), 0, MAX_COMBO_POINTS),
+            combo_paid=data.get("combo_paid") is True,
             green_bonus_points=_clamp_int(data.get("green_bonus_points"), 0, MAX_GREEN_BONUS_POINTS),
         )
 
@@ -1852,6 +1924,18 @@ class ChoreCompletion:
             data["handover_note"] = self.handover_note
         if self.early_bird_points:
             data["early_bird_points"] = self.early_bird_points
+        if self.ai_verdict:
+            data["ai_verdict"] = self.ai_verdict
+            if self.ai_reason:
+                data["ai_reason"] = self.ai_reason
+        if self.loan_repaid:
+            data["loan_repaid"] = self.loan_repaid
+        if self.combo_id:
+            data["combo_id"] = self.combo_id
+            if self.combo_points:
+                data["combo_points"] = self.combo_points
+                if self.combo_paid:
+                    data["combo_paid"] = True
         if self.green_bonus_points:
             data["green_bonus_points"] = self.green_bonus_points
         return data
@@ -1950,6 +2034,10 @@ class RewardClaim:
     recipient_id: str = ""
     # The child's 1-3 star verdict once they've had it; 0 = not rated.
     rating: int = 0
+    # Mystery box: the prize drawn when the claim was made ({id, name,
+    # points}), kept here so approval and history show what was won. None on
+    # every other claim.
+    prize: dict[str, Any] | None = None
 
     @property
     def holder_id(self) -> str:
@@ -1977,6 +2065,7 @@ class RewardClaim:
             owed_reminded_at=parse_datetime(data.get("owed_reminded_at")),
             recipient_id=str(data.get("recipient_id", "") or ""),
             rating=parse_quality_rating(data.get("rating")),
+            prize=clean_claim_prize(data.get("prize")),
         )
 
     def to_dict(self) -> dict[str, Any]:
@@ -2006,6 +2095,8 @@ class RewardClaim:
             out["recipient_id"] = self.recipient_id
         if self.rating:
             out["rating"] = self.rating
+        if self.prize:
+            out["prize"] = dict(self.prize)
         return out
 
 
@@ -2602,6 +2693,35 @@ def clean_label(value: Any, limit: int) -> str:
     """Single-line, trimmed, length-capped text for a user-supplied label."""
     text = " ".join(str(value or "").split())
     return text[:limit]
+
+
+# AI photo check: the only verdicts a completion may carry. The first three
+# are what the model may answer; "unavailable" is TaskMate's own "the check
+# could not run".
+AI_VERDICTS: Final = ("looks_done", "not_sure", "not_done")
+AI_VERDICT_UNAVAILABLE: Final = "unavailable"
+AI_REASON_MAX: Final = 140
+
+
+def clean_ai_verdict(value: Any) -> str:
+    """``value`` if it is one of the fixed verdicts, else ""."""
+    if isinstance(value, str) and (value in AI_VERDICTS or value == AI_VERDICT_UNAVAILABLE):
+        return value
+    return ""
+
+
+def clean_ai_reason(value: Any) -> str:
+    """The model's reason as one short line of plain, printable text.
+
+    The text comes from an AI model that has looked at a child's photo, so it
+    is untrusted: anything that is not a string is dropped, control and
+    other non-printable characters are removed, and it is cut to
+    ``AI_REASON_MAX`` characters. The cards render it as text, never HTML.
+    """
+    if not isinstance(value, str):
+        return ""
+    printable = "".join(ch if ch.isprintable() else " " for ch in value)
+    return clean_label(printable, AI_REASON_MAX)
 
 
 # Characters that reorder or hide the text around them. A handover note is

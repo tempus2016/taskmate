@@ -91,6 +91,7 @@ TaskMate fires Home Assistant bus events for most state changes. Trigger your ow
 | `taskmate_bonus_applied` | `child_id`, `child_name`, `bonus_id`, `bonus_name`, `points`, `timestamp` |
 | `taskmate_points_gifted` | `from_child_id`, `from_child_name`, `to_child_id`, `to_child_name`, `points`, `timestamp` |
 | `taskmate_points_decay` | `child_id`, `child_name`, `points`, `timestamp` |
+| `taskmate_loan_requested` / `_approved` / `_declined` / `_repaid` / `_forgiven` | `child_id`, `child_name`, `amount`, `owed`, `reward_id`, `timestamp` (plus `reward_name` on a request, `forgiven` on a forgiven loan). See [Points Loans](Points-Loans.md) |
 | `taskmate_interest_paid` | `child_id`, `child_name`, `points`, `timestamp` |
 | `taskmate_surprise_bonus` | `child_id`, `child_name`, `points`, `timestamp` |
 | `taskmate_perfect_week` | `child_id`, `week_key`, `bonus`, `timestamp` |
@@ -109,8 +110,8 @@ TaskMate fires Home Assistant bus events for most state changes. Trigger your ow
 
 | Event | Data fields |
 |-------|-------------|
-| `taskmate_reward_claimed` | `child_id`, `reward_id`, `claim_id`, `cost`, `recipient_id` (a gift only), `timestamp` — `child_id` is the buyer |
-| `taskmate_reward_approved` | `child_id`, `child_name`, `reward_id`, `reward_name`, `claim_id`, `cost`, `recipient_id` (a gift only), `timestamp` |
+| `taskmate_reward_claimed` | `child_id`, `reward_id`, `claim_id`, `cost`, `recipient_id` (a gift only), `prize_name` and `prize_points` (a [mystery box](Mystery-Box-Rewards.md) only), `timestamp` — `child_id` is the buyer |
+| `taskmate_reward_approved` | `child_id`, `child_name`, `reward_id`, `reward_name`, `claim_id`, `cost`, `recipient_id` (a gift only), `prize_name` and `prize_points` (a [mystery box](Mystery-Box-Rewards.md) only), `timestamp` |
 | `taskmate_reward_rejected` | `child_id`, `child_name`, `reward_id`, `reward_name`, `claim_id`, `reason` (v6.0.0), `timestamp` |
 
 `claim_id` is the same across all three reward events, so a claim can be followed from request to outcome — see [External Lock-Screen Shops](External-Lock-Screen-Shops.md). Since v6.0.0, redeeming a [wish](Wishlist.md) runs through these same events, with an extra `wish_id`.
@@ -249,7 +250,7 @@ All auction events carry `auction_id`, `chore_id`, `chore_name`, `occurrence` (t
 
 | Event | Data fields |
 |-------|-------------|
-| `taskmate_chore_auto_approved` | `child_id`, `child_name`, `chore_id`, `chore_name`, `points`, `hours`, `timestamp`, plus `note` and `suggested_points` when set — a chore nobody reviewed within `hours` approved itself. See [Auto-Approve](Auto-Approve.md). The usual `taskmate_chore_approved` fires as well |
+| `taskmate_chore_auto_approved` | `child_id`, `child_name`, `chore_id`, `chore_name`, `points`, `hours`, `timestamp`, plus `note` and `suggested_points` when set — a chore nobody reviewed within `hours` approved itself. See [Auto-Approve](Auto-Approve.md). The usual `taskmate_chore_approved` fires as well. When [AI Photo Check](AI-Photo-Check.md) approved it instead, `hours` is `0` and there is a `by: ai_photo_check` field |
 | `taskmate_help_requested` | `child_id`, `child_name`, `chore_id`, `chore_name`, `message`, `message_text`, `request_id`, `recipients` (no `timestamp`) — a child tapped "I'm stuck". Pass `request_id` to `taskmate.answer_help`. See [Help Requests](Help-Requests.md) |
 | `taskmate_mood_logged` | `child_id`, `child_name`, `mood`, `emoji`, `timestamp` — a child did the end-of-day [mood check-in](Mood-Check-In.md). `mood` is `great`, `good`, `ok`, `sad` or `upset` |
 | `taskmate_mood_low` | `child_id`, `child_name`, `mood`, `emoji`, `recipients` (no `timestamp`) — the mood was `sad` or `upset` |
@@ -266,6 +267,8 @@ All auction events carry `auction_id`, `chore_id`, `chore_name`, `occurrence` (t
 | `taskmate_appeal_decided` | The same plus `overturned` and `note` — (v7.1.0) a parent decided an appeal |
 | `taskmate_boost_started` | `id`, `name`, `multiplier`, `chore_ids`, `child_ids`, `starts_at`, `ends_at`, `minutes`, `rule_id` (recurring only), `timestamp` — (v7.1.0) a [boost](Boost-Windows.md) went live |
 | `taskmate_boost_ended` | The same plus `ended_early` — (v7.1.0) a boost ran out or was ended |
+| `taskmate_boss_defeated` | `boss_id`, `name`, `health`, `damage`, `prize_points`, `prize_text`, `paid_child_ids`, `timestamp` — the family beat the [boss](Boss-Week.md); fires once |
+| `taskmate_boss_escaped` | `boss_id`, `name`, `health`, `damage`, `remaining`, `timestamp` — the boss's time ran out; fires once |
 | `taskmate_screen_time_changed` | `child_id`, `child_name`, `delta`, `minutes`, `reward_id` (from a reward only), `timestamp` — a child's [screen-time](Screen-Time-Bank.md) balance went up or down |
 | `taskmate_screen_time_low` | `child_id`, `child_name`, `minutes`, `timestamp` — the balance reached the warning level. The notification's own event is `taskmate_screen_time_low_notification` |
 | `taskmate_screen_time_out` | `child_id`, `child_name`, `minutes`, `timestamp` — the balance ran out. The notification's own event is `taskmate_screen_time_out_notification` |

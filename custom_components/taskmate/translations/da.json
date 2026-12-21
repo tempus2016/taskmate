@@ -2298,6 +2298,50 @@
           "description": "ID'et på valgsættet"
         }
       }
+    },
+    "request_loan": {
+      "name": "Bed om et pointlån",
+      "description": "Et barn beder om at låne de point, en belønning koster ud over det, barnet kan bruge. En forælder godkender eller afviser. Kræver at pointlån er slået til i Indstillinger.",
+      "fields": {
+        "child_id": {
+          "name": "Barn-ID",
+          "description": "Barnet, der spørger"
+        },
+        "reward_id": {
+          "name": "Belønnings-ID",
+          "description": "Belønningen, barnet endnu ikke har råd til"
+        }
+      }
+    },
+    "approve_loan": {
+      "name": "Godkend et pointlån",
+      "description": "Sig ja til et barns låneanmodning. Pointene sættes ind på barnets saldo, og en del af pointene fra hver pligt betaler lånet tilbage.",
+      "fields": {
+        "child_id": {
+          "name": "Barn-ID",
+          "description": "Barnet, der spurgte"
+        }
+      }
+    },
+    "decline_loan": {
+      "name": "Afvis et pointlån",
+      "description": "Sig nej til et barns låneanmodning. Intet ændres.",
+      "fields": {
+        "child_id": {
+          "name": "Barn-ID",
+          "description": "Barnet, der spurgte"
+        }
+      }
+    },
+    "forgive_loan": {
+      "name": "Eftergiv et pointlån",
+      "description": "Slet det, et barn stadig skylder på sit lån. Barnets saldo ændres ikke.",
+      "fields": {
+        "child_id": {
+          "name": "Barn-ID",
+          "description": "Barnet med lånet"
+        }
+      }
     }
   },
   "entity": {
@@ -2530,6 +2574,24 @@
     },
     "export_range_invalid": {
       "message": "Fra-datoen ligger efter Til-datoen."
+    },
+    "outgoing_url_invalid": {
+      "message": "Webhook-adressen skal begynde med http:// eller https:// og angive en vært."
+    },
+    "outgoing_url_credentials": {
+      "message": "Skriv ikke brugernavn eller adgangskode i webhook-adressen. Brug signeringsnøglen i stedet."
+    },
+    "outgoing_url_required": {
+      "message": "Angiv en webhook-adresse, før du slår webhooken til."
+    },
+    "outgoing_prefix_invalid": {
+      "message": "Emnepræfikset må kun bruge bogstaver, tal, - og _, med / mellem niveauerne."
+    },
+    "outgoing_mqtt_not_set_up": {
+      "message": "Home Assistants MQTT-integration er ikke sat op, så MQTT kan ikke slås til."
+    },
+    "outgoing_nothing_enabled": {
+      "message": "Slå MQTT eller webhooken til, og gem, før du sender en test."
     },
     "chore_not_found": {
       "message": "Opgaven {chore_id} blev ikke fundet"
@@ -2902,6 +2964,15 @@
     },
     "reward_gift_not_giftable": {
       "message": "»{name}« kan ikke købes til en anden"
+    },
+    "mystery_box_empty": {
+      "message": "»{name}« har ingen præmier at vinde endnu. Bed en forælder om at tilføje nogle."
+    },
+    "mystery_box_prizes_count": {
+      "message": "En mysterieboks skal have {min} til {max} præmier."
+    },
+    "mystery_box_prize_invalid": {
+      "message": "Hver præmie skal have et navn, 1 til {max} lodder og 0 til {max_points} point tilbage."
     },
     "reward_rating_stars": {
       "message": "Vælg 1 til 3 stjerner"
@@ -3958,6 +4029,57 @@
     },
     "choice_set_not_found": {
       "message": "Valgsæt {set_id} blev ikke fundet"
+    },
+    "loans_off": {
+      "message": "Pointlån er slået fra"
+    },
+    "loan_children_only": {
+      "message": "Kun børn kan låne point"
+    },
+    "loan_already_asked": {
+      "message": "{child} har allerede bedt om et lån"
+    },
+    "loan_already_open": {
+      "message": "{child} skylder stadig {owed} på et lån"
+    },
+    "loan_reward_not_borrowable": {
+      "message": "{name} betales fra en sparekrukke, så der kan ikke lånes point til den"
+    },
+    "loan_not_short": {
+      "message": "Der er allerede point nok til {name}"
+    },
+    "loan_over_max": {
+      "message": "Der mangler {short} point, og der kan højst lånes {max}"
+    },
+    "loan_none_waiting": {
+      "message": "{child} har ingen låneanmodning, der venter"
+    },
+    "loan_none_open": {
+      "message": "{child} har intet lån at eftergive"
+    },
+    "gift_loan_open": {
+      "message": "{child} har et lån, der skal betales tilbage først"
+    },
+    "boss_already_running": {
+      "message": "{name} bliver stadig bekæmpet. Aflys kampen, eller vent til den er slut, før du starter en ny boss."
+    },
+    "boss_not_found": {
+      "message": "Der er ingen boss at rette. Genindlæs siden."
+    },
+    "boss_finished": {
+      "message": "Den boss er allerede færdig. Start en ny i stedet."
+    },
+    "boss_name_required": {
+      "message": "Giv bossen et navn."
+    },
+    "boss_health_range": {
+      "message": "Bossens liv skal være mellem 1 og {max}."
+    },
+    "boss_dates_invalid": {
+      "message": "Bossens sidste dag må ikke ligge før den første, og ingen af dem må ligge i fortiden."
+    },
+    "boss_too_long": {
+      "message": "En boss kan højst bekæmpes i {days} dage."
     }
   },
   "issues": {

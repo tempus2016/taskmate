@@ -694,6 +694,8 @@ class PointsMixin:
         "All times done",
         # Its completion owns it: undo or reject that instead.
         "Early-bird bonus",
+        # The chain's chores own it: undo or reject one of those instead.
+        "Combo bonus",
         "Green bonus",
         "Appeal:",
         "Sibling check:",
@@ -702,6 +704,9 @@ class PointsMixin:
         "Streak milestone reversed",
         # The item stays bought; a parent sorts out a mistaken purchase by hand.
         "Pet shop:",
+        # Points loans: the credit, each repayment and its return all belong
+        # to the loan. Forgive the loan, or undo the chore, instead.
+        "Loan",
     )
 
     async def async_undo_transaction(self, transaction_id: str) -> None:
@@ -894,6 +899,9 @@ class PointsMixin:
         recipient = self.get_child(to_child_id)
         if not sender or not recipient:
             raise TaskMateError("gift_child_not_found")
+        # Points loans: a child who still owes points pays those back first.
+        if self.child_has_open_loan(sender.id):
+            raise TaskMateError("gift_loan_open", child=sender.name)
         if (sender.points or 0) < points:
             raise TaskMateError("gift_not_enough_points", child=sender.name, points=sender.points, gift=points)
         now = dt_util.now()

@@ -61,6 +61,18 @@ A daily (16:00) opt-in roll that may award each child a random bonus, fires the 
 | **Surprise min** (`surprise_bonus_min`) | `5` | 0–10000 | Minimum points awarded when it triggers |
 | **Surprise max** (`surprise_bonus_max`) | `20` | 0–10000 | Maximum points awarded when it triggers |
 
+### Combo Chain
+
+A fixed bonus for finishing several different chores close together, in **Settings → Bonuses**. Off by default. See [Combo Chain](Combo-Chain.md).
+
+| Setting | Default | Range | Description |
+|---------|---------|-------|-------------|
+| **Combo chain** (`combo_chain_enabled`) | `false` (off) | on / off | Master toggle |
+| **Chores** (`combo_chain_length`) | `3` | 2–10 | How many chores make a chain |
+| **Within (minutes)** (`combo_chain_window`) | `30` | 1–240 | Minutes the child has, counted from the chain's first chore |
+| **Bonus** (`combo_chain_bonus`) | `5` | 1–1000 | Fixed bonus for a finished chain |
+| **Most per day** (`combo_chain_daily_cap`) | `2` | 1–20 | Most bonuses one child can earn in a day |
+
 ### Points Decay (v4.0.0)
 
 Anti-hoarding: periodically decay each child's spendable points. Logs a transaction; does **not** touch career score. See [Points Economy](Points-Economy.md).
@@ -80,6 +92,16 @@ Rewards saving: periodically credit interest on each child's spendable balance. 
 | **Savings Interest** (`interest_enabled`) | `false` (off) | on / off | Master toggle |
 | **Interest period** (`interest_period`) | `weekly` | `weekly` / `monthly` | `weekly` runs Mondays, `monthly` runs on the 1st |
 | **Interest percent** (`interest_percent`) | `5` | 0–100 | Percent of the balance credited each period |
+
+### Points Loans
+
+Let a child borrow the points a reward is short by; a share of every chore's points pays it back. See [Points Loans](Points-Loans.md).
+
+| Setting | Default | Range | Description |
+|---------|---------|-------|-------------|
+| **Points loans** (`loans_enabled`) | `false` (off) | on / off | Master toggle |
+| **Largest loan** (`loan_max`) | `50` | 1–100000 | The most a child can ask to borrow |
+| **Repayment share %** (`loan_repay_percent`) | `50` | 1–100 | Share of each chore's points that pays the loan back |
 
 ### Reward Spending Cap (v4.0.0)
 
@@ -369,6 +391,9 @@ In **Settings → Parents (no admin rights)**, below the child undo window. See 
 | Setting | Default | Range | Description |
 |---------|---------|-------|-------------|
 | **Auto-approve after (hours)** (`auto_approve_hours`) | `0` (off) | 0–168 | A chore still waiting for approval this many hours after the child finished it approves itself, at the points the child was promised, exactly as if a parent had tapped Approve. Open-ended chores and bounties always wait for you. Checked once a minute |
+| **AI entity** (`ai_photo_check_entity`) | Off | an `ai_task` entity | **Photo proof: AI check.** Home Assistant's AI looks at a chore's photo first and advises you. Sends the photo to the service behind that entity. Hidden, with the reason, when Home Assistant has no usable AI Task entity. See [AI Photo Check](AI-Photo-Check.md) |
+| **Approve without me when the AI says it looks done** (`ai_photo_check_auto_approve`) | Off | on / off | A photo the AI says looks done is approved and paid with nobody looking. It never rejects |
+| **Most checks per day** (`ai_photo_check_daily_limit`) | `20` | 1–200 | After this many AI checks in a day, photos wait for you as normal |
 
 ### Personal Weekly Goals (v7.0.0)
 
@@ -474,6 +499,10 @@ Set under **Children → Edit** for each child, not globally.
 | **Presence (for reminders)** (`presence_entity`) | a `person.*` or `device_tracker.*` entity | While it isn't `home`, this child's reminders are held back. An `unavailable` tracker counts as home. See [Presence-Aware Reminders](Presence-Aware-Reminders.md) |
 | **Colour** (`color`) | `#rrggbb`, or *Automatic* | (v7.0.0) Marks this child's avatar and name in the admin panel. *Automatic* picks one from the child's place in the list |
 | **Kiosk PIN** | 4 digits | Asked for on a shared [kiosk](Kiosk-Mode.md) tablet. Stored hashed, so it can't be read back; leave blank to keep the current PIN |
+
+### Outgoing Events
+
+**Settings → Outgoing events** sends chosen events (chore done, approved, rejected, reward claimed, points changed) to MQTT or a webhook. Off by default, with its own **Save** button, and not part of a backup. See [Outgoing Events](Outgoing-Events.md).
 
 ### Setup Wizard (v6.0.0)
 

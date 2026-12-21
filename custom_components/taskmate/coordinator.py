@@ -18,6 +18,7 @@ from homeassistant.util import dt as dt_util
 
 from . import family_goal, notify_strings, photos
 from .const import DOMAIN
+from .coord_ai_photo_check import AiPhotoCheckMixin
 from .coord_appeals import AppealsMixin
 from .coord_assignments import AssignmentsMixin
 from .coord_auctions import AuctionsMixin
@@ -28,6 +29,7 @@ from .coord_bests import PersonalBestsMixin
 from .coord_bin_days import BinDaysMixin
 from .coord_birthdays import BirthdaysMixin
 from .coord_boosts import BoostsMixin
+from .coord_boss import BossMixin
 from .coord_bounties import BountiesMixin
 from .coord_calendar import CalendarMixin
 from .coord_challenges import ChallengesMixin
@@ -35,6 +37,7 @@ from .coord_choice_sets import ChoiceSetsMixin
 from .coord_chore_insights import ChoreInsightsMixin
 from .coord_chore_reminders import ChoreRemindersMixin
 from .coord_chores import ChoresMixin
+from .coord_combo import ComboChainMixin
 from .coord_early_bird import EarlyBirdMixin
 from .coord_fulfilment import FulfilmentMixin
 from .coord_give_jar import GiveJarMixin
@@ -45,6 +48,7 @@ from .coord_handover import HandoverMixin
 from .coord_home_away import HomeAwayMixin
 from .coord_house_celebrations import HouseCelebrationsMixin
 from .coord_inspections import InspectionsMixin
+from .coord_loans import LoansMixin
 from .coord_mandatory import MandatoryMixin
 from .coord_money import MoneyLedgerMixin
 from .coord_notifications import NotificationCoordinator
@@ -121,6 +125,7 @@ class TaskMateCoordinator(
     ChoresMixin,
     SetTimesMixin,
     EarlyBirdMixin,
+    ComboChainMixin,
     GreenBonusMixin,
     MandatoryMixin,
     AssignmentsMixin,
@@ -149,10 +154,12 @@ class TaskMateCoordinator(
     HandoverMixin,
     TrainingMixin,
     SkillsMixin,
+    LoansMixin,
     WishlistMixin,
     FulfilmentMixin,
     PersonalBestsMixin,
     BoostsMixin,
+    BossMixin,
     AppealsMixin,
     BountiesMixin,
     AuctionsMixin,
@@ -182,6 +189,7 @@ class TaskMateCoordinator(
     RewardExtrasMixin,
     ChoreInsightsMixin,
     SiblingChecksMixin,
+    AiPhotoCheckMixin,
     ChoreRemindersMixin,
     HouseCelebrationsMixin,
     MoneyLedgerMixin,
@@ -584,6 +592,7 @@ class TaskMateCoordinator(
             self.async_check_pet_growth,
             self.async_check_owed_rewards,
             self.async_check_boosts,
+            self.async_check_boss,
             self.async_check_screen_time,
             self.async_check_bin_days,
             self.async_check_school_calendar,
@@ -596,11 +605,13 @@ class TaskMateCoordinator(
                 await step()
             except Exception:  # noqa: BLE001
                 _LOGGER.exception("Minutely check %s failed", getattr(step, "__name__", step))
-        # A help request's two hours and a drawn raffle's day on show run out
-        # with no storage write, so the cached sensor attributes need a nudge.
+        # A help request's two hours, a drawn raffle's day on show and a combo
+        # chain's clock run out with no storage write, so the cached sensor
+        # attributes need a nudge.
         shown = (
             tuple(r.get("id") for r in self.open_help_requests()),
             tuple(r["id"] for r in self.raffles_state()),
+            tuple(sorted(self.combo_state())),
         )
         if shown != getattr(self, "_minutely_shown", shown):
             self.external_state_version += 1
@@ -1236,6 +1247,8 @@ class TaskMateCoordinator(
         self.storage.remove_training_for_child(child_id)
         # And their skill levels (skill tracks).
         self.storage.remove_skill_progress_for_child(child_id)
+        # And their loan: there is nobody left to pay it back.
+        self.storage.remove_loan(child_id)
         # Their wishes (#932) go too — and the pictures stored for them.
         await self._async_remove_wishes_for_child(child_id)
         # Free any bounty they had claimed and take them off eligibility (#931).

@@ -104,6 +104,22 @@ const __tmEarlyBird = (hass, chore, now) => {
   return minsLeft > 0 ? { points, time: `${m[1].padStart(2, "0")}:${m[2]}`, minsLeft } : null;
 };
 
+// Combo chain: the child's running chain from the overview sensor's
+// `combo_chains` block: { count, length, bonus, endsMs, minsLeft }, or null
+// when there is none or its clock has run out. The block is only there while
+// the feature is on and a chain is running; the clock is checked here so the
+// strip goes at the right moment, not at the next sensor update.
+const __tmCombo = (attrs, childId, nowMs) => {
+  const raw = attrs && attrs.combo_chains && childId ? attrs.combo_chains[childId] : null;
+  if (!raw) return null;
+  const endsMs = Date.parse(raw.ends_at);
+  const now = nowMs == null ? Date.now() : nowMs;
+  const count = Number(raw.count) || 0;
+  const length = Number(raw.length) || 0;
+  const bonus = Number(raw.bonus) || 0;
+  if (isNaN(endsMs) || now >= endsMs || count < 1 || length <= count || bonus <= 0) return null;
+  return { count, length, bonus, endsMs, minsLeft: Math.ceil((endsMs - now) / 60000) };
+};
 // Green bonus to be had on a chore right now: its points, or 0. "Green now" is
 // TaskMate's own flag on the chores sensor, present only while a green source
 // is chosen in Settings; the cards never read that source themselves.
@@ -966,6 +982,28 @@ class TaskMateKioskCard extends LitElement {
     this._boostTake = null;
     this._pickerIdle = 0;
     this.requestUpdate();
+  }
+
+  // Combo chain strip, from the overview sensor's per-child `combo_chains`
+  // block. This screen already repaints with the clock (the switch ring),
+  // so the minutes and the moment the strip goes follow `_now` for free.
+  _renderCombo(child, attrs) {
+    const combo = __tmCombo(attrs, child && child.id, this._now.getTime());
+    if (!combo) return "";
+    const more = combo.length - combo.count;
+    const links = [];
+    for (let i = 1; i <= combo.length; i++) {
+      links.push(html`<i class="${i <= combo.count ? "" : "off"}">${__tmNum(this.hass, i)}</i>`);
+    }
+    return html`<div class="km-combo" role="status">
+      <div class="km-combo-main">
+        <span class="km-combo-title">${_ltrNums(this._t("child.combo_title", { count: __tmNum(this.hass, combo.count), length: __tmNum(this.hass, combo.length) }))} 🔥</span>
+        <span class="km-combo-hint">${_ltrNums(this._tn("child.combo_hint", more, {
+          count: __tmNum(this.hass, more), mins: __tmNum(this.hass, combo.minsLeft), points: __tmNum(this.hass, combo.bonus),
+        }))}</span>
+      </div>
+      <div class="km-combo-links" aria-hidden="true">${links}</div>
+    </div>`;
   }
 
   _renderBoostStrip() {
@@ -2086,6 +2124,7 @@ class TaskMateKioskCard extends LitElement {
         <div class="km-body">
           <div class="km-list">
             <h3><ha-icon icon="mdi:calendar-check"></ha-icon> ${this._t("kiosk.todays_chores")}</h3>
+            ${this._renderCombo(child, attrs)}
             ${all ? html`<div class="km-celebrate"><ha-icon icon="mdi:trophy"></ha-icon> ${this._t("kiosk.all_done", { name: child.name })}</div>` : ""}
             ${!total ? html`<div class="km-none">${phoneRows.length || rows.length ? this._t("kiosk.nothing_here") : this._t("kiosk.nothing_today")}</div>` : ""}
             ${rows.map(row => this._renderRow(child, row, icon))}
@@ -2774,6 +2813,16 @@ class TaskMateKioskCard extends LitElement {
         display: flex; align-items: center; gap: 8px; font-family: var(--tmd-font-display, inherit);
       }
       .km-phone-group { display: flex; flex-direction: column; gap: 10px; margin-top: 10px; }
+      /* Combo chain strip: still, nothing here animates. */
+      .km-combo { display: flex; align-items: center; gap: 14px; padding: 12px 16px; border-radius: 16px;
+        border: 2px solid #f39c12; background: rgba(243, 156, 18, 0.16); }
+      .km-combo-main { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+      .km-combo-title { font-weight: 800; font-size: 1.15rem; line-height: 1.25; }
+      .km-combo-hint { font-weight: 600; opacity: 0.85; overflow-wrap: anywhere; }
+      .km-combo-links { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; flex: none; max-width: 45%; }
+      .km-combo-links i { width: 32px; height: 32px; border-radius: 50%; box-sizing: border-box; display: grid; place-items: center;
+        font-style: normal; font-weight: 800; background: #f39c12; color: #3a2500; border: 2px solid #f39c12; }
+      .km-combo-links i.off { background: transparent; color: inherit; opacity: 0.6; }
       .km-phone-group h3 { color: var(--tmd-dim, var(--secondary-text-color)); }
       .km-none { color: var(--tmd-dim, var(--secondary-text-color)); padding: 20px 4px; font-size: 1.1rem; }
       .km-celebrate {

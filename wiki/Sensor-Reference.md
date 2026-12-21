@@ -51,7 +51,9 @@ The main overview sensor. Carries scalar stats and the compact per-child summary
 | `vacation_end` | string | ISO end date of the active vacation period (empty when none) |
 | `vacation_periods` | list | All configured vacation periods — each has `id`, `name`, `start`, `end`. See [Vacation Mode](Vacation-Mode.md) |
 | `boosts` | list | (v7.1.0) Live and upcoming [boosts](Boost-Windows.md): `id`, `name`, `multiplier`, `chore_ids`, `chore_names`, `child_ids`, `starts_at`, `ends_at`, `minutes`, `status` (`active` / `upcoming`), plus `rule_id` for a recurring one. Present only while there is one |
+| `combo_chains` | dict | Each child's running [combo chain](Combo-Chain.md), keyed by child id: `count` (chores in the chain so far), `length` (chores needed), `bonus`, `ends_at` (when its clock runs out). Present only while the combo chain is switched on and at least one child has a chain running |
 | `family_goal` | object | (v4.4.0) Shared co-op [family goal](Family-Goals.md) state — `enabled` (bool), `name` (string), `target` (int), `reward` (string), `progress` (int — points the children, and adults if included, have earned since the goal started), `achieved` (bool). See [Family Goals](Family-Goals.md) |
+| `boss` | object | The [boss week](Boss-Week.md) boss, only while one exists — `id`, `name`, `emoji`, `status` (`upcoming` / `active` / `won` / `escaped`), `health` (int), `damage` (int), `remaining` (int), `start` / `end` (dates), `starts_at` / `ends_at` (ISO, local midnight), `hits` (the 5 biggest: `child_id`, `chore`, `points`); `prize_points`, `prize_text`, `include_adults` and `ended_at` only when set. Not recorded |
 | `season_month` | string | (v4.4.0) Current leaderboard season month, `YYYY-MM` |
 | `season_champions` | list | (v4.4.0) Past monthly leaderboard champions (newest first, up to 12). See [Leaderboard Seasons](Leaderboard-Seasons.md) |
 
@@ -120,6 +122,7 @@ Each entry in the `children` array:
 | `advent` | string | The child's [advent calendar](Season-Event-Packs.md#the-advent-calendar-on-the-cards) doors, 24 letters, one per door: `o` opened, `p` waiting for approval, `m` missed, `t` today, `l` still to come, `-` not this child's door. Present only while the Christmas pack is in its window and the child has doors |
 | `appealable` | list | (v7.1.0) What the child may [appeal](Appeals.md): `kind`, `target_id`, `name`, `points`. Present only while appeals are on and there is something |
 | `appeals` | list | (v7.1.0) The child's open appeals and those decided in the last day: `id`, `kind`, `item_name`, `points`, `status`, `note` |
+| `loan` | object | The child's [points loan](Points-Loans.md), only while loans are on and the child has asked for one or owes points: `status` (`pending` / `open`), `amount`, `reward_id`, `reward_name`, and on an open loan `owed` plus `last_points` / `last_repaid` after a repayment |
 | `personal_bests` | object | (v7.1.0) The child's [personal bests](Personal-Bests.md), present once there is a record: for each of `longest_streak`, `best_day_points`, `best_day_chores`, `best_week_points`, `best_single_award` an object with `value` and `date` (ISO; empty for the seeded streak), plus `previous` when it was beaten today; and `new_today`, the list of record keys beaten today |
 | `skills` | object | [Skill tracks](Skill-Tracks.md): `{skill_id: approved completions}`, only for skills the child has started, and only once there is one. The level is the number of steps (5, 15, 30, 60, 100) the count has reached |
 
@@ -272,6 +275,8 @@ Completions from today (both approved and pending):
 | `child_undo_pending` | bool | (v6.0.0) `true` when the child may still withdraw this pending submission. Only present while the [child undo window](Child-Undo-Window.md) is on |
 | `child_undo_until` | string | (v6.0.0) ISO datetime until which the child may undo this automatically approved chore. Only present while it can still be undone |
 | `quantity` | int | (v7.0.0) How many units the child did on a [quantity chore](Quantity-Chores.md). Only present on those |
+| `ai_verdict` | string | What [AI Photo Check](AI-Photo-Check.md) made of the photo: `looks_done`, `not_sure`, `not_done` or `unavailable`. Only present on a completion that is still waiting and was checked |
+| `ai_reason` | string | The AI's one short reason (at most 140 characters, plain text). Only present with `ai_verdict`, and never with `unavailable` |
 
 A chore that a [surprise inspection](Surprise-Inspections.md) sent back to redo is left out, because it is owed again today.
 

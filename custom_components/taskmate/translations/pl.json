@@ -2298,6 +2298,50 @@
           "description": "ID zestawu do wyboru"
         }
       }
+    },
+    "request_loan": {
+      "name": "Poproś o pożyczkę punktów",
+      "description": "Dziecko prosi o pożyczenie punktów, których nagroda kosztuje więcej, niż może wydać. Rodzic zatwierdza lub odrzuca. Pożyczki punktów muszą być włączone w Ustawieniach.",
+      "fields": {
+        "child_id": {
+          "name": "ID dziecka",
+          "description": "Dziecko, które prosi"
+        },
+        "reward_id": {
+          "name": "ID nagrody",
+          "description": "Nagroda, na którą dziecka jeszcze nie stać"
+        }
+      }
+    },
+    "approve_loan": {
+      "name": "Zatwierdź pożyczkę punktów",
+      "description": "Zgódź się na prośbę dziecka o pożyczkę. Punkty trafiają na jego saldo, a część punktów z każdego obowiązku spłaca pożyczkę.",
+      "fields": {
+        "child_id": {
+          "name": "ID dziecka",
+          "description": "Dziecko, które prosiło"
+        }
+      }
+    },
+    "decline_loan": {
+      "name": "Odrzuć pożyczkę punktów",
+      "description": "Odmów prośbie dziecka o pożyczkę. Nic się nie zmienia.",
+      "fields": {
+        "child_id": {
+          "name": "ID dziecka",
+          "description": "Dziecko, które prosiło"
+        }
+      }
+    },
+    "forgive_loan": {
+      "name": "Umórz pożyczkę punktów",
+      "description": "Skreśl to, co dziecko ma jeszcze do spłaty. Jego saldo się nie zmienia.",
+      "fields": {
+        "child_id": {
+          "name": "ID dziecka",
+          "description": "Dziecko z pożyczką"
+        }
+      }
     }
   },
   "entity": {
@@ -2530,6 +2574,24 @@
     },
     "export_range_invalid": {
       "message": "Data „Od” jest późniejsza niż data „Do”."
+    },
+    "outgoing_url_invalid": {
+      "message": "Adres webhooka musi zaczynać się od http:// lub https:// i zawierać nazwę hosta."
+    },
+    "outgoing_url_credentials": {
+      "message": "Nie wpisuj nazwy użytkownika ani hasła w adresie webhooka. Użyj zamiast tego sekretu podpisu."
+    },
+    "outgoing_url_required": {
+      "message": "Podaj adres webhooka, zanim go włączysz."
+    },
+    "outgoing_prefix_invalid": {
+      "message": "Prefiks tematu może zawierać tylko litery, cyfry, - i _, z / między poziomami."
+    },
+    "outgoing_mqtt_not_set_up": {
+      "message": "Integracja MQTT w Home Assistant nie jest skonfigurowana, więc nie można włączyć MQTT."
+    },
+    "outgoing_nothing_enabled": {
+      "message": "Włącz MQTT lub webhook i zapisz, zanim wyślesz test."
     },
     "chore_not_found": {
       "message": "Nie znaleziono obowiązku {chore_id}"
@@ -2902,6 +2964,15 @@
     },
     "reward_gift_not_giftable": {
       "message": "„{name}” nie można kupić dla kogoś innego"
+    },
+    "mystery_box_empty": {
+      "message": "„{name}” nie ma jeszcze nagród do wygrania. Poproś rodzica o dodanie kilku."
+    },
+    "mystery_box_prizes_count": {
+      "message": "Pudełko niespodzianka musi mieć od {min} do {max} nagród."
+    },
+    "mystery_box_prize_invalid": {
+      "message": "Każda nagroda musi mieć nazwę, od 1 do {max} losów i od 0 do {max_points} punktów zwrotu."
     },
     "reward_rating_stars": {
       "message": "Wybierz od 1 do 3 gwiazdek"
@@ -3958,6 +4029,57 @@
     },
     "choice_set_not_found": {
       "message": "Nie znaleziono zestawu do wyboru {set_id}"
+    },
+    "loans_off": {
+      "message": "Pożyczki punktów są wyłączone"
+    },
+    "loan_children_only": {
+      "message": "Tylko dzieci mogą pożyczać punkty"
+    },
+    "loan_already_asked": {
+      "message": "{child} już prosi o pożyczkę"
+    },
+    "loan_already_open": {
+      "message": "{child} ma jeszcze {owed} do spłaty z pożyczki"
+    },
+    "loan_reward_not_borrowable": {
+      "message": "Za „{name}” płaci się ze skarbonki, więc nie można pożyczyć na nią punktów"
+    },
+    "loan_not_short": {
+      "message": "Na „{name}” jest już dość punktów"
+    },
+    "loan_over_max": {
+      "message": "Brakuje {short} punktów, a pożyczyć można najwyżej {max}"
+    },
+    "loan_none_waiting": {
+      "message": "{child} nie ma oczekującej prośby o pożyczkę"
+    },
+    "loan_none_open": {
+      "message": "{child} nie ma pożyczki do umorzenia"
+    },
+    "gift_loan_open": {
+      "message": "{child} musi najpierw spłacić pożyczkę"
+    },
+    "boss_already_running": {
+      "message": "Walka trwa: {name}. Odwołaj ją albo poczekaj na jej koniec, zanim uruchomisz kolejnego bossa."
+    },
+    "boss_not_found": {
+      "message": "Nie ma bossa, którego można zmienić. Odśwież stronę."
+    },
+    "boss_finished": {
+      "message": "Ten boss jest już zakończony. Uruchom nowego."
+    },
+    "boss_name_required": {
+      "message": "Nadaj bossowi nazwę."
+    },
+    "boss_health_range": {
+      "message": "Życie bossa musi mieścić się między 1 a {max}."
+    },
+    "boss_dates_invalid": {
+      "message": "Ostatni dzień bossa nie może być wcześniejszy niż pierwszy i żaden z nich nie może być w przeszłości."
+    },
+    "boss_too_long": {
+      "message": "Walka z bossem może trwać najwyżej tyle dni: {days}."
     }
   },
   "issues": {

@@ -172,6 +172,7 @@ class TimedMixin:
 
         if not needs_approval:
             completion.points_awarded = await self._award_points(child, pts)
+            self._loan_repay_from_completion(child, completion, chore)
             self.storage.update_completion(completion)
             self.skills_on_approved(completion)
 
@@ -300,6 +301,7 @@ class TimedMixin:
                     completion.approved = True
                     completion.approved_at = dt_util.now()
                     completion.points_awarded = total_awarded
+                    self._loan_repay_from_completion(child, completion, chore)
                 self.storage.add_completion(completion)
                 if completion.approved:
                     self.skills_on_approved(completion)

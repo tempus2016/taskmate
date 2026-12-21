@@ -741,9 +741,10 @@ class TaskMatePanel extends HTMLElement {
       "Wish match", "Pool match",
       "Raffle tickets", "Raffle called off", "Allowance payout", "Made it right",
       "Quest complete", "Quest reversed", "Challenge complete", "Challenge reversed",
-      "Weekly goal reached", "Weekly goal reversed", "All times done", "Early-bird bonus", "Green bonus",
+      "Weekly goal reached", "Weekly goal reversed", "All times done", "Early-bird bonus", "Combo bonus", "Green bonus",
       "Appeal:", "Sibling check:", "Surprise bonus",
       "Perfect week bonus reversed", "Streak milestone reversed", "Pet shop:",
+      "Loan",
     ];
   }
 
@@ -1304,10 +1305,12 @@ class TaskMatePanel extends HTMLElement {
     if (act === "insights-view") {
       this._insightView = t.dataset.id;
       if (this._insightView === "economy") this._economy = null;  // always fresh
+      if (this._insightView === "simulator") { this._sim = null; this._simMult = 1; this._simRate = null; }
       if (this._insightView === "attention") this._attention = null;  // always fresh
       this._render();
       return;
     }
+    if (act === "sim-reset") { this._simMult = 1; this._simRate = null; this._render(); return; }
     if (act === "attention-ignore")   { this._ignoreAttention(t.dataset.id, true); return; }
     if (act === "attention-unignore") { this._ignoreAttention(t.dataset.id, false); return; }
     if (act === "health-refresh") { this._health = null; this._loadHealth(); return; }
@@ -1375,6 +1378,8 @@ class TaskMatePanel extends HTMLElement {
     if (act === "save-reward")   { this._doSaveReward(); return; }
     if (act === "toggle-reward-assigned") { this._toggleArrayField("assigned_to", t.dataset.id); return; }
     if (act === "toggle-reward-day") { this._toggleArrayField("available_days", Number(t.dataset.day)); return; }
+    if (act === "mystery-add-prize") { this._mysteryAddPrize(); return; }
+    if (act === "mystery-del-prize") { this._mysteryDelPrize(Number(t.dataset.idx)); return; }
 
     // Quests (chore chains)
     if (act === "add-quest")    { this._openQuestDialog(null); return; }
@@ -1484,6 +1489,10 @@ class TaskMatePanel extends HTMLElement {
     if (act === "do-apply-bonus") { this._doApplyPenBon("bonus", t.dataset.id, t.dataset.child); return; }
 
     if (act === "toggle-penbon-assigned") { this._toggleArrayField("assigned_to", t.dataset.id); return; }
+    if (act === "add-boss")      { this._openBossDialog(false); return; }
+    if (act === "edit-boss")     { this._openBossDialog(true); return; }
+    if (act === "save-boss")     { this._doSaveBoss(); return; }
+    if (act === "clear-boss")    { this._doClearBoss(); return; }
     if (act === "add-raffle")    { this._openRaffleDialog(null); return; }
     if (act === "edit-raffle")   { this._openRaffleDialog(t.dataset.id); return; }
     if (act === "save-raffle")   { this._doSaveRaffle(); return; }
@@ -1566,6 +1575,10 @@ class TaskMatePanel extends HTMLElement {
     if (act === "save-settings") { this._doSaveSettings(); return; }
     if (act === "config-export") { this._doExportConfig(); return; }
     if (act === "csv-export") { this._doExportCsv(); return; }
+    if (act === "outgoing-event") { this._outgoingToggleEvent(t.dataset.id); return; }
+    if (act === "outgoing-clear-secret") { this._outgoingClearSecret(); return; }
+    if (act === "outgoing-save") { this._doSaveOutgoing(); return; }
+    if (act === "outgoing-test") { this._doTestOutgoing(); return; }
     if (act === "family-goal-reset") { this._doResetFamilyGoal(); return; }
     if (act === "config-import") { this.querySelector("[data-role='config-import-file']")?.click(); return; }
     if (act === "ics-show") { this._icsShow(); return; }
@@ -1728,9 +1741,11 @@ class TaskMatePanel extends HTMLElement {
     if (!t.dataset) return;
     if (this._activeTab === "settings") setTimeout(() => this._paintUnsavedBar(), 0);
     if (t.dataset.fbField) { this._fbInput(t); return; }
+    if (t.dataset.sim) { this._simInput(t); return; }
     if (t.dataset.manQ != null) { this._manualSearchInput(t); return; }
     if (t.dataset.wzIn) { this._wizardInput(t); return; }
     if (t.dataset.libIn) { this._libInput(t, false); return; }
+    if (t.dataset.outgoing) { this._outgoingChanged(t); return; }
     if (t.dataset.palette === "q" && this._palette) {
       this._palette.q = t.value || "";
       this._palette.hi = 0;
@@ -1882,6 +1897,7 @@ class TaskMatePanel extends HTMLElement {
       (this._exportDraft || (this._exportDraft = this._exportDefaults()))[t.dataset.export] = t.value || "";
       return;
     }
+    if (t.dataset.outgoing) { this._outgoingChanged(t); return; }
     // Phones hide the table headings, so the same sort is a select there.
     if (t.dataset.role === "chore-sort-select") {
       const [key, dir] = (t.value || "").split(":");
@@ -2326,6 +2342,75 @@ class TaskMatePanel extends HTMLElement {
     const note = String(c.note || "");
     const suggested = Number(c.suggested_points) || 0;
     return `${note ? `<div class="tm-child-note" title="${this._esc(note)}"><span class="tm-child-note-lbl">${this._esc(this._t("panel.child_said"))}</span> “${this._esc(note)}”</div>` : ""}${suggested ? `<div class="tm-meta">${this._esc(this._t("panel.child_suggested", { points: this._fmtNum(suggested) }))}</div>` : ""}`;
+  }
+
+  // ── AI photo check ──────────────────────────────────────────────────────
+
+  // What the AI made of the photo: advice beside it, never a decision. The
+  // verdict is one of a fixed set and the reason is the model's own text, so
+  // both go through _esc and anything unknown shows nothing.
+  _aiVerdictLine(c) {
+    const kinds = { looks_done: "ok", not_sure: "warn", not_done: "bad", unavailable: "off" };
+    if (typeof c.ai_verdict !== "string" || !Object.prototype.hasOwnProperty.call(kinds, c.ai_verdict)) return "";
+    const kind = kinds[c.ai_verdict];
+    const reason = c.ai_verdict === "unavailable" ? "" : String(c.ai_reason || "").slice(0, 140);
+    return `<div class="tm-meta tm-ai-line"><span class="tm-ai-chip tm-ai-${kind}" title="${this._esc(this._t("approvals.ai_hint"))}">🤖 ${this._esc(this._t("approvals.ai_" + c.ai_verdict))}</span>${reason ? ` “${this._esc(reason)}”` : ""}</div>`;
+  }
+
+  /** What this Home Assistant said about the AI photo check (see get_state). */
+  _aiCheckStatus() {
+    return (this._state && this._state.ai_photo_check) || { entity: "", entities: [], reason: "no_service", ready: false, used_today: 0 };
+  }
+
+  // Settings → Photo proof: AI check. When this Home Assistant can't run the
+  // check, the controls are hidden and the reason is shown instead. They stay
+  // while an entity is still chosen, so it can always be switched off.
+  _renderAiCheckSettings(s) {
+    const st = this._aiCheckStatus();
+    const chosen = String(s.ai_photo_check_entity || "");
+    const entities = Array.isArray(st.entities) ? st.entities : [];
+    const reasonKeys = ["no_service", "no_entities", "no_media_folder", "entity_missing"];
+    const reason = reasonKeys.includes(st.reason) ? st.reason : "";
+    const hidden = !!reason && reason !== "entity_missing" && !chosen;
+    const options = [{ entity_id: "", name: this._t("panel.settings_ai_entity_off") }, ...entities];
+    if (chosen && !entities.some(e => e.entity_id === chosen)) options.push({ entity_id: chosen, name: chosen });
+    const reasonLine = reason
+      ? `<div class="tm-section-pad"><p class="tm-meta tm-ai-reason" role="status">${this._esc(this._t("panel.settings_ai_reason_" + reason))}</p></div>`
+      : "";
+    const controls = hidden ? "" : `
+            <div class="tm-section-pad"><p class="tm-ai-warning">${this._esc(this._t("panel.settings_ai_warning"))}</p></div>
+            <div class="tm-setting-row">
+              <div class="tm-setting-label">${this._esc(this._t("panel.settings_ai_entity_label"))}<small>${this._esc(this._t("panel.settings_ai_entity_hint"))}</small></div>
+              <select class="tm-select" data-setting="ai_photo_check_entity" aria-label="${this._esc(this._t("panel.settings_ai_entity_label"))}">
+                ${options.map(o => `<option value="${this._esc(o.entity_id)}" ${o.entity_id === chosen ? "selected" : ""}>${this._esc(o.name || o.entity_id)}</option>`).join("")}
+              </select>
+            </div>
+            <div class="tm-setting-row">
+              <div class="tm-setting-label">${this._esc(this._t("panel.settings_ai_auto_label"))}<small>${this._esc(this._t("panel.settings_ai_auto_hint"))}</small></div>
+              <ha-switch data-setting="ai_photo_check_auto_approve" aria-label="${this._esc(this._t("panel.settings_ai_auto_label"))}" ${s.ai_photo_check_auto_approve === true ? "checked" : ""}></ha-switch>
+            </div>
+            <div class="tm-setting-row">
+              <div class="tm-setting-label">${this._esc(this._t("panel.settings_ai_limit_label"))}<small>${this._esc(this._t("panel.settings_ai_limit_hint", { count: this._fmtNum(Number(st.used_today) || 0) }))}</small></div>
+              <input type="number" class="tm-input" min="1" max="200" step="1" data-setting="ai_photo_check_daily_limit" aria-label="${this._esc(this._t("panel.settings_ai_limit_label"))}" value="${this._num(s.ai_photo_check_daily_limit, 20)}">
+            </div>`;
+    return `
+        <div class="tm-section" data-ai-check="${hidden ? "hidden" : "shown"}">
+          <div class="tm-section-head"><div>
+            <h3>${this._esc(this._t("panel.settings_ai_title"))}</h3>
+            <p class="tm-meta">${this._esc(this._t("panel.settings_ai_hint"))}</p>
+          </div></div>
+          <div class="tm-section-body">${reasonLine}${controls}
+          </div>
+        </div>
+`;
+  }
+
+  // The chore editor's switch. Only offered while the check can run, or to
+  // let a parent switch off one that was left on.
+  _renderChoreAiCheck(d) {
+    if (!this._aiCheckStatus().ready && !d.ai_photo_check) return "";
+    return this._switch(this._t("panel.chore_ai_check_label"), "ai_photo_check", !!d.ai_photo_check,
+      this._esc(this._t("panel.chore_ai_check_hint")));
   }
 
   // Sibling check: a brother or sister said "not yet" (approvals only show waiting ones).
@@ -3235,6 +3320,8 @@ class TaskMatePanel extends HTMLElement {
       training_times: 0, _training_on: false,
       // Skill tracks: no skill, no level needed.
       skill_id: "", skill_level: 0,
+      // AI photo check: off until a parent switches it on for this chore.
+      ai_photo_check: false,
     };
     // NFC / QR tags (#923): the picker lists HA's tag registry. Load it once in
     // the background — the dialog opens straight away and repaints when it lands.
@@ -3512,6 +3599,7 @@ class TaskMatePanel extends HTMLElement {
       estimated_minutes: Math.min(600, Math.max(0, Math.round(Number(d.estimated_minutes) || 0))),
       training_times: this._choreTrainingTimes(d),
       ...this._choreSkillFields(d),
+      ai_photo_check: !!d.ai_photo_check && !!d.require_photo,
       quantity_unit: (d.task_type || "standard") === "timed" || d.open_ended ? "" : String(d.quantity_unit || "").trim().slice(0, 30),
       quantity_max: Math.min(10000, Math.max(0, Math.round(Number(d.quantity_max) || 0))),
       points: Number(d.points) || 0,
@@ -3678,12 +3766,15 @@ class TaskMatePanel extends HTMLElement {
       unlock_entity: "", unlock_minutes: 30,
       time_lock_enabled: false, available_days: [], available_from: "", available_until: "",
       streak_freeze: false, screen_minutes: 0, limit_count: 0, limit_period: "week", image_url: "",
-      match_pct: 0, match_points: 0 };
+      match_pct: 0, match_points: 0,
+      mystery_box: false, mystery_prizes: [], mystery_show_odds: false, mystery_no_repeats: false };
     if (id) {
       const r = (this._state.rewards || []).find(x => x.id === id);
       if (!r) return;
       this._openDialog({ kind: "reward", mode: "edit", data: {
         ...blank, ...r,
+        // Rows are edited in place, so they must not be the stored ones.
+        mystery_prizes: (r.mystery_prizes || []).map(p => ({ ...p })),
         assigned_to: [...(r.assigned_to || [])],
         quantity_str: r.quantity == null ? "" : String(r.quantity),
         expires_at: r.expires_at || "",
@@ -3700,6 +3791,9 @@ class TaskMatePanel extends HTMLElement {
     if (!d.name || !d.name.trim()) { this._showToast("err", this._t("panel.toast_name_required")); return; }
     const wasAdd = this._dialog.mode === "add";
     const qty = (d.quantity_str === "" || d.quantity_str == null) ? null : Math.max(0, Number(d.quantity_str));
+    // Mystery box: TaskMate grants a streak freeze or screen time itself, so
+    // neither can also be a box of prizes.
+    const mysteryOn = !!d.mystery_box && !d.streak_freeze && !(Number(d.screen_minutes) > 0);
     const base = {
       name: d.name.trim(),
       cost: Number(d.cost) || 0,
@@ -3707,7 +3801,19 @@ class TaskMatePanel extends HTMLElement {
       icon: d.icon || "mdi:gift",
       assigned_to: d.assigned_to || [],
       // A streak freeze (#925) or screen time is one child's own, never a shared jackpot.
-      is_jackpot: !d.streak_freeze && !(Number(d.screen_minutes) > 0) && !!d.is_jackpot,
+      // Nor is a mystery box: one child opens it and the prize is theirs.
+      is_jackpot: !d.streak_freeze && !(Number(d.screen_minutes) > 0) && !mysteryOn && !!d.is_jackpot,
+      mystery_box: mysteryOn,
+      // The server checks the list (2 to 10 prizes, chances 1 to 100) and
+      // names what is wrong; rows keep their id so a held prize survives an edit.
+      mystery_prizes: (d.mystery_prizes || []).map(p => ({
+        ...(p.id ? { id: String(p.id) } : {}),
+        name: String(p.name || "").trim(),
+        weight: Math.round(Number(p.weight) || 0),
+        points: Math.max(0, Math.round(Number(p.points) || 0)),
+      })),
+      mystery_show_odds: !!d.mystery_show_odds,
+      mystery_no_repeats: !!d.mystery_no_repeats,
       screen_minutes: Math.max(0, Math.min(1440, Math.round(Number(d.screen_minutes) || 0))),
       pool_enabled: !!d.pool_enabled,
       streak_freeze: !!d.streak_freeze,
@@ -3735,6 +3841,26 @@ class TaskMatePanel extends HTMLElement {
     this._closeDialog(true);
     await this._fetchState();
     this._showToast("ok", wasAdd ? this._t("panel.toast_reward_added") : this._t("panel.toast_reward_updated"));
+  }
+
+  // Mystery box prize rows in the reward dialog.
+  _mysteryAddPrize() {
+    if (!this._dialog || !this._dialog.data) return;
+    const rows = [...(this._dialog.data.mystery_prizes || [])];
+    if (rows.length >= 10) return;
+    rows.push({ name: "", weight: 10, points: 0 });
+    this._dialog.data.mystery_prizes = rows;
+    (this._dialog._openAdvanced = this._dialog._openAdvanced || new Set()).add("mystery");
+    this._render();
+  }
+
+  _mysteryDelPrize(idx) {
+    if (!this._dialog || !this._dialog.data) return;
+    const rows = [...(this._dialog.data.mystery_prizes || [])];
+    if (idx < 0 || idx >= rows.length) return;
+    rows.splice(idx, 1);
+    this._dialog.data.mystery_prizes = rows;
+    this._render();
   }
 
   // ---- Quests (chore chains) -------------------------------------------
@@ -4808,6 +4934,173 @@ class TaskMatePanel extends HTMLElement {
     }
   }
 
+  // ---- Outgoing events (MQTT / webhook) --------------------------------
+  // Stored apart from the other settings (it holds an address and a signing
+  // secret), so it has its own load, its own Save and no part in the
+  // unsaved-changes bar. The secret is write-only: the server only ever says
+  // whether one is set.
+  async _loadOutgoing() {
+    this._outgoingLoading = true;
+    const { ok, err, res } = await this._callWS({ type: "taskmate/outgoing_events/get" });
+    this._outgoingLoading = false;
+    this._outgoing = ok && res ? res : { error: err || "", events: [], event_types: [] };
+    this._outgoingDraft = null;
+    if (this._activeTab === "settings") this._render();
+  }
+
+  _outgoingDraftNow() {
+    if (!this._outgoingDraft) {
+      const o = this._outgoing || {};
+      this._outgoingDraft = {
+        mqtt_enabled: !!o.mqtt_enabled,
+        mqtt_prefix: o.mqtt_prefix || "taskmate",
+        webhook_enabled: !!o.webhook_enabled,
+        webhook_url: o.webhook_url || "",
+        events: [...(o.events || [])],
+        secret: "",
+        clear_secret: false,
+      };
+    }
+    return this._outgoingDraft;
+  }
+
+  _outgoingExample(d) {
+    const kind = (d.events || [])[0] || "chore_approved";
+    const child = (this._state?.children || [])[0];
+    const sample = { event: kind, at: "2026-12-20T16:02:11+00:00", child_id: child?.id || "a1b2c3", child: child?.name || "Mia" };
+    if (kind === "reward_claimed") Object.assign(sample, { reward_id: "d4e5f6", reward: "Ice cream", cost: 30 });
+    else if (kind === "points_changed") Object.assign(sample, { points: 5, cause: "bonus" });
+    else Object.assign(sample, { chore_id: "d4e5f6", chore: "Feed the cat" }, kind === "chore_rejected" ? {} : { points: 5 });
+    return `${d.mqtt_prefix || "taskmate"}/${kind}\n${JSON.stringify(sample)}`;
+  }
+
+  _renderOutgoingSection() {
+    if (!this._outgoing && !this._outgoingLoading) this._loadOutgoing();
+    const o = this._outgoing;
+    const head = `<div class="tm-section-head"><div><h3>${this._t("panel.outgoing_title")}</h3><p class="tm-meta">${this._t("panel.outgoing_hint")}</p></div></div>`;
+    if (!o) return `<div class="tm-section">${head}</div>`;
+    if (o.error) return `<div class="tm-section">${head}<div class="tm-section-body"><p class="tm-meta">${this._esc(o.error)}</p></div></div>`;
+    const d = this._outgoingDraftNow();
+    // Without HA's MQTT there is nothing to publish through: the switch says
+    // why. One that is already on can still be turned off.
+    const mqttBlocked = !o.mqtt_available && !d.mqtt_enabled;
+    const mqttHint = o.mqtt_available
+      ? this._t("panel.outgoing_mqtt_hint", { topic: `${this._esc(d.mqtt_prefix || "taskmate")}/…` })
+      : this._t("panel.outgoing_mqtt_missing");
+    const secretHint = d.clear_secret
+      ? this._t("panel.outgoing_secret_removing")
+      : this._t(o.secret_set ? "panel.outgoing_secret_set" : "panel.outgoing_secret_hint");
+    return `
+        <div class="tm-section tm-outgoing">
+          ${head}
+          <div class="tm-section-body">
+            <div class="tm-setting-row">
+              <div class="tm-setting-label">${this._t("panel.outgoing_mqtt")}<small>${mqttHint}</small></div>
+              <ha-switch data-outgoing="mqtt_enabled" ${d.mqtt_enabled ? "checked" : ""} ${mqttBlocked ? "disabled" : ""}></ha-switch>
+            </div>
+            <div class="tm-setting-row">
+              <div class="tm-setting-label">${this._t("panel.outgoing_prefix")}</div>
+              <input type="text" class="tm-input" data-outgoing="mqtt_prefix" maxlength="64" autocomplete="off" spellcheck="false" value="${this._esc(d.mqtt_prefix)}" ${mqttBlocked ? "disabled" : ""}>
+            </div>
+            <div class="tm-setting-row">
+              <div class="tm-setting-label">${this._t("panel.outgoing_webhook")}<small>${this._t("panel.outgoing_webhook_hint")}</small></div>
+              <ha-switch data-outgoing="webhook_enabled" ${d.webhook_enabled ? "checked" : ""}></ha-switch>
+            </div>
+            <div class="tm-setting-row">
+              <div class="tm-setting-label">${this._t("panel.outgoing_url")}</div>
+              <input type="url" class="tm-input" data-outgoing="webhook_url" maxlength="2000" autocomplete="off" spellcheck="false" placeholder="https://" value="${this._esc(d.webhook_url)}">
+            </div>
+            <div class="tm-setting-row">
+              <div class="tm-setting-label">${this._t("panel.outgoing_secret")}<small>${secretHint}</small></div>
+              <input type="password" class="tm-input" data-outgoing="secret" maxlength="200" autocomplete="new-password" value="${this._esc(d.secret)}" placeholder="${o.secret_set && !d.clear_secret ? "••••••••" : ""}">
+            </div>
+            ${o.secret_set && !d.clear_secret ? `
+            <div class="tm-period-actions">
+              <button type="button" class="tm-btn tm-btn-sm" data-act="outgoing-clear-secret">${this._t("panel.outgoing_secret_remove")}</button>
+            </div>` : ""}
+            <div class="tm-setting-row">
+              <div class="tm-setting-label">${this._t("panel.outgoing_events_label")}<small>${this._t("panel.outgoing_payload_note")}</small></div>
+            </div>
+            <div class="tm-chip-row">
+              ${(o.event_types || []).map(k => {
+                const on = d.events.includes(k);
+                return `<button type="button" class="tm-chip-btn ${on ? "tm-chip-on" : ""}" aria-pressed="${on}" data-act="outgoing-event" data-id="${this._esc(k)}">${this._esc(this._t(`panel.outgoing_event_${k}`))}</button>`;
+              }).join("")}
+            </div>
+            <div class="tm-setting-row">
+              <div class="tm-setting-label">${this._t("panel.outgoing_example")}</div>
+            </div>
+            <pre class="tm-outgoing-example">${this._esc(this._outgoingExample(d))}</pre>
+            <div class="tm-period-actions">
+              <button type="button" class="tm-btn tm-btn-raised" data-act="outgoing-save">${this._t("panel.btn_save")}</button>
+              <button type="button" class="tm-btn" data-act="outgoing-test"><ha-icon icon="mdi:send-outline"></ha-icon> ${this._t("panel.outgoing_test")}</button>
+            </div>
+          </div>
+        </div>`;
+  }
+
+  _outgoingChanged(t) {
+    const d = this._outgoingDraftNow();
+    const key = t.dataset.outgoing;
+    if (key === "mqtt_enabled" || key === "webhook_enabled") d[key] = !!t.checked;
+    else d[key] = t.value || "";
+    // A newly typed secret wins over "remove".
+    if (key === "secret" && d.secret) d.clear_secret = false;
+  }
+
+  _outgoingToggleEvent(kind) {
+    const d = this._outgoingDraftNow();
+    d.events = d.events.includes(kind) ? d.events.filter(k => k !== kind) : [...d.events, kind];
+    this._render();
+  }
+
+  _outgoingClearSecret() {
+    const d = this._outgoingDraftNow();
+    d.clear_secret = true;
+    d.secret = "";
+    this._render();
+  }
+
+  async _doSaveOutgoing() {
+    const d = this._outgoingDraftNow();
+    const msg = {
+      type: "taskmate/outgoing_events/set",
+      mqtt_enabled: !!d.mqtt_enabled,
+      mqtt_prefix: (d.mqtt_prefix || "").trim(),
+      webhook_enabled: !!d.webhook_enabled,
+      webhook_url: (d.webhook_url || "").trim(),
+      events: [...d.events],
+    };
+    if (d.secret) msg.webhook_secret = d.secret;
+    else if (d.clear_secret) msg.clear_secret = true;
+    const { ok, err, res } = await this._callWS(msg);
+    if (!ok || !res) { this._showToast("err", err); return false; }
+    this._outgoing = res;
+    // The typed secret is dropped from the page as soon as it is saved.
+    this._outgoingDraft = null;
+    this._showToast("ok", this._t("panel.outgoing_saved"));
+    this._render();
+    return true;
+  }
+
+  async _doTestOutgoing() {
+    const { ok, err, res } = await this._callWS({ type: "taskmate/outgoing_events/test" });
+    if (!ok || !res) { this._showToast("err", err); return; }
+    const lines = [];
+    let good = true;
+    if (res.mqtt != null) {
+      good = good && res.mqtt === true;
+      lines.push(this._t(res.mqtt === true ? "panel.outgoing_test_mqtt_ok" : "panel.outgoing_test_mqtt_failed", { topic: res.topic || "" }));
+    }
+    if (res.webhook) {
+      good = good && res.webhook.ok === true;
+      const key = res.webhook.ok ? "panel.outgoing_test_webhook_ok"
+        : res.webhook.status ? "panel.outgoing_test_webhook_status" : "panel.outgoing_test_webhook_failed";
+      lines.push(this._t(key, { status: res.webhook.status || 0 }));
+    }
+    this._showToast(good ? "ok" : "err", lines.join(" · "));
+  }
+
   // ---- Import chores and rewards (CSV) ---------------------------------
   // Two steps in one dialog: the file, then a check of every row. The check
   // comes from the server and writes nothing; only "Import" saves, and the
@@ -5170,6 +5463,10 @@ class TaskMatePanel extends HTMLElement {
         this._showToast("err", this._t("panel.settings_auto_approve_invalid"));
         return;
       }
+    }
+    // AI photo check: whole checks per day, 1 to 200.
+    if ("ai_photo_check_daily_limit" in payload) {
+      payload.ai_photo_check_daily_limit = Math.min(200, Math.max(1, Math.round(Number(payload.ai_photo_check_daily_limit)) || 20));
     }
     // Pets: the stages must rise, and the legendary/egg numbers come after fully grown.
     if ("pet_stage_grown" in payload) {
@@ -6142,7 +6439,7 @@ class TaskMatePanel extends HTMLElement {
     const view = this._insightView || "fairness";
     const switcher = `
       <div class="tm-chip-row" style="margin-bottom:14px">
-        ${["fairness", "friction", "attention", "projection", ...(this._ratingOn() || view === "quality" ? ["quality"] : []), "moods", "economy", "calendar", "health"].map(v => `
+        ${["fairness", "friction", "attention", "projection", ...(this._ratingOn() || view === "quality" ? ["quality"] : []), "moods", "economy", "simulator", "calendar", "health"].map(v => `
           <button type="button" class="tm-chip-btn ${v === view ? "tm-chip-on" : ""}"
                   data-act="insights-view" data-id="${v}">
             ${this._t("panel.insights_view_" + v)}
@@ -6156,6 +6453,7 @@ class TaskMatePanel extends HTMLElement {
     if (view === "quality") return switcher + this._renderQualityReport();
     if (view === "moods") return switcher + this._renderMoodReport();
     if (view === "economy") return switcher + this._renderEconomyReport();
+    if (view === "simulator") return switcher + this._renderSimulatorReport();
     if (view === "calendar") return switcher + this._renderHeatmapReport();
     return switcher + this._renderFairnessReport();
   }
@@ -7088,6 +7386,7 @@ class TaskMatePanel extends HTMLElement {
             <div class="tm-approval-line">${this._t("panel.activity_completed_text", {child: this._esc((child && child.name) || "?"), chore: this._esc(choreName)})}</div>
             <div class="tm-meta">${this._timeAgo(c.completed_at)} · ${this._fmtNum(chorePoints)} ${this._t("panel.activity_points")}${redoIds.has(c.id) ? ` · ${this._esc(this._t("panel.insp_redo_queue"))}` : ""}</div>
             ${this._childNoteLines(c)}
+            ${this._aiVerdictLine(c)}
             ${this._handoverNoteLine(c.handover_note)}
             ${this._siblingNoteLine(c, childById)}
             ${this._praiseRow(c.id)}
@@ -13139,7 +13438,7 @@ class TaskMatePanel extends HTMLElement {
           <span class="tm-reorder-handle" title="${this._esc(this._t("panel.reward_drag_hint"))}" aria-hidden="true"><ha-icon icon="mdi:drag"></ha-icon></span>
           <div class="tm-avatar tm-avatar-reward">${this._safeChoreImage(r.image_url) ? `<img class="tm-reward-thumb" src="${this._esc(this._safeChoreImage(r.image_url))}" alt="">` : this._mdi(r.icon || "mdi:gift")}</div>
           <div class="tm-child-name">
-            <h3>${this._esc(r.name)} ${r.is_jackpot ? `<span class="tm-pill tm-pill-jackpot">🏆 ${this._t("panel.reward_badge_jackpot")}</span>` : ""} ${r.pool_enabled ? `<span class="tm-pill tm-pill-pool">${this._t("panel.reward_badge_pool")}</span>` : ""} ${r.streak_freeze ? `<span class="tm-pill tm-pill-pool">❄️ ${this._t("panel.reward_badge_streak_freeze")}</span>` : ""} ${this._rewardTimeLockPill(r)} ${Number(r.limit_count) > 0 ? `<span class="tm-pill tm-pill-timelock">${this._esc(this._t(`panel.reward_limit_pill_${["day", "month"].includes(r.limit_period) ? r.limit_period : "week"}`, { count: Number(r.limit_count) }))}</span>` : ""}</h3>
+            <h3>${this._esc(r.name)} ${r.is_jackpot ? `<span class="tm-pill tm-pill-jackpot">🏆 ${this._t("panel.reward_badge_jackpot")}</span>` : ""} ${r.pool_enabled ? `<span class="tm-pill tm-pill-pool">${this._t("panel.reward_badge_pool")}</span>` : ""} ${r.streak_freeze ? `<span class="tm-pill tm-pill-pool">❄️ ${this._t("panel.reward_badge_streak_freeze")}</span>` : ""} ${r.mystery_box ? `<span class="tm-pill tm-pill-pool">📦 ${this._t("panel.reward_mystery_section")}</span>` : ""} ${this._rewardTimeLockPill(r)} ${Number(r.limit_count) > 0 ? `<span class="tm-pill tm-pill-timelock">${this._esc(this._t(`panel.reward_limit_pill_${["day", "month"].includes(r.limit_period) ? r.limit_period : "week"}`, { count: Number(r.limit_count) }))}</span>` : ""}</h3>
             ${this._idBadge(r.id)}
             <div class="tm-meta">${this._esc(r.description || "")}</div>
           </div>
@@ -13580,6 +13879,7 @@ class TaskMatePanel extends HTMLElement {
     const challenges = this._filterByName(all);
     const pointsName = this._state.settings.points_name || this._t("common.points");
     return `
+      ${this._renderBossSection()}
       <div class="tm-toolbar">
         <h2 class="tm-toolbar-title">${this._t("panel.challenge_title")} <span class="tm-toolbar-count">${all.length}</span></h2>
         ${all.length > 0 ? this._searchBox(this._t("panel.search_challenges")) : ""}
@@ -13628,6 +13928,152 @@ class TaskMatePanel extends HTMLElement {
         </div>
       </article>
     `;
+  }
+
+  // -- Boss week (co-op) ---------------------------------------------------
+  // One boss for the whole family, at the top of the Challenges tab. Approved
+  // chores take its health; the coordinator settles it (coord_boss.py).
+  _bossPrizeText(b) {
+    const parts = [];
+    if (Number(b.prize_points) > 0) {
+      parts.push(this._t("boss.prize_points", { points: `${this._fmtNum(this._num(b.prize_points))} ${this._pointsName()}` }));
+    }
+    if (b.prize_text) parts.push(this._t(parts.length ? "boss.prize_also" : "boss.prize_treat", { prize: b.prize_text }));
+    return parts.join(" ");
+  }
+
+  _renderBossSection() {
+    const b = this._state.boss;
+    const title = `<h2 class="tm-toolbar-title">${this._t("boss.default_title")}</h2>`;
+    const startBtn = `<button type="button" class="tm-btn tm-btn-raised" data-act="add-boss">${this._t("panel.boss_start")}</button>`;
+    if (!b || !b.id) {
+      return `
+        <div class="tm-toolbar">${title}${startBtn}</div>
+        <div class="tm-card tm-boss"><div class="tm-meta">${this._t("panel.boss_intro")}</div></div>`;
+    }
+    const open = b.status === "upcoming" || b.status === "active";
+    const pill = b.status === "won"
+      ? `<span class="tm-pill tm-pill-success">${this._t("boss.status_won")}</span>`
+      : b.status === "escaped"
+        ? `<span class="tm-pill tm-pill-muted">${this._t("boss.status_escaped")}</span>`
+        : b.status === "upcoming"
+          ? `<span class="tm-pill">${this._t("panel.boss_status_upcoming")}</span>`
+          : `<span class="tm-pill tm-pill-accent">${this._t("panel.boss_status_active")}</span>`;
+    const prize = this._bossPrizeText(b);
+    const health = Math.max(1, this._num(b.health));
+    const left = Math.max(0, Math.min(health, this._num(b.remaining)));
+    const healthText = this._esc(this._ltrNums(this._t("boss.health_left", { remaining: this._fmtNum(left), total: this._fmtNum(health) })));
+    return `
+      <div class="tm-toolbar">${title}${open ? "" : startBtn}</div>
+      <article class="tm-card tm-boss">
+        <div class="tm-child-head">
+          <div class="tm-avatar tm-boss-emoji" aria-hidden="true">${this._esc(b.emoji || "👾")}</div>
+          <div class="tm-child-name">
+            <h3>${this._esc(b.name)} ${pill}</h3>
+            <div class="tm-meta">🗓 ${this._esc(this._shortDateLabel(b.start))} – ${this._esc(this._shortDateLabel(b.end))}</div>
+          </div>
+        </div>
+        <div class="tm-boss-hp" role="img" aria-label="${healthText}"><i style="width:${Math.round((left / health) * 100)}%"></i></div>
+        <div class="tm-meta">${healthText}</div>
+        ${prize ? `<div class="tm-meta">🏆 ${this._esc(prize)}</div>` : ""}
+        ${b.include_adults ? `<div class="tm-meta">${this._t("panel.boss_adults")}</div>` : ""}
+        <div class="tm-card-foot">
+          ${open ? `<button type="button" class="tm-btn tm-btn-sm" data-act="edit-boss">${this._t("panel.btn_edit")}</button>` : ""}
+          <button type="button" class="tm-btn tm-btn-sm ${open ? "tm-btn-danger" : ""}" data-act="clear-boss">${this._t(open ? "panel.boss_call_off" : "panel.boss_clear")}</button>
+        </div>
+      </article>`;
+  }
+
+  _openBossDialog(edit) {
+    const today = this._haTodayKey();
+    const plusDays = (iso, n) => {
+      const d = new Date(`${iso}T12:00:00Z`);
+      d.setUTCDate(d.getUTCDate() + n);
+      return d.toISOString().slice(0, 10);
+    };
+    const b = edit ? this._state.boss : null;
+    if (edit && !(b && b.id)) return;
+    this._openDialog({ kind: "boss", mode: b ? "edit" : "add", data: b
+      ? { id: b.id, name: b.name || "", emoji: b.emoji || "", health: b.health, start: b.start, end: b.end,
+          prize_points: b.prize_points || 0, prize_text: b.prize_text || "", include_adults: !!b.include_adults,
+          started: b.status !== "upcoming" }
+      : { name: this._t("panel.boss_name_default"), emoji: "👾", health: 200, start: today, end: plusDays(today, 6),
+          prize_points: 0, prize_text: "", include_adults: false, started: false } });
+  }
+
+  _renderBossDialog() {
+    const d = this._dialog.data;
+    const pointsName = this._pointsName();
+    const adults = d.include_adults || (this._state.children || []).some(c => c.is_adult);
+    return this._dialogShell(this._dialog.mode === "add" ? this._t("panel.boss_start") : this._t("panel.boss_dialog_edit"), [
+      `<div class="tm-field-row">
+        ${this._field(this._t("panel.boss_name"), "name", d.name, "text")}
+        <div class="tm-field">
+          <span class="tm-field-label">${this._esc(this._t("panel.petshop_emoji"))}</span>
+          <input class="tm-input" type="text" maxlength="8" data-field="emoji" value="${this._esc(d.emoji || "")}" placeholder="👾">
+        </div>
+      </div>`,
+      this._field(this._t("panel.boss_health"), "health", d.health, "number", this._esc(this._t("panel.boss_health_hint", { points_name: pointsName }))),
+      `<div class="tm-field-row">
+        <div class="tm-field">
+          <span class="tm-field-label">${this._esc(this._t("panel.boss_first_day"))}</span>
+          <input class="tm-input" type="date" data-field="start" value="${this._esc(d.start || "")}" ${d.started ? "disabled" : ""}>
+        </div>
+        <div class="tm-field">
+          <span class="tm-field-label">${this._esc(this._t("panel.boss_last_day"))}</span>
+          <input class="tm-input" type="date" data-field="end" value="${this._esc(d.end || "")}">
+          <span class="tm-field-hint">${this._t("panel.boss_last_day_hint")}</span>
+        </div>
+      </div>`,
+      `<div class="tm-field-row">
+        ${this._field(this._t("panel.boss_prize_points", { points_name: pointsName }), "prize_points", d.prize_points || 0, "number", this._t("panel.boss_prize_points_hint"))}
+        ${this._field(this._t("panel.boss_prize_treat"), "prize_text", d.prize_text, "text", this._t("panel.boss_prize_treat_hint"))}
+      </div>`,
+      adults ? this._switch(this._t("panel.boss_adults"), "include_adults", !!d.include_adults, this._t("panel.boss_adults_hint")) : "",
+    ].join(""),
+    `<button type="button" class="tm-btn" data-act="close-dialog">${this._t("panel.btn_cancel")}</button>
+     <button type="button" class="tm-btn tm-btn-raised" data-act="save-boss">${this._t("panel.btn_save")}</button>`);
+  }
+
+  async _doSaveBoss() {
+    const d = this._dialog.data;
+    const name = (d.name || "").trim();
+    if (!name) { this._showToast("err", this._t("panel.toast_name_required")); return; }
+    const isDay = v => /^\d{4}-\d{2}-\d{2}$/.test(v || "");
+    const health = Math.round(Number(d.health) || 0);
+    if (health < 1 || !isDay(d.end) || !isDay(d.start) || d.end < d.start) {
+      this._showToast("err", this._t("panel.boss_invalid"));
+      return;
+    }
+    const payload = {
+      type: "taskmate/boss/save",
+      name,
+      emoji: (d.emoji || "").trim(),
+      health,
+      end: d.end,
+      prize_points: Math.max(0, Math.round(Number(d.prize_points) || 0)),
+      prize_text: (d.prize_text || "").trim(),
+      include_adults: !!d.include_adults,
+    };
+    if (this._dialog.mode === "edit") payload.boss_id = d.id;
+    // The first day is fixed once the fight has begun.
+    if (!d.started) payload.start = d.start;
+    const { ok, err } = await this._callWS(payload);
+    if (!ok) { this._showToast("err", this._t("panel.toast_save_failed", { error: err })); return; }
+    this._closeDialog(true);
+    await this._fetchState();
+    this._showToast("ok", this._t("panel.boss_saved"));
+  }
+
+  async _doClearBoss() {
+    const b = this._state.boss;
+    if (!b || !b.id) return;
+    const open = b.status === "upcoming" || b.status === "active";
+    if (open && !confirm(this._t("panel.boss_call_off_confirm", { name: b.name }))) return;
+    const { ok, err } = await this._callWS({ type: "taskmate/boss/clear" });
+    if (!ok) { this._showToast("err", err); return; }
+    await this._fetchState();
+    this._showToast("ok", this._t("panel.boss_cleared"));
   }
 
   // -- Bounties tab (#931) ----------------------------------------------
@@ -16387,14 +16833,17 @@ class TaskMatePanel extends HTMLElement {
     if (!this._setSecCache || this._setSecCache.state !== this._state) {
       // A dry render: it must not start the recap fetch or seed the drafts
       // the Settings page builds when it is really shown.
+      const keptOutgoing = [this._outgoingLoading, this._outgoingDraft];
       const kept = [this._recapScheduleLoading, this._timePeriodsDraft, this._vacationDraft, this._schoolDraft];
       this._recapScheduleLoading = true;
+      this._outgoingLoading = true;
       let sections = [];
       try {
         sections = this._settingsSectionsFrom(this._renderSettingsTab()).sections;
       } catch (err) {
         console.warn("TaskMate: settings sections unavailable for search", err);
       } finally {
+        [this._outgoingLoading, this._outgoingDraft] = keptOutgoing;
         [this._recapScheduleLoading, this._timePeriodsDraft, this._vacationDraft, this._schoolDraft] = kept;
       }
       this._setSecCache = { state: this._state, sections };
@@ -16763,6 +17212,176 @@ class TaskMatePanel extends HTMLElement {
       </div>`;
   }
 
+  // ---- Insights: Simulator (what-if time to earn each reward) --------------
+  // The server sends the base figures once. Everything the sliders change is
+  // worked out here, and nothing is saved: it is a calculator.
+
+  async _loadSimulator() {
+    if (this._simLoading) return;
+    this._simLoading = true;
+    const { ok, res, err } = await this._callWS({ type: "taskmate/reports/simulator" });
+    this._simLoading = false;
+    if (!ok) { this._showToast("err", err); return; }
+    this._sim = res;
+    this._render();
+  }
+
+  /** The measured rate for the family as one number: where the slider starts. */
+  _simFamilyRate(report) {
+    const kids = report.children || [];
+    if (!kids.length) return this._num(report.default_rate, 80);
+    const weight = kids.reduce((sum, k) => sum + this._num(k.scheduled_points), 0);
+    const total = kids.reduce((sum, k) => sum + this._num(k.rate) * (weight ? this._num(k.scheduled_points) : 1), 0);
+    return Math.round(total / (weight || kids.length));
+  }
+
+  /**
+   * The what-if sums. `mult` scales every chore's points; `rate` (a percent)
+   * replaces each child's measured rate, or null keeps the measured ones.
+   * Each reward cell is the days that child needs to earn the reward's cost
+   * from nothing: null when the reward isn't theirs, Infinity with no income.
+   */
+  _simFigures(report, mult, rate) {
+    const slowDays = this._num(report.slow_weeks, 12) * 7;
+    const quickDays = this._num(report.quick_days, 2);
+    const kids = (report.children || []).map(k => ({
+      id: k.id,
+      name: k.name,
+      income: this._num(k.scheduled_points) * mult * (rate == null ? this._num(k.rate) : rate) / 100,
+    }));
+    const rows = (report.rewards || []).map(r => {
+      const mine = (k) => !r.restricted || (r.assigned_to || []).includes(k.id);
+      const pooled = kids.filter(mine).reduce((sum, k) => sum + k.income, 0);
+      const cost = this._num(r.cost);
+      return {
+        id: r.id, name: r.name, cost, shared: !!r.shared,
+        cells: kids.map(k => {
+          if (!mine(k)) return null;
+          const income = r.shared ? pooled : k.income;
+          const days = cost <= 0 ? 0 : (income > 0 ? cost * 7 / income : Infinity);
+          return { days, flag: days > slowDays ? "slow" : (days < quickDays && cost > 0 ? "quick" : "") };
+        }),
+      };
+    });
+    return { kids, rows };
+  }
+
+  /** "under a day", "1.6 days", "4 days", "9.4 weeks" or "never". */
+  _simDuration(days) {
+    if (!Number.isFinite(days)) return this._t("panel.sim_never");
+    if (days < 1) return this._t("panel.sim_under_day");
+    const one = (n) => __tmNum(this._hass, n, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+    if (days < 2) return this._tn("panel.sim_days", 2, { count: one(days) });
+    if (days < 7) { const n = Math.round(days); return this._tn("panel.sim_days", n, { count: this._fmtNum(n) }); }
+    const weeks = Math.round(days / 7 * 10) / 10;
+    return this._tn("panel.sim_weeks", weeks, { count: one(weeks) });
+  }
+
+  _simRateText(report) {
+    return this._simRate == null
+      ? this._t("panel.sim_rate_measured", { days: this._fmtNum(report.history_days) })
+      : this._t("panel.sim_rate_try");
+  }
+
+  /** The part the sliders repaint: income per child and the reward table. */
+  _simResultsHtml(report) {
+    const { kids, rows } = this._simFigures(report, this._simMult || 1, this._simRate);
+    const guessed = (report.children || []).filter(k => !k.has_history).map(k => this._esc(k.name));
+    const cell = (c) => {
+      if (!c) return "—";
+      const tag = c.flag
+        ? ` <span class="tm-pill ${c.flag === "slow" ? "tm-pill-danger" : "tm-pill-warn"}">${this._t("panel.sim_tag_" + c.flag)}</span>`
+        : "";
+      return `<span class="tm-numeric">${this._esc(this._simDuration(c.days))}</span>${tag}`;
+    };
+    return `
+      <div class="tm-stats-row tm-sim-stats">
+        ${kids.map(k => `
+          <div class="tm-stat">
+            <div class="tm-stat-value tm-numeric">${this._fmtNum(Math.round(k.income))}${this._pointsIconHtml()}</div>
+            <div class="tm-stat-label">${this._t("panel.sim_earns_week", { name: this._esc(k.name) })}</div>
+          </div>`).join("")}
+      </div>
+      ${guessed.length && this._simRate == null ? `<span class="tm-field-hint">${this._t("panel.sim_no_history", { names: guessed.join(", "), days: this._fmtNum(report.history_days), percent: this._fmtNum(report.default_rate) })}</span>` : ""}
+      ${!rows.length ? `<div class="tm-empty">${this._t("panel.sim_no_rewards")}</div>` : `
+        <table class="tm-table tm-sim-table">
+          <thead><tr>
+            <th>${this._t("panel.sim_col_reward")}</th>
+            <th>${this._t("panel.sim_col_cost")}</th>
+            ${kids.map(k => `<th>${this._esc(k.name)}</th>`).join("")}
+          </tr></thead>
+          <tbody>
+            ${rows.map(r => `
+              <tr>
+                <td><strong>${this._esc(r.name)}</strong>${r.shared ? ` <span class="tm-pill">${this._t("panel.sim_tag_shared")}</span>` : ""}</td>
+                <td class="tm-numeric">${this._fmtNum(r.cost)}</td>
+                ${r.cells.map(c => `<td>${cell(c)}</td>`).join("")}
+              </tr>`).join("")}
+          </tbody>
+        </table>`}`;
+  }
+
+  /** A slider moved: repaint the figures in place so the drag isn't interrupted. */
+  _simInput(t) {
+    const report = this._sim;
+    if (!report) return;
+    const value = this._num(t.value);
+    if (t.dataset.sim === "mult") this._simMult = Math.min(2, Math.max(0.5, value / 10));
+    else this._simRate = Math.min(100, Math.max(0, Math.round(value)));
+    const multOut = this.querySelector('[data-sim-out="mult"]');
+    if (multOut) multOut.textContent = this._simMultText();
+    const rateOut = this.querySelector('[data-sim-out="rate"]');
+    if (rateOut) rateOut.textContent = this._simRateValueText(report);
+    const rateNote = this.querySelector('[data-sim-out="rate-note"]');
+    if (rateNote) rateNote.textContent = this._simRateText(report);
+    const out = this.querySelector(".tm-sim-out");
+    if (out) { out.innerHTML = this._simResultsHtml(report); this._labelTables(out); }
+  }
+
+  _simMultText() {
+    return `×${__tmNum(this._hass, this._simMult || 1, { minimumFractionDigits: 1, maximumFractionDigits: 1 })}`;
+  }
+
+  _simRateValueText(report) {
+    return `${this._fmtNum(this._simRate == null ? this._simFamilyRate(report) : this._simRate)}%`;
+  }
+
+  _renderSimulatorReport() {
+    const report = this._sim;
+    if (!report) {
+      this._loadSimulator();
+      return `<div class="tm-card"><div class="tm-empty">${this._t("panel.insights_loading")}</div></div>`;
+    }
+    const mult = this._simMult || 1;
+    const rate = this._simRate == null ? this._simFamilyRate(report) : this._simRate;
+    const changed = mult !== 1 || this._simRate != null;
+    const slider = (key, label, min, max, value, text, note) => `
+      <label class="tm-field tm-sim-field">
+        <span class="tm-field-label">${label}</span>
+        <span class="tm-sim-slider">
+          <input type="range" data-sim="${key}" min="${min}" max="${max}" step="1" value="${value}">
+          <output class="tm-numeric" data-sim-out="${key}">${text}</output>
+        </span>
+        ${note}
+      </label>`;
+    return `
+      <div class="tm-card tm-sim">
+        <div class="tm-card-head">
+          <h2>${this._t("panel.sim_title")}</h2>
+          <button type="button" class="tm-btn tm-btn-sm" data-act="sim-reset" ${changed ? "" : "disabled"}>${this._t("panel.sim_reset")}</button>
+        </div>
+        <span class="tm-field-hint">${this._t("panel.sim_intro", { days: this._fmtNum(report.history_days) })}</span>
+        ${!(report.children || []).length ? `<div class="tm-empty">${this._t("panel.sim_no_children")}</div>` : `
+          <div class="tm-sim-controls">
+            ${slider("mult", this._t("panel.sim_points_label"), 5, 20, Math.round(mult * 10), this._simMultText(), "")}
+            ${slider("rate", this._t("panel.sim_rate_label"), 0, 100, rate, this._simRateValueText(report),
+              `<span class="tm-field-hint" data-sim-out="rate-note">${this._simRateText(report)}</span>`)}
+          </div>
+          <div class="tm-sim-out">${this._simResultsHtml(report)}</div>
+          <span class="tm-field-hint">${this._t("panel.sim_note", { days: this._fmtNum(report.quick_days), weeks: this._fmtNum(report.slow_weeks) })}</span>`}
+      </div>`;
+  }
+
   _renderSettingsTab() {
     const s = this._state.settings || {};
     const notifyServices = Object.keys((this._hass && this._hass.services && this._hass.services.notify) || {});
@@ -16883,6 +17502,7 @@ class TaskMatePanel extends HTMLElement {
           </div>
         </div>
 
+${this._renderAiCheckSettings(s)}
         <div class="tm-section">
           <div class="tm-section-head"><div><h3>${this._t("panel.settings_history_title")}</h3></div></div>
           <div class="tm-section-body">
@@ -17039,6 +17659,17 @@ class TaskMatePanel extends HTMLElement {
                 </label>
               </div>
             </div>
+            <div class="tm-setting-row">
+              <div class="tm-setting-label">${this._t("panel.settings_loans_enabled_label")}<small>${this._t("panel.settings_loans_enabled_hint")}</small></div>
+              <ha-switch data-setting="loans_enabled" ${s.loans_enabled ? "checked" : ""}></ha-switch>
+            </div>
+            <div class="tm-setting-row">
+              <div class="tm-setting-label">${this._t("panel.settings_loans_params_label")}<small>${this._t("panel.settings_loans_params_hint")}</small></div>
+              <div class="tm-difficulty-mults">
+                <label>${this._t("panel.settings_loan_max", { points_name: this._esc(this._pointsName()) })}<input type="number" class="tm-input" step="1" min="1" data-setting="loan_max" value="${this._num(s.loan_max, 50)}"></label>
+                <label>${this._t("panel.settings_loan_repay_percent")}<input type="number" class="tm-input" step="1" min="1" max="100" data-setting="loan_repay_percent" value="${this._num(s.loan_repay_percent, 50)}"></label>
+              </div>
+            </div>
           </div>
         </div>
 
@@ -17070,6 +17701,19 @@ class TaskMatePanel extends HTMLElement {
             <div class="tm-setting-row">
               <div class="tm-setting-label">${this._t("panel.settings_perfect_week_bonus_label")}<small>${this._t("panel.settings_perfect_week_bonus_hint")}</small></div>
               <input type="number" class="tm-input" min="0" data-setting="perfect_week_bonus" value="${this._num(s.perfect_week_bonus, 50)}">
+            </div>
+            <div class="tm-setting-row">
+              <div class="tm-setting-label">${this._t("panel.settings_combo_enabled_label")}<small>${this._t("panel.settings_combo_enabled_hint")}</small></div>
+              <ha-switch data-setting="combo_chain_enabled" ${s.combo_chain_enabled === true || s.combo_chain_enabled === "true" ? "checked" : ""}></ha-switch>
+            </div>
+            <div class="tm-setting-row">
+              <div class="tm-setting-label">${this._t("panel.settings_combo_params_label")}<small>${this._t("panel.settings_combo_params_hint")}</small></div>
+              <div class="tm-difficulty-mults">
+                <label>${this._t("panel.settings_combo_length")}<input type="number" class="tm-input" step="1" min="2" max="10" data-setting="combo_chain_length" value="${this._num(s.combo_chain_length, 3)}"></label>
+                <label>${this._t("panel.settings_combo_window")}<input type="number" class="tm-input" step="1" min="1" max="240" data-setting="combo_chain_window" value="${this._num(s.combo_chain_window, 30)}"></label>
+                <label>${this._t("panel.settings_combo_bonus", { points_name: this._esc(this._pointsName()) })}<input type="number" class="tm-input" step="1" min="1" max="1000" data-setting="combo_chain_bonus" value="${this._num(s.combo_chain_bonus, 5)}"></label>
+                <label>${this._t("panel.settings_combo_daily_cap")}<input type="number" class="tm-input" step="1" min="1" max="20" data-setting="combo_chain_daily_cap" value="${this._num(s.combo_chain_daily_cap, 2)}"></label>
+              </div>
             </div>
             <div class="tm-setting-row">
               <div class="tm-setting-label">${this._t("panel.settings_celebration_notify_label")}<small>${this._t("panel.settings_celebration_notify_hint")}</small></div>
@@ -17294,6 +17938,8 @@ class TaskMatePanel extends HTMLElement {
             `}
           </div>
         </div>
+
+        ${this._renderOutgoingSection()}
 
         ${this._renderRecentlyDeletedSection()}
 
@@ -18210,6 +18856,7 @@ class TaskMatePanel extends HTMLElement {
     if (this._dialog.kind === "reward")       return this._renderRewardDialog();
     if (this._dialog.kind === "penalty")      return this._renderPenBonDialog("penalty");
     if (this._dialog.kind === "raffle")       return this._renderRaffleDialog();
+    if (this._dialog.kind === "boss")         return this._renderBossDialog();
     if (this._dialog.kind === "bonus")        return this._renderPenBonDialog("bonus");
     if (this._dialog.kind === "group")        return this._renderGroupDialog();
     if (this._dialog.kind === "quest")        return this._renderQuestDialog();
@@ -19034,6 +19681,7 @@ class TaskMatePanel extends HTMLElement {
           this._switch(this._t("panel.chore_approval_label"), "requires_approval", d.requires_approval),
           this._switch(this._t("panel.chore_require_photo_label"), "require_photo", d.require_photo,
             this._t("panel.chore_require_photo_hint")),
+          this._renderChoreAiCheck(d),
           this._choreImageField(d.reference_image_url || "", "reference_image_url"),
           this._renderChoreTraining(d),
           this._switch(this._t("panel.chore_open_ended_label"), "open_ended", d.open_ended,
@@ -19391,9 +20039,9 @@ class TaskMatePanel extends HTMLElement {
         // Jackpot first; toggling it re-renders so the Pool switch below can be
         // hidden — jackpots are always pool-mode (#552), so the separate Pool
         // toggle would be redundant and confusing.
-        (d.streak_freeze || Number(d.screen_minutes) > 0) ? "" : this._switch(this._t("panel.reward_is_jackpot_label"), "is_jackpot", d.is_jackpot,
+        (d.streak_freeze || Number(d.screen_minutes) > 0 || d.mystery_box) ? "" : this._switch(this._t("panel.reward_is_jackpot_label"), "is_jackpot", d.is_jackpot,
           this._t("panel.reward_is_jackpot_hint"), true),
-        (d.is_jackpot && !d.streak_freeze && !(Number(d.screen_minutes) > 0)) ? "" : this._switch(this._t("panel.reward_pool_label"), "pool_enabled", d.pool_enabled,
+        (d.is_jackpot && !d.streak_freeze && !(Number(d.screen_minutes) > 0) && !d.mystery_box) ? "" : this._switch(this._t("panel.reward_pool_label"), "pool_enabled", d.pool_enabled,
           this._t("panel.reward_pool_hint"), true),
         `<div class="tm-field-row">
           ${this._field(this._t("panel.reward_quantity_label"), "quantity_str", d.quantity_str, "text", this._t("panel.reward_quantity_hint"))}
@@ -19409,6 +20057,7 @@ class TaskMatePanel extends HTMLElement {
             { v: "monthly", l: this._t("panel.reward_restock_monthly") },
           ])}
         </div>`,
+        this._renderRewardMystery(d),
         this._renderRewardTimeLock(d),
         this._renderRewardUnlock(d),
         this._renderRewardScreenTime(d),
@@ -19502,6 +20151,47 @@ class TaskMatePanel extends HTMLElement {
         ${this._select(this._t("panel.reward_unlock_entity"), "unlock_entity", d.unlock_entity || "", options)}
         ${d.unlock_entity ? this._field(this._t("panel.reward_unlock_minutes"), "unlock_minutes",
           d.unlock_minutes ?? 30, "number", this._t("panel.reward_unlock_minutes_hint")) : ""}
+      </div>
+    </details>`;
+  }
+
+  /**
+   * Mystery box: one fixed cost (the reward's own), a prize drawn at random
+   * by Home Assistant. The parent lists 2 to 10 prizes with a chance each.
+   * Not offered on a streak freeze or screen-time reward, which TaskMate
+   * grants itself.
+   */
+  _renderRewardMystery(d) {
+    if (d.streak_freeze || Number(d.screen_minutes) > 0) return "";
+    const open = this._dialog._openAdvanced?.has("mystery") || !!d.mystery_box;
+    const prizes = d.mystery_prizes || [];
+    const nameL = this._esc(this._t("panel.reward_mystery_prize_name"));
+    const weightL = this._esc(this._t("panel.reward_mystery_prize_weight"));
+    const pointsL = this._esc(this._t("panel.reward_mystery_prize_points"));
+    const rows = prizes.map((p, i) => `
+      <div class="tm-myst-row">
+        <input class="tm-input" type="text" maxlength="40" data-field="mystery_prizes[${i}].name" value="${this._esc(p.name || "")}" aria-label="${nameL}">
+        <input class="tm-input" type="number" min="1" max="100" step="1" data-field="mystery_prizes[${i}].weight" value="${this._esc(p.weight ?? 10)}" aria-label="${weightL}">
+        <input class="tm-input" type="number" min="0" max="10000" step="1" data-field="mystery_prizes[${i}].points" value="${this._esc(p.points ?? 0)}" aria-label="${pointsL}">
+        <button type="button" class="tm-btn tm-btn-sm tm-btn-danger" data-act="mystery-del-prize" data-idx="${i}" aria-label="${this._esc(this._t("panel.tooltip_remove"))}">✕</button>
+      </div>`).join("");
+    return `<details class="tm-advanced" data-section="mystery"${open ? " open" : ""}>
+      <summary>📦 ${this._t("panel.reward_mystery_section")}</summary>
+      <div>
+        ${this._switch(this._t("panel.reward_mystery_label"), "mystery_box", d.mystery_box,
+          this._t("panel.reward_mystery_hint"), true)}
+        ${d.mystery_box ? `
+          ${prizes.length ? `<div class="tm-myst-rows">
+            <div class="tm-myst-row tm-myst-head" aria-hidden="true"><span>${nameL}</span><span>${weightL}</span><span>${pointsL}</span><span></span></div>
+            ${rows}
+          </div>` : ""}
+          <button type="button" class="tm-btn tm-btn-sm" data-act="mystery-add-prize" style="margin:8px 0;" ${prizes.length >= 10 ? "disabled" : ""}>＋ ${this._t("panel.reward_mystery_add_prize")}</button>
+          <span class="tm-field-hint" style="display:block;margin-bottom:8px">${this._t("panel.reward_mystery_prizes_hint")}</span>
+          ${this._switch(this._t("panel.reward_mystery_show_odds_label"), "mystery_show_odds", d.mystery_show_odds,
+            this._t("panel.reward_mystery_show_odds_hint"))}
+          ${this._switch(this._t("panel.reward_mystery_no_repeats_label"), "mystery_no_repeats", d.mystery_no_repeats,
+            this._t("panel.reward_mystery_no_repeats_hint"))}
+        ` : ""}
       </div>
     </details>`;
   }
@@ -21744,6 +22434,18 @@ class TaskMatePanel extends HTMLElement {
       .tm-quest-step-row { display: flex; align-items: center; gap: 8px; }
       .tm-quest-step-num { width: 22px; height: 22px; flex: 0 0 22px; display: inline-flex; align-items: center; justify-content: center; border-radius: 999px; background: var(--tm-accent-soft); color: var(--tm-accent-text); font-size: 12px; font-weight: 600; }
       .tm-quest-step-name { flex: 1; font-size: 13px; }
+      .tm-myst-rows { display: flex; flex-direction: column; gap: 6px; }
+      .tm-myst-row { display: grid; grid-template-columns: minmax(0, 1fr) 76px 86px auto; gap: 6px; align-items: center; }
+      .tm-myst-row .tm-input { min-width: 0; width: 100%; }
+      .tm-myst-head { font-size: 12px; font-weight: 600; color: var(--tm-text-muted); }
+      .tm-myst-head span { min-width: 0; overflow-wrap: anywhere; }
+      @media (max-width: 520px) {
+        /* A phone has no room for four columns: the name takes its own line. */
+        .tm-myst-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; }
+        .tm-myst-row > :first-child { grid-column: 1 / -1; }
+        .tm-myst-head > :first-child { display: none; }
+        .tm-myst-row:not(.tm-myst-head) { padding-bottom: 6px; }
+      }
       .tm-avatar-rows { display: flex; flex-direction: column; gap: 10px; }
       .tm-avatar-row { display: flex; align-items: center; gap: 8px; }
       .tm-avatar-row-fields { flex: 1; display: grid; grid-template-columns: 1fr 1.5fr 1.3fr 0.6fr; gap: 6px; align-items: center; }
@@ -22400,6 +23102,17 @@ class TaskMatePanel extends HTMLElement {
       .tm-praise-row .tm-input { width: 100%; box-sizing: border-box; }
       .tm-praise-btn.tm-praise-on { background: var(--tm-accent-soft, rgba(3,169,244,.15)); }
       .tm-sibling-note { color: #5b4bb7; }
+      .tm-ai-line { margin-top: 4px; overflow-wrap: anywhere; }
+      .tm-ai-chip { display: inline-block; padding: 1px 8px; border-radius: 999px; font-weight: 600; white-space: nowrap; }
+      .tm-ai-ok { background: rgba(46, 125, 50, 0.12); color: #2e7d32; }
+      .tm-ai-warn { background: rgba(239, 108, 0, 0.14); color: #b85500; }
+      .tm-ai-bad { background: rgba(198, 40, 40, 0.12); color: #c62828; }
+      .tm-ai-off { background: rgba(120, 120, 120, 0.16); color: var(--secondary-text-color, #666); }
+      .tm-ai-warning {
+        margin: 0; padding: 10px 12px; border-radius: 8px; line-height: 1.4;
+        background: rgba(239, 108, 0, 0.12); border-inline-start: 4px solid #ef6c00;
+      }
+      .tm-ai-reason { margin: 0; }
       .tm-child-note {
         font-size: .9em; margin-top: 4px; line-height: 1.35;
         border-inline-start: 3px solid var(--tm-accent, var(--primary-color, #03a9f4)); padding-inline-start: 8px;
@@ -22907,6 +23620,14 @@ class TaskMatePanel extends HTMLElement {
       .tm-econ-key::before { content: ""; display: inline-block; width: 14px; height: 3px; border-radius: 2px; margin-inline-end: 6px; vertical-align: middle; }
       .tm-econ-key-earned::before { background: #0b9bd6; }
       .tm-econ-key-spent::before { background: #f0a020; }
+      .tm-sim-controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px 24px; margin: 14px 0; }
+      .tm-sim-field { min-width: 0; }
+      .tm-sim-slider { display: flex; align-items: center; gap: 12px; }
+      .tm-sim-slider input[type=range] { flex: 1; min-width: 0; height: 28px; margin: 0; accent-color: var(--tm-accent, var(--primary-color)); }
+      .tm-sim-slider output { flex: none; min-width: 3.2em; text-align: end; font-weight: 600; }
+      .tm-sim-stats { grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); margin-bottom: 12px; }
+      .tm-sim-stats .tm-pts-ic { margin-inline-start: 4px; }
+      .tm-sim-table td .tm-pill { margin-inline-start: 4px; }
 
       /* Templates */
       .tm-section-divider {
@@ -23435,6 +24156,8 @@ class TaskMatePanel extends HTMLElement {
         .tm-lib-edit { min-height: 36px; }
         .tm-dialog-body .tm-field-row { grid-template-columns: 1fr; }
         .tm-setting-row { grid-template-columns: 1fr; gap: 6px; padding: 12px 16px; }
+        .tm-outgoing .tm-chip-row { padding: 0 16px 12px; }
+        .tm-outgoing-example { margin: 0 16px 12px; }
         .tm-section-head, .tm-setting-row { padding-inline-start: 16px; padding-inline-end: 16px; }
         .tm-timeline-row { grid-template-columns: 1fr auto; }
         .tm-timeline-time, .tm-timeline-icon { display: none; }
@@ -23482,6 +24205,8 @@ class TaskMatePanel extends HTMLElement {
       .tm-topbar .tm-crumbs strong { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
       .tm-notif-parent-name { flex: 1; min-width: 60px; background: transparent; border: none; color: inherit; font-size: 14px; font-weight: 500; }
       .tm-ics-url { width: 100%; font-family: monospace; font-size: 12px; padding: 6px; margin-bottom: 8px; }
+      .tm-outgoing .tm-chip-row { padding: 0 20px 14px; }
+      .tm-outgoing-example { margin: 0 20px 14px; padding: 8px 10px; border-radius: 8px; background: var(--secondary-background-color); font-family: monospace; font-size: 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
       .tm-search-btn {
         flex: 1 1 auto; max-width: 420px; margin: 0 auto;
         display: flex; align-items: center; gap: 8px;
@@ -23659,6 +24384,10 @@ class TaskMatePanel extends HTMLElement {
       .tm-petshop-cat .tm-toolbar { flex-wrap: wrap; gap: 8px; }
       .tm-petshop-tools { display: flex; gap: 8px; flex-wrap: wrap; }
       .tm-petshop-emoji { font-size: 1.25rem; }
+      .tm-boss { margin-bottom: 20px; }
+      .tm-boss-emoji { font-size: 1.6rem; line-height: 1; }
+      .tm-boss-hp { height: 12px; margin: 12px 0 6px; border-radius: 6px; overflow: hidden; background: var(--tm-chip-bg, rgba(127,127,127,.18)); }
+      .tm-boss-hp i { display: block; height: 100%; background: var(--error-color, #c0392b); }
       .tm-givejar .tm-petshop-acts { align-items: center; flex-wrap: wrap; gap: 6px; }
       .tm-givejar-log { margin: 6px 0 4px; padding-inline-start: 18px; display: flex; flex-direction: column; gap: 4px; font-size: .9rem; }
       .tm-givejar-log ha-icon { --mdc-icon-size: 18px; }

@@ -2298,6 +2298,50 @@
           "description": "Seçmeli setin kimliği"
         }
       }
+    },
+    "request_loan": {
+      "name": "Puan borcu iste",
+      "description": "Çocuk, bir ödülün harcayabildiğinden fazla tutan kısmını ödünç ister. Bir ebeveyn onaylar veya reddeder. Ayarlar'da puan borçlarının açık olması gerekir.",
+      "fields": {
+        "child_id": {
+          "name": "Çocuk kimliği",
+          "description": "İsteyen çocuk"
+        },
+        "reward_id": {
+          "name": "Ödül kimliği",
+          "description": "Çocuğun henüz alamadığı ödül"
+        }
+      }
+    },
+    "approve_loan": {
+      "name": "Puan borcunu onayla",
+      "description": "Çocuğun borç isteğini kabul et. Puanlar bakiyesine eklenir ve her görevin puanlarının bir kısmı borcu öder.",
+      "fields": {
+        "child_id": {
+          "name": "Çocuk kimliği",
+          "description": "İsteyen çocuk"
+        }
+      }
+    },
+    "decline_loan": {
+      "name": "Puan borcunu reddet",
+      "description": "Çocuğun borç isteğini reddet. Hiçbir şey değişmez.",
+      "fields": {
+        "child_id": {
+          "name": "Çocuk kimliği",
+          "description": "İsteyen çocuk"
+        }
+      }
+    },
+    "forgive_loan": {
+      "name": "Puan borcunu sil",
+      "description": "Çocuğun borcundan kalan kısmı sil. Bakiyesi değişmez.",
+      "fields": {
+        "child_id": {
+          "name": "Çocuk kimliği",
+          "description": "Borcu olan çocuk"
+        }
+      }
     }
   },
   "entity": {
@@ -2530,6 +2574,24 @@
     },
     "export_range_invalid": {
       "message": "Başlangıç tarihi bitiş tarihinden sonra."
+    },
+    "outgoing_url_invalid": {
+      "message": "Webhook adresi http:// veya https:// ile başlamalı ve bir sunucu adı içermelidir."
+    },
+    "outgoing_url_credentials": {
+      "message": "Webhook adresine kullanıcı adı veya parola yazmayın. Bunun yerine imza anahtarını kullanın."
+    },
+    "outgoing_url_required": {
+      "message": "Webhook'u açmadan önce bir webhook adresi girin."
+    },
+    "outgoing_prefix_invalid": {
+      "message": "Konu önekinde yalnızca harf, rakam, - ve _ kullanılabilir; düzeyler / ile ayrılır."
+    },
+    "outgoing_mqtt_not_set_up": {
+      "message": "Home Assistant'ın MQTT entegrasyonu kurulu değil, bu yüzden MQTT açılamaz."
+    },
+    "outgoing_nothing_enabled": {
+      "message": "Test göndermeden önce MQTT'yi veya webhook'u açıp kaydedin."
     },
     "chore_not_found": {
       "message": "Görev bulunamadı: {chore_id}"
@@ -2902,6 +2964,15 @@
     },
     "reward_gift_not_giftable": {
       "message": "“{name}” başkası için alınamaz"
+    },
+    "mystery_box_empty": {
+      "message": "“{name}” için henüz kazanılacak ödül yok. Bir ebeveynden eklemesini iste."
+    },
+    "mystery_box_prizes_count": {
+      "message": "Sürpriz kutuda {min} ile {max} arasında ödül olmalı."
+    },
+    "mystery_box_prize_invalid": {
+      "message": "Her ödülün bir adı, 1 ile {max} arasında şansı ve 0 ile {max_points} arasında geri puanı olmalı."
     },
     "reward_rating_stars": {
       "message": "1 ile 3 yıldız seç"
@@ -3958,6 +4029,57 @@
     },
     "choice_set_not_found": {
       "message": "{set_id} seçmeli seti bulunamadı"
+    },
+    "loans_off": {
+      "message": "Puan borçları kapalı"
+    },
+    "loan_children_only": {
+      "message": "Yalnızca çocuklar puan ödünç alabilir"
+    },
+    "loan_already_asked": {
+      "message": "{child} zaten bir borç istedi"
+    },
+    "loan_already_open": {
+      "message": "{child} adlı çocuğun hâlâ {owed} borcu var"
+    },
+    "loan_reward_not_borrowable": {
+      "message": "{name} bir kumbaradan ödenir, bu yüzden onun için puan ödünç alınamaz"
+    },
+    "loan_not_short": {
+      "message": "{name} için zaten yeterli puan var"
+    },
+    "loan_over_max": {
+      "message": "{short} puan daha gerekiyor, en fazla {max} ödünç alınabilir"
+    },
+    "loan_none_waiting": {
+      "message": "{child} için bekleyen bir borç isteği yok"
+    },
+    "loan_none_open": {
+      "message": "{child} için silinecek bir borç yok"
+    },
+    "gift_loan_open": {
+      "message": "{child} önce borcunu ödemeli"
+    },
+    "boss_already_running": {
+      "message": "{name} ile savaş hâlâ sürüyor. Yeni bir boss başlatmadan önce savaşı iptal edin ya da bitmesini bekleyin."
+    },
+    "boss_not_found": {
+      "message": "Değiştirilecek bir boss yok. Sayfayı yenileyin."
+    },
+    "boss_finished": {
+      "message": "Bu boss zaten bitti. Yeni bir tane başlatın."
+    },
+    "boss_name_required": {
+      "message": "Boss'a bir ad verin."
+    },
+    "boss_health_range": {
+      "message": "Boss'un canı 1 ile {max} arasında olmalı."
+    },
+    "boss_dates_invalid": {
+      "message": "Boss'un son günü ilk gününden önce olamaz ve ikisi de geçmişte olamaz."
+    },
+    "boss_too_long": {
+      "message": "Bir boss'la en fazla {days} gün savaşılabilir."
     }
   },
   "issues": {
