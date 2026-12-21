@@ -41,7 +41,6 @@
 4. **Kids claim rewards** — points are only deducted once a parent approves the claim
 
 Everything is managed from the **TaskMate panel** in the Home Assistant sidebar, and surfaced on your dashboards through 37 Lovelace cards.
-Everything is managed from the **TaskMate panel** in the Home Assistant sidebar, and surfaced on your dashboards through 37 Lovelace cards.
 
 All data stays inside your Home Assistant instance. Nothing is sent to any external service.
 
@@ -97,8 +96,7 @@ Lovelace resources register automatically on startup. Edit your dashboard → **
 
 | For kids | For parents |
 |----------|-------------|
-| Child · Sticker Chart · Pet · Raffle · Rewards · Reward Progress · Points Display · Routine · Kiosk · Streak · Personal Bests · Trophy Cabinet · Skills · Heatmap · Badges · Bounty Board · Wishlist · Recap · Chore Auction | Approvals · Parent Dashboard · Overview · Chore Board · Activity · Points · Reorder · Penalties · Bonuses · Weekly · Graph · Leaderboard · Calendar · Family Goal · Photo Gallery |
-| Child · Sticker Chart · Pet · Raffle · Give Jar · Rewards · Reward Progress · Points Display · Routine · Kiosk · Streak · Personal Bests · Trophy Cabinet · Heatmap · Badges · Bounty Board · Wishlist · Recap · Chore Auction | Approvals · Parent Dashboard · Overview · Chore Board · Activity · Points · Reorder · Penalties · Bonuses · Weekly · Graph · Leaderboard · Calendar · Family Goal · Photo Gallery |
+| Child · Sticker Chart · Pet · Raffle · Give Jar · Rewards · Reward Progress · Points Display · Routine · Kiosk · Streak · Personal Bests · Trophy Cabinet · Skills · Heatmap · Badges · Bounty Board · Wishlist · Recap · Chore Auction · Duel · Boss | Approvals · Parent Dashboard · Overview · Chore Board · Activity · Points · Reorder · Penalties · Bonuses · Weekly · Graph · Leaderboard · Calendar · Family Goal · Photo Gallery |
 
 Every card takes a `header_color` and a `card_design` option. See [Dashboard Cards](https://tempus2016.github.io/taskmate/Dashboard-Cards/) for each card's full configuration.
 
@@ -117,7 +115,6 @@ Every card takes a `header_color` and a `card_design` option. See [Dashboard Car
 | [Getting Started](https://tempus2016.github.io/taskmate/Getting-Started/) | First-time setup walkthrough |
 | [Admin Panel](https://tempus2016.github.io/taskmate/Admin-Panel/) | The management hub in the HA sidebar |
 | [Settings](https://tempus2016.github.io/taskmate/Settings/) | Every configurable setting in one place |
-| [Dashboard Cards](https://tempus2016.github.io/taskmate/Dashboard-Cards/) | All 37 Lovelace cards and their options |
 | [Dashboard Cards](https://tempus2016.github.io/taskmate/Dashboard-Cards/) | All 37 Lovelace cards and their options |
 | [Services](https://tempus2016.github.io/taskmate/Services/) | Every callable service, with examples |
 | [Sensor Reference](https://tempus2016.github.io/taskmate/Sensor-Reference/) | All entities and their attributes |
@@ -144,5 +141,4 @@ Bug reports and feature requests are welcome in [Issues](https://github.com/temp
 
 MIT — see [LICENSE](LICENSE).
 
-> Originally created by [vinnybad/choremander](https://github.com/vinnybad/choremander). This fork adds 37 Lovelace cards, an admin panel, a bonus points system, streak tracking, reward approval flow, a penalty system, and much more.
 > Originally created by [vinnybad/choremander](https://github.com/vinnybad/choremander). This fork adds 37 Lovelace cards, an admin panel, a bonus points system, streak tracking, reward approval flow, a penalty system, and much more.

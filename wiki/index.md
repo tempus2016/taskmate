@@ -30,12 +30,14 @@ Welcome to the TaskMate documentation. TaskMate is a Home Assistant integration 
 | [Mandatory Chores](Mandatory-Chores.md) | Must-do chores with parent-reviewed late penalties |
 | [Choice Sets](Choice-Sets.md) | "Do at least N of these chores": the child picks which |
 | [Difficulty Tiers](Difficulty-Tiers.md) | Easy / medium / hard tiers with a points multiplier |
+| [Training Mode](Training-Mode.md) | A child's first few goes at a new chore are for learning, with the steps shown and no penalty |
 | [Timed Tasks](Timed-Tasks.md) | Duration-based chores with start/pause/stop timers |
 | [Weekly Targets](Weekly-Targets.md) | "Three times this week, any day" quotas on a chore, with an optional bonus for hitting them |
 | [Task Groups](Task-Groups.md) | Coordinate rotation chores with sticky or spread policies |
 | [Multipart Chores](Multipart-Chores.md) | Required steps inside one chore; points only once every step is done |
 | [Bonus Subtasks](Bonus-Subtasks.md) | Optional extra-credit tasks within a chore |
 | [Photo Proof](Photo-Proof.md) | Require a photo as evidence before approval |
+| [AI Photo Check](AI-Photo-Check.md) | Home Assistant's own AI looks at a photo first and says whether the job looks done; you still decide |
 | [Open-Ended Chores](Open-Ended-Chores.md) | A placeholder the child describes themselves, priced by you at approval |
 | [Chore Swaps](Chore-Swaps.md) | Siblings swap a chore with parent approval |
 | [Chore Dependencies](Chore-Dependencies.md) | Lock a chore until its prerequisite chores are approved that day |
@@ -80,12 +82,16 @@ Welcome to the TaskMate documentation. TaskMate is a Home Assistant integration 
 | [Managing Rewards](Managing-Rewards.md) | Parent/admin reward workflow |
 | [Pool Mode (Savings Jars)](Pool-Mode-(Savings-Jars).md) | Dedicated savings pools for long-term reward goals |
 | [Bonus Points](Bonus-Points.md) | Weekend multiplier, streaks, perfect week |
+| [Early-Bird Bonus](Early-Bird-Bonus.md) | Extra points for finishing a chore before a set time of day |
+| [Combo Chain](Combo-Chain.md) | A bonus for several chores done close together, with a counter that shows the chain building |
+| [Green Bonus](Green-Bonus.md) | Extra points for a chore done while electricity is cheap or your solar has power to spare |
 | [Bonuses](Bonuses.md) | Reusable point awards for positive behaviour |
 | [Penalties](Penalties.md) | Named point deductions for unwanted behaviour |
 | [Penalty Warnings](Penalty-Warnings.md) | A warning the first time, the points the next |
 | [Make-It-Right Penalties](Make-It-Right-Penalties.md) | Let a child earn a penalty back by doing a chore that puts things right |
 | [Points Economy](Points-Economy.md) | Savings interest, points decay, surprise bonus, negative-balance policy, and undo |
 | [Gifting Points](Gifting-Points.md) | Parent-controlled child-to-child point transfers |
+| [Points Loans](Points-Loans.md) | A child borrows the points they are short for a reward and pays it back from chores |
 | [Allowance](Allowance.md) | Convert points into a real-money allowance with a payout ledger |
 | [Family Goals](Family-Goals.md) | A shared co-op target the whole family works toward together |
 | [Boss Week](Boss-Week.md) | The family fights one boss before a deadline; approved chores take its health |
@@ -129,19 +135,22 @@ Welcome to the TaskMate documentation. TaskMate is a Home Assistant integration 
 | [Presence-Aware Reminders](Presence-Aware-Reminders.md) | Hold reminders while a child is out, then send one on arrival |
 | [Reminder Escalation](Reminder-Escalation.md) | Nudge → reminder → parent alert for an unfinished mandatory chore |
 | [Weekly Digest](Weekly-Digest.md) | A weekly summary sent to parents, plus a monthly report |
+| [Around the House](Around-the-House.md) | Flash the lights and have a speaker say well done when a chore is approved or a reward won |
+| [Outgoing Events](Outgoing-Events.md) | Send chore, reward and points events to other systems over MQTT or a webhook |
 | [Admin Audit Log](Admin-Audit-Log.md) | Who changed what, and when |
 | [Multi-Parent Approval Routing](Multi-Parent-Approval-Routing.md) | Route approvals to whoever is home, or round-robin |
 | [Insights](Insights.md) | Fairness, friction, week-ahead, health, quality, mood and calendar reports |
 | [Mood Check-In](Mood-Check-In.md) | Children say how their day went; parents see the trend |
 | [Parent Access](Parent-Access.md) | Give a second parent day-to-day control without HA admin rights |
 | [Backup & Restore](Backup-and-Restore.md) | Export and import your TaskMate configuration |
+| [CSV Export](CSV-Export.md) | Download points history, completions, payouts or the money ledger as a spreadsheet |
+| [CSV Import](CSV-Import.md) | Bring chores or rewards in from a spreadsheet or another chore app |
 | [Repairs & Diagnostics](Repairs-and-Diagnostics.md) | Problems raised in Settings → Repairs, and a diagnostics file for bug reports |
 
 ## Reference
 
 | Topic | Description |
 |-------|-------------|
-| [Dashboard Cards](Dashboard-Cards.md) | All 37 Lovelace cards |
 | [Dashboard Cards](Dashboard-Cards.md) | All 37 Lovelace cards |
 | [Routine Mode](Routine-Mode.md) | Guided one-task-at-a-time flow for morning and bedtime |
 | [Kiosk Mode](Kiosk-Mode.md) | A full-screen card for a shared wall tablet, with optional PINs and bounties |
@@ -229,6 +238,6 @@ All data is stored locally in Home Assistant. Nothing is sent to external servic
 ---
 
 ## Version
-Current: **7.0.0**  
+Current: **8.0.0**  
 Requires: Home Assistant 2024.7+  
 License: MIT
