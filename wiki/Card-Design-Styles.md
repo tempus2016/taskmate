@@ -97,5 +97,5 @@ It applies to every card, including [Routine Mode](Routine-Mode.md) and [Pre-Rea
 
 ## Related
 
-- [Dashboard Cards](Dashboard-Cards.md) — all 21 cards and their config options
+- [Dashboard Cards](Dashboard-Cards.md) — all 37 cards and their config options
 - [Settings](Settings.md) — the global **Default card design** selector

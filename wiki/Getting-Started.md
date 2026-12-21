@@ -103,7 +103,7 @@ approval flow.
 
 1. Edit your Lovelace dashboard
 2. Click **+ Add Card**
-3. Search for "taskmate" — you'll see all 21 cards listed
+3. Search for "taskmate" — you'll see all 37 cards listed
 4. Add the **Child Card** for your child's view — configure it with:
    - Entity: `sensor.taskmate_overview`
    - Child: select the child
