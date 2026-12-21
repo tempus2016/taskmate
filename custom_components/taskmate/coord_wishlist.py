@@ -11,8 +11,12 @@ Accounting mirrors the savings jars in coord_rewards.py: points a child moves
 in leave ``Child.points`` immediately (so they can't be spent twice) and are
 held on the wish as ``saved``. Pledged points are a gift attached to the wish
 and never touch any balance, so the only thing they can ever turn into is the
-wish itself. Every movement writes a PointsTransaction — zero-point rows for
-the pledges and the redemption — so the activity log explains each change.
+wish itself. A parent match ("reach 80% and we add 100") is the same kind of
+gift: paid into the wish once, when saved + pledged first reach its mark, and
+from then on it only ever counts towards the wish — a child cannot take it
+back out, and a declined or deleted wish voids it. The target never changes.
+Every movement writes a PointsTransaction — zero-point rows for
+the pledges, the match and the redemption — so the activity log explains each change.
 Those rows are on the undo deny-list: the matching operation here (take
 points back, remove a pledge) is the undo, and reversing a row on its own
 would desync the wish from the balance.
@@ -251,11 +255,13 @@ class WishlistMixin:
         child.points -= moved
         self.storage.update_child(child)
         wish.saved += moved
-        self.storage.upsert_wish(wish)
         self._wish_log(child.id, -moved, f"Wish savings: {wish.name}", key="wish_savings", params={"name": wish.name})
+        matched = self._pay_wish_match(wish)
+        self.storage.upsert_wish(wish)
         await self.storage.async_save()
         await self.async_refresh()
         self._fire_wish_event("taskmate_wish_saved", wish, child, points=moved)
+        self._fire_wish_matched(wish, child, matched)
         return moved
 
     async def async_take_points_from_wish(self, wish_id: str, child_id: str, points: int) -> int:
@@ -343,6 +349,72 @@ class WishlistMixin:
         self._fire_wish_event("taskmate_wish_approved", wish, self.get_child(wish.child_id))
         return wish
 
+    async def async_set_wish_match(self, wish_id: str, match_pct: int, match_points: int) -> Wish:
+        """Promise a parent match on a wish: "reach X% and we add Y points".
+
+        One step, a fixed number of points, paid once. Two zeros take the
+        promise away again. It has to be made before the wish gets to the
+        mark — a match is earned by saving up to it — and once it has been
+        paid it is part of the wish and can't be changed. A wish's target is
+        fixed once it is approved, so the mark never moves under the child.
+        """
+        wish = self._require_wish(wish_id)
+        if wish.status != "active":
+            raise TaskMateError("wish_match_not_open", name=wish.name)
+        if wish.match_paid > 0:
+            raise TaskMateError("wish_match_already_paid", name=wish.name, points=wish.match_paid)
+        pct = int(match_pct or 0)
+        points = int(match_points or 0)
+        self.validate_match(wish.name, wish.target, pct, points)
+        wish.match_pct = pct
+        wish.match_points = points
+        if wish.has_match and wish.held >= wish.match_mark:
+            raise TaskMateError("wish_match_mark_passed", name=wish.name, mark=wish.match_mark, saved=wish.held)
+        self.storage.upsert_wish(wish)
+        await self.storage.async_save()
+        await self.async_refresh()
+        return wish
+
+    def _pay_wish_match(self, wish: Wish) -> int:
+        """Pay the promised match if the wish has just reached its mark.
+
+        Called after points go in (the child's own, or a pledge). Returns what
+        was paid, 0 for nothing. ``match_paid`` staying set is what makes it
+        once only: taking savings back out afterwards neither returns it to
+        the parents nor lets it be earned again by saving the same points
+        twice. The caller stores the wish.
+        """
+        if not wish.match_pending or wish.held < wish.match_mark:
+            return 0
+        paid = min(wish.match_points, max(0, wish.target - wish.held))
+        if paid <= 0:
+            return 0
+        wish.match_paid = paid
+        self._wish_log(
+            wish.child_id,
+            0,
+            f"Wish match (+{paid}): {wish.name}",
+            key="wish_match",
+            params={"points": paid, "name": wish.name},
+        )
+        return paid
+
+    def _fire_wish_matched(self, wish: Wish, child, paid: int) -> None:
+        if not paid:
+            return
+        self.hass.bus.async_fire(
+            "taskmate_savings_match_paid",
+            {
+                "kind": "wish",
+                "child_id": wish.child_id,
+                "child_name": getattr(child, "name", ""),
+                "wish_id": wish.id,
+                "name": wish.name,
+                "points": paid,
+                "timestamp": dt_util.now().isoformat(),
+            },
+        )
+
     async def async_decline_wish(self, wish_id: str, reason: str = "") -> None:
         """Say no, with an optional reason the child sees on their card.
 
@@ -394,7 +466,6 @@ class WishlistMixin:
             created_at=dt_util.now(),
         )
         wish.pledges.append(pledge)
-        self.storage.upsert_wish(wish)
         self._wish_log(
             wish.child_id,
             0,
@@ -402,11 +473,16 @@ class WishlistMixin:
             key="wish_pledge",
             params={"who": who, "points": pledge.points, "name": wish.name},
         )
+        # A pledge moves the bar like the child's own savings, so it can be
+        # what takes the wish to its mark.
+        matched = self._pay_wish_match(wish)
+        self.storage.upsert_wish(wish)
         await self.storage.async_save()
         await self.async_refresh()
 
         child = self.get_child(wish.child_id)
         self._fire_wish_event("taskmate_wish_pledged", wish, child, points=pledge.points, pledger=who)
+        self._fire_wish_matched(wish, child, matched)
         if child and getattr(self, "notifications", None):
             await self.notifications.fire(
                 "wish_pledged",
@@ -545,7 +621,8 @@ class WishlistMixin:
         """Unwind a wish's money before it is declined or deleted.
 
         The child's savings go back to their balance; each pledge is voided
-        (it goes back to whoever pledged it — it was never the child's). Any
+        (it goes back to whoever pledged it — it was never the child's), and
+        so is a parent match that was paid in. Any
         pending redemption claim is withdrawn; its id is returned so the
         caller can dismiss the parent's approval push once saved.
         """
@@ -575,6 +652,18 @@ class WishlistMixin:
                     params={"who": pledge.name, "points": pledge.points, "name": wish.name},
                 )
         wish.pledges = []
+        # The match was the parents' gift to this wish and goes with it. It is
+        # never added to the refund above.
+        if wish.match_paid > 0:
+            if child is not None:
+                self._wish_log(
+                    child.id,
+                    0,
+                    f"Wish match voided ({wish.match_paid}): {wish.name}",
+                    key="wish_match_voided",
+                    params={"points": wish.match_paid, "name": wish.name},
+                )
+            wish.match_paid = 0
         return cancelled
 
     def _decay_wish_savings(self, child_id: str, pct: float) -> int:
@@ -652,6 +741,8 @@ class WishlistMixin:
             row["pledged"] = wish.pledged
             row["remaining"] = wish.remaining
             row["funded"] = wish.funded
+            if wish.has_match:
+                row["match_at"] = wish.match_mark
             if wish.image_url:
                 row["image_url"] = images.sign_image_url(self.hass, wish.image_url)
             out.append(row)
@@ -686,6 +777,12 @@ class WishlistMixin:
                     {"name": n, "points": pts}
                     for n, pts in sorted(totals.items(), key=lambda kv: kv[1], reverse=True)[:_SENSOR_PLEDGERS]
                 ]
+            # Parent match: the promise while it is open, then what was paid.
+            # Nothing at all on a wish without one.
+            if wish.match_paid:
+                row["matched"] = wish.match_paid
+            elif wish.has_match and wish.status in OPEN_STATUSES:
+                row["match"] = {"at": wish.match_mark, "points": wish.match_points}
             if wish.link:
                 row["link"] = wish.link
             if wish.image_url:

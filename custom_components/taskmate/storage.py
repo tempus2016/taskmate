@@ -1663,6 +1663,72 @@ class TaskMateStorage:
         if not kids:
             store.pop(chore_id, None)
 
+    # ── Training mode ───────────────────────────────────────────────────
+    # {chore_id: {child_id: {"done": n, "tries": ["YYYY-MM-DD", ...]}}}.
+    # ``done`` is how many of the child's goes at the chore a parent has
+    # approved while training was on; ``tries`` are the days the child had a
+    # go while still learning (those days never count as missed). Only
+    # chores with training switched on ever get an entry, and the key is
+    # absent altogether on an install that never used it.
+    def get_training(self, chore_id: str, child_id: str) -> dict:
+        entry = (self._data.get("chore_training", {}).get(chore_id) or {}).get(child_id)
+        if not isinstance(entry, dict):
+            return {"done": 0, "tries": []}
+        try:
+            done = max(0, int(entry.get("done", 0) or 0))
+        except (TypeError, ValueError):
+            done = 0
+        tries = entry.get("tries")
+        return {
+            "done": done,
+            "tries": [d for d in tries if isinstance(d, str) and d] if isinstance(tries, list) else [],
+        }
+
+    def set_training(self, chore_id: str, child_id: str, done: int, tries: list[str]) -> None:
+        store = self._data.setdefault("chore_training", {})
+        kids = store.setdefault(chore_id, {})
+        entry: dict = {}
+        if done > 0:
+            entry["done"] = int(done)
+        if tries:
+            entry["tries"] = list(tries)
+        if entry:
+            kids[child_id] = entry
+        else:
+            kids.pop(child_id, None)
+        if not kids:
+            store.pop(chore_id, None)
+        if not store:
+            self._data.pop("chore_training", None)
+
+    def get_training_children(self, chore_id: str) -> list[str]:
+        kids = self._data.get("chore_training", {}).get(chore_id)
+        return list(kids) if isinstance(kids, dict) else []
+
+    def get_training_chores(self) -> list[str]:
+        store = self._data.get("chore_training", {})
+        return list(store) if isinstance(store, dict) else []
+
+    def remove_training_for_chore(self, chore_id: str) -> None:
+        store = self._data.get("chore_training")
+        if isinstance(store, dict):
+            store.pop(chore_id, None)
+            if not store:
+                self._data.pop("chore_training", None)
+
+    def remove_training_for_child(self, child_id: str) -> None:
+        store = self._data.get("chore_training")
+        if not isinstance(store, dict):
+            return
+        for chore_id in list(store):
+            kids = store[chore_id]
+            if isinstance(kids, dict):
+                kids.pop(child_id, None)
+            if not kids:
+                store.pop(chore_id, None)
+        if not store:
+            self._data.pop("chore_training", None)
+
     def remove_step_progress_for_chore(self, chore_id: str) -> None:
         self._data.get("chore_steps", {}).pop(chore_id, None)
 

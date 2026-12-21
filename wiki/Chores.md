@@ -32,6 +32,8 @@ You can add chores one at a time or in bulk (multiple chores with the same setti
 | **Due Time** | none | Optional `HH:MM` deadline for the early-bonus / late-penalty incentive — see [Early Bonus & Late Penalty](#early-bonus--late-penalty). |
 | **Early Bonus** | `0` | Extra points added when completed at/before the due time |
 | **Late Penalty** | `0` | Points subtracted when completed after the due time |
+| **Early-bird bonus: done before** | none | Optional `HH:MM` time (`early_bird_time`). Marked done before it, the chore earns the early-bird bonus. See [Early-Bird Bonus](Early-Bird-Bonus.md). |
+| **Early-bird bonus points** | `0` | The fixed bonus (`early_bird_points`), paid on approval as its own line and shown to the child as a tag until the time passes |
 | **Daily Limit** | `1` | How many times per day this chore can be completed |
 | **Weekly Target** | `0` | How many times a *week* this must be done, on any of its days. `0` = off — see [Weekly Targets](Weekly-Targets.md) |
 | **Weekly Target Bonus** | `0` | *(v6.2.0)* Extra points paid once a week when the weekly target is reached. `0` = no bonus — see [Weekly Target Bonus](Weekly-Targets.md#weekly-target-bonus) |
@@ -47,11 +49,13 @@ You can add chores one at a time or in bulk (multiple chores with the same setti
 | **Daily Cap (minutes)** | `0` | Max daily duration for timed chores. `0` = unlimited |
 | **Minutes (estimate)** | `0` | *(v7.0.0)* Roughly how long it takes, 0–600. Cards add these up into "About 25 min left". `0` = not set — see [Estimated Minutes](Estimated-Minutes.md) |
 | **Reference photo** | none | *(v7.0.0)* A picture of the job done well, shown next to the child's photo when you approve — see [Reference Photos](Reference-Photos.md) |
+| **Training mode** | off | The first few goes (1–10, starting at 3) are for learning: a grown-up always checks it and a "not quite" costs nothing — see [Training Mode](Training-Mode.md) |
 | **Count in (unit)** | empty | *(v7.0.0)* Makes it a quantity chore ("pages", "laps"): the child says how many and **Points** become points per unit — see [Quantity Chores](Quantity-Chores.md) |
 | **Most per go** | `0` | *(v7.0.0)* Caps how many units one completion counts. `0` = no cap, and a parent approves each one |
 | **Steps** | none | Required steps the child ticks off one by one; the points come only once every step is done — see [Multipart Chores](Multipart-Chores.md) |
 | **Bonus Subtasks** | none | Optional extra-credit tasks within this chore — see [Bonus Subtasks](Bonus-Subtasks.md) |
 | **Weather conditions** | none | Hide the chore in unsuitable weather — see [Weather-Aware Chores](Weather-Aware-Chores.md) |
+| **School terms** | Always | Show the chore always, in term time only or in the school holidays only — see [School Terms](School-Terms.md) |
 | **Scheduled changes** | none | Queue a field change for a future date — see [Scheduled Config Changes](Scheduled-Config-Changes.md) |
 | **Visibility entity / operator / value** | none | Gate the chore on a Home Assistant entity — see [Dynamic Chore Visibility](Dynamic-Chore-Visibility.md) |
 
@@ -241,6 +245,8 @@ A chore can reward promptness with a time-of-day incentive. Set an optional **Du
 - Timed chores earn by rate window, so the incentive applies the same way to their computed award.
 
 **Example:** A "Make bed" chore worth 10 points with a due time of `08:00`, early bonus `5`, late penalty `3` — awards 15 if done by 08:00, or 7 if done later.
+
+The child is not shown this incentive, and it is folded into the chore's points. For a bonus the child can see coming, paid as its own line, use the [Early-Bird Bonus](Early-Bird-Bonus.md) instead.
 
 ---
 
@@ -454,4 +460,5 @@ To find a chore's ID: Developer Tools → States → `sensor.taskmate_overview` 
 - [QR Chore Sheet](QR-Chore-Sheet.md) — print a QR code for each chore to stick where it happens
 - [Insights](Insights.md) — the friction report, for chores that never get done
 - [Estimated Minutes](Estimated-Minutes.md), [Reference Photos](Reference-Photos.md), [Quantity Chores](Quantity-Chores.md), [Auto-Approve](Auto-Approve.md), [Sick Days](Sick-Days.md) — v7.0.0 chore features
+- [Training Mode](Training-Mode.md) — the first few goes at a new chore are for learning
 - [Services](Services.md) — the full service reference

@@ -1459,6 +1459,36 @@
         }
       }
     },
+    "record_money_entry": {
+      "name": "돈 기록 추가",
+      "description": "실제 돈 장부: 아이에게 건넨 돈을 기록하거나, 줘야 할 돈을 늘리거나 줄여요. 돈만 다루며 포인트는 바뀌지 않아요. 관리자 전용이며 장부가 켜져 있어야 해요.",
+      "fields": {
+        "child_id": {
+          "name": "아이 ID",
+          "description": "돈을 받을 아이의 ID"
+        },
+        "type": {
+          "name": "종류",
+          "description": "paid(돈을 건넴), add(줄 돈 늘리기), subtract(줄 돈 줄이기)."
+        },
+        "amount": {
+          "name": "금액",
+          "description": "사용하는 통화 기준 금액. 소수점 둘째 자리까지, 항상 0보다 커야 해요."
+        },
+        "method": {
+          "name": "방법",
+          "description": "건넨 방법: cash, bank, other. paid 에서만 사용해요."
+        },
+        "note": {
+          "name": "메모",
+          "description": "기록과 함께 남길 짧은 메모."
+        },
+        "date": {
+          "name": "날짜",
+          "description": "실제로 일어난 날. 비워 두면 오늘이에요."
+        }
+      }
+    },
     "add_wish": {
       "name": "소원 추가",
       "description": "아이가 모으고 싶은 것을 추가해요. 부모 승인을 기다려요.",
@@ -1610,6 +1640,24 @@
         "pledge_id": {
           "name": "기부 ID",
           "description": "삭제할 기부의 ID"
+        }
+      }
+    },
+    "set_wish_match": {
+      "name": "소원에 보탬 정하기",
+      "description": "소원에 한 번만 주는 보탬을 약속해요. 처음으로 기준에 닿으면 포인트가 소원에 더해져요. 목표는 바뀌지 않아요.",
+      "fields": {
+        "wish_id": {
+          "name": "소원 ID",
+          "description": "소원의 ID"
+        },
+        "match_percent": {
+          "name": "기준 (%)",
+          "description": "소원이 닿아야 하는 목표의 비율, 1~99. 0과 0포인트를 넣으면 보탬이 없어져요."
+        },
+        "match_points": {
+          "name": "더할 포인트",
+          "description": "소원이 기준에 닿았을 때 부모님이 소원에 더하는 포인트"
         }
       }
     },
@@ -1871,7 +1919,7 @@
       "fields": {
         "kind": {
           "name": "내보낼 내용",
-          "description": "내보낼 파일: transactions(포인트 내역), completions(집안일 완료 기록), payouts(용돈 지급 내역)."
+          "description": "내보낼 파일: transactions(포인트 내역), completions(집안일 완료 기록), payouts(용돈 지급 내역). ledger 는 실제 돈 장부예요."
         },
         "start_date": {
           "name": "시작일",
@@ -2359,6 +2407,9 @@
     "binary_sensor": {
       "has_pending_approvals": {
         "name": "승인 대기 있음"
+      },
+      "school_holiday": {
+        "name": "TaskMate 학교 방학"
       }
     },
     "button": {
@@ -2487,6 +2538,9 @@
     },
     "chore_steps_none": {
       "message": "집안일 “{name}”에는 단계가 없습니다."
+    },
+    "chore_training_off": {
+      "message": "집안일 “{name}”의 연습 모드가 꺼져 있습니다."
     },
     "chore_step_not_found": {
       "message": "집안일 “{name}”에서 단계 {step_id}을(를) 찾을 수 없습니다."
@@ -2944,6 +2998,27 @@
     "wish_pledge_not_found": {
       "message": "기부를 찾을 수 없어요"
     },
+    "match_incomplete": {
+      "message": "부모님 보탬에는 기준과 포인트 수가 모두 필요해요"
+    },
+    "match_too_big": {
+      "message": "{mark}에서 {points}을(를) 보태면 “{name}”에 필요한 {target}을(를) 넘어요. 보탬이나 기준을 낮춰 주세요"
+    },
+    "reward_match_not_jackpot": {
+      "message": "“{name}”: 함께 모으는 잭팟이에요. 부모님 보탬은 아이 혼자 쓰는 저금통에서만 쓸 수 있어요"
+    },
+    "reward_match_needs_pool": {
+      "message": "“{name}”: 저금통이 아니에요. 부모님 보탬을 추가하기 전에 공동 저금 모드를 켜 주세요"
+    },
+    "wish_match_not_open": {
+      "message": "“{name}”: 저금할 수 없는 상태라서 보탬을 정할 수 없어요"
+    },
+    "wish_match_already_paid": {
+      "message": "“{name}”: 보탬이 이미 들어가서({points}) 바꿀 수 없어요"
+    },
+    "wish_match_mark_passed": {
+      "message": "“{name}”: 이미 {saved}이(가) 모여 기준 {mark}에 닿았어요. 더 높은 기준을 골라 주세요"
+    },
     "wish_claim_missing": {
       "message": "요청 {claim_id}의 소원이나 아이를 찾을 수 없어요"
     },
@@ -3361,6 +3436,18 @@
     "vacation_periods_bad_dates": {
       "message": "각 휴가 기간에는 올바른 시작일과 종료일이 필요해요 (YYYY-MM-DD)"
     },
+    "school_holidays_too_many": {
+      "message": "학교 방학이 너무 많아요(최대 {max}개)"
+    },
+    "school_holidays_bad_dates": {
+      "message": "방학마다 올바른 시작일과 종료일(YYYY-MM-DD)이 필요해요"
+    },
+    "chore_term_time_only": {
+      "message": "“{name}”은(는) 학기 중에만 하는 집안일인데, 오늘은 방학이에요"
+    },
+    "chore_holidays_only": {
+      "message": "“{name}”은(는) 방학에만 하는 집안일인데, 오늘은 학기 중이에요"
+    },
     "template_apply_empty": {
       "message": "집안일이 없는 템플릿은 적용할 수 없어요"
     },
@@ -3480,6 +3567,15 @@
     },
     "allowance_not_enough_points": {
       "message": "{name}: 지급할 수 있는 건 {points} {points_name}뿐이에요."
+    },
+    "money_ledger_not_enabled": {
+      "message": "돈 장부가 꺼져 있어요."
+    },
+    "money_amount_invalid": {
+      "message": "0보다 큰 금액을 소수점 둘째 자리까지 입력하세요."
+    },
+    "money_date_future": {
+      "message": "미래 날짜는 쓸 수 없어요."
     },
     "appeals_off": {
       "message": "이의 제기가 꺼져 있어요."

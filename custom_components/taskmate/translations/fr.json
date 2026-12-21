@@ -1459,6 +1459,36 @@
         }
       }
     },
+    "record_money_entry": {
+      "name": "Enregistrer une écriture d’argent",
+      "description": "Registre d’argent réel : enregistre l’argent remis à un enfant, ou ajoute ou retire du montant qui lui est dû. Argent uniquement : les points ne changent pas. Réservé aux administrateurs, et le registre doit être activé.",
+      "fields": {
+        "child_id": {
+          "name": "ID enfant",
+          "description": "L’ID de l’enfant concerné par l’argent"
+        },
+        "type": {
+          "name": "Type",
+          "description": "paid (argent remis), add (devoir plus) ou subtract (devoir moins)."
+        },
+        "amount": {
+          "name": "Montant",
+          "description": "Combien, dans votre devise, avec deux décimales au maximum. Toujours supérieur à zéro."
+        },
+        "method": {
+          "name": "Moyen",
+          "description": "Comment le paiement a été fait : cash, bank ou other. Utilisé uniquement avec paid."
+        },
+        "note": {
+          "name": "Note",
+          "description": "Une courte note conservée avec l’écriture."
+        },
+        "date": {
+          "name": "Date",
+          "description": "Le jour où cela s’est passé. Laissez vide pour aujourd’hui."
+        }
+      }
+    },
     "add_wish": {
       "name": "Ajouter un souhait",
       "description": "Un enfant ajoute quelque chose pour lequel il veut économiser. Le souhait attend l'approbation d'un parent.",
@@ -1610,6 +1640,24 @@
         "pledge_id": {
           "name": "ID de la promesse",
           "description": "L'ID de la promesse à retirer"
+        }
+      }
+    },
+    "set_wish_match": {
+      "name": "Définir le coup de pouce d’un souhait",
+      "description": "Promettre un coup de pouce unique pour un souhait : quand il atteint le seuil pour la première fois, les points sont ajoutés au souhait. L’objectif ne change pas.",
+      "fields": {
+        "wish_id": {
+          "name": "ID du souhait",
+          "description": "L'ID du souhait"
+        },
+        "match_percent": {
+          "name": "Seuil (%)",
+          "description": "Part de l’objectif que le souhait doit atteindre, de 1 à 99. Mettez 0 avec 0 point pour retirer le coup de pouce."
+        },
+        "match_points": {
+          "name": "Points à ajouter",
+          "description": "Points que les parents ajoutent au souhait quand il atteint le seuil"
         }
       }
     },
@@ -1871,7 +1919,7 @@
       "fields": {
         "kind": {
           "name": "Quoi",
-          "description": "Quel fichier : transactions (historique des points), completions (tâches accomplies) ou payouts (versements d’argent de poche)."
+          "description": "Quel fichier : transactions (historique des points), completions (tâches accomplies) ou payouts (versements d’argent de poche). ledger est le registre d’argent réel."
         },
         "start_date": {
           "name": "Du",
@@ -2359,6 +2407,9 @@
     "binary_sensor": {
       "has_pending_approvals": {
         "name": "Approbations en attente présentes"
+      },
+      "school_holiday": {
+        "name": "Vacances scolaires TaskMate"
       }
     },
     "button": {
@@ -2487,6 +2538,9 @@
     },
     "chore_steps_none": {
       "message": "La tâche « {name} » n'a pas d'étapes."
+    },
+    "chore_training_off": {
+      "message": "Le mode apprentissage est désactivé pour la tâche « {name} »."
     },
     "chore_step_not_found": {
       "message": "Étape {step_id} introuvable dans la tâche « {name} »."
@@ -2944,6 +2998,27 @@
     "wish_pledge_not_found": {
       "message": "Promesse introuvable"
     },
+    "match_incomplete": {
+      "message": "Un coup de pouce des parents a besoin d’un seuil et d’un nombre de points"
+    },
+    "match_too_big": {
+      "message": "Un coup de pouce de {points} à {mark} dépasserait les {target} qu’il faut pour « {name} ». Baissez le coup de pouce ou le seuil"
+    },
+    "reward_match_not_jackpot": {
+      "message": "« {name} » est un jackpot partagé. Le coup de pouce des parents ne fonctionne que sur la tirelire d’un seul enfant"
+    },
+    "reward_match_needs_pool": {
+      "message": "« {name} » n’est pas une tirelire. Activez le mode cagnotte avant d’ajouter un coup de pouce des parents"
+    },
+    "wish_match_not_open": {
+      "message": "« {name} » n’est pas ouvert à l’épargne, on ne peut donc pas y mettre de coup de pouce"
+    },
+    "wish_match_already_paid": {
+      "message": "Le coup de pouce pour « {name} » a déjà été versé ({points}) et ne peut plus être modifié"
+    },
+    "wish_match_mark_passed": {
+      "message": "« {name} » contient déjà {saved} et a atteint le seuil de {mark}. Choisissez un seuil plus élevé"
+    },
     "wish_claim_missing": {
       "message": "Souhait ou enfant introuvable pour la demande {claim_id}"
     },
@@ -3361,6 +3436,18 @@
     "vacation_periods_bad_dates": {
       "message": "chaque période de vacances doit avoir des dates de début et de fin valides (AAAA-MM-JJ)"
     },
+    "school_holidays_too_many": {
+      "message": "trop de périodes de vacances scolaires (max. {max})"
+    },
+    "school_holidays_bad_dates": {
+      "message": "chaque période de vacances scolaires doit avoir des dates de début et de fin valides (AAAA-MM-JJ)"
+    },
+    "chore_term_time_only": {
+      "message": "« {name} » est réservée à la période scolaire, et aujourd'hui ce sont les vacances scolaires"
+    },
+    "chore_holidays_only": {
+      "message": "« {name} » est réservée aux vacances scolaires, et aujourd'hui c'est la période scolaire"
+    },
     "template_apply_empty": {
       "message": "Impossible d’appliquer un modèle sans tâches"
     },
@@ -3480,6 +3567,15 @@
     },
     "allowance_not_enough_points": {
       "message": "{name} n’a que {points} {points_name} à verser."
+    },
+    "money_ledger_not_enabled": {
+      "message": "Le registre d’argent est désactivé."
+    },
+    "money_amount_invalid": {
+      "message": "Saisissez un montant supérieur à zéro avec deux décimales au maximum."
+    },
+    "money_date_future": {
+      "message": "La date ne peut pas être dans le futur."
     },
     "appeals_off": {
       "message": "Les contestations sont désactivées."

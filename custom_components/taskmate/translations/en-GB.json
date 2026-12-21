@@ -1459,6 +1459,36 @@
         }
       }
     },
+    "record_money_entry": {
+      "name": "Record Money Entry",
+      "description": "Real-money ledger: record money handed to a child, or add to or take off what they are owed. Money only: points do not change. Admin only, and the ledger must be switched on.",
+      "fields": {
+        "child_id": {
+          "name": "Child ID",
+          "description": "The ID of the child the money is for"
+        },
+        "type": {
+          "name": "Type",
+          "description": "paid (money handed over), add (owe more) or subtract (owe less)."
+        },
+        "amount": {
+          "name": "Amount",
+          "description": "How much, in your currency, with at most two decimal places. Always above zero."
+        },
+        "method": {
+          "name": "Method",
+          "description": "How it was paid: cash, bank or other. Only used with paid."
+        },
+        "note": {
+          "name": "Note",
+          "description": "A short note to keep with the entry."
+        },
+        "date": {
+          "name": "Date",
+          "description": "The day it happened. Leave it out for today."
+        }
+      }
+    },
     "add_wish": {
       "name": "Add Wish",
       "description": "A child adds something they want to save for. It waits for a parent to approve it.",
@@ -1610,6 +1640,24 @@
         "pledge_id": {
           "name": "Pledge ID",
           "description": "The ID of the pledge to remove"
+        }
+      }
+    },
+    "set_wish_match": {
+      "name": "Set Wish Match",
+      "description": "Promise a one-off top-up on a wish: when it first reaches the mark, the points are added to the wish. The target does not change.",
+      "fields": {
+        "wish_id": {
+          "name": "Wish ID",
+          "description": "The ID of the wish"
+        },
+        "match_percent": {
+          "name": "Mark (%)",
+          "description": "Share of the target the wish must reach, 1 to 99. Use 0 with 0 points to remove the match."
+        },
+        "match_points": {
+          "name": "Points to add",
+          "description": "Points the parents add to the wish when it reaches the mark"
         }
       }
     },
@@ -1871,7 +1919,7 @@
       "fields": {
         "kind": {
           "name": "What",
-          "description": "Which file: transactions (points history), completions (chore completions) or payouts (allowance payouts)."
+          "description": "Which file: transactions (points history), completions (chore completions) or payouts (allowance payouts). ledger is the real-money ledger."
         },
         "start_date": {
           "name": "From",
@@ -2359,6 +2407,9 @@
     "binary_sensor": {
       "has_pending_approvals": {
         "name": "Has Pending Approvals"
+      },
+      "school_holiday": {
+        "name": "TaskMate School Holiday"
       }
     },
     "button": {
@@ -2487,6 +2538,9 @@
     },
     "chore_steps_none": {
       "message": "Chore “{name}” has no steps."
+    },
+    "chore_training_off": {
+      "message": "Training mode is off for chore “{name}”."
     },
     "chore_step_not_found": {
       "message": "Step {step_id} not found on chore “{name}”."
@@ -2944,6 +2998,27 @@
     "wish_pledge_not_found": {
       "message": "Pledge not found"
     },
+    "match_incomplete": {
+      "message": "A parent match needs both a mark and a number of points"
+    },
+    "match_too_big": {
+      "message": "A match of {points} at {mark} would go past the {target} that “{name}” needs. Lower the match or the mark"
+    },
+    "reward_match_not_jackpot": {
+      "message": "“{name}” is a shared jackpot. A parent match only works on a child's own savings jar"
+    },
+    "reward_match_needs_pool": {
+      "message": "“{name}” isn't a savings jar. Switch on pool mode before adding a parent match"
+    },
+    "wish_match_not_open": {
+      "message": "“{name}” isn't open for saving, so a match can't be set on it"
+    },
+    "wish_match_already_paid": {
+      "message": "The match on “{name}” has already been paid ({points}) and can't be changed"
+    },
+    "wish_match_mark_passed": {
+      "message": "“{name}” already holds {saved}, at or past the mark of {mark}. Choose a higher mark"
+    },
     "wish_claim_missing": {
       "message": "Wish or child not found for claim {claim_id}"
     },
@@ -3361,6 +3436,18 @@
     "vacation_periods_bad_dates": {
       "message": "each vacation period needs valid start and end dates (YYYY-MM-DD)"
     },
+    "school_holidays_too_many": {
+      "message": "too many school holidays (max {max})"
+    },
+    "school_holidays_bad_dates": {
+      "message": "each school holiday needs valid start and end dates (YYYY-MM-DD)"
+    },
+    "chore_term_time_only": {
+      "message": "“{name}” is for term time only, and today is a school holiday"
+    },
+    "chore_holidays_only": {
+      "message": "“{name}” is for the school holidays only, and today is term time"
+    },
     "template_apply_empty": {
       "message": "Cannot apply template with no chores"
     },
@@ -3480,6 +3567,15 @@
     },
     "allowance_not_enough_points": {
       "message": "{name} only has {points} {points_name} to pay out."
+    },
+    "money_ledger_not_enabled": {
+      "message": "The money ledger is switched off."
+    },
+    "money_amount_invalid": {
+      "message": "Enter an amount above zero with at most two decimal places."
+    },
+    "money_date_future": {
+      "message": "The date cannot be in the future."
     },
     "appeals_off": {
       "message": "Appeals are switched off."
