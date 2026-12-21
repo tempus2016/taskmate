@@ -22803,7 +22803,9 @@ ${this._renderAiCheckSettings(s)}
         .tm-school-row { grid-template-columns: minmax(0, 1fr) 36px; }
         .tm-school-row > .tm-input { grid-column: 1 / -1; }
         .tm-school-row .tm-time-pair { grid-column: 1 / -1; flex-wrap: wrap; }
-        .tm-school-row .tm-time-pair .tm-input { flex: 1 1 120px; min-width: 0; max-width: none; }
+        /* A date with its calendar icon needs about 160px, or the year is cut
+           off; below that the second date wraps onto its own line. */
+        .tm-school-row .tm-time-pair .tm-input { flex: 1 1 160px; min-width: 0; max-width: none; }
       }
       .tm-bulk-bar {
         display: flex; align-items: center; gap: 10px; flex-wrap: wrap;

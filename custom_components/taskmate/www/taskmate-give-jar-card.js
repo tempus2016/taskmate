@@ -382,8 +382,13 @@ class TaskMateGiveJarCard extends LitElement {
       .gj-thanks { padding: 10px 14px; border-radius: var(--tmd-radius-sm, 14px); font-weight: 600;
         background: color-mix(in srgb, var(--gj-accent) 14%, transparent); }
       .gj-err { color: var(--tmd-bad, var(--error-color, #c62828)); font-size: .85rem; }
+      /* Phones: the text takes the rest of the first line (beside the icon)
+         and the Give button wraps underneath, lined up with the text. With
+         flex-basis 0 the row never wrapped and the name was squeezed into a
+         narrow column beside the button. */
       @media (max-width: 380px) {
-        .gj-main { flex-wrap: wrap; }
+        .gj-main { flex-wrap: wrap; row-gap: 10px; }
+        .gj-main > .gj-body { flex-basis: calc(100% - 60px); }
         .gj-main > .gj-btn { margin-inline-start: 60px; }
       }
     `;
