@@ -184,6 +184,12 @@ class AssignmentsMixin:
                 visibility.add(chore.visibility_entity)
             if getattr(chore, "weather_entity", ""):
                 visibility.add(chore.weather_entity)
+        # School terms: a holiday starting or ending on the chosen calendar
+        # changes which chores show, like any other visibility entity.
+        school_calendar = getattr(self, "school_calendar_entity", lambda: "")()
+        if school_calendar:
+            visibility.add(school_calendar)
+        self._tracked_school_calendar = school_calendar
         self._tracked_visibility_entities = visibility
 
         # A child's photo is read from their picture entity, so a photo changed
@@ -193,6 +199,10 @@ class AssignmentsMixin:
         self._tracked_picture_entities = {
             entity for c in self.storage.get_children() if (entity := (getattr(c, "picture_entity", "") or "").strip())
         }
+
+        # Green bonus: the one family-wide source, when one is chosen.
+        if hasattr(self, "_refresh_green_tracking"):
+            self._refresh_green_tracking()
 
     @callback
     def _availability_state_changed(self, event: Any) -> None:
@@ -210,10 +220,18 @@ class AssignmentsMixin:
         if entity_id in getattr(self, "_tracked_picture_entities", set()):
             self._picture_entity_changed(data)
 
+        # Green bonus: the cards' "green now" flag, republished only on a flip.
+        if entity_id == getattr(self, "_green_tracked_entity", ""):
+            self._green_state_changed(data)
+
         is_availability = entity_id in getattr(self, "_tracked_availability_entities", set())
         is_visibility = entity_id in getattr(self, "_tracked_visibility_entities", set())
         if not (is_availability or is_visibility):
             return
+
+        # School terms: read the calendar again on the next minutely tick.
+        if entity_id == getattr(self, "_tracked_school_calendar", ""):
+            self.school_calendar_changed()
 
         # The data snapshot is reused while storage.data_version is unchanged,
         # so without this the chores/availability sensors would keep serving
@@ -574,6 +592,8 @@ class AssignmentsMixin:
             # Competitive: every child in the resolved pool sees it until the
             # first completion fills the shared quota (see _is_rotation_done_today).
             pool = self._chore_assignment_pool(chore)
+            # Home and away: a child scheduled away that day is out of the pool.
+            pool = [cid for cid in pool if not self.is_scheduled_away(cid, today)]
             if require_availability:
                 return [cid for cid in pool if self._is_child_available(cid)]
             return pool
@@ -602,14 +622,14 @@ class AssignmentsMixin:
             if offset is None:
                 offset = rotation_steps(chore, anchor, today)
             idx = (offset + skip_offset) % len(pool)
-            picked = self._skip_unavailable(pool, idx, require_availability)
+            picked = self._skip_unavailable(pool, idx, require_availability, today)
             return [picked] if picked else []
 
         if mode == "random":
             # random: stable per (chore.id, date) so the frontend and backend agree
             digest = hashlib.sha256(f"{chore.id}:{today.toordinal()}".encode()).digest()
             idx = (int.from_bytes(digest[:8], "big") + skip_offset) % len(pool)
-            picked = self._skip_unavailable(pool, idx, require_availability)
+            picked = self._skip_unavailable(pool, idx, require_availability, today)
             return [picked] if picked else []
 
         # balanced: group today's balanced-mode chores that share this exact pool,
@@ -630,7 +650,7 @@ class AssignmentsMixin:
         start_digest = hashlib.sha256(f"balanced:{pool_key}:{today.toordinal()}".encode()).digest()
         start = int.from_bytes(start_digest[:4], "big") % len(pool)
         idx = (start + position + skip_offset) % len(pool)
-        picked = self._skip_unavailable(pool, idx, require_availability)
+        picked = self._skip_unavailable(pool, idx, require_availability, today)
         return [picked] if picked else []
 
     def _compute_daily_assignments(self, today: date | None = None) -> dict[str, str]:
@@ -663,7 +683,7 @@ class AssignmentsMixin:
             if group.policy == "sticky":
                 self._apply_sticky_policy(group, chore_by_id, result)
             elif group.policy == "spread":
-                self._apply_spread_policy(group, chore_by_id, result)
+                self._apply_spread_policy(group, chore_by_id, result, today)
 
         return result
 
@@ -690,7 +710,9 @@ class AssignmentsMixin:
                     follower_id,
                 )
 
-    def _apply_spread_policy(self, group, chore_by_id: dict[str, Chore], result: dict[str, str]) -> None:
+    def _apply_spread_policy(
+        self, group, chore_by_id: dict[str, Chore], result: dict[str, str], today: date | None = None
+    ) -> None:
         """Assign group members to distinct children; wraps when pool < group size."""
         used: set[str] = set()
         for chore_id in group.chore_ids:
@@ -718,20 +740,25 @@ class AssignmentsMixin:
             picked = raw
             for step in range(len(pool)):
                 cid = pool[(start_idx + step) % len(pool)]
-                if cid not in used:
+                if cid not in used and not self.is_scheduled_away(cid, today):
                     picked = cid
                     break
             result[chore_id] = picked
             used.add(picked)
 
-    def _skip_unavailable(self, pool: list[str], start_idx: int, enabled: bool) -> str:
+    def _skip_unavailable(self, pool: list[str], start_idx: int, enabled: bool, day: date | None = None) -> str:
         """Walk forward from `start_idx` through `pool` looking for an available
         child. If the skip is disabled, return the originally picked child.
         If enabled and no child is available, return ``""`` so callers can hide
         the chore entirely.
+
+        A child whose home-and-away schedule has them away on ``day`` is always
+        skipped, whatever the chore's own availability setting: the turn goes
+        to the next child in the pool who is home.
         """
         original = pool[start_idx]
-        if not enabled:
+        away = {cid for cid in pool if self.is_scheduled_away(cid, day)}
+        if not enabled and not away:
             return original
         size = len(pool)
         # Cache per-call so the same child isn't queried twice in a scan.
@@ -739,7 +766,7 @@ class AssignmentsMixin:
 
         def available(cid: str) -> bool:
             if cid not in cache:
-                cache[cid] = self._is_child_available(cid)
+                cache[cid] = cid not in away and (not enabled or self._is_child_available(cid))
             return cache[cid]
 
         for step in range(size):

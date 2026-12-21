@@ -42,7 +42,9 @@ def _make_system(now=None):
         now = _now()
 
     hass = FakeHass()
-    hass.states = type("FakeStates", (), {"get": lambda self, entity_id: None})()
+    hass.states = type(
+        "FakeStates", (), {"get": lambda self, entity_id: None, "async_all": lambda self, domain_filter=None: []}
+    )()
 
     storage = TaskMateStorage.__new__(TaskMateStorage)
     storage.entry_id = "test_entry"

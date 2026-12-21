@@ -61,11 +61,15 @@ class ReadAloudMixin:
             setting, key = "read_aloud_template", "read_aloud_many"
         template = self._tts_setting(setting, "") or notify_strings.text(self.hass, key)
 
+        tail = self._read_aloud_handover_tail(chores, child_id)
         try:
-            return notify_strings.safe_format(
-                template,
-                {"name": child.name, "count": len(names), "chores": self._join_chore_names(names)},
-                strict=True,
+            return (
+                notify_strings.safe_format(
+                    template,
+                    {"name": child.name, "count": len(names), "chores": self._join_chore_names(names)},
+                    strict=True,
+                )
+                + tail
             )
         except (KeyError, IndexError, ValueError, AttributeError):
             # A parent-edited template with a bad placeholder must not silence
@@ -77,11 +81,34 @@ class ReadAloudMixin:
             fallback = (
                 DEFAULT_DONE_TEMPLATE if not names else DEFAULT_ONE_TEMPLATE if len(names) == 1 else DEFAULT_TEMPLATE
             )
-            return fallback.format(
-                name=child.name,
-                count=len(names),
-                chores=self._join_chore_names(names),
+            return (
+                fallback.format(
+                    name=child.name,
+                    count=len(names),
+                    chores=self._join_chore_names(names),
+                )
+                + tail
             )
+
+    def _read_aloud_handover_tail(self, chores: list, child_id: str) -> str:
+        """ " Mia left you a note on Take the bins out." for each waiting handover note.
+
+        Only that there is a note, never what it says: the note is a child's
+        own words, and choosing what a speaker in the house says is a parent
+        action. "" when no outstanding chore carries a note from someone else.
+        """
+        out = ""
+        for chore in chores:
+            note = self.handover_note_for(chore)
+            if not note or note["from"] == child_id:
+                continue
+            author = self.get_child(note["from"])
+            if author is None:
+                continue
+            out += " " + notify_strings.render(
+                self.hass, "read_aloud_handover", {"from_name": author.name, "chore": chore.name}
+            )
+        return out
 
     def _resolve_tts_entity(self, explicit: str = "") -> str:
         """The tts.* entity to speak through, or "" if none can be found."""

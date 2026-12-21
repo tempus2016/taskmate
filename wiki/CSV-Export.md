@@ -1,6 +1,6 @@
 # CSV Export
 
-Download points history, chore completions or allowance payouts as a spreadsheet file, for the dates you choose. Use it for your own records, to add up a month in Excel or Google Sheets, or to keep history for longer than TaskMate does.
+Download points history, chore completions, allowance payouts or the money ledger as a spreadsheet file, for the dates you choose. Use it for your own records, to add up a month in Excel or Google Sheets, or to keep history for longer than TaskMate does.
 
 Nothing changes in TaskMate when you export. There is no setting to switch on: it is a button you press when you want a file.
 
@@ -16,7 +16,7 @@ Only Home Assistant administrators can export.
 
 ## Downloading a File
 
-1. **What** — choose the file: **Points history**, **Chore completions** or **Allowance payouts**.
+1. **What** — choose the file: **Points history**, **Chore completions** or **Allowance payouts**. **Money ledger** is offered too while the [real-money ledger](Allowance.md#real-money-ledger) is switched on.
 2. **From** and **To** — the first and last day to include. Both days are included. The form starts on this month so far. Clear a date to remove that limit.
 3. **Who** — **Everyone**, or one child.
 4. Click **Download CSV**.
@@ -75,6 +75,21 @@ One line per payout recorded with [Allowance](Allowance.md).
 | `amount` | Money paid |
 | `currency` | The currency symbol set in Settings |
 
+### Money ledger (`ledger`)
+
+One line per entry in the [real-money ledger](Allowance.md#real-money-ledger). The date is the day only.
+
+| Column | What it holds |
+| --- | --- |
+| `date` | The day it happened |
+| `child` | The child's name |
+| `type` | `payout` (an allowance payout added to what is owed), `paid` (money handed over), `add` or `subtract` (a manual change) |
+| `method` | `cash`, `bank` or `other`, for `paid` lines |
+| `note` | The note, if one was written |
+| `amount` | The change to what is owed: above zero adds to it, below zero takes it down |
+| `owed` | What the child was owed once the entry was recorded |
+| `currency` | The currency symbol at the time |
+
 ---
 
 ## How Far Back It Goes
@@ -84,6 +99,7 @@ The export holds what TaskMate still has stored:
 - **Chore completions** are kept for the number of days set under **Settings → History & streaks → Retention** (90 unless you changed it).
 - **Point changes** other than chores and rewards: the newest 200.
 - **Allowance payouts**: the newest 500.
+- **Money ledger**: the newest 1,000 entries.
 
 To keep a longer record, export regularly, for example once a month with the service below.
 

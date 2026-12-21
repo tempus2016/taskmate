@@ -25,6 +25,7 @@ This is the main sensor. Its `extra_state_attributes` contain everything most ca
 | `points_name` | string | Customisable points currency name |
 | `points_icon` | string | MDI icon string |
 | `card_design` | string | (v4.1.0) Global default [card design style](Card-Design-Styles.md) — `classic` / `playroom` / `console` / `cleanpro` / `accessible` (default `classic`); cards apply it when they have no per-card override |
+| `give_jar` | object | Only while the [give jar](Give-Jar.md) is switched on. `causes` (each `id`, `name`, `icon`, `total`, plus `matched`, `target` and `by` — a `{child_id: points}` map — when they apply), `match` (the match rate in %, when above 0) and `given` (everything the family has given so far, when above 0) |
 | `children` | list | Per-child objects (see below) |
 | `chores` | list | Per-chore objects |
 | `rewards` | list | Per-reward objects (see below) |
@@ -34,6 +35,7 @@ This is the main sensor. Its `extra_state_attributes` contain everything most ca
 | `time_boundaries` | dict | Legacy fixed time-window map (`morning_start`/`morning_end`/…) in `HH:MM` |
 | `time_periods` | list | (v4.0+) Custom time-of-day periods — each `id`, `label`, `start`, `end`, `icon`. See [Settings](Settings.md#custom-time-of-day-periods-v400) |
 | `vacation_active` / `vacation_name` / `vacation_end` | bool / string | (v4.0+) Active [vacation period](Vacation-Mode.md) state |
+| `green_now` | bool | Is the family's [green bonus](Green-Bonus.md) source green right now. Only present while a source is chosen in Settings |
 | `vacation_periods` | list | (v4.0+) All configured vacation periods (`id`, `name`, `start`, `end`) |
 | `family_goal` | object | (v4.4.0) Shared co-op [family goal](Family-Goals.md) state (`enabled`, `name`, `target`, `progress`, `reward`, `achieved`) |
 | `season_month` | string | (v4.4.0) Current leaderboard season month, `YYYY-MM`. See [Leaderboard Seasons](Leaderboard-Seasons.md) |
@@ -85,6 +87,7 @@ This is the main sensor. Its `extra_state_attributes` contain everything most ca
 | `help` | list | (v7.0.0) Chore IDs with an open [help request](Help-Requests.md). Present only when there is one |
 | `mood_today` | string | (v7.0.0) Today's [mood](Mood-Check-In.md) (`great` / `good` / `ok` / `sad` / `upset`), once the child has said |
 | `sick_today` | bool | (v7.0.0) `true` on a [sick day](Sick-Days.md). Present only then |
+| `away_today` | string / bool | On a scheduled [away day](Home-and-Away.md): the date the child is next home (`"2026-12-25"`), or `true` when that is more than two months off. Present only then |
 | `pet` | object | (v7.0.0) The child's [virtual pet](Virtual-Pets.md) (`adopted`, `name`, `species`, `stage`, `mood`, `xp`, `accessories`, …). Present only while pets are on |
 | `weekly_goal` | object | (v7.0.0) The child's [weekly goal](Weekly-Goals.md) (`target`, `bonus`, `earned`, `reached`). Present only while weekly goals are on |
 | `redemptions` | list | (v7.0.0) Open [make-it-right](Make-It-Right-Penalties.md) offers (`id`, `chore_id`, `chore_name`, `penalty_name`, `points`, `expires`). Present only when there is one |
@@ -114,6 +117,8 @@ This is the main sensor. Its `extra_state_attributes` contain everything most ca
 | `calculated_costs` | `{child_id: int}` | Per-child cost (currently static; all equal `cost`) |
 | `pool_allocations` | `{child_id: int}` | (v3.0+) Points each assigned child has deposited |
 | `jackpot_pool_total` | int \| null | (v3.0+) Combined pool for jackpot rewards; `null` otherwise |
+| `match` | `{at, points}` | Only on a savings jar with a [parent match](Pool-Mode-(Savings-Jars).md#parent-match): the points a jar must hold (`at`) and the points then added |
+| `pool_matched` | `{child_id: int}` | Only once a match has been paid: the match points in each child's jar. They are included in `pool_allocations` |
 | `quantity` | int \| null | Remaining stock (`null` = unlimited) |
 | `expires_at` | string \| null | ISO date expiry deadline (`null` = never) |
 | `is_sold_out` | bool | `true` when quantity has reached 0 |
@@ -143,6 +148,7 @@ This is the main sensor. Its `extra_state_attributes` contain everything most ca
 | `recurrence` / `recurrence_day` / `recurrence_start` | — | Used in `recurring` mode |
 | `first_occurrence_mode` | string | `available_immediately` / `wait_for_first_occurrence` |
 | `visibility_entity` / `visibility_state` / `visibility_operator` | — | Optional dynamic visibility guard |
+| `term_mode` | string | `term` or `holidays`, only on a chore set to show in term time only or in the school holidays only — see [School Terms](School-Terms.md) |
 | `enabled` | bool | False = soft-disabled (one-shot completed or expired) |
 | `disabled_for` | list[string] | Child IDs this chore is disabled for |
 | `created_date` | string | ISO date for one-shot chore expiry |
@@ -154,6 +160,8 @@ This is the main sensor. Its `extra_state_attributes` contain everything most ca
 | `timed_max_daily_minutes` | int | Daily cap in minutes; 0 = unlimited (timed chores) |
 | `bonus_subtasks` | list[dict] | Embedded subtasks — each has `id`, `name`, `points`, `description` |
 | `require_availability` | bool | Skip unavailable children in rotation |
+| `handover` | bool | `true` on a rotating or first-come chore with [handover notes](Handover-Notes.md) on; left out otherwise |
+| `handover_note` | object | The note waiting on the chore, `{text, from}` (`from` is the writer's child ID); only while a note is waiting |
 | `manual_start_child_id` | string | Forced rotation start child ID (if set) |
 | `publish_calendar_entities` | list[string] | HA calendar entity IDs for publishing |
 | `team` | object | (v6.0.0) [Teamwork chores](Teamwork-Chores.md) only: `size`, `joined` (child IDs), `split` |
@@ -183,17 +191,18 @@ This is the main sensor. Its `extra_state_attributes` contain everything most ca
 **State**: total pending (chores + claims).
 
 Attributes include `pending_chore_completions`, `pending_reward_claims`, `pending_mandatory_misses` (count), `chore_completions` (enriched list; a finished [bounty](Bounty-Board.md) carries `bounty_id`), `reward_claims` (enriched list; a [wish](Wishlist.md) being redeemed appears here like a reward), `quality_rating` (v6.0.0, present only while [quality ratings](Quality-Ratings.md) are on — `multipliers` for ★, ★★, ★★★), (v7.0.0) `quantity` / `quantity_unit` and a signed `reference_image_url` on chore completions where the chore has them ([Quantity Chores](Quantity-Chores.md), [Reference Photos](Reference-Photos.md)), `ai_verdict` (`looks_done`, `not_sure`, `not_done` or `unavailable`) and `ai_reason` on a chore completion that [AI Photo Check](AI-Photo-Check.md) looked at (absent on every other one), and `mandatory_misses` (enriched list of [mandatory-miss](Mandatory-Chores.md) review items — each has `id`, `chore_id`, `child_id`, `chore_name`, `child_name`, `due_date`, `period_id`, `penalty_points`, `postpone_count`, `created_at`), and, only while one is pending, `pending_swap_requests` (count) and `swap_requests` ([chore swap](Chore-Swaps.md) requests — each has `request_id`, `child_id`, `child_name`, `chore_id`, `chore_name`, `requested_at`, plus `from_child_id` / `from_child_name` when someone holds the turn). Pending swaps count towards the sensor's state. Likewise, only while one is waiting, `pending_wish_requests` (count) and `wish_requests` (new [wishes](Wishlist.md) — each has `wish_id`, `child_id`, `child_name`, `wish_name`, `target`, `requested_at`, plus `link` / `image_url` when the child added them), oldest first; they count towards the state too, and towards `binary_sensor.taskmate_has_pending_approvals`. See [Sensor Reference](Sensor-Reference.md#sensortaskmate_pending_approvals) and [Mandatory Chores](Mandatory-Chores.md).
+Attributes include `pending_chore_completions`, `pending_reward_claims`, `pending_mandatory_misses` (count), `chore_completions` (enriched list; a finished [bounty](Bounty-Board.md) carries `bounty_id`), `reward_claims` (enriched list; a [wish](Wishlist.md) being redeemed appears here like a reward), `quality_rating` (v6.0.0, present only while [quality ratings](Quality-Ratings.md) are on — `multipliers` for ★, ★★, ★★★), (v7.0.0) `quantity` / `quantity_unit` and a signed `reference_image_url` on chore completions where the chore has them ([Quantity Chores](Quantity-Chores.md), [Reference Photos](Reference-Photos.md)), and `mandatory_misses` (enriched list of [mandatory-miss](Mandatory-Chores.md) review items — each has `id`, `chore_id`, `child_id`, `chore_name`, `child_name`, `due_date`, `period_id`, `penalty_points`, `postpone_count`, `created_at`), and, only while one is pending, `pending_swap_requests` (count) and `swap_requests` ([chore swap](Chore-Swaps.md) requests — each has `request_id`, `child_id`, `child_name`, `chore_id`, `chore_name`, `requested_at`, plus `from_child_id` / `from_child_name` when someone holds the turn). Pending swaps count towards the sensor's state. Likewise, only while one is waiting, `pending_wish_requests` (count) and `wish_requests` (new [wishes](Wishlist.md) — each has `wish_id`, `child_id`, `child_name`, `wish_name`, `target`, `requested_at`, plus `link` / `image_url` when the child added them), oldest first; they count towards the state too, and towards `binary_sensor.taskmate_has_pending_approvals`. Only while the [real-money ledger](Allowance.md#real-money-ledger) is on, `money_owed` (`currency`, and `children`: each with `child_id`, `child_name` and `owed` as a number such as `12.5`) for the Parent Dashboard card's Owed line. See [Sensor Reference](Sensor-Reference.md#sensortaskmate_pending_approvals) and [Mandatory Chores](Mandatory-Chores.md).
 
 ## Per-child sensors
 
 Each child gets two sensors created at onboarding:
 
-- **`sensor.taskmate_<child_name>_points`** — state is current gross balance; attributes include `child_id`, `child_name`, `avatar`, `avatar_image` (v6.4.0), `total_points_earned`, `total_chores_completed`, `current_streak`, `best_streak`
+- **`sensor.taskmate_<child_name>_points`** — state is current gross balance; attributes include `child_id`, `child_name`, `avatar`, `avatar_image` (v6.4.0), `total_points_earned`, `total_chores_completed`, `current_streak`, `best_streak`, and, only while the [real-money ledger](Allowance.md#real-money-ledger) is on, `money_owed` (real money still owed to the child, a number such as `12.5`; below zero means paid ahead) and `money_currency`
 - **`sensor.taskmate_<child_name>_stats`** — state is total chores completed; attributes include `child_id`, `child_name`, `avatar`, `avatar_image` (v6.4.0), `points`, `total_points_earned`, `total_chores_completed`, `current_streak`, `best_streak`, `assigned_chores` (list of today's assigned chores), `chore_order`. From v6.4.0 the stats sensor's entity picture is the child's [photo](Children.md#child-photos) when they have one
 
 (v6.0.0) Two more per child:
 
-- **`sensor.taskmate_<child_name>_wishlist`** — state is the number of wishes on the go; attributes `wishlist_child_id`, `wish_max_open` and `wishes` (each `id`, `name`, `target`, `status`, and when set `saved`, `pledged`, `pledges`, `link`, `image_url`, `decline_reason`). See [Wishlist](Wishlist.md)
+- **`sensor.taskmate_<child_name>_wishlist`** — state is the number of wishes on the go; attributes `wishlist_child_id`, `wish_max_open` and `wishes` (each `id`, `name`, `target`, `status`, and when set `saved`, `pledged`, `pledges`, `link`, `image_url`, `decline_reason`; with a [parent match](Wishlist.md#parent-match), `match` (`at`, `points`) while it is promised and `matched` once it is paid). See [Wishlist](Wishlist.md)
 - **`sensor.taskmate_<child_name>_watch`** — state is a short phrase such as `3 left`, `All done` or `No chores`, in Home Assistant's language; attributes `child_id`, `status` (`to_do` / `all_done` / `no_chores`), `left`, `done`, `total`, `progress` (0–1), `points`, `streak`, `next_chore`. See [Watch Complications](Watch-Complications.md)
 
 ## Companion sensors
@@ -202,7 +211,7 @@ The overview sensor's heavy data has been split across companion sensors to stay
 
 | Sensor | State | Key attributes |
 |--------|-------|----------------|
-| `sensor.taskmate_chores` | Chore count | `chores`, `todays_completions` |
+| `sensor.taskmate_chores` | Chore count | `chores`, `todays_completions`, and `school_holidays` once [School Terms](School-Terms.md) are in use |
 | `sensor.taskmate_chore_availability` | Available chore/child pairs | `chore_availability` (matrix `{chore_id: {child_id: bool}}`) |
 | `sensor.taskmate_rewards` | Reward count | `rewards`, `pending_reward_claims`, `pool_allocations`, (v7.0.0) `raffles` — open [raffles](Raffles.md) and those finished in the last day. Not recorded in history |
 | `sensor.taskmate_activity` | All-time completion count | `recent_completions` (max 35), `recent_transactions` (max 20), `career_score_history`, `photo_gallery` (v4.4.0, max 40) |

@@ -63,4 +63,5 @@ The mandatory-chore nudge (the first rung of [Reminder Escalation](Reminder-Esca
 
 - [Children](Children.md) — the per-child fields, including quiet hours
 - [Notifications](Notifications.md) — the notification system that honours quiet hours
+- [Around the House](Around-the-House.md) — light and speaker celebrations stay quiet during these hours too
 - [Reminder Escalation](Reminder-Escalation.md) — the mandatory-chore nudge that respects quiet hours

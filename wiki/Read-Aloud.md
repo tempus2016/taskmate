@@ -39,6 +39,8 @@ The sentence comes from **parent-editable templates in Settings**, not from Task
 | `read_aloud_done_template` | `{name}, you're all done. Nice one!` | same |
 | `read_aloud_joiner` | `and` | joins the last two chores |
 
+When a sibling left a [handover note](Handover-Notes.md) on one of the chores, a sentence is added after the list: *"Mia left you a note on Take the bins out."* It is in Home Assistant's language and says only that there is a note, never the note's own words.
+
 A template with a bad placeholder **logs a warning and falls back to the built-in wording** rather than silencing the feature. A typo in a sentence should not mean the speaker goes quiet with no explanation.
 
 ---
@@ -75,5 +77,6 @@ actions:
 - [Voice Assistants](Voice-Assistants.md) — asking Assist about chores and points
 - [Settings](Settings.md) — the templates, default media player and TTS entity
 - [Kid Onboarding Tour](Kid-Onboarding-Tour.md) — the first-time tour's 🔊 button talks through the same speaker
+- [Around the House](Around-the-House.md) — the same voice says well done when a chore is approved
 - [Notifications](Notifications.md) — the push side of the same job
 - [Localization](Localization.md) — why these templates are editable rather than translated

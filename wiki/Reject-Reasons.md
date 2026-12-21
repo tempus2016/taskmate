@@ -24,7 +24,7 @@ The reason is **optional**. Leave the box empty and the reject works exactly as 
 |-------|--------|
 | **[Approvals card](Approvals-Card.md)** | Chores and reward claims, in every card design |
 | **TaskMate panel** | The approval queue on the Today page, the Activity tab and bounty rows |
-| **Phone approval notification** | **Reject** now opens a text box on the notification itself. Type a reason, or send it empty for a plain reject. |
+| **Phone approval notification** | **Reject** now opens a text box on the notification itself. Type a reason, or send it empty for a plain reject. When the notification shows a [proof photo](Photo-Proof.md) there are two buttons instead: **Send back** (no reason) and **Send back with a reason…** (the text box). |
 
 The quick-pick chips are in your family's language, so the reason the child sees is too. The quick reject on the parent dashboard card still rejects without a reason.
 

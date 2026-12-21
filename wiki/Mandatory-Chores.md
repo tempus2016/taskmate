@@ -29,7 +29,7 @@ A [first-come](Chore-Scheduling.md#first-come-first-served) chore is owed by the
 
 A chore that is hidden by its [visibility entity](Dynamic-Chore-Visibility.md) or weather setting is never recorded as missed while it's hidden, because it isn't on the child's list *(v7.5.0)*.
 
-The same goes for a child who is away *(v7.6.0)*: on a family vacation, while the vacation calendar has an event, on a sick day, or while their own availability sensor says they're away with **Pause streak while away** turned on. Their chores are hidden then, so nothing is recorded as missed.
+The same goes for a child who is away *(v7.6.0)*: on a family vacation, while the vacation calendar has an event, on a sick day, on a scheduled [away day](Home-and-Away.md), or while their own availability sensor says they're away with **Pause streak while away** turned on. Their chores are hidden then, so nothing is recorded as missed.
 
 See [Chore Scheduling](Chore-Scheduling.md) for how time-of-day periods work.
 
