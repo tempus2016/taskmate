@@ -1613,6 +1613,24 @@
         }
       }
     },
+    "set_wish_match": {
+      "name": "Imposta contributo per un desiderio",
+      "description": "Prometti un contributo una tantum per un desiderio: quando raggiunge la soglia per la prima volta, i punti vengono aggiunti al desiderio. Il traguardo non cambia.",
+      "fields": {
+        "wish_id": {
+          "name": "ID desiderio",
+          "description": "L'ID del desiderio"
+        },
+        "match_percent": {
+          "name": "Soglia (%)",
+          "description": "Quota del traguardo che il desiderio deve raggiungere, da 1 a 99. Usa 0 con 0 punti per togliere il contributo."
+        },
+        "match_points": {
+          "name": "Punti da aggiungere",
+          "description": "Punti che i genitori aggiungono al desiderio quando raggiunge la soglia"
+        }
+      }
+    },
     "remove_wish": {
       "name": "Rimuovi desiderio",
       "description": "Elimina un desiderio. I punti messi da parte tornano al bambino e le promesse vengono annullate.",
@@ -2470,6 +2488,9 @@
     "chore_steps_none": {
       "message": "Il compito «{name}» non ha passaggi."
     },
+    "chore_training_off": {
+      "message": "La modalità apprendimento è disattivata per il compito «{name}»."
+    },
     "chore_step_not_found": {
       "message": "Passaggio {step_id} non trovato nel compito «{name}»."
     },
@@ -2925,6 +2946,27 @@
     },
     "wish_pledge_not_found": {
       "message": "Promessa non trovata"
+    },
+    "match_incomplete": {
+      "message": "Il contributo dei genitori richiede una soglia e un numero di punti"
+    },
+    "match_too_big": {
+      "message": "Un contributo di {points} a quota {mark} supererebbe i {target} che servono per “{name}”. Riduci il contributo o la soglia"
+    },
+    "reward_match_not_jackpot": {
+      "message": "“{name}” è un jackpot condiviso. Il contributo dei genitori funziona solo sul salvadanaio di un singolo bambino"
+    },
+    "reward_match_needs_pool": {
+      "message": "“{name}” non è un salvadanaio. Attiva la modalità fondo prima di aggiungere un contributo dei genitori"
+    },
+    "wish_match_not_open": {
+      "message": "“{name}” non è aperto al risparmio, quindi non si può impostare un contributo"
+    },
+    "wish_match_already_paid": {
+      "message": "Il contributo per “{name}” è già stato versato ({points}) e non si può più cambiare"
+    },
+    "wish_match_mark_passed": {
+      "message": "“{name}” ha già {saved} e ha raggiunto la soglia di {mark}. Scegli una soglia più alta"
     },
     "wish_claim_missing": {
       "message": "Desiderio o bambino non trovato per la richiesta {claim_id}"

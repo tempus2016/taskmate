@@ -44,6 +44,10 @@ class AutoApproveMixin:
         for comp in self.storage.get_completions():
             if comp.approved or getattr(comp, "bounty_id", ""):
                 continue
+            # A go at a chore the child is still learning waits for a parent,
+            # however long that takes (training mode).
+            if getattr(comp, "training", False):
+                continue
             if self.needs_parent_price(comp, chores.get(comp.chore_id)):
                 continue
             if comp.completed_at <= cutoff:

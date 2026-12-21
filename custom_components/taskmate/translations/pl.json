@@ -1613,6 +1613,24 @@
         }
       }
     },
+    "set_wish_match": {
+      "name": "Ustaw dopłatę do marzenia",
+      "description": "Obiecaj jednorazową dopłatę do marzenia: gdy po raz pierwszy osiągnie próg, punkty trafiają do marzenia. Cel się nie zmienia.",
+      "fields": {
+        "wish_id": {
+          "name": "ID marzenia",
+          "description": "ID marzenia"
+        },
+        "match_percent": {
+          "name": "Próg (%)",
+          "description": "Część celu, którą marzenie musi osiągnąć, od 1 do 99. Wpisz 0 i 0 punktów, aby usunąć dopłatę."
+        },
+        "match_points": {
+          "name": "Punkty do dodania",
+          "description": "Punkty, które rodzice dokładają do marzenia, gdy osiągnie próg"
+        }
+      }
+    },
     "remove_wish": {
       "name": "Usuń marzenie",
       "description": "Usuń marzenie. Zaoszczędzone punkty wracają do dziecka, a wsparcia zostają anulowane.",
@@ -2470,6 +2488,9 @@
     "chore_steps_none": {
       "message": "Zadanie „{name}” nie ma kroków."
     },
+    "chore_training_off": {
+      "message": "Tryb nauki jest wyłączony dla zadania „{name}”."
+    },
     "chore_step_not_found": {
       "message": "Nie znaleziono kroku {step_id} w zadaniu „{name}”."
     },
@@ -2925,6 +2946,27 @@
     },
     "wish_pledge_not_found": {
       "message": "Nie znaleziono wkładu"
+    },
+    "match_incomplete": {
+      "message": "Dopłata rodziców wymaga progu i liczby punktów"
+    },
+    "match_too_big": {
+      "message": "Dopłata {points} przy {mark} przekroczyłaby {target}, których potrzeba na „{name}”. Zmniejsz dopłatę albo próg"
+    },
+    "reward_match_not_jackpot": {
+      "message": "„{name}” to wspólna pula. Dopłata rodziców działa tylko w skarbonce jednego dziecka"
+    },
+    "reward_match_needs_pool": {
+      "message": "„{name}” nie jest skarbonką. Włącz tryb skarbonki, zanim dodasz dopłatę rodziców"
+    },
+    "wish_match_not_open": {
+      "message": "Na „{name}” nie można teraz oszczędzać, więc nie da się ustawić dopłaty"
+    },
+    "wish_match_already_paid": {
+      "message": "Dopłata do „{name}” została już wpłacona ({points}) i nie można jej zmienić"
+    },
+    "wish_match_mark_passed": {
+      "message": "„{name}” ma już {saved} i osiągnęło próg {mark}. Wybierz wyższy próg"
     },
     "wish_claim_missing": {
       "message": "Nie znaleziono życzenia lub dziecka dla prośby {claim_id}"

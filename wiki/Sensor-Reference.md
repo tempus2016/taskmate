@@ -177,6 +177,8 @@ Each entry in the `chores` array (from `sensor.taskmate_chores`):
 | `effective_points` | int | Points actually awarded after the difficulty multiplier — only emitted when it differs from `points` |
 | `mandatory` | bool | `true` for a [mandatory chore](Mandatory-Chores.md) — only emitted when set (so cards can show the mandatory badge/styling) |
 | `mandatory_penalty_points` | int | Penalty deducted if the chore is missed — only emitted when `mandatory` is set **and** the penalty is non-zero. See [Mandatory Chores](Mandatory-Chores.md) |
+| `early_bird_time` | string | `HH:MM` (Home Assistant local time) the chore must be marked done before to earn its [early-bird bonus](Early-Bird-Bonus.md). Only emitted when the bonus is on (a time and points above 0, on a chore that is not timed and has no set times) |
+| `early_bird_points` | int | The early-bird bonus. Only emitted together with `early_bird_time` |
 | `require_photo` | bool | `true` when the chore requires a [photo proof](Photo-Proof.md) — only emitted when set |
 | `time_category` | string | morning / afternoon / evening / night / anytime |
 | `schedule_mode` | string | `specific_days` / `recurring` / `one_shot` |
@@ -209,6 +211,7 @@ Each entry in the `chores` array (from `sensor.taskmate_chores`):
 | `auction_prices` | dict | (v6.0.0) What each won day pays, `{ISO date: points}` |
 | `auction` | object | (v6.0.0) Today's auction result, `{child_id, points}`. Only the winner does the chore today, and `effective_points` is the winning price |
 | `estimated_minutes` | int | (v7.0.0) Roughly how long the chore takes, in minutes. See [Estimated Minutes](Estimated-Minutes.md). Only emitted when set |
+| `training` | object | [Training mode](Training-Mode.md): `{times, done, reference_image_url}`. `times` is how many approved goes training lasts, `done` is `{child_id: approved goes so far}` for the children still learning, `reference_image_url` (signed) is there when the chore has a reference photo. Only emitted while at least one child is still learning the chore |
 | `quantity_unit` | string | (v7.0.0) The unit of a [quantity chore](Quantity-Chores.md) ("pages"); `points` is then per unit. Only emitted when set (and never on open-ended or timed chores) |
 | `quantity_max` | int | (v7.0.0) Most units one completion counts. Only emitted when the chore has a cap |
 | `unit_points` | float | (v7.0.0) Per-unit worth after the difficulty multiplier, unrounded. Only emitted on a quantity chore when it differs from `effective_points` |
@@ -761,6 +764,7 @@ Some v4.0.0 data is served to the [Admin Panel](Admin-Panel.md) over the websock
 | **Audit log** | websocket commands `taskmate/audit/list` + `/clear`; initial state `audit_log` (newest 100) | See [Admin Audit Log](Admin-Audit-Log.md) |
 | **Auction bids** | websocket `taskmate/auctions/list` | (v6.0.0) A child only ever gets their own bid back. See [Chore Auctions](Chore-Auctions.md) |
 | **Recaps** | websocket `taskmate/recaps/list` + `/get` | (v6.0.0) Stored [recaps](Recaps.md) per child, read by the recap card |
+| **Year in review** | websocket `taskmate/recaps/years` + `/year` | A child's or the family's [year in review](Recaps.md#year-in-review), read by the recap card. Not on a sensor: it is worked out when the card asks |
 | **Kiosk PINs** | websocket `taskmate/kiosk/status` | (v6.0.0) Only whether a child has a PIN; PINs are stored hashed. See [Kiosk Mode](Kiosk-Mode.md) |
 | **Raffles** | websocket `taskmate/raffles/list` | (v7.0.0) Every raffle, including old ones, for the panel's **Raffles** tab. Cards read open and recent raffles from `sensor.taskmate_rewards` |
 | **Moods** | websocket `taskmate/reports/moods` | (v7.0.0) Each child's moods for the last 14 days (up to 90), for **Insights → Moods**. See [Mood Check-In](Mood-Check-In.md) |

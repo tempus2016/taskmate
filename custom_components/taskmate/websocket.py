@@ -128,9 +128,13 @@ from .family_style import FAMILY_STYLE_KEY, STYLE_HIDE_SCOPES, note_manual_chang
 from .models import (
     CHORE_STEP_NAME_MAX_LENGTH,
     CHORE_TIME_NAME_MAX_LENGTH,
+    MATCH_PCT_MAX,
+    MATCH_POINTS_MAX,
     MAX_CHORE_TIME_POINTS,
+    MAX_EARLY_BIRD_POINTS,
     MAX_ESTIMATED_MINUTES,
     MAX_QUANTITY,
+    MAX_TRAINING_TIMES,
     PRAISE_NOTE_MAX,
     QUANTITY_UNIT_MAX_LENGTH,
     REJECT_REASON_MAX,
@@ -229,6 +233,7 @@ WS_REJECT_REWARD: Final = "taskmate/reject_reward"
 WS_SET_CHORE_ORDER: Final = "taskmate/set_chore_order"
 WS_SET_GLOBAL_CHORE_ORDER: Final = "taskmate/set_global_chore_order"
 WS_SORT_CHORE_ORDERS: Final = "taskmate/sort_chore_orders"
+WS_RESTART_CHORE_TRAINING: Final = "taskmate/restart_chore_training"
 WS_ADD_CHORES_BULK: Final = "taskmate/add_chores_bulk"
 WS_PARENT_COMPLETE_CHORE: Final = "taskmate/parent_complete_chore"
 WS_DAY_COMPLETIONS: Final = "taskmate/day_completions"
@@ -325,6 +330,7 @@ _AUDIT_EXCLUDE: Final = {
     # Panel tools: the read-only ones.
     "taskmate/recently_deleted/list",
     "taskmate/reports/economy",
+    "taskmate/reports/needs_attention",
     # CSV export: builds a file for the browser, changes nothing.
     "taskmate/export/csv",
     # Lookups the panel makes just by opening a page or dialog.
@@ -520,6 +526,20 @@ def _sign_chore_images(hass, chore: dict) -> dict:
     return out
 
 
+def _chore_for_panel(coordinator: TaskMateCoordinator, chore: dict) -> dict:
+    """A stored chore as the panel reads it: pictures signed, training progress added.
+
+    ``training_done`` ({child_id: approved goes}) is only on a chore with
+    training on that somebody has started.
+    """
+    out = _sign_chore_images(coordinator.hass, chore)
+    if chore.get("training_times"):
+        done = coordinator.training_progress(chore.get("id", ""))
+        if done:
+            out = {**out, "training_done": done}
+    return out
+
+
 def _build_state_snapshot(coordinator: TaskMateCoordinator) -> dict[str, Any]:
     data = coordinator.storage.data
     completions = list(data.get("completions", []))
@@ -548,7 +568,7 @@ def _build_state_snapshot(coordinator: TaskMateCoordinator) -> dict[str, Any]:
         "children": list(data.get("children", [])),
         # Sign picture URLs so the panel's <img> loads — browsers do not
         # send the bearer token on image requests, so a bare URL 401s.
-        "chores": [_sign_chore_images(coordinator.hass, c) for c in data.get("chores", [])],
+        "chores": [_chore_for_panel(coordinator, c) for c in data.get("chores", [])],
         "chore_display_order": list(data.get("chore_display_order", [])),
         "scheduled_changes": list(data.get("scheduled_changes", [])),
         "rewards": [
@@ -970,6 +990,8 @@ _CHORE_EDITABLE_FIELDS = {
     "due_time",
     "early_bonus",
     "late_penalty",
+    "early_bird_time",
+    "early_bird_points",
     "require_photo",
     "open_ended",
     "team_size",
@@ -998,6 +1020,7 @@ _CHORE_EDITABLE_FIELDS = {
     "times",
     "times_bonus",
     "steps",
+    "training_times",
 }
 
 
@@ -1061,6 +1084,21 @@ def _one_off_date(msg: dict, existing=None) -> str | None:
     return wanted
 
 
+def _validate_hhmm_or_empty(value):
+    """voluptuous validator: '' (disabled) or a valid 'HH:MM' string."""
+    if value in (None, ""):
+        return ""
+    if not isinstance(value, str):
+        raise vol.Invalid("must be a string")
+    parts = value.split(":")
+    if len(parts) != 2 or not (parts[0].isdigit() and parts[1].isdigit()):
+        raise vol.Invalid("must be HH:MM")
+    hour, minute = int(parts[0]), int(parts[1])
+    if not (0 <= hour <= 23 and 0 <= minute <= 59):
+        raise vol.Invalid("HH:MM out of range")
+    return f"{hour:02d}:{minute:02d}"
+
+
 def _chore_payload_schema(*, require_name: bool):
     """Build a vol.Schema for add/update chore. require_name=True for add."""
     name_field = vol.Required("name") if require_name else vol.Optional("name")
@@ -1108,6 +1146,9 @@ def _chore_payload_schema(*, require_name: bool):
         vol.Optional("due_time"): str,
         vol.Optional("early_bonus"): vol.All(int, vol.Range(min=0)),
         vol.Optional("late_penalty"): vol.All(int, vol.Range(min=0)),
+        # Early-bird bonus: "" / 0 = off.
+        vol.Optional("early_bird_time"): _validate_hhmm_or_empty,
+        vol.Optional("early_bird_points"): vol.All(int, vol.Range(min=0, max=MAX_EARLY_BIRD_POINTS)),
         vol.Optional("mandatory"): bool,
         vol.Optional("mandatory_penalty_points"): vol.All(int, vol.Range(min=0)),
         vol.Optional("require_photo"): bool,
@@ -1143,6 +1184,7 @@ def _chore_payload_schema(*, require_name: bool):
         vol.Optional("timed_max_daily_minutes"): vol.All(int, vol.Range(min=0)),
         vol.Optional("tag_ids"): _tag_id_list,
         vol.Optional("estimated_minutes"): vol.All(int, vol.Range(min=0, max=MAX_ESTIMATED_MINUTES)),
+        vol.Optional("training_times"): vol.All(int, vol.Range(min=0, max=MAX_TRAINING_TIMES)),
         vol.Optional("reference_image_url"): _image_url_or_blank,
         vol.Optional("quantity_unit"): vol.All(str, vol.Length(max=QUANTITY_UNIT_MAX_LENGTH)),
         vol.Optional("quantity_max"): vol.All(int, vol.Range(min=0, max=MAX_QUANTITY)),
@@ -1576,21 +1618,6 @@ async def _ws_scheduled_remove(hass, connection, msg, coordinator):
 # ---------------------------------------------------------------------------
 
 
-def _validate_hhmm_or_empty(value):
-    """voluptuous validator: '' (disabled) or a valid 'HH:MM' string."""
-    if value in (None, ""):
-        return ""
-    if not isinstance(value, str):
-        raise vol.Invalid("must be a string")
-    parts = value.split(":")
-    if len(parts) != 2 or not (parts[0].isdigit() and parts[1].isdigit()):
-        raise vol.Invalid("must be HH:MM")
-    hour, minute = int(parts[0]), int(parts[1])
-    if not (0 <= hour <= 23 and 0 <= minute <= 59):
-        raise vol.Invalid("HH:MM out of range")
-    return f"{hour:02d}:{minute:02d}"
-
-
 _REWARD_FIELDS = {
     "name",
     "cost",
@@ -1615,7 +1642,17 @@ _REWARD_FIELDS = {
     "limit_count",
     "limit_period",
     "image_url",
+    "match_pct",
+    "match_points",
 }
+
+
+def _reward_match_must_fit(name: str, is_jackpot: bool, pool_enabled: bool) -> None:
+    """Raise unless a reward of this kind can carry a parent match."""
+    if is_jackpot:
+        raise TaskMateError("reward_match_not_jackpot", name=name)
+    if not pool_enabled:
+        raise TaskMateError("reward_match_needs_pool", name=name)
 
 
 def _reward_payload_schema(*, require_name: bool):
@@ -1645,6 +1682,9 @@ def _reward_payload_schema(*, require_name: bool):
         vol.Optional("limit_count"): vol.All(vol.Coerce(int), vol.Range(min=0, max=REWARD_LIMIT_MAX)),
         vol.Optional("limit_period"): vol.In(REWARD_LIMIT_PERIODS),
         vol.Optional("image_url"): _image_url_or_blank,
+        # Parent match on a savings jar: both 0 (or absent) means none.
+        vol.Optional("match_pct"): vol.All(vol.Coerce(int), vol.Range(min=0, max=MATCH_PCT_MAX)),
+        vol.Optional("match_points"): vol.All(vol.Coerce(int), vol.Range(min=0, max=MATCH_POINTS_MAX)),
     }
 
 
@@ -1667,6 +1707,14 @@ async def _ws_add_reward(hass, connection, msg, coordinator):
     except ValueError as err:
         connection.send_error(msg["id"], "invalid_format", str(err), **error_translation(err))
         return
+
+    # Parent match: refused here, with the reason, rather than dropped by the
+    # model. It only exists on a child's own savings jar.
+    match_pct = msg.get("match_pct", 0)
+    match_points = msg.get("match_points", 0)
+    if match_pct or match_points:
+        _reward_match_must_fit(msg["name"].strip(), msg.get("is_jackpot", False), msg.get("pool_enabled", False))
+        coordinator.validate_match(msg["name"].strip(), msg["cost"], match_pct, match_points)
 
     # coordinator.async_add_reward accepts a subset; build a Reward dataclass
     # to populate every editable field uniformly.
@@ -1694,6 +1742,8 @@ async def _ws_add_reward(hass, connection, msg, coordinator):
         limit_count=msg.get("limit_count", 0),
         limit_period=msg.get("limit_period", "week"),
         image_url=msg.get("image_url", "") or "",
+        match_pct=match_pct,
+        match_points=match_points,
     )
     coordinator.storage.add_reward(reward)
     await coordinator.storage.async_save()
@@ -1724,6 +1774,15 @@ async def _ws_update_reward(hass, connection, msg, coordinator):
         except ValueError as err:
             connection.send_error(msg["id"], "invalid_format", str(err), **error_translation(err))
             return
+    # Parent match: asking for one on a reward that can't carry it is refused
+    # with the reason. (An edit that only turns the jar off, or into a
+    # jackpot, drops a match it already had without a fuss.)
+    if msg.get("match_pct") or msg.get("match_points"):
+        _reward_match_must_fit(
+            msg.get("name", existing.name),
+            msg.get("is_jackpot", existing.is_jackpot),
+            msg.get("pool_enabled", existing.pool_enabled),
+        )
     for field in _REWARD_FIELDS:
         if field in msg:
             value = msg[field]
@@ -3193,6 +3252,20 @@ async def _ws_sort_chore_orders(hass, connection, msg, coordinator):
 
 @websocket_api.websocket_command(
     {
+        vol.Required("type"): WS_RESTART_CHORE_TRAINING,
+        vol.Required("chore_id"): str,
+        vol.Optional("child_id", default=""): str,
+    }
+)
+@websocket_api.async_response
+@_chore_manager
+async def _ws_restart_chore_training(hass, connection, msg, coordinator):
+    count = await coordinator.async_restart_training(msg["chore_id"], msg["child_id"])
+    connection.send_result(msg["id"], {"count": count})
+
+
+@websocket_api.websocket_command(
+    {
         vol.Required("type"): WS_SET_GLOBAL_CHORE_ORDER,
         vol.Required("chore_order"): [str],
     }
@@ -3993,6 +4066,7 @@ _COMMANDS = (
     _ws_day_completions,
     _ws_set_chore_order,
     _ws_set_global_chore_order,
+    _ws_restart_chore_training,
     _ws_sort_chore_orders,
     _ws_add_chores_bulk,
     _ws_templates_list,

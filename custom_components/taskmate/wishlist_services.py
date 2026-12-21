@@ -7,7 +7,7 @@ these services go through exactly the same gates and audit trail as the rest:
 * child actions (add a wish, move points, ask to redeem, …) use the
   linked-child rule, like ``claim_reward`` and ``allocate_points_to_pool`` —
   a child acts for themselves, a parent or admin for anyone;
-* parent actions (approve, decline, pledge, remove) use the parent gate, like
+* parent actions (approve, decline, pledge, match, remove) use the parent gate, like
   ``approve_reward``.
 
 Which child owns a wish is checked by the coordinator, so a child can't touch
@@ -35,11 +35,19 @@ from .const import (
     SERVICE_REMOVE_WISH,
     SERVICE_REMOVE_WISH_PLEDGE,
     SERVICE_REQUEST_WISH_REDEEM,
+    SERVICE_SET_WISH_MATCH,
     SERVICE_TAKE_POINTS_FROM_WISH,
     SERVICE_WITHDRAW_WISH,
     WISH_MAX_TARGET,
 )
-from .models import PLEDGE_MESSAGE_MAX, PLEDGE_NAME_MAX, WISH_DECLINE_REASON_MAX, WISH_LINK_MAX, WISH_NAME_MAX
+from .models import (
+    MATCH_PCT_MAX,
+    PLEDGE_MESSAGE_MAX,
+    PLEDGE_NAME_MAX,
+    WISH_DECLINE_REASON_MAX,
+    WISH_LINK_MAX,
+    WISH_NAME_MAX,
+)
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -56,6 +64,7 @@ WISHLIST_SERVICES: tuple[str, ...] = (
     SERVICE_PLEDGE_TO_WISH,
     SERVICE_REMOVE_WISH_PLEDGE,
     SERVICE_REMOVE_WISH,
+    SERVICE_SET_WISH_MATCH,
 )
 
 _POINTS = vol.All(vol.Coerce(int), vol.Range(min=1, max=WISH_MAX_TARGET))
@@ -137,6 +146,11 @@ def async_register_wishlist_services(
     async def remove_pledge(coordinator, call):
         await coordinator.async_remove_wish_pledge(call.data[ATTR_WISH_ID], call.data["pledge_id"])
 
+    async def set_match(coordinator, call):
+        await coordinator.async_set_wish_match(
+            call.data[ATTR_WISH_ID], call.data["match_percent"], call.data["match_points"]
+        )
+
     async def remove_wish(coordinator, call):
         await coordinator.async_remove_wish(call.data[ATTR_WISH_ID])
 
@@ -188,6 +202,16 @@ def async_register_wishlist_services(
             SERVICE_REMOVE_WISH_PLEDGE,
             _as_parent(remove_pledge),
             {vol.Required(ATTR_WISH_ID): cv.string, vol.Required("pledge_id"): cv.string},
+        ),
+        (
+            SERVICE_SET_WISH_MATCH,
+            _as_parent(set_match),
+            {
+                vol.Required(ATTR_WISH_ID): cv.string,
+                # Two zeros take the promise away again.
+                vol.Required("match_percent"): vol.All(vol.Coerce(int), vol.Range(min=0, max=MATCH_PCT_MAX)),
+                vol.Required("match_points"): vol.All(vol.Coerce(int), vol.Range(min=0, max=WISH_MAX_TARGET)),
+            },
         ),
         (SERVICE_REMOVE_WISH, _as_parent(remove_wish), {vol.Required(ATTR_WISH_ID): cv.string}),
     )
