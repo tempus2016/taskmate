@@ -239,6 +239,7 @@ The **Raffles** tab, under **Spend**, lists every raffle with its ticket price, 
 - **Health** — configuration problems (broken dependencies, deleted children, missing entities) with a **Show me** jump to each
 - **Moods** (v7.0.0) — each child's end-of-day mood check-ins, with a count of tough days. The fairness view also shows [estimated minutes](Estimated-Minutes.md) when chores have them
 - **Economy** — points earned against points spent over 8 weeks, with a warning when rewards have got too cheap
+- **Simulator** — how long each reward takes each child to earn, with sliders to try other chore points and completion rates. A calculator only: it saves nothing
 - See [Insights](Insights.md)
 
 ### Templates (v4.0.0+)

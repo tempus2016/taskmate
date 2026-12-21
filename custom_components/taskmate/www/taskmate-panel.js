@@ -1300,10 +1300,12 @@ class TaskMatePanel extends HTMLElement {
     if (act === "insights-view") {
       this._insightView = t.dataset.id;
       if (this._insightView === "economy") this._economy = null;  // always fresh
+      if (this._insightView === "simulator") { this._sim = null; this._simMult = 1; this._simRate = null; }
       if (this._insightView === "attention") this._attention = null;  // always fresh
       this._render();
       return;
     }
+    if (act === "sim-reset") { this._simMult = 1; this._simRate = null; this._render(); return; }
     if (act === "attention-ignore")   { this._ignoreAttention(t.dataset.id, true); return; }
     if (act === "attention-unignore") { this._ignoreAttention(t.dataset.id, false); return; }
     if (act === "health-refresh") { this._health = null; this._loadHealth(); return; }
@@ -1734,6 +1736,7 @@ class TaskMatePanel extends HTMLElement {
     if (!t.dataset) return;
     if (this._activeTab === "settings") setTimeout(() => this._paintUnsavedBar(), 0);
     if (t.dataset.fbField) { this._fbInput(t); return; }
+    if (t.dataset.sim) { this._simInput(t); return; }
     if (t.dataset.manQ != null) { this._manualSearchInput(t); return; }
     if (t.dataset.wzIn) { this._wizardInput(t); return; }
     if (t.dataset.libIn) { this._libInput(t, false); return; }
@@ -6352,7 +6355,7 @@ class TaskMatePanel extends HTMLElement {
     const view = this._insightView || "fairness";
     const switcher = `
       <div class="tm-chip-row" style="margin-bottom:14px">
-        ${["fairness", "friction", "attention", "projection", ...(this._ratingOn() || view === "quality" ? ["quality"] : []), "moods", "economy", "calendar", "health"].map(v => `
+        ${["fairness", "friction", "attention", "projection", ...(this._ratingOn() || view === "quality" ? ["quality"] : []), "moods", "economy", "simulator", "calendar", "health"].map(v => `
           <button type="button" class="tm-chip-btn ${v === view ? "tm-chip-on" : ""}"
                   data-act="insights-view" data-id="${v}">
             ${this._t("panel.insights_view_" + v)}
@@ -6366,6 +6369,7 @@ class TaskMatePanel extends HTMLElement {
     if (view === "quality") return switcher + this._renderQualityReport();
     if (view === "moods") return switcher + this._renderMoodReport();
     if (view === "economy") return switcher + this._renderEconomyReport();
+    if (view === "simulator") return switcher + this._renderSimulatorReport();
     if (view === "calendar") return switcher + this._renderHeatmapReport();
     return switcher + this._renderFairnessReport();
   }
@@ -17123,6 +17127,176 @@ class TaskMatePanel extends HTMLElement {
       </div>`;
   }
 
+  // ---- Insights: Simulator (what-if time to earn each reward) --------------
+  // The server sends the base figures once. Everything the sliders change is
+  // worked out here, and nothing is saved: it is a calculator.
+
+  async _loadSimulator() {
+    if (this._simLoading) return;
+    this._simLoading = true;
+    const { ok, res, err } = await this._callWS({ type: "taskmate/reports/simulator" });
+    this._simLoading = false;
+    if (!ok) { this._showToast("err", err); return; }
+    this._sim = res;
+    this._render();
+  }
+
+  /** The measured rate for the family as one number: where the slider starts. */
+  _simFamilyRate(report) {
+    const kids = report.children || [];
+    if (!kids.length) return this._num(report.default_rate, 80);
+    const weight = kids.reduce((sum, k) => sum + this._num(k.scheduled_points), 0);
+    const total = kids.reduce((sum, k) => sum + this._num(k.rate) * (weight ? this._num(k.scheduled_points) : 1), 0);
+    return Math.round(total / (weight || kids.length));
+  }
+
+  /**
+   * The what-if sums. `mult` scales every chore's points; `rate` (a percent)
+   * replaces each child's measured rate, or null keeps the measured ones.
+   * Each reward cell is the days that child needs to earn the reward's cost
+   * from nothing: null when the reward isn't theirs, Infinity with no income.
+   */
+  _simFigures(report, mult, rate) {
+    const slowDays = this._num(report.slow_weeks, 12) * 7;
+    const quickDays = this._num(report.quick_days, 2);
+    const kids = (report.children || []).map(k => ({
+      id: k.id,
+      name: k.name,
+      income: this._num(k.scheduled_points) * mult * (rate == null ? this._num(k.rate) : rate) / 100,
+    }));
+    const rows = (report.rewards || []).map(r => {
+      const mine = (k) => !r.restricted || (r.assigned_to || []).includes(k.id);
+      const pooled = kids.filter(mine).reduce((sum, k) => sum + k.income, 0);
+      const cost = this._num(r.cost);
+      return {
+        id: r.id, name: r.name, cost, shared: !!r.shared,
+        cells: kids.map(k => {
+          if (!mine(k)) return null;
+          const income = r.shared ? pooled : k.income;
+          const days = cost <= 0 ? 0 : (income > 0 ? cost * 7 / income : Infinity);
+          return { days, flag: days > slowDays ? "slow" : (days < quickDays && cost > 0 ? "quick" : "") };
+        }),
+      };
+    });
+    return { kids, rows };
+  }
+
+  /** "under a day", "1.6 days", "4 days", "9.4 weeks" or "never". */
+  _simDuration(days) {
+    if (!Number.isFinite(days)) return this._t("panel.sim_never");
+    if (days < 1) return this._t("panel.sim_under_day");
+    const one = (n) => __tmNum(this._hass, n, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+    if (days < 2) return this._tn("panel.sim_days", 2, { count: one(days) });
+    if (days < 7) { const n = Math.round(days); return this._tn("panel.sim_days", n, { count: this._fmtNum(n) }); }
+    const weeks = Math.round(days / 7 * 10) / 10;
+    return this._tn("panel.sim_weeks", weeks, { count: one(weeks) });
+  }
+
+  _simRateText(report) {
+    return this._simRate == null
+      ? this._t("panel.sim_rate_measured", { days: this._fmtNum(report.history_days) })
+      : this._t("panel.sim_rate_try");
+  }
+
+  /** The part the sliders repaint: income per child and the reward table. */
+  _simResultsHtml(report) {
+    const { kids, rows } = this._simFigures(report, this._simMult || 1, this._simRate);
+    const guessed = (report.children || []).filter(k => !k.has_history).map(k => this._esc(k.name));
+    const cell = (c) => {
+      if (!c) return "—";
+      const tag = c.flag
+        ? ` <span class="tm-pill ${c.flag === "slow" ? "tm-pill-danger" : "tm-pill-warn"}">${this._t("panel.sim_tag_" + c.flag)}</span>`
+        : "";
+      return `<span class="tm-numeric">${this._esc(this._simDuration(c.days))}</span>${tag}`;
+    };
+    return `
+      <div class="tm-stats-row tm-sim-stats">
+        ${kids.map(k => `
+          <div class="tm-stat">
+            <div class="tm-stat-value tm-numeric">${this._fmtNum(Math.round(k.income))}${this._pointsIconHtml()}</div>
+            <div class="tm-stat-label">${this._t("panel.sim_earns_week", { name: this._esc(k.name) })}</div>
+          </div>`).join("")}
+      </div>
+      ${guessed.length && this._simRate == null ? `<span class="tm-field-hint">${this._t("panel.sim_no_history", { names: guessed.join(", "), days: this._fmtNum(report.history_days), percent: this._fmtNum(report.default_rate) })}</span>` : ""}
+      ${!rows.length ? `<div class="tm-empty">${this._t("panel.sim_no_rewards")}</div>` : `
+        <table class="tm-table tm-sim-table">
+          <thead><tr>
+            <th>${this._t("panel.sim_col_reward")}</th>
+            <th>${this._t("panel.sim_col_cost")}</th>
+            ${kids.map(k => `<th>${this._esc(k.name)}</th>`).join("")}
+          </tr></thead>
+          <tbody>
+            ${rows.map(r => `
+              <tr>
+                <td><strong>${this._esc(r.name)}</strong>${r.shared ? ` <span class="tm-pill">${this._t("panel.sim_tag_shared")}</span>` : ""}</td>
+                <td class="tm-numeric">${this._fmtNum(r.cost)}</td>
+                ${r.cells.map(c => `<td>${cell(c)}</td>`).join("")}
+              </tr>`).join("")}
+          </tbody>
+        </table>`}`;
+  }
+
+  /** A slider moved: repaint the figures in place so the drag isn't interrupted. */
+  _simInput(t) {
+    const report = this._sim;
+    if (!report) return;
+    const value = this._num(t.value);
+    if (t.dataset.sim === "mult") this._simMult = Math.min(2, Math.max(0.5, value / 10));
+    else this._simRate = Math.min(100, Math.max(0, Math.round(value)));
+    const multOut = this.querySelector('[data-sim-out="mult"]');
+    if (multOut) multOut.textContent = this._simMultText();
+    const rateOut = this.querySelector('[data-sim-out="rate"]');
+    if (rateOut) rateOut.textContent = this._simRateValueText(report);
+    const rateNote = this.querySelector('[data-sim-out="rate-note"]');
+    if (rateNote) rateNote.textContent = this._simRateText(report);
+    const out = this.querySelector(".tm-sim-out");
+    if (out) { out.innerHTML = this._simResultsHtml(report); this._labelTables(out); }
+  }
+
+  _simMultText() {
+    return `×${__tmNum(this._hass, this._simMult || 1, { minimumFractionDigits: 1, maximumFractionDigits: 1 })}`;
+  }
+
+  _simRateValueText(report) {
+    return `${this._fmtNum(this._simRate == null ? this._simFamilyRate(report) : this._simRate)}%`;
+  }
+
+  _renderSimulatorReport() {
+    const report = this._sim;
+    if (!report) {
+      this._loadSimulator();
+      return `<div class="tm-card"><div class="tm-empty">${this._t("panel.insights_loading")}</div></div>`;
+    }
+    const mult = this._simMult || 1;
+    const rate = this._simRate == null ? this._simFamilyRate(report) : this._simRate;
+    const changed = mult !== 1 || this._simRate != null;
+    const slider = (key, label, min, max, value, text, note) => `
+      <label class="tm-field tm-sim-field">
+        <span class="tm-field-label">${label}</span>
+        <span class="tm-sim-slider">
+          <input type="range" data-sim="${key}" min="${min}" max="${max}" step="1" value="${value}">
+          <output class="tm-numeric" data-sim-out="${key}">${text}</output>
+        </span>
+        ${note}
+      </label>`;
+    return `
+      <div class="tm-card tm-sim">
+        <div class="tm-card-head">
+          <h2>${this._t("panel.sim_title")}</h2>
+          <button type="button" class="tm-btn tm-btn-sm" data-act="sim-reset" ${changed ? "" : "disabled"}>${this._t("panel.sim_reset")}</button>
+        </div>
+        <span class="tm-field-hint">${this._t("panel.sim_intro", { days: this._fmtNum(report.history_days) })}</span>
+        ${!(report.children || []).length ? `<div class="tm-empty">${this._t("panel.sim_no_children")}</div>` : `
+          <div class="tm-sim-controls">
+            ${slider("mult", this._t("panel.sim_points_label"), 5, 20, Math.round(mult * 10), this._simMultText(), "")}
+            ${slider("rate", this._t("panel.sim_rate_label"), 0, 100, rate, this._simRateValueText(report),
+              `<span class="tm-field-hint" data-sim-out="rate-note">${this._simRateText(report)}</span>`)}
+          </div>
+          <div class="tm-sim-out">${this._simResultsHtml(report)}</div>
+          <span class="tm-field-hint">${this._t("panel.sim_note", { days: this._fmtNum(report.quick_days), weeks: this._fmtNum(report.slow_weeks) })}</span>`}
+      </div>`;
+  }
+
   _renderSettingsTab() {
     const s = this._state.settings || {};
     const notifyServices = Object.keys((this._hass && this._hass.services && this._hass.services.notify) || {});
@@ -23192,6 +23366,14 @@ class TaskMatePanel extends HTMLElement {
       .tm-econ-key::before { content: ""; display: inline-block; width: 14px; height: 3px; border-radius: 2px; margin-inline-end: 6px; vertical-align: middle; }
       .tm-econ-key-earned::before { background: #0b9bd6; }
       .tm-econ-key-spent::before { background: #f0a020; }
+      .tm-sim-controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px 24px; margin: 14px 0; }
+      .tm-sim-field { min-width: 0; }
+      .tm-sim-slider { display: flex; align-items: center; gap: 12px; }
+      .tm-sim-slider input[type=range] { flex: 1; min-width: 0; height: 28px; margin: 0; accent-color: var(--tm-accent, var(--primary-color)); }
+      .tm-sim-slider output { flex: none; min-width: 3.2em; text-align: end; font-weight: 600; }
+      .tm-sim-stats { grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); margin-bottom: 12px; }
+      .tm-sim-stats .tm-pts-ic { margin-inline-start: 4px; }
+      .tm-sim-table td .tm-pill { margin-inline-start: 4px; }
 
       /* Templates */
       .tm-section-divider {
