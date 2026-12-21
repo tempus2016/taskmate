@@ -138,6 +138,7 @@ from .models import (
     REJECT_REASON_MAX,
     REWARD_LIMIT_MAX,
     REWARD_LIMIT_PERIODS,
+    SKILL_LEVEL_STEPS,
     BonusSubTask,
     Reward,
     normalize_tag_ids,
@@ -661,6 +662,9 @@ def _build_state_snapshot(coordinator: TaskMateCoordinator) -> dict[str, Any]:
         "pet_shop": {"items": coordinator.pet_shop_items(), "pending": coordinator.pet_shop_pending_state()},
         # Settings → Seasons & events: each pack's state, window and contents.
         "season_packs": coordinator.season_packs_state(),
+        # Skill tracks: the skills, and {child_id: {skill_id: count}}.
+        "skills": coordinator.skills(),
+        "skill_progress": coordinator.skill_progress_state(),
     }
 
 
@@ -698,6 +702,8 @@ _CHORE_MANAGER_STATE_KEYS = (
     "task_groups",
     "choice_sets",
     "custom_sounds",
+    # Skill tracks: the chore editor's Skill picker (names only, no progress).
+    "skills",
     "settings",
 )
 
@@ -1019,6 +1025,8 @@ _CHORE_EDITABLE_FIELDS = {
     "times_bonus",
     "steps",
     "training_times",
+    "skill_id",
+    "skill_level",
 }
 
 
@@ -1183,6 +1191,9 @@ def _chore_payload_schema(*, require_name: bool):
         vol.Optional("tag_ids"): _tag_id_list,
         vol.Optional("estimated_minutes"): vol.All(int, vol.Range(min=0, max=MAX_ESTIMATED_MINUTES)),
         vol.Optional("training_times"): vol.All(int, vol.Range(min=0, max=MAX_TRAINING_TIMES)),
+        # Skill tracks: the chore's skill ("" = none) and the level it needs.
+        vol.Optional("skill_id"): vol.All(str, vol.Length(max=64)),
+        vol.Optional("skill_level"): vol.All(int, vol.Range(min=0, max=len(SKILL_LEVEL_STEPS))),
         vol.Optional("reference_image_url"): _image_url_or_blank,
         vol.Optional("quantity_unit"): vol.All(str, vol.Length(max=QUANTITY_UNIT_MAX_LENGTH)),
         vol.Optional("quantity_max"): vol.All(int, vol.Range(min=0, max=MAX_QUANTITY)),
@@ -4080,6 +4091,7 @@ def async_register_websocket_commands(hass: HomeAssistant) -> None:
     from .websocket_recaps import RECAP_COMMANDS
     from .websocket_rewards_extra import REWARD_EXTRA_COMMANDS
     from .websocket_setup import SETUP_COMMANDS
+    from .websocket_skills import SKILL_COMMANDS
     from .websocket_tour import TOUR_COMMANDS
 
     extra = (
@@ -4099,6 +4111,7 @@ def async_register_websocket_commands(hass: HomeAssistant) -> None:
         *PLANNER_COMMANDS,
         *TOUR_COMMANDS,
         *FAMILY_STYLE_COMMANDS,
+        *SKILL_COMMANDS,
     )
     for cmd in (*_COMMANDS, *extra):
         websocket_api.async_register_command(hass, cmd)

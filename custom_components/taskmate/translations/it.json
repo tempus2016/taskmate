@@ -2473,6 +2473,15 @@
     "chore_training_off": {
       "message": "La modalità apprendimento è disattivata per il compito «{name}»."
     },
+    "skill_name_required": {
+      "message": "Un'abilità deve avere un nome."
+    },
+    "skill_not_found": {
+      "message": "Abilità {skill_id} non trovata."
+    },
+    "skill_limit_reached": {
+      "message": "Puoi avere fino a {max} abilità."
+    },
     "chore_step_not_found": {
       "message": "Passaggio {step_id} non trovato nel compito «{name}»."
     },

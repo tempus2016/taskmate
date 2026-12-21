@@ -2473,6 +2473,15 @@
     "chore_training_off": {
       "message": "家务“{name}”的练习模式已关闭。"
     },
+    "skill_name_required": {
+      "message": "技能需要一个名称。"
+    },
+    "skill_not_found": {
+      "message": "未找到技能 {skill_id}。"
+    },
+    "skill_limit_reached": {
+      "message": "最多可以有 {max} 项技能。"
+    },
     "chore_step_not_found": {
       "message": "在家务“{name}”中找不到步骤 {step_id}。"
     },

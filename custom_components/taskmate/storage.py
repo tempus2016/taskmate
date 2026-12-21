@@ -1714,6 +1714,77 @@ class TaskMateStorage:
         if not store:
             self._data.pop("chore_training", None)
 
+    # ── Skill tracks ────────────────────────────────────────────────────
+    # ``skills`` is [{"id", "name", "icon"}], at most MAX_SKILLS of them.
+    # ``skill_progress`` is {child_id: {skill_id: approved completions}},
+    # holding only counts above zero. Both keys are absent altogether on an
+    # install that never made a skill.
+    def get_skills(self) -> list[dict]:
+        raw = self._data.get("skills")
+        if not isinstance(raw, list):
+            return []
+        return [
+            {"id": str(s["id"]), "name": str(s.get("name", "") or ""), "icon": str(s.get("icon", "") or "")}
+            for s in raw
+            if isinstance(s, dict) and s.get("id")
+        ]
+
+    def set_skills(self, skills: list[dict]) -> None:
+        if skills:
+            self._data["skills"] = [dict(s) for s in skills]
+        else:
+            self._data.pop("skills", None)
+
+    def get_skill_counts(self, child_id: str) -> dict[str, int]:
+        kids = self._data.get("skill_progress")
+        raw = kids.get(child_id) if isinstance(kids, dict) else None
+        if not isinstance(raw, dict):
+            return {}
+        out: dict[str, int] = {}
+        for skill_id, count in raw.items():
+            try:
+                number = int(count or 0)
+            except (TypeError, ValueError):
+                continue
+            if number > 0:
+                out[str(skill_id)] = number
+        return out
+
+    def get_skill_count(self, child_id: str, skill_id: str) -> int:
+        return self.get_skill_counts(child_id).get(skill_id, 0)
+
+    def set_skill_count(self, child_id: str, skill_id: str, count: int) -> None:
+        store = self._data.setdefault("skill_progress", {})
+        mine = store.setdefault(child_id, {})
+        if count > 0:
+            mine[skill_id] = int(count)
+        else:
+            mine.pop(skill_id, None)
+        if not mine:
+            store.pop(child_id, None)
+        if not store:
+            self._data.pop("skill_progress", None)
+
+    def remove_skill_progress_for_child(self, child_id: str) -> None:
+        store = self._data.get("skill_progress")
+        if isinstance(store, dict):
+            store.pop(child_id, None)
+            if not store:
+                self._data.pop("skill_progress", None)
+
+    def remove_skill_progress_for_skill(self, skill_id: str) -> None:
+        store = self._data.get("skill_progress")
+        if not isinstance(store, dict):
+            return
+        for child_id in list(store):
+            mine = store[child_id]
+            if isinstance(mine, dict):
+                mine.pop(skill_id, None)
+            if not mine:
+                store.pop(child_id, None)
+        if not store:
+            self._data.pop("skill_progress", None)
+
     def remove_step_progress_for_chore(self, chore_id: str) -> None:
         self._data.get("chore_steps", {}).pop(chore_id, None)
 

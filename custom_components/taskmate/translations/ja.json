@@ -2473,6 +2473,15 @@
     "chore_training_off": {
       "message": "お手伝い「{name}」の練習モードはオフです。"
     },
+    "skill_name_required": {
+      "message": "スキルには名前が必要です。"
+    },
+    "skill_not_found": {
+      "message": "スキル {skill_id} が見つかりません。"
+    },
+    "skill_limit_reached": {
+      "message": "スキルは{max}個まで作れます。"
+    },
     "chore_step_not_found": {
       "message": "お手伝い「{name}」にステップ {step_id} が見つかりません。"
     },

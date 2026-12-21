@@ -2473,6 +2473,15 @@
     "chore_training_off": {
       "message": "“{name}” görevi için öğrenme modu kapalı."
     },
+    "skill_name_required": {
+      "message": "Becerinin bir adı olmalı."
+    },
+    "skill_not_found": {
+      "message": "{skill_id} becerisi bulunamadı."
+    },
+    "skill_limit_reached": {
+      "message": "En fazla {max} beceri olabilir."
+    },
     "chore_step_not_found": {
       "message": "“{name}” görevinde {step_id} adımı bulunamadı."
     },

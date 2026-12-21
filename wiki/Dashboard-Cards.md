@@ -1,6 +1,6 @@
 # Dashboard Cards
 
-TaskMate includes 33 Lovelace cards. They are automatically registered as resources when the integration loads.
+TaskMate includes 34 Lovelace cards. They are automatically registered as resources when the integration loads.
 
 All cards support a `header_color` config option — a hex colour for the card header background. Each card has its own vibrant default. The header text follows the colour you pick: white on darker colours, near-black on light ones (yellow, pastels, light green) so the title stays readable. The colour itself is never changed.
 
@@ -57,6 +57,7 @@ Everything else is optional and can be added later as you explore:
 | Personal Bests Card | A child's own records — longest streak, best day, best week, biggest award — with today's new ones marked |
 | Heatmap Card | A calendar of the last six weeks for each child — darker green for busier days |
 | Trophy Cabinet Card | The whole family's season wins, personal bests, badges, quests and perfect weeks on shelves, newest marked New |
+| Skills Card | A child's level in each skill, progress to the next level, and the chores still locked behind one |
 
 ---
 
@@ -1126,6 +1127,29 @@ header_color: "#8d6e63"
 - Tap **N more**, or a shelf's name, to open the whole shelf
 - Under 480 pixels wide: three tiles a shelf, short labels, no spotlight
 - Grown-up profiles are left out unless `show_adults: true`
+- Available in every [design style](Card-Design-Styles.md)
+
+---
+
+## Skills Card
+
+**Purpose:** A child's [skill tracks](Skill-Tracks.md): the level they have reached in each skill, a bar and a line such as "24 of 30 to level 3", and the chores still locked behind a level ("Unlocks at Kitchen level 4"). Shows "No skills yet" until a parent makes one in **Settings → Skills**.
+
+**Default header colour:** Teal `#16a085`
+
+```yaml
+type: custom:taskmate-skills-card
+entity: sensor.taskmate_overview
+child_id: a8c8376a          # optional — leave out to show every child
+title: Mia's skills         # optional — default: "Mia's skills", or "Skills" for everyone
+header_color: "#16a085"
+```
+
+**Behaviour:**
+- Levels come at 5, 15, 30, 60 and 100 approved completions; level 5 is the top
+- Every skill is listed, including ones the child has not started
+- Locked chores are the child's own, lowest level first
+- Without `child_id` each child is listed under their name; grown-up profiles are left out unless `show_adults: true`
 - Available in every [design style](Card-Design-Styles.md)
 
 ---

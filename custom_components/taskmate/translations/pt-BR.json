@@ -2473,6 +2473,15 @@
     "chore_training_off": {
       "message": "O modo de aprendizado está desligado para a tarefa “{name}”."
     },
+    "skill_name_required": {
+      "message": "Uma habilidade precisa de um nome."
+    },
+    "skill_not_found": {
+      "message": "Habilidade {skill_id} não encontrada."
+    },
+    "skill_limit_reached": {
+      "message": "Você pode ter até {max} habilidades."
+    },
     "chore_step_not_found": {
       "message": "Etapa {step_id} não encontrada na tarefa “{name}”."
     },

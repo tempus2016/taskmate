@@ -2473,6 +2473,15 @@
     "chore_training_off": {
       "message": "Øvetilstand er slået fra for opgaven “{name}”."
     },
+    "skill_name_required": {
+      "message": "En færdighed skal have et navn."
+    },
+    "skill_not_found": {
+      "message": "Færdigheden {skill_id} blev ikke fundet."
+    },
+    "skill_limit_reached": {
+      "message": "Du kan have op til {max} færdigheder."
+    },
     "chore_step_not_found": {
       "message": "Trin {step_id} blev ikke fundet i opgaven “{name}”."
     },

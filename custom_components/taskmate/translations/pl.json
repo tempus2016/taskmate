@@ -2473,6 +2473,15 @@
     "chore_training_off": {
       "message": "Tryb nauki jest wyłączony dla zadania „{name}”."
     },
+    "skill_name_required": {
+      "message": "Umiejętność musi mieć nazwę."
+    },
+    "skill_not_found": {
+      "message": "Nie znaleziono umiejętności {skill_id}."
+    },
+    "skill_limit_reached": {
+      "message": "Możesz mieć najwyżej {max} umiejętności."
+    },
     "chore_step_not_found": {
       "message": "Nie znaleziono kroku {step_id} w zadaniu „{name}”."
     },

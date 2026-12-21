@@ -355,6 +355,8 @@ def _build_children_summary(coordinator: TaskMateCoordinator, common: dict) -> l
                 **({"screen_time": st} if (st := coordinator.screen_time_summary(c.id)) is not None else {}),
                 # Personal bests (#1099): the records board, once there is one.
                 **({"personal_bests": bests} if (bests := coordinator.personal_bests_state(c)) else {}),
+                # Skill tracks: {skill_id: approved completions}, once there are any.
+                **({"skills": sk} if isinstance(sk := coordinator.skill_counts_for_child(c.id), dict) and sk else {}),
                 # Per-chore streaks: {chore_id: days}, only streaks of 2+.
                 **({"chore_streaks": cs} if (cs := chore_streaks.get(c.id)) else {}),
                 # Tomorrow preview: the chores due tomorrow, when there are any.
@@ -535,6 +537,15 @@ def _build_chores_list(coordinator: TaskMateCoordinator, common: dict) -> list[d
                 if reference:
                     training["reference_image_url"] = images.sign_image_url(common["hass"], reference)
                 record["training"] = training
+        # Skill tracks: only a chore on a skill carries its skill, and only
+        # one that asks for a level carries the level.
+        if isinstance(getattr(c, "skill_id", None), str) and c.skill_id:
+            skill_id = coordinator.chore_skill_id(c)
+            if isinstance(skill_id, str) and skill_id:
+                record["skill_id"] = skill_id
+                skill_level = getattr(c, "skill_level", 0)
+                if isinstance(skill_level, int) and skill_level > 0:
+                    record["skill_level"] = skill_level
         due_days = getattr(c, "due_days", []) or []
         if due_days:
             record["due_days"] = due_days
@@ -1380,7 +1391,15 @@ class TaskMateOverallStatsSensor(_CachedAttrsSensor):
     # The per-child summary grows with the family; the scalars stay recorded
     # so history/statistics on them keep working (#817).
     _unrecorded_attributes = frozenset(
-        {"children", "vacation_periods", "season_champions", "companion_entities", "badge_entities", "boosts"}
+        {
+            "children",
+            "vacation_periods",
+            "season_champions",
+            "companion_entities",
+            "badge_entities",
+            "boosts",
+            "skills",
+        }
     )
 
     def __init__(
@@ -1473,6 +1492,8 @@ class TaskMateOverallStatsSensor(_CachedAttrsSensor):
         return {
             # Boost windows: live and upcoming boosts, only when there is one.
             **({"boosts": boosts} if boosts else {}),
+            # Skill tracks: [{id, name, icon}], only once a parent has made one.
+            **({"skills": skills} if isinstance(skills := self.coordinator.skills(), list) and skills else {}),
             # Gifts between children: the rewards card offers "Who is it for?".
             **({"reward_gifting": True} if self.coordinator.reward_gifting_enabled() else {}),
             # Family style (#1260): the card features switched off, and the

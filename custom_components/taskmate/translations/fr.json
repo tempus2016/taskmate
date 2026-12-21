@@ -2473,6 +2473,15 @@
     "chore_training_off": {
       "message": "Le mode apprentissage est désactivé pour la tâche « {name} »."
     },
+    "skill_name_required": {
+      "message": "Une compétence doit avoir un nom."
+    },
+    "skill_not_found": {
+      "message": "Compétence {skill_id} introuvable."
+    },
+    "skill_limit_reached": {
+      "message": "Vous pouvez avoir jusqu'à {max} compétences."
+    },
     "chore_step_not_found": {
       "message": "Étape {step_id} introuvable dans la tâche « {name} »."
     },

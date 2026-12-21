@@ -65,6 +65,7 @@ from .coord_setup import SetupWizardMixin
 from .coord_shopping_jobs import ShoppingJobsMixin
 from .coord_sibling_checks import SiblingChecksMixin
 from .coord_sick import SickDaysMixin
+from .coord_skills import SkillsMixin
 from .coord_sounds import SoundsMixin
 from .coord_stages import StagesMixin
 from .coord_steps import StepsMixin
@@ -138,6 +139,7 @@ class TaskMateCoordinator(
     TeamworkMixin,
     StepsMixin,
     TrainingMixin,
+    SkillsMixin,
     WishlistMixin,
     FulfilmentMixin,
     PersonalBestsMixin,
@@ -1208,6 +1210,8 @@ class TaskMateCoordinator(
         self.storage.remove_step_progress_for_child(child_id)
         # And how far they had got with any chore they were learning.
         self.storage.remove_training_for_child(child_id)
+        # And their skill levels (skill tracks).
+        self.storage.remove_skill_progress_for_child(child_id)
         # Their wishes (#932) go too — and the pictures stored for them.
         await self._async_remove_wishes_for_child(child_id)
         # Free any bounty they had claimed and take them off eligibility (#931).

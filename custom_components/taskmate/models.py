@@ -824,6 +824,12 @@ class Chore:
     # 0 = off. How many each child has had approved is runtime state, kept in
     # storage["chore_training"], not on the chore.
     training_times: int = 0
+    # Skill tracks: the skill this chore belongs to ("" = none), and the level
+    # of that skill a child needs before the chore appears for them (0 = no
+    # level needed). The skills themselves are in storage["skills"]; how many
+    # approved completions each child has is in storage["skill_progress"].
+    skill_id: str = ""
+    skill_level: int = 0
     id: str = field(default_factory=generate_id)
 
     @classmethod
@@ -921,6 +927,8 @@ class Chore:
             times_bonus=_clamp_int(data.get("times_bonus"), 0, MAX_CHORE_TIME_POINTS),
             steps=clean_chore_steps(data.get("steps")),
             training_times=_clamp_int(data.get("training_times"), 0, MAX_TRAINING_TIMES),
+            skill_id=str(data.get("skill_id", "") or ""),
+            skill_level=_clamp_int(data.get("skill_level"), 0, len(SKILL_LEVEL_STEPS)),
             id=data.get("id") or generate_id(),
         )
 
@@ -1007,6 +1015,9 @@ class Chore:
             # Written only when training is on, so a chore that never used it
             # is stored exactly as before.
             **({"training_times": self.training_times} if self.training_times else {}),
+            # Skill tracks: written only on a chore that is on a skill.
+            **({"skill_id": self.skill_id} if self.skill_id else {}),
+            **({"skill_level": self.skill_level} if self.skill_id and self.skill_level else {}),
             "id": self.id,
         }
 
@@ -1017,6 +1028,12 @@ MAX_ESTIMATED_MINUTES = 600
 # number the editor starts from.
 MAX_TRAINING_TIMES = 10
 DEFAULT_TRAINING_TIMES = 3
+# Skill tracks: how many approved completions reach level 1, 2, 3, 4 and 5.
+# Fixed, the same for every skill. A family can have at most MAX_SKILLS.
+SKILL_LEVEL_STEPS = (5, 15, 30, 60, 100)
+MAX_SKILLS = 12
+SKILL_NAME_MAX = 30
+SKILL_ICON_MAX = 60
 MAX_QUANTITY = 10000
 QUANTITY_UNIT_MAX_LENGTH = 30
 # The most an early-bird bonus can be worth.
@@ -1637,6 +1654,10 @@ class ChoreCompletion:
     # (training mode): its approval counts towards the chore's training total,
     # and rejecting it never raises a mandatory miss.
     training: bool = False
+    # Skill tracks: the skill this completion counted towards when it was
+    # approved, so taking the approval back takes the count off the same
+    # skill even if the chore has moved to another one since. "" = none.
+    skill_id: str = ""
     # Set on a parent completion (child_id "__parent__") that dismisses the
     # chore for this one child only (#1096). Empty = the whole pool.
     for_child_id: str = ""
@@ -1689,6 +1710,7 @@ class ChoreCompletion:
             quantity=_clamp_int(data.get("quantity"), 0, MAX_QUANTITY),
             auto_approved=data.get("auto_approved") is True,
             training=data.get("training") is True,
+            skill_id=str(data.get("skill_id", "") or ""),
             for_child_id=str(data.get("for_child_id", "") or ""),
             boost_multiplier=float(data.get("boost_multiplier", 0) or 0),
             boost_stacked=bool(data.get("boost_stacked", False)),
@@ -1745,6 +1767,8 @@ class ChoreCompletion:
             data["auto_approved"] = True
         if self.training:
             data["training"] = True
+        if self.skill_id:
+            data["skill_id"] = self.skill_id
         if self.for_child_id:
             data["for_child_id"] = self.for_child_id
         if self.boost_multiplier:

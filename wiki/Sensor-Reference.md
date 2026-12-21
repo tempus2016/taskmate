@@ -23,6 +23,7 @@ The main overview sensor. Carries scalar stats and the compact per-child summary
 |-----------|------|-------------|
 | `total_children` | int | Number of children |
 | `total_chores` | int | Number of defined chores |
+| `skills` | list | [Skill tracks](Skill-Tracks.md): every skill as `{id, name, icon}`. Only emitted once a parent has made a skill |
 | `total_rewards` | int | Number of defined rewards |
 | `total_points_available` | int | Sum of all children's current points |
 | `total_chores_completed` | int | Sum of all-time chore completions across all children |
@@ -119,6 +120,7 @@ Each entry in the `children` array:
 | `appealable` | list | (v7.1.0) What the child may [appeal](Appeals.md): `kind`, `target_id`, `name`, `points`. Present only while appeals are on and there is something |
 | `appeals` | list | (v7.1.0) The child's open appeals and those decided in the last day: `id`, `kind`, `item_name`, `points`, `status`, `note` |
 | `personal_bests` | object | (v7.1.0) The child's [personal bests](Personal-Bests.md), present once there is a record: for each of `longest_streak`, `best_day_points`, `best_day_chores`, `best_week_points`, `best_single_award` an object with `value` and `date` (ISO; empty for the seeded streak), plus `previous` when it was beaten today; and `new_today`, the list of record keys beaten today |
+| `skills` | object | [Skill tracks](Skill-Tracks.md): `{skill_id: approved completions}`, only for skills the child has started, and only once there is one. The level is the number of steps (5, 15, 30, 60, 100) the count has reached |
 
 **`quests` entry fields:**
 
@@ -212,6 +214,8 @@ Each entry in the `chores` array (from `sensor.taskmate_chores`):
 | `auction` | object | (v6.0.0) Today's auction result, `{child_id, points}`. Only the winner does the chore today, and `effective_points` is the winning price |
 | `estimated_minutes` | int | (v7.0.0) Roughly how long the chore takes, in minutes. See [Estimated Minutes](Estimated-Minutes.md). Only emitted when set |
 | `training` | object | [Training mode](Training-Mode.md): `{times, done, reference_image_url}`. `times` is how many approved goes training lasts, `done` is `{child_id: approved goes so far}` for the children still learning, `reference_image_url` (signed) is there when the chore has a reference photo. Only emitted while at least one child is still learning the chore |
+| `skill_id` | string | [Skill tracks](Skill-Tracks.md): the skill the chore counts towards. Only emitted on a chore that is on a skill |
+| `skill_level` | int | The level of that skill (1–5) a child needs before the chore appears for them. Only emitted when the chore needs one |
 | `quantity_unit` | string | (v7.0.0) The unit of a [quantity chore](Quantity-Chores.md) ("pages"); `points` is then per unit. Only emitted when set (and never on open-ended or timed chores) |
 | `quantity_max` | int | (v7.0.0) Most units one completion counts. Only emitted when the chore has a cap |
 | `unit_points` | float | (v7.0.0) Per-unit worth after the difficulty multiplier, unrounded. Only emitted on a quantity chore when it differs from `effective_points` |
