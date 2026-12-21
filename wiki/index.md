@@ -50,6 +50,7 @@ Welcome to the TaskMate documentation. TaskMate is a Home Assistant integration 
 | [Chore Roulette](Chore-Roulette.md) | Spin for a random outstanding chore with a points multiplier |
 | [Teamwork Chores](Teamwork-Chores.md) | A chore that only counts once two or more children have joined it |
 | [NFC Tag Completion](NFC-Tag-Completion.md) | Tap an NFC tag or scan a QR code to complete a chore |
+| [QR Chore Sheet](QR-Chore-Sheet.md) | Print a QR code for each chore; scanning one opens that chore, ready to mark done |
 | [Two-Way Calendar](Two-Way-Calendar.md) | Add, move and skip chores straight from Home Assistant's calendar |
 | [Chore Auctions](Chore-Auctions.md) | Children bid for an unpopular chore; the lowest bid wins |
 | [Quality Ratings](Quality-Ratings.md) | Rate an approved chore 1–3 stars and scale the points to match |

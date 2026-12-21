@@ -130,6 +130,7 @@ from .models import (
     CHORE_STEP_NAME_MAX_LENGTH,
     CHORE_TIME_NAME_MAX_LENGTH,
     MAX_CHORE_TIME_POINTS,
+    MAX_EARLY_BIRD_POINTS,
     MAX_ESTIMATED_MINUTES,
     MAX_QUANTITY,
     PRAISE_NOTE_MAX,
@@ -326,6 +327,7 @@ _AUDIT_EXCLUDE: Final = {
     # Panel tools: the read-only ones.
     "taskmate/recently_deleted/list",
     "taskmate/reports/economy",
+    "taskmate/reports/needs_attention",
     # CSV export: builds a file for the browser, changes nothing.
     "taskmate/export/csv",
     # Lookups the panel makes just by opening a page or dialog.
@@ -975,6 +977,8 @@ _CHORE_EDITABLE_FIELDS = {
     "due_time",
     "early_bonus",
     "late_penalty",
+    "early_bird_time",
+    "early_bird_points",
     "require_photo",
     "open_ended",
     "team_size",
@@ -1067,6 +1071,21 @@ def _one_off_date(msg: dict, existing=None) -> str | None:
     return wanted
 
 
+def _validate_hhmm_or_empty(value):
+    """voluptuous validator: '' (disabled) or a valid 'HH:MM' string."""
+    if value in (None, ""):
+        return ""
+    if not isinstance(value, str):
+        raise vol.Invalid("must be a string")
+    parts = value.split(":")
+    if len(parts) != 2 or not (parts[0].isdigit() and parts[1].isdigit()):
+        raise vol.Invalid("must be HH:MM")
+    hour, minute = int(parts[0]), int(parts[1])
+    if not (0 <= hour <= 23 and 0 <= minute <= 59):
+        raise vol.Invalid("HH:MM out of range")
+    return f"{hour:02d}:{minute:02d}"
+
+
 def _chore_payload_schema(*, require_name: bool):
     """Build a vol.Schema for add/update chore. require_name=True for add."""
     name_field = vol.Required("name") if require_name else vol.Optional("name")
@@ -1116,6 +1135,9 @@ def _chore_payload_schema(*, require_name: bool):
         vol.Optional("due_time"): str,
         vol.Optional("early_bonus"): vol.All(int, vol.Range(min=0)),
         vol.Optional("late_penalty"): vol.All(int, vol.Range(min=0)),
+        # Early-bird bonus: "" / 0 = off.
+        vol.Optional("early_bird_time"): _validate_hhmm_or_empty,
+        vol.Optional("early_bird_points"): vol.All(int, vol.Range(min=0, max=MAX_EARLY_BIRD_POINTS)),
         vol.Optional("mandatory"): bool,
         vol.Optional("mandatory_penalty_points"): vol.All(int, vol.Range(min=0)),
         vol.Optional("require_photo"): bool,
@@ -1577,21 +1599,6 @@ async def _ws_scheduled_remove(hass, connection, msg, coordinator):
 # ---------------------------------------------------------------------------
 # Rewards
 # ---------------------------------------------------------------------------
-
-
-def _validate_hhmm_or_empty(value):
-    """voluptuous validator: '' (disabled) or a valid 'HH:MM' string."""
-    if value in (None, ""):
-        return ""
-    if not isinstance(value, str):
-        raise vol.Invalid("must be a string")
-    parts = value.split(":")
-    if len(parts) != 2 or not (parts[0].isdigit() and parts[1].isdigit()):
-        raise vol.Invalid("must be HH:MM")
-    hour, minute = int(parts[0]), int(parts[1])
-    if not (0 <= hour <= 23 and 0 <= minute <= 59):
-        raise vol.Invalid("HH:MM out of range")
-    return f"{hour:02d}:{minute:02d}"
 
 
 _REWARD_FIELDS = {

@@ -1179,6 +1179,8 @@ class ChoresMixin:
             # A won auction pays exactly the bid.
             boostable=auction_price is None,
             time_id=set_time.id if set_time is not None else "",
+            # Nor does a won auction or an inspection redo earn the early-bird bonus.
+            early_bird=auction_price is None and redo is None,
         )
         if redo is not None:
             self._inspection_on_redo_recorded(redo, completion.id)
@@ -1269,11 +1271,16 @@ class ChoresMixin:
         quantity: int = 0,
         boostable: bool = True,
         time_id: str = "",
+        early_bird: bool = True,
     ) -> ChoreCompletion:
         """Store one completion and, when auto-approved, pay it.
 
         ``boostable`` lets an active boost window multiply ``points``. Off for
         a job logged for an earlier day and for a won auction's fixed price.
+
+        ``early_bird`` lets the completion earn the chore's early-bird bonus
+        when ``now`` is before its time. Never for a job logged afterwards for
+        an earlier day: nobody marked that one done early.
 
         The part of completing a chore that is per child. The caller has already
         run every eligibility gate and then calls _async_after_completions once
@@ -1306,6 +1313,11 @@ class ChoresMixin:
             boost_multiplier=boost_mult,
             boost_stacked=boost_stacked,
             time_id=time_id,
+            early_bird_points=(
+                self.early_bird_points_for(chore, child, now)
+                if early_bird and not backdated and hasattr(self, "early_bird_points_for")
+                else 0
+            ),
         )
 
         # Record the completion before awarding anything. Awarding can suspend
@@ -1343,6 +1355,8 @@ class ChoresMixin:
             self.storage.update_completion(completion)
             await self._async_pay_weekly_target_bonus(chore, child, completion)
             await self._async_pay_set_times_bonus(chore, child, completion)
+            if completion.early_bird_points:
+                await self._async_pay_early_bird_bonus(chore, child, completion)
             await self._async_redeem_penalty(chore, child, completion)
 
         self.hass.bus.async_fire(
@@ -1931,6 +1945,8 @@ class ChoresMixin:
                         self._bounty_on_approved(completion)
                     await self._async_pay_weekly_target_bonus(chore, child, completion)
                     await self._async_pay_set_times_bonus(chore, child, completion)
+                    if getattr(completion, "early_bird_points", 0):
+                        await self._async_pay_early_bird_bonus(chore, child, completion)
                     await self._async_redeem_penalty(chore, child, completion)
 
                     # Dismiss the mobile approval push now this completion is
@@ -2115,6 +2131,9 @@ class ChoresMixin:
                 self._reverse_weekly_target_bonus(completion, child)
                 # The all-times bonus it helped finish.
                 self._reverse_set_times_bonus(completion, child)
+                # Its own early-bird bonus.
+                if getattr(completion, "early_bird_points", 0):
+                    self._reverse_early_bird_bonus(completion, child)
                 # And a penalty it earned back (make it right).
                 self._reverse_penalty_redemption(completion, child)
 
@@ -2215,6 +2234,8 @@ class ChoresMixin:
             return owed
         owed += self._weekly_target_refund_owed(completion, child)
         owed += self._set_times_bonus_refund_owed(completion, child)
+        if getattr(completion, "early_bird_points", 0):
+            owed += self._early_bird_refund_owed(completion)
         if hasattr(self, "_quest_refund_owed"):
             owed += self._quest_refund_owed(child.id, completion.chore_id, completion.id)
         if hasattr(self, "_challenge_refund_owed"):
@@ -2294,6 +2315,10 @@ class ChoresMixin:
                         else getattr(chore, "points", 0) or 0
                     ),
                 )
+                if chore is not None:
+                    # The completion is gone; the Needs attention report still
+                    # has to count how often this chore gets sent back.
+                    self.note_chore_rejected(chore.id, target_completion.child_id, reason)
             # An open inspection of it is void; a redo it was is owed again (#981).
             self._inspection_on_completion_removed(completion_id)
         await self.storage.async_save()

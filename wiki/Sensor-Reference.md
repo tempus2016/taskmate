@@ -177,6 +177,8 @@ Each entry in the `chores` array (from `sensor.taskmate_chores`):
 | `effective_points` | int | Points actually awarded after the difficulty multiplier — only emitted when it differs from `points` |
 | `mandatory` | bool | `true` for a [mandatory chore](Mandatory-Chores.md) — only emitted when set (so cards can show the mandatory badge/styling) |
 | `mandatory_penalty_points` | int | Penalty deducted if the chore is missed — only emitted when `mandatory` is set **and** the penalty is non-zero. See [Mandatory Chores](Mandatory-Chores.md) |
+| `early_bird_time` | string | `HH:MM` (Home Assistant local time) the chore must be marked done before to earn its [early-bird bonus](Early-Bird-Bonus.md). Only emitted when the bonus is on (a time and points above 0, on a chore that is not timed and has no set times) |
+| `early_bird_points` | int | The early-bird bonus. Only emitted together with `early_bird_time` |
 | `require_photo` | bool | `true` when the chore requires a [photo proof](Photo-Proof.md) — only emitted when set |
 | `time_category` | string | morning / afternoon / evening / night / anytime |
 | `schedule_mode` | string | `specific_days` / `recurring` / `one_shot` |
