@@ -23,6 +23,8 @@ from .chore_sort import chore_sort_mode, effective_chore_order
 from .chore_undo import child_undo_metadata, undo_window_seconds
 from .const import BOUNTY_RECENT_HOURS, DOMAIN, WISH_MAX_OPEN_PER_CHILD
 from .coord_early_bird import early_bird_config
+from .coord_green_bonus import green_bonus_of
+from .coord_handover import chore_hands_over
 from .coord_rewards import reward_is_time_locked
 from .coord_school_terms import chore_term_mode, term_hidden
 from .coord_set_times import set_time_label, set_time_of
@@ -321,6 +323,9 @@ def _build_children_summary(coordinator: TaskMateCoordinator, common: dict) -> l
                 # Today's mood, once the child has said.
                 **({"mood_today": mood} if (mood := coordinator.mood_on(c.id)) else {}),
                 **({"sick_today": True} if coordinator.is_sick_day(c.id) else {}),
+                # Home and away: only on a scheduled away day. The value is the
+                # day they are back (ISO), or true when that is too far off to say.
+                **({"away_today": back or True} if (back := coordinator.away_back_on(c.id)) is not None else {}),
                 # Virtual pet, while pets are on.
                 **({"pet": pet} if (pet := coordinator.pet_state(c)) is not None else {}),
                 # Personal weekly goal, while the feature is on.
@@ -441,6 +446,7 @@ def _build_chores_list(coordinator: TaskMateCoordinator, common: dict) -> list[d
     today = dt_util.as_local(dt_util.now()).date()
     # Calendar moves older than the calendar card's week view are history only.
     moved_floor = (today - timedelta(days=7)).isoformat()
+    green_on = coordinator.green_bonus_enabled()
     for c in chores:
         assigned_to = c.assigned_to if isinstance(c.assigned_to, list) else []
         depends_on = c.depends_on if isinstance(getattr(c, "depends_on", None), list) else []
@@ -595,8 +601,18 @@ def _build_chores_list(coordinator: TaskMateCoordinator, common: dict) -> list[d
         if early_bird is not None:
             record["early_bird_time"] = c.early_bird_time
             record["early_bird_points"] = early_bird[1]
+        # Green bonus: only while a green source is chosen, on chores with one.
+        if green_on and (green_bonus := green_bonus_of(c)):
+            record["green_bonus_points"] = green_bonus
         if getattr(c, "require_photo", False):
             record["require_photo"] = True
+        # Handover notes: only chores with the switch on carry the flag, and
+        # the note itself ({text, from: child id}) only while one is waiting.
+        if chore_hands_over(c):
+            record["handover"] = True
+            handover_note = coordinator.handover_note_for(c)
+            if handover_note:
+                record["handover_note"] = {"text": handover_note["text"], "from": handover_note["from"]}
         # Open-ended chores (#832): the child card asks for a description and a
         # suggested point value instead of completing on a single tap.
         if getattr(c, "open_ended", False):
@@ -1529,6 +1545,8 @@ class TaskMateOverallStatsSensor(_CachedAttrsSensor):
             **({"boosts": boosts} if boosts else {}),
             # Gifts between children: the rewards card offers "Who is it for?".
             **({"reward_gifting": True} if self.coordinator.reward_gifting_enabled() else {}),
+            # Give jar: the causes, their totals and the match rate, only while it's on.
+            **({"give_jar": jar} if (jar := self.coordinator.give_jar_state()) is not None else {}),
             # Family style (#1260): the card features switched off, and the
             # style when it's Team (the child card's help button follows it).
             # Both only when set, so a default family adds nothing.
@@ -1659,6 +1677,9 @@ class TaskMateChoresSensor(_CachedAttrsSensor):
             "custom_sounds": self.coordinator.custom_sounds_state(),
             "task_groups": task_groups,
             "active_timed_sessions": _build_active_timed_sessions(self.coordinator),
+            # Green bonus: is the family's green source green right now. Only
+            # while a source is chosen; the cards never read that entity.
+            **({"green_now": self.coordinator.green_now()} if self.coordinator.green_bonus_enabled() else {}),
             "vacation_active": active_vacation is not None,
             "vacation_name": active_vacation.get("name", "") if active_vacation else "",
             "vacation_end": active_vacation.get("end", "") if active_vacation else "",
@@ -2041,6 +2062,8 @@ class ChildPointsSensor(TaskMateBaseSensor):
             "best_streak": child.best_streak,
             "career_score": child.career_score,
             "total_penalties_received": child.total_penalties_received,
+            # Real-money ledger: what this child is owed, only while it is on.
+            **self.coordinator.money_owed_attrs(child.id),
         }
 
 
@@ -2366,6 +2389,7 @@ class PendingApprovalsSensor(TaskMateBaseSensor):
             "reward_claims",
             "mandatory_misses",
             "owed_rewards",
+            "money_owed",
             "swap_requests",
             "open_inspections",
             "inspectable_completions",
@@ -2655,6 +2679,10 @@ class PendingApprovalsSensor(TaskMateBaseSensor):
         # while the tracker is on and something is owed.
         if owed := self.coordinator.owed_rewards():
             attrs["owed_rewards"] = owed
+        # Real-money ledger: what each child is owed, for the parent
+        # dashboard's "Owed" line. Absent while the ledger is off.
+        if (money := self.coordinator.money_owed_summary()) is not None:
+            attrs["money_owed"] = money
         # Surprise inspections (#1285): open ones, what can still be flagged and
         # the start defaults, so the parent dashboard card can run them. All
         # absent while inspections are off.

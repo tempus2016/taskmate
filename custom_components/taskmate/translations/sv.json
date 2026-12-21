@@ -266,6 +266,10 @@
         "completed_date": {
           "name": "Gjord den",
           "description": "Logga jobbet för en tidigare dag (upp till 7 dagar bakåt, inte idag) som gjordes men inte bockades av. Bara föräldrar; godkänns direkt. Dagens dagliga gräns gäller fortfarande."
+        },
+        "handover_note": {
+          "name": "Överlämningslapp",
+          "description": "En kort lapp från barnet till den som har sysslan nästa gång, upp till 140 tecken ren text. Används bara på en syssla som roterar eller är först till kvarn, där överlämningslappar är påslagna."
         }
       }
     },
@@ -1359,6 +1363,16 @@
         }
       }
     },
+    "clear_handover_note": {
+      "name": "Ta bort överlämningslapp",
+      "description": "Ta bort lappen som ett barn har lämnat på en syssla till den som har den nästa gång. Endast föräldrar.",
+      "fields": {
+        "chore_id": {
+          "name": "Syssla-ID",
+          "description": "ID för sysslan vars lapp ska tas bort"
+        }
+      }
+    },
     "gift_points": {
       "name": "Ge bort poäng",
       "description": "Flytta poäng från ett barn till ett annat (styrs av föräldern).",
@@ -1456,6 +1470,36 @@
         "points": {
           "name": "Poäng",
           "description": "Poäng att växla till pengar och dra av"
+        }
+      }
+    },
+    "record_money_entry": {
+      "name": "Registrera pengapost",
+      "description": "Kassabok för riktiga pengar: registrerar pengar som lämnats över till ett barn, eller lägger till eller drar från det barnet har att få. Bara pengar: poäng ändras inte. Endast administratörer, och kassaboken måste vara på.",
+      "fields": {
+        "child_id": {
+          "name": "Barn-ID",
+          "description": "ID för barnet som pengarna gäller"
+        },
+        "type": {
+          "name": "Typ",
+          "description": "paid (pengar överlämnade), add (skyldig mer) eller subtract (skyldig mindre)."
+        },
+        "amount": {
+          "name": "Belopp",
+          "description": "Hur mycket, i din valuta, med högst två decimaler. Alltid över noll."
+        },
+        "method": {
+          "name": "Metod",
+          "description": "Hur det betalades: cash, bank eller other. Används bara med paid."
+        },
+        "note": {
+          "name": "Anteckning",
+          "description": "En kort anteckning som sparas med posten."
+        },
+        "date": {
+          "name": "Datum",
+          "description": "Dagen det hände. Utelämna för i dag."
         }
       }
     },
@@ -1769,6 +1813,28 @@
         }
       }
     },
+    "set_away_day": {
+      "name": "Ställ in bortadag",
+      "description": "Byter en dag i ett barns schema för hemma och borta. En bortadag döljs sysslorna, inget missas och sviten behålls.",
+      "fields": {
+        "child_id": {
+          "name": "Barn-ID",
+          "description": "Barnet som dagen gäller"
+        },
+        "date": {
+          "name": "Datum",
+          "description": "Dagen (standard idag). Från en vecka bakåt till ett år framåt."
+        },
+        "away": {
+          "name": "Borta",
+          "description": "På för borta, av för här."
+        },
+        "clear": {
+          "name": "Tillbaka till mönstret",
+          "description": "Slå på för att ta bort bytet, så följer dagen mönstret igen."
+        }
+      }
+    },
     "set_weekly_goal": {
       "name": "Ange veckomål",
       "description": "Ange ett barns eget poängmål för veckan. Att nå det betalar familjens veckomålsbonus en gång i veckan. 0 rensar det.",
@@ -1808,6 +1874,24 @@
         "raffle_id": {
           "name": "Lotteri-ID",
           "description": "Lotteriet som ska dras"
+        }
+      }
+    },
+    "give_points": {
+      "name": "Ge poäng",
+      "description": "Ett barn flyttar poäng från sitt saldo till ett av familjens ändamål i gåvoburken. Poäng som getts kommer inte tillbaka.",
+      "fields": {
+        "child_id": {
+          "name": "Barn-ID",
+          "description": "Barnet som ger"
+        },
+        "cause_id": {
+          "name": "Ändamåls-ID",
+          "description": "Ändamålet som får gåvan"
+        },
+        "points": {
+          "name": "Poäng",
+          "description": "Hur många poäng som ges"
         }
       }
     },
@@ -1889,7 +1973,7 @@
       "fields": {
         "kind": {
           "name": "Vad",
-          "description": "Vilken fil: transactions (poänghistorik), completions (utförda sysslor) eller payouts (veckopengsutbetalningar)."
+          "description": "Vilken fil: transactions (poänghistorik), completions (utförda sysslor) eller payouts (veckopengsutbetalningar). ledger är kassaboken för riktiga pengar."
         },
         "start_date": {
           "name": "Från",
@@ -2335,6 +2419,7 @@
               "chore_auto_approved": "Syssla automatiskt godkänd",
               "penalty_redeemed": "Avdrag tillbakatjänat",
               "raffle_won": "Lotteri vunnet",
+              "points_given": "Poäng givna",
               "pet_evolved": "Husdjuret växte",
               "pet_item_bought": "Husdjurssak köpt",
               "reward_delivered": "Belöning utlämnad",
@@ -2584,6 +2669,9 @@
     "backdate_sick_day": {
       "message": "{weekday} var {child}s sjukdag, så inga jobb skulle göras."
     },
+    "backdate_away_day": {
+      "message": "{child} var borta den dagen, så inga sysslor skulle göras."
+    },
     "backdate_birthday": {
       "message": "{weekday} var {child}s födelsedag, en ledig dag från jobb."
     },
@@ -2700,6 +2788,36 @@
     },
     "gift_not_enough_points": {
       "message": "Inte tillräckligt med poäng: {child} har {points}, gåva {gift}"
+    },
+    "give_jar_off": {
+      "message": "Gåvoburken är avstängd."
+    },
+    "give_cause_not_found": {
+      "message": "Ändamålet hittades inte."
+    },
+    "give_amount_positive": {
+      "message": "Ge minst 1 poäng."
+    },
+    "give_amount_max": {
+      "message": "Du kan ge högst {max} poäng åt gången."
+    },
+    "give_not_enough_points": {
+      "message": "Inte tillräckligt med poäng: {child} har {points} att ge, inte {give}."
+    },
+    "give_cause_name_required": {
+      "message": "Ge ändamålet ett namn."
+    },
+    "give_cause_limit": {
+      "message": "Du kan ha högst {max} ändamål."
+    },
+    "give_cause_has_points": {
+      "message": "{name} innehåller fortfarande poäng. Markera det som donerat först."
+    },
+    "give_nothing_to_donate": {
+      "message": "{name} har inga poäng att donera än."
+    },
+    "give_undo_donated": {
+      "message": "Den här gåvan är redan donerad och kan inte ångras."
     },
     "reward_jackpot_pool_short": {
       "message": "”{name}” är en gemensam jackpott och potten är inte full. Behöver {cost}, har {saved} sparat"
@@ -2874,6 +2992,15 @@
     },
     "sick_day_range": {
       "message": "Välj en dag från en vecka bakåt till en månad framåt."
+    },
+    "home_away_invalid": {
+      "message": "Schemat för hemma och borta är inte giltigt."
+    },
+    "home_away_too_many_swaps": {
+      "message": "Ett barn kan ha upp till {max} enstaka byten."
+    },
+    "home_away_swap_range": {
+      "message": "Välj en dag från en vecka bakåt till ett år framåt."
     },
     "trash_nothing_to_restore": {
       "message": "Inget att återställa: den togs aldrig bort eller har rensats"
@@ -3528,6 +3655,15 @@
     },
     "allowance_not_enough_points": {
       "message": "{name} har bara {points} {points_name} att betala ut."
+    },
+    "money_ledger_not_enabled": {
+      "message": "Kassaboken är avstängd."
+    },
+    "money_amount_invalid": {
+      "message": "Ange ett belopp över noll med högst två decimaler."
+    },
+    "money_date_future": {
+      "message": "Datumet kan inte ligga i framtiden."
     },
     "appeals_off": {
       "message": "Överklaganden är avstängda."

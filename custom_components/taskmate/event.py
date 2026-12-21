@@ -64,6 +64,7 @@ CHILD_EVENTS: dict[str, str] = {
     "chore_auto_approved": "taskmate_chore_auto_approved",
     "penalty_redeemed": notification_event_name(NOTIF_TYPE_PENALTY_REDEEMED),
     "raffle_won": "taskmate_raffle_won",
+    "points_given": "taskmate_points_given",
     "pet_evolved": notification_event_name(NOTIF_TYPE_PET_EVOLVED),
     "pet_item_bought": "taskmate_pet_item_bought",
     "reward_delivered": "taskmate_reward_delivered",
@@ -99,7 +100,7 @@ FAMILY_EVENTS: dict[str, str] = {
 # child's own words. The bus event is for automations; the entity's state is
 # readable by every HA user, and the sensors already keep a help request's
 # message, an appeal's reasoning and a rejection's note off the state machine.
-_SKIP_ATTRS = {"timestamp", "message", "message_text", "note", "reason", "request_id"}
+_SKIP_ATTRS = {"timestamp", "message", "message_text", "note", "handover_note", "reason", "request_id"}
 
 
 def _child_ids(data: dict[str, Any]) -> set[str]:

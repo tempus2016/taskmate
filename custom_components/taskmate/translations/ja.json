@@ -266,6 +266,10 @@
         "completed_date": {
           "name": "実施日",
           "description": "実施したのにチェックされていなかった過去の日（今日を除く7日前まで）の分を記録します。保護者のみ、すぐに承認されます。その日の回数上限は適用されます。"
+        },
+        "handover_note": {
+          "name": "引き継ぎメモ",
+          "description": "次にお手伝いをする人への子どもからの短いメモ。プレーンテキストで140文字まで。引き継ぎメモをオンにした交代制または早い者勝ちのお手伝いでのみ使われます。"
         }
       }
     },
@@ -1359,6 +1363,16 @@
         }
       }
     },
+    "clear_handover_note": {
+      "name": "引き継ぎメモを削除",
+      "description": "子どもが次の人のためにお手伝いに残したメモを削除します。保護者のみ。",
+      "fields": {
+        "chore_id": {
+          "name": "お手伝いID",
+          "description": "メモを削除するお手伝いのID"
+        }
+      }
+    },
     "gift_points": {
       "name": "ポイントを贈る",
       "description": "使えるポイントをある子どもから別の子どもに移します（保護者が操作）。",
@@ -1456,6 +1470,36 @@
         "points": {
           "name": "ポイント",
           "description": "現金に換算して差し引くポイント"
+        }
+      }
+    },
+    "record_money_entry": {
+      "name": "お金の記録を追加",
+      "description": "現金の台帳: 子どもに渡したお金を記録するか、未払い額を増減します。お金だけを扱い、ポイントは変わりません。管理者のみ。台帳がオンになっている必要があります。",
+      "fields": {
+        "child_id": {
+          "name": "子どもID",
+          "description": "お金の対象となる子どものID"
+        },
+        "type": {
+          "name": "種類",
+          "description": "paid（お金を渡した）、add（未払いを増やす）、subtract（未払いを減らす）。"
+        },
+        "amount": {
+          "name": "金額",
+          "description": "通貨での金額。小数点以下2桁まで、0より大きい値。"
+        },
+        "method": {
+          "name": "渡し方",
+          "description": "渡した方法: cash、bank、other。paid のときだけ使います。"
+        },
+        "note": {
+          "name": "メモ",
+          "description": "記録と一緒に残す短いメモ。"
+        },
+        "date": {
+          "name": "日付",
+          "description": "実際の日付。省略すると今日になります。"
         }
       }
     },
@@ -1769,6 +1813,28 @@
         }
       }
     },
+    "set_away_day": {
+      "name": "いない日を設定",
+      "description": "子どもの「いる日・いない日」の1日を入れ替えます。いない日はお手伝いが非表示になり、未実施にならず、連続記録もキープされます。",
+      "fields": {
+        "child_id": {
+          "name": "子どもID",
+          "description": "対象の子ども"
+        },
+        "date": {
+          "name": "日付",
+          "description": "日付（既定は今日）。1週間前から1年先まで。"
+        },
+        "away": {
+          "name": "いない",
+          "description": "オンでいない日、オフでいる日。"
+        },
+        "clear": {
+          "name": "パターンに戻す",
+          "description": "オンにすると入れ替えを取り消し、その日はパターンどおりに戻ります。"
+        }
+      }
+    },
     "set_weekly_goal": {
       "name": "今週の目標を設定",
       "description": "子ども自身の今週のポイント目標を設定します。達成すると家族の週間目標ボーナスが週1回支払われます。0 で消去します。",
@@ -1808,6 +1874,24 @@
         "raffle_id": {
           "name": "抽選会ID",
           "description": "抽選する抽選会"
+        }
+      }
+    },
+    "give_points": {
+      "name": "ポイントを寄付",
+      "description": "子どもが自分の残高から、家族の寄付の貯金箱の寄付先にポイントを移します。寄付したポイントは戻りません。",
+      "fields": {
+        "child_id": {
+          "name": "子どもID",
+          "description": "寄付する子ども"
+        },
+        "cause_id": {
+          "name": "寄付先ID",
+          "description": "寄付する先"
+        },
+        "points": {
+          "name": "ポイント",
+          "description": "寄付するポイント数"
         }
       }
     },
@@ -1889,7 +1973,7 @@
       "fields": {
         "kind": {
           "name": "書き出す内容",
-          "description": "書き出すファイル: transactions（ポイントの履歴）、completions（お手伝いの完了記録）、payouts（おこづかいの支払い）。"
+          "description": "書き出すファイル: transactions（ポイントの履歴）、completions（お手伝いの完了記録）、payouts（おこづかいの支払い）。ledger は現金の台帳です。"
         },
         "start_date": {
           "name": "開始日",
@@ -2335,6 +2419,7 @@
               "chore_auto_approved": "お手伝いの自動承認",
               "penalty_redeemed": "ペナルティを取り戻した",
               "raffle_won": "抽選に当選",
+              "points_given": "ポイントを寄付",
               "pet_evolved": "ペットが成長した",
               "pet_item_bought": "ペットのアイテム購入",
               "reward_delivered": "ごほうびを渡した",
@@ -2584,6 +2669,9 @@
     "backdate_sick_day": {
       "message": "{weekday}は{child}のお休みの日だったため、お手伝いの予定はありませんでした。"
     },
+    "backdate_away_day": {
+      "message": "その日は{child}がいない日だったため、お手伝いの予定はありませんでした。"
+    },
     "backdate_birthday": {
       "message": "{weekday}は{child}の誕生日で、お手伝いはお休みでした。"
     },
@@ -2700,6 +2788,36 @@
     },
     "gift_not_enough_points": {
       "message": "ポイントが足りません: {child}は{points}、プレゼントは{gift}"
+    },
+    "give_jar_off": {
+      "message": "寄付の貯金箱はオフです。"
+    },
+    "give_cause_not_found": {
+      "message": "寄付先が見つかりません。"
+    },
+    "give_amount_positive": {
+      "message": "1ポイント以上寄付してください。"
+    },
+    "give_amount_max": {
+      "message": "一度に寄付できるのは{max}ポイントまでです。"
+    },
+    "give_not_enough_points": {
+      "message": "ポイントが足りません: {child}が寄付できるのは{points}で、{give}は寄付できません。"
+    },
+    "give_cause_name_required": {
+      "message": "寄付先に名前を付けてください。"
+    },
+    "give_cause_limit": {
+      "message": "寄付先は{max}件までです。"
+    },
+    "give_cause_has_points": {
+      "message": "{name}にはまだポイントがあります。先に寄付済みにしてください。"
+    },
+    "give_nothing_to_donate": {
+      "message": "{name}には寄付するポイントがまだありません。"
+    },
+    "give_undo_donated": {
+      "message": "この寄付はすでに寄付済みのため、取り消せません。"
     },
     "reward_jackpot_pool_short": {
       "message": "「{name}」は共有のジャックポットで、共同貯金がまだいっぱいではありません。{cost}必要で、貯まっているのは{saved}です"
@@ -2874,6 +2992,15 @@
     },
     "sick_day_range": {
       "message": "1週間前から1か月先までの日を選んでください。"
+    },
+    "home_away_invalid": {
+      "message": "このいる日・いない日の設定は正しくありません。"
+    },
+    "home_away_too_many_swaps": {
+      "message": "1日だけの入れ替えは{max}件までです。"
+    },
+    "home_away_swap_range": {
+      "message": "1週間前から1年先までの日を選んでください。"
     },
     "trash_nothing_to_restore": {
       "message": "復元するものがありません: 削除されていないか、すでに完全に消去されています"
@@ -3528,6 +3655,15 @@
     },
     "allowance_not_enough_points": {
       "message": "{name}が支払いに使えるのは{points} {points_name}だけです。"
+    },
+    "money_ledger_not_enabled": {
+      "message": "現金の台帳はオフになっています。"
+    },
+    "money_amount_invalid": {
+      "message": "0より大きい金額を、小数点以下2桁までで入力してください。"
+    },
+    "money_date_future": {
+      "message": "未来の日付は指定できません。"
     },
     "appeals_off": {
       "message": "異議申し立てはオフになっています。"

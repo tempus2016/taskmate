@@ -1,6 +1,6 @@
-"""CSV export of points history, chore completions and allowance payouts.
+"""CSV export of points history, chore completions, allowance payouts and the money ledger.
 
-One place builds the three files, for the admin panel's **Export data** box
+One place builds the files, for the admin panel's **Export data** box
 (the browser downloads what the WebSocket command returns) and for the
 ``taskmate.export_csv`` service (which writes the same text to a file and
 returns its path, for automations).
@@ -26,6 +26,7 @@ from __future__ import annotations
 import csv
 import io
 from datetime import date, datetime
+from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
@@ -44,7 +45,8 @@ SERVICE_EXPORT_CSV = "export_csv"
 EXPORT_TRANSACTIONS = "transactions"
 EXPORT_COMPLETIONS = "completions"
 EXPORT_PAYOUTS = "payouts"
-EXPORT_KINDS: tuple[str, ...] = (EXPORT_TRANSACTIONS, EXPORT_COMPLETIONS, EXPORT_PAYOUTS)
+EXPORT_LEDGER = "ledger"
+EXPORT_KINDS: tuple[str, ...] = (EXPORT_TRANSACTIONS, EXPORT_COMPLETIONS, EXPORT_PAYOUTS, EXPORT_LEDGER)
 
 # Folder inside the Home Assistant config folder the service writes to. Not
 # under ``www``: that folder is served without a login.
@@ -61,6 +63,7 @@ _HEADERS: dict[str, tuple[str, ...]] = {
     EXPORT_TRANSACTIONS: ("date", "child", "type", "item", "points"),
     EXPORT_COMPLETIONS: ("date", "child", "chore", "status", "approved_at", "points", "note"),
     EXPORT_PAYOUTS: ("date", "child", "points", "amount", "currency"),
+    EXPORT_LEDGER: ("date", "child", "type", "method", "note", "amount", "owed", "currency"),
 }
 
 
@@ -207,10 +210,57 @@ def _payout_rows(coordinator, names: dict[str, str]) -> list[tuple[datetime | No
     return rows
 
 
+def _ledger_rows(coordinator, names: dict[str, str]) -> list[tuple[datetime | None, str, list]]:
+    """The real-money ledger. ``owed`` is what was owed once the entry was recorded.
+
+    Amounts are stored as whole pence or cents; the file shows them as
+    ``7.50``, built with Decimal so no float arithmetic touches them.
+    """
+    rows: list[tuple[datetime | None, str, list]] = []
+    for entry in coordinator.money_entries():
+        child_id = str(entry.get("child_id", "") or "")
+        # The day it happened, which a parent may have set to an earlier day.
+        when = _local_day(entry.get("date")) or _local(entry.get("created_at"))
+        rows.append(
+            (
+                when,
+                child_id,
+                [
+                    when.strftime("%Y-%m-%d") if when else "",
+                    names.get(child_id) or str(entry.get("child_name", "") or ""),
+                    str(entry.get("type", "") or ""),
+                    str(entry.get("method", "") or ""),
+                    str(entry.get("note", "") or ""),
+                    _money(entry.get("amount")),
+                    _money(entry.get("balance")),
+                    str(entry.get("currency", "") or ""),
+                ],
+            )
+        )
+    return rows
+
+
+def _local_day(value: Any) -> datetime | None:
+    """A stored ``YYYY-MM-DD`` as the start of that day in local time."""
+    try:
+        return dt_util.start_of_local_day(date.fromisoformat(str(value)))
+    except (TypeError, ValueError):
+        return None
+
+
+def _money(minor: Any) -> float:
+    """Whole minor units as a spreadsheet number: 750 becomes 7.5."""
+    try:
+        return float(Decimal(int(minor or 0)) / Decimal(100))
+    except (TypeError, ValueError):
+        return 0.0
+
+
 _BUILDERS = {
     EXPORT_TRANSACTIONS: _transaction_rows,
     EXPORT_COMPLETIONS: _completion_rows,
     EXPORT_PAYOUTS: _payout_rows,
+    EXPORT_LEDGER: _ledger_rows,
 }
 
 
