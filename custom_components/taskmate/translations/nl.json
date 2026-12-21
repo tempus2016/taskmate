@@ -1473,6 +1473,36 @@
         }
       }
     },
+    "record_money_entry": {
+      "name": "Geldregel vastleggen",
+      "description": "Kasboek voor echt geld: legt geld vast dat aan een kind is gegeven, of telt op bij of haalt af van wat het kind tegoed heeft. Alleen geld: punten veranderen niet. Alleen voor beheerders, en het kasboek moet aanstaan.",
+      "fields": {
+        "child_id": {
+          "name": "Kind-ID",
+          "description": "Het ID van het kind voor wie het geld is"
+        },
+        "type": {
+          "name": "Soort",
+          "description": "paid (geld gegeven), add (meer schuldig) of subtract (minder schuldig)."
+        },
+        "amount": {
+          "name": "Bedrag",
+          "description": "Hoeveel, in je valuta, met hooguit twee decimalen. Altijd boven nul."
+        },
+        "method": {
+          "name": "Manier",
+          "description": "Hoe er is betaald: cash, bank of other. Alleen bij paid."
+        },
+        "note": {
+          "name": "Notitie",
+          "description": "Een korte notitie bij de regel."
+        },
+        "date": {
+          "name": "Datum",
+          "description": "De dag waarop het gebeurde. Laat leeg voor vandaag."
+        }
+      }
+    },
     "add_wish": {
       "name": "Wens toevoegen",
       "description": "Een kind voegt iets toe waarvoor het wil sparen. Een ouder moet de wens eerst goedkeuren.",
@@ -1624,6 +1654,24 @@
         "pledge_id": {
           "name": "Toezeggings-ID",
           "description": "Het ID van de toezegging om te verwijderen"
+        }
+      }
+    },
+    "set_wish_match": {
+      "name": "Bijdrage voor wens instellen",
+      "description": "Beloof een eenmalige bijdrage voor een wens: zodra die voor het eerst de drempel haalt, komen de punten bij de wens. Het doel verandert niet.",
+      "fields": {
+        "wish_id": {
+          "name": "Wens-ID",
+          "description": "Het ID van de wens"
+        },
+        "match_percent": {
+          "name": "Drempel (%)",
+          "description": "Deel van het doel dat de wens moet halen, 1 tot 99. Gebruik 0 met 0 punten om de bijdrage weg te halen."
+        },
+        "match_points": {
+          "name": "Punten die erbij komen",
+          "description": "Punten die de ouders bij de wens doen als die de drempel haalt"
         }
       }
     },
@@ -1885,7 +1933,7 @@
       "fields": {
         "kind": {
           "name": "Wat",
-          "description": "Welk bestand: transactions (puntengeschiedenis), completions (voltooide taken) of payouts (zakgelduitbetalingen)."
+          "description": "Welk bestand: transactions (puntengeschiedenis), completions (voltooide taken) of payouts (zakgelduitbetalingen). ledger is het kasboek voor echt geld."
         },
         "start_date": {
           "name": "Van",
@@ -2373,6 +2421,9 @@
     "binary_sensor": {
       "has_pending_approvals": {
         "name": "Iets wacht op goedkeuring"
+      },
+      "school_holiday": {
+        "name": "TaskMate Schoolvakantie"
       }
     },
     "button": {
@@ -2943,6 +2994,27 @@
     "wish_pledge_not_found": {
       "message": "Toezegging niet gevonden"
     },
+    "match_incomplete": {
+      "message": "Een ouderbijdrage heeft een drempel en een aantal punten nodig"
+    },
+    "match_too_big": {
+      "message": "Een bijdrage van {points} bij {mark} gaat over de {target} heen die ‘{name}’ nodig heeft. Verlaag de bijdrage of de drempel"
+    },
+    "reward_match_not_jackpot": {
+      "message": "‘{name}’ is een gedeelde jackpot. Een ouderbijdrage werkt alleen op het eigen spaarpotje van een kind"
+    },
+    "reward_match_needs_pool": {
+      "message": "‘{name}’ is geen spaarpotje. Zet de spaarpotmodus aan voordat je een ouderbijdrage toevoegt"
+    },
+    "wish_match_not_open": {
+      "message": "Voor ‘{name}’ kan nu niet gespaard worden, dus er kan geen bijdrage op gezet worden"
+    },
+    "wish_match_already_paid": {
+      "message": "De bijdrage voor ‘{name}’ is al uitbetaald ({points}) en kan niet meer worden aangepast"
+    },
+    "wish_match_mark_passed": {
+      "message": "‘{name}’ heeft al {saved} en zit daarmee op of over de drempel van {mark}. Kies een hogere drempel"
+    },
     "wish_claim_missing": {
       "message": "Wens of kind niet gevonden voor aanvraag {claim_id}"
     },
@@ -3360,6 +3432,18 @@
     "vacation_periods_bad_dates": {
       "message": "elke vakantieperiode heeft een geldige begin- en einddatum nodig (JJJJ-MM-DD)"
     },
+    "school_holidays_too_many": {
+      "message": "te veel schoolvakanties (max. {max})"
+    },
+    "school_holidays_bad_dates": {
+      "message": "elke schoolvakantie heeft een geldige begin- en einddatum nodig (JJJJ-MM-DD)"
+    },
+    "chore_term_time_only": {
+      "message": "“{name}” is alleen voor schoolweken, en vandaag is het schoolvakantie"
+    },
+    "chore_holidays_only": {
+      "message": "“{name}” is alleen voor de schoolvakanties, en vandaag is het een schooldag"
+    },
     "template_apply_empty": {
       "message": "Een sjabloon zonder taken kan niet worden toegepast"
     },
@@ -3479,6 +3563,15 @@
     },
     "allowance_not_enough_points": {
       "message": "{name} heeft maar {points} {points_name} om uit te betalen."
+    },
+    "money_ledger_not_enabled": {
+      "message": "Het kasboek staat uit."
+    },
+    "money_amount_invalid": {
+      "message": "Vul een bedrag boven nul in met hooguit twee decimalen."
+    },
+    "money_date_future": {
+      "message": "De datum mag niet in de toekomst liggen."
     },
     "appeals_off": {
       "message": "Bezwaar maken staat uit."

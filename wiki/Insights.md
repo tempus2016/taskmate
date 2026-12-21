@@ -31,6 +31,54 @@ A child is flagged as **doing more** or **doing less** when they are more than *
 
 **Only approved, non-bonus completions count.** Unapproved work isn't yet work you've agreed happened, and bonus sub-tasks hang off a chore that is already counted.
 
+### Suggestions — evening out the week ahead
+
+Everything above looks back. Press **Suggest a fairer split** at the bottom of the Fairness view to look forward: it adds the **next 7 days**, and offers chores to move. Nothing is worked out until you press it, and nothing moves until you press **Apply**.
+
+**What it adds up.** The [estimated minutes](Estimated-Minutes.md) of every active chore scheduled in the next 7 days. A chore with no estimate doesn't count, so give your chores minutes first.
+
+| Kind of chore | Whose minutes |
+|---------------|---------------|
+| Assigned to named children, everyone does it | Each of those children, in full |
+| Left to everyone (nobody named) | Every child, in full |
+| First come, first served | Shared equally across the children who may take it |
+| Rotating (alternating, random, balanced) | Whoever the rotation picks each day |
+| Unassigned | Nobody |
+
+A chore done several times a day counts once for each time.
+
+**Fair share follows each child's stage.** A five-year-old isn't given a teenager's load. The week's minutes are shared out by [stage](Child-Stages.md):
+
+| Stage | Weight |
+|-------|--------|
+| Joining in | 0.4 |
+| Doing my part | 0.6 |
+| Contributing | 0.8 |
+| Taking ownership | 1 |
+| Not set, or a grown-up's profile | 1 |
+
+So with a child who is Taking ownership and one who is Joining in, 140 minutes is fair at 100 and 40. If nobody has a stage, it is an even split.
+
+Each child's row shows their minutes, their fair share, a marker where the fair share sits, and how far off they are: **+34% over** or **31% under**. A child is flagged when they are more than **20%** off their own fair share.
+
+**The suggestions.** When someone is flagged, up to **three** moves are listed, the one that helps most first:
+
+> Move "Water the plants" from Mia to Leo
+> 5 min, 7× in the next 7 days · gap goes from 43% to 14%
+
+The gap is the furthest any child is from their fair share. Each suggestion is worked out on its own against the week as it stands now. **Apply** changes who the chore is assigned to (the same change as editing the chore and swapping the child), then the report is worked out again.
+
+A move is only suggested when it:
+
+- takes one chore from a child who is over their share and gives it to one who is under;
+- makes the gap smaller;
+- is a chore assigned to named children that each of them does. Rotating and first-come chores already share themselves out, a chore left to everyone has nobody to move it from, and teamwork chores are left alone;
+- is **not marked Later** for the child it would go to. Mark a chore [Later](Child-Stages.md#can-do-practising-later) for a child who is too young for it and it will never be suggested for them.
+
+The same profiles as the report above are counted. A guest whose stay has ended is left out.
+
+**What it can't know.** It reads the schedule only: weather, holidays, availability and chores that unlock other chores are not replayed.
+
 ---
 
 ## Friction — what isn't working

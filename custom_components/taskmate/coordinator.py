@@ -38,10 +38,13 @@ from .coord_chores import ChoresMixin
 from .coord_early_bird import EarlyBirdMixin
 from .coord_fulfilment import FulfilmentMixin
 from .coord_goals import WeeklyGoalsMixin
+from .coord_green_bonus import GreenBonusMixin
 from .coord_guests import GuestsMixin
 from .coord_handover import HandoverMixin
+from .coord_house_celebrations import HouseCelebrationsMixin
 from .coord_inspections import InspectionsMixin
 from .coord_mandatory import MandatoryMixin
+from .coord_money import MoneyLedgerMixin
 from .coord_notifications import NotificationCoordinator
 from .coord_pet_shop import PetShopMixin
 from .coord_pets import PetsMixin
@@ -59,6 +62,7 @@ from .coord_reward_extras import RewardExtrasMixin
 from .coord_rewards import RewardsMixin
 from .coord_roulette import RouletteMixin
 from .coord_scheduled import ScheduledChangesMixin
+from .coord_school_terms import SchoolTermsMixin
 from .coord_screen_time import ScreenTimeMixin
 from .coord_season_packs import SeasonPacksMixin
 from .coord_set_times import SetTimesMixin
@@ -114,6 +118,7 @@ class TaskMateCoordinator(
     ChoresMixin,
     SetTimesMixin,
     EarlyBirdMixin,
+    GreenBonusMixin,
     MandatoryMixin,
     AssignmentsMixin,
     RewardsMixin,
@@ -164,6 +169,7 @@ class TaskMateCoordinator(
     PetsMixin,
     ScreenTimeMixin,
     BinDaysMixin,
+    SchoolTermsMixin,
     RecentlyDeletedMixin,
     ShoppingJobsMixin,
     PointsExpiryMixin,
@@ -171,6 +177,8 @@ class TaskMateCoordinator(
     ChoreInsightsMixin,
     SiblingChecksMixin,
     ChoreRemindersMixin,
+    HouseCelebrationsMixin,
+    MoneyLedgerMixin,
     DataUpdateCoordinator,
 ):
     """Coordinator to manage TaskMate data."""
@@ -548,6 +556,9 @@ class TaskMateCoordinator(
         # Surprise inspections (#981): close / remind what came due while HA
         # was off, catch up on a missed daily pick, then arm the timers.
         await self.async_start_inspections()
+        # Around the house: flash chosen lights and speak on the events above.
+        # Listening costs nothing while the feature is switched off.
+        self.async_start_house_celebrations()
         self._unsub_minutely = async_track_time_interval(self.hass, self._async_minutely_tick, timedelta(seconds=60))
 
     @callback
@@ -568,6 +579,7 @@ class TaskMateCoordinator(
             self.async_check_boosts,
             self.async_check_screen_time,
             self.async_check_bin_days,
+            self.async_check_school_calendar,
             self.async_purge_recently_deleted,
             self.async_check_shopping_jobs,
             self.async_check_points_expiry,
@@ -792,6 +804,8 @@ class TaskMateCoordinator(
             "date": dt_util.now().isoformat(),
         }
         self.storage.add_allowance_payout(entry)
+        # Real-money ledger: the cash is now owed, while the ledger is on.
+        self.money_note_payout(child, entry)
         await self.storage.async_save()
         self.hass.bus.async_fire("taskmate_allowance_paid", {**entry, "timestamp": entry["date"]})
         await self.async_refresh()
@@ -984,6 +998,7 @@ class TaskMateCoordinator(
         self.disarm_mandatory_schedules()
         self.disarm_recap_schedules()
         self.disarm_inspection_schedules()
+        self.stop_house_celebrations()
         self.clear_repairs()
         # Flush any pending debounced save so an entry unload/reload can't drop
         # the last mutation (PERF-3).
@@ -1224,6 +1239,7 @@ class TaskMateCoordinator(
         self.storage.remove_timed_sessions_for_child(child_id)
         # Help requests, moods, sick days, goals, redemptions, raffle tickets, pets.
         self.storage.remove_child_from_sections(child_id)
+        self.money_forget_child(child_id)
         routes_changed = self.storage.remove_notification_recipient(f"child:{child_id}")
         # Remove child from chore assigned_to lists, and clear any approved swap
         # override that pointed at them so the chore isn't left assigned to a

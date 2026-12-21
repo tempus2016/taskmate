@@ -1473,6 +1473,36 @@
         }
       }
     },
+    "record_money_entry": {
+      "name": "记录一笔钱",
+      "description": "真实零花钱账本：记录交给孩子的钱，或增加、减少欠孩子的金额。只涉及钱，积分不变。仅限管理员，且账本必须已开启。",
+      "fields": {
+        "child_id": {
+          "name": "孩子 ID",
+          "description": "这笔钱对应的孩子的 ID"
+        },
+        "type": {
+          "name": "类型",
+          "description": "paid（已把钱交给孩子）、add（增加欠款）或 subtract（减少欠款）。"
+        },
+        "amount": {
+          "name": "金额",
+          "description": "按你的货币填写的金额，最多两位小数，必须大于零。"
+        },
+        "method": {
+          "name": "方式",
+          "description": "支付方式：cash、bank 或 other。仅在 paid 时使用。"
+        },
+        "note": {
+          "name": "备注",
+          "description": "随记录保存的简短备注。"
+        },
+        "date": {
+          "name": "日期",
+          "description": "实际发生的日期。留空表示今天。"
+        }
+      }
+    },
     "add_wish": {
       "name": "添加心愿",
       "description": "孩子添加想要攒分换取的东西。需要等家长批准。",
@@ -1624,6 +1654,24 @@
         "pledge_id": {
           "name": "认捐 ID",
           "description": "要移除的认捐的 ID"
+        }
+      }
+    },
+    "set_wish_match": {
+      "name": "设置心愿追加",
+      "description": "为心愿承诺一次性追加：第一次达到标线时，积分会加入心愿。目标不会改变。",
+      "fields": {
+        "wish_id": {
+          "name": "心愿 ID",
+          "description": "心愿的 ID"
+        },
+        "match_percent": {
+          "name": "标线（%）",
+          "description": "心愿需要达到的目标比例，1 到 99。填 0 和 0 积分可取消追加。"
+        },
+        "match_points": {
+          "name": "追加的积分",
+          "description": "心愿达到标线时，家长加入心愿的积分"
         }
       }
     },
@@ -1885,7 +1933,7 @@
       "fields": {
         "kind": {
           "name": "内容",
-          "description": "导出哪个文件：transactions（积分记录）、completions（家务完成记录）或 payouts（零花钱发放记录）。"
+          "description": "导出哪个文件：transactions（积分记录）、completions（家务完成记录）或 payouts（零花钱发放记录）。ledger 是真实零花钱账本。"
         },
         "start_date": {
           "name": "开始日期",
@@ -2373,6 +2421,9 @@
     "binary_sensor": {
       "has_pending_approvals": {
         "name": "有待批准项"
+      },
+      "school_holiday": {
+        "name": "TaskMate 学校假期"
       }
     },
     "button": {
@@ -2943,6 +2994,27 @@
     "wish_pledge_not_found": {
       "message": "未找到认捐"
     },
+    "match_incomplete": {
+      "message": "家长追加需要同时设置标线和积分数"
+    },
+    "match_too_big": {
+      "message": "在 {mark} 追加 {points} 会超过“{name}”所需的 {target}。请调低追加积分或标线"
+    },
+    "reward_match_not_jackpot": {
+      "message": "“{name}”是共享奖池。家长追加只能用于孩子自己的存钱罐"
+    },
+    "reward_match_needs_pool": {
+      "message": "“{name}”不是存钱罐。请先开启共享池模式，再添加家长追加"
+    },
+    "wish_match_not_open": {
+      "message": "“{name}”现在不能存积分，所以无法设置追加"
+    },
+    "wish_match_already_paid": {
+      "message": "“{name}”的追加已经存入（{points}），不能再修改"
+    },
+    "wish_match_mark_passed": {
+      "message": "“{name}”已经有 {saved}，达到了标线 {mark}。请选择更高的标线"
+    },
     "wish_claim_missing": {
       "message": "领取 {claim_id} 对应的心愿或孩子不存在"
     },
@@ -3360,6 +3432,18 @@
     "vacation_periods_bad_dates": {
       "message": "每个假期都需要有效的开始和结束日期（YYYY-MM-DD）"
     },
+    "school_holidays_too_many": {
+      "message": "学校假期太多（最多 {max} 个）"
+    },
+    "school_holidays_bad_dates": {
+      "message": "每个学校假期都需要有效的开始和结束日期（YYYY-MM-DD）"
+    },
+    "chore_term_time_only": {
+      "message": "“{name}”仅在上学期间进行，而今天是学校假期"
+    },
+    "chore_holidays_only": {
+      "message": "“{name}”仅在学校假期进行，而今天是上学期间"
+    },
     "template_apply_empty": {
       "message": "无法应用没有家务的模板"
     },
@@ -3479,6 +3563,15 @@
     },
     "allowance_not_enough_points": {
       "message": "{name} 只有 {points} {points_name} 可以发放。"
+    },
+    "money_ledger_not_enabled": {
+      "message": "账本已关闭。"
+    },
+    "money_amount_invalid": {
+      "message": "请输入大于零的金额，最多两位小数。"
+    },
+    "money_date_future": {
+      "message": "日期不能在未来。"
     },
     "appeals_off": {
       "message": "申诉功能已关闭。"

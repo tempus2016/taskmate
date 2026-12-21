@@ -111,6 +111,7 @@ from .const import (
     SERVICE_PREVIEW_SOUND,
     SERVICE_READ_ALOUD,
     SERVICE_RECORD_ALLOWANCE_PAYOUT,
+    SERVICE_RECORD_MONEY_ENTRY,
     SERVICE_REJECT_CHORE,
     SERVICE_REJECT_REWARD,
     SERVICE_REJECT_SWAP,
@@ -957,6 +958,21 @@ async def _async_register_services(hass: HomeAssistant) -> None:
             call.data["points"],
         )
 
+    async def handle_record_money_entry(call: ServiceCall) -> None:
+        """Real-money ledger: money handed over, or a manual plus or minus."""
+        coordinator = _get_coordinator(hass)
+        if not coordinator:
+            _LOGGER.error("No TaskMate coordinator available")
+            return
+        await coordinator.async_record_money_entry(
+            call.data["child_id"],
+            call.data["type"],
+            call.data["amount"],
+            method=call.data.get("method", ""),
+            note=call.data.get("note", ""),
+            day=call.data.get("date"),
+        )
+
     async def handle_request_swap(call: ServiceCall) -> None:
         """A child requests to take over today's rotation assignment of a chore."""
         coordinator = _get_coordinator(hass)
@@ -1780,6 +1796,26 @@ async def _async_register_services(hass: HomeAssistant) -> None:
         ),
     )
 
+    # Real-money ledger: admin only, unlike the payout itself.
+    from .coord_money import MONEY_ENTRY_TYPES, MONEY_METHODS, MONEY_NOTE_MAX
+
+    hass.services.async_register(
+        DOMAIN,
+        SERVICE_RECORD_MONEY_ENTRY,
+        _admin(handle_record_money_entry),
+        schema=vol.Schema(
+            {
+                vol.Required("child_id"): cv.string,
+                vol.Required("type"): vol.In(MONEY_ENTRY_TYPES),
+                # Text or a number; the coordinator reads it as a decimal.
+                vol.Required("amount"): vol.Any(vol.Coerce(float), cv.string),
+                vol.Optional("method"): vol.In(MONEY_METHODS),
+                vol.Optional("note"): vol.All(cv.string, vol.Length(max=MONEY_NOTE_MAX)),
+                vol.Optional("date"): cv.date,
+            }
+        ),
+    )
+
     hass.services.async_register(
         DOMAIN,
         SERVICE_REQUEST_SWAP,
@@ -2271,6 +2307,7 @@ def _async_unregister_services(hass: HomeAssistant) -> None:
         SERVICE_TEST_NOTIFICATION,
         SERVICE_GIFT_POINTS,
         SERVICE_RECORD_ALLOWANCE_PAYOUT,
+        SERVICE_RECORD_MONEY_ENTRY,
         SERVICE_REQUEST_SWAP,
         SERVICE_APPROVE_SWAP,
         SERVICE_REJECT_SWAP,

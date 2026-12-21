@@ -77,5 +77,6 @@ actions:
 - [Voice Assistants](Voice-Assistants.md) — asking Assist about chores and points
 - [Settings](Settings.md) — the templates, default media player and TTS entity
 - [Kid Onboarding Tour](Kid-Onboarding-Tour.md) — the first-time tour's 🔊 button talks through the same speaker
+- [Around the House](Around-the-House.md) — the same voice says well done when a chore is approved
 - [Notifications](Notifications.md) — the push side of the same job
 - [Localization](Localization.md) — why these templates are editable rather than translated

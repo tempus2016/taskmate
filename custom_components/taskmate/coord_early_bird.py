@@ -15,13 +15,10 @@ own award, this one never changes the chore's points.
 
 from __future__ import annotations
 
-import logging
-
 from homeassistant.util import dt as dt_util
 
-from .models import PointsTransaction, _hhmm_minutes
-
-_LOGGER = logging.getLogger(__name__)
+from .coord_stamped_bonus import StampedBonusMixin
+from .models import _hhmm_minutes
 
 
 def early_bird_config(chore) -> tuple[int, int] | None:
@@ -50,7 +47,7 @@ def early_bird_config(chore) -> tuple[int, int] | None:
     return minutes, bonus
 
 
-class EarlyBirdMixin:
+class EarlyBirdMixin(StampedBonusMixin):
     """Stamp, pay and take back the early-bird bonus."""
 
     def early_bird_points_for(self, chore, child, now) -> int:
@@ -67,68 +64,20 @@ class EarlyBirdMixin:
         local = dt_util.as_local(now)
         if local.hour * 60 + local.minute >= minutes:
             return 0
-        day = local.date()
-        for other in self.storage.get_completions():
-            if (
-                other.chore_id == chore.id
-                and other.child_id == child.id
-                and getattr(other, "early_bird_points", 0)
-                and dt_util.as_local(other.completed_at).date() == day
-            ):
-                return 0
+        if self._stamped_bonus_earned_today(chore, child, now, "early_bird_points"):
+            return 0
         return bonus
 
     async def _async_pay_early_bird_bonus(self, chore, child, completion) -> None:
         """Pay the bonus an approved completion was stamped with, as its own line."""
-        bonus = int(getattr(completion, "early_bird_points", 0) or 0)
-        if bonus <= 0 or not completion.approved or child is None:
-            return
-        name = getattr(chore, "name", "") or ""
-        child.points += bonus
-        child.total_points_earned += bonus
-        child.career_score = child.total_points_earned - child.total_penalties_received
-        self.storage.add_points_transaction(
-            PointsTransaction(
-                child_id=child.id,
-                points=bonus,
-                reason=f"Early-bird bonus: {name}".rstrip(": "),
-                reason_key="early_bird_bonus",
-                reason_params={"name": name},
-                created_at=dt_util.now(),
-            )
+        await self._async_pay_stamped_bonus(
+            chore, child, completion, "early_bird_points", "Early-bird bonus", "early_bird_bonus"
         )
-        if hasattr(self, "_maybe_level_up"):
-            await self._maybe_level_up(child)
-        self.storage.update_child(child)
-        _LOGGER.info("Early-bird bonus for '%s' paid to %s (+%d)", name, child.name, bonus)
 
     def _early_bird_refund_owed(self, completion) -> int:
         """What reversing ``completion`` would take back of its early-bird bonus."""
-        if not completion.approved:
-            return 0
-        return max(0, int(getattr(completion, "early_bird_points", 0) or 0))
+        return self._stamped_bonus_refund_owed(completion, "early_bird_points")
 
     def _reverse_early_bird_bonus(self, completion, child) -> None:
-        """Take the bonus back when the approved ``completion`` stops counting.
-
-        The stamp stays on the completion: an approval that is undone and then
-        given again pays the bonus again. The caller syncs the career score.
-        """
-        refund = self._early_bird_refund_owed(completion)
-        if refund <= 0 or not child:
-            return
-        chore = self.get_chore(completion.chore_id)
-        name = getattr(chore, "name", "") or ""
-        child.points = max(0, child.points - refund)
-        child.total_points_earned = max(0, child.total_points_earned - refund)
-        self.storage.add_points_transaction(
-            PointsTransaction(
-                child_id=child.id,
-                points=-refund,
-                reason=f"Early-bird bonus reversed: {name}".rstrip(": "),
-                reason_key="early_bird_bonus_reversed",
-                reason_params={"name": name},
-                created_at=dt_util.now(),
-            ),
-            reverses_season=True,
-        )
+        """Take the bonus back when the approved ``completion`` stops counting."""
+        self._reverse_stamped_bonus(completion, child, "early_bird_points", "Early-bird bonus", "early_bird_bonus")
