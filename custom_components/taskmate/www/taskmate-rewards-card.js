@@ -929,6 +929,18 @@ class TaskMateRewardsCard extends LitElement {
         50% { box-shadow: 0 3px 18px rgba(46, 204, 113, 0.65); transform: scale(1.02); }
       }
 
+      /* Parent match promise / paid line under a savings jar's bar. */
+      .match-note, .rw-match {
+        font-size: 0.8rem;
+        color: var(--tmd-dim, var(--secondary-text-color));
+        margin-top: 6px;
+        overflow-wrap: anywhere;
+      }
+      .match-note.paid, .rw-match.paid {
+        color: var(--tmd-good, #2ecc71);
+        font-weight: 600;
+      }
+
       .pool-locked-note {
         font-size: 0.72rem;
         color: var(--text-secondary);
@@ -1491,6 +1503,8 @@ class TaskMateRewardsCard extends LitElement {
             ? this._renderJackpotProgress(reward, childContributions, currentStars, pointsIcon, displayCost)
             : this._renderRegularProgress(currentStars, displayCost, percentage, pointsIcon)}
 
+          ${enablePoolMode && !isUnavailable ? this._renderMatchNote(reward, childId, currentStars, 'match-note') : ''}
+
           ${showPoolControls
             ? this._renderPoolControls(reward, relevantChild, spendable, poolFull, isAllocLoading, isLoading)
             : ''}
@@ -1585,6 +1599,27 @@ class TaskMateRewardsCard extends LitElement {
     }
     if (badges.length === 0) return '';
     return html`<div class="availability-badges">${badges}</div>`;
+  }
+
+  /**
+   * Parent match on a savings jar: "reach X and your parents add +Y", then
+   * "your parents added +Y" once it is in the jar. A one-off top-up INTO the
+   * jar — the reward's cost is fixed and is not touched by it. Called from
+   * the classic row AND _designRewardRow, so every design shows it. Only for
+   * a child's own jar with a child in context; a jar already at or past the
+   * mark when the match was set no longer earns it, so it shows nothing.
+   */
+  _renderMatchNote(reward, childId, inJar, cls) {
+    if (!childId || reward.is_jackpot) return '';
+    const paid = Number((reward.pool_matched || {})[childId]) || 0;
+    if (paid > 0) {
+      return html`<div class="${cls} paid" role="note">🤝 ${this._t('rewards.match_paid', { points: __tmNum(this.hass, paid) })}</div>`;
+    }
+    const m = reward.match;
+    const at = Number(m && m.at) || 0;
+    const points = Number(m && m.points) || 0;
+    if (!(at > 0 && points > 0) || inJar >= at) return '';
+    return html`<div class="${cls}" role="note">🤝 ${this._t('rewards.match_promise', { mark: __tmNum(this.hass, at), points: __tmNum(this.hass, points) })}</div>`;
   }
 
   _renderPoolControls(reward, child, spendable, poolFull, isAllocLoading, isRedeemLoading) {
@@ -2207,6 +2242,7 @@ class TaskMateRewardsCard extends LitElement {
         </div>
         ${d.hasPendingClaim ? '' : this._renderRejectNote(reward, d.childId ? d.relevantChild : null, 'rw-reject')}
         ${bar}
+        ${d.enablePoolMode && !d.isUnavailable ? this._renderMatchNote(reward, d.childId, d.currentStars, 'rw-match') : ''}
         ${d.isJackpot ? html`
           <div class="row rw-pool-foot">
             ${d.childContributions.map((c) => html`

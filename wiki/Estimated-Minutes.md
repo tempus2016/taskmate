@@ -46,6 +46,8 @@ In the editor it's **Show minutes of jobs left**. The per-chore tags stay.
 
 The minutes come from each approved chore's current estimate, so they only appear once some chores have one. The verdict (balanced or not) is still judged on the chore count; the minutes are a third way to look at it.
 
+**Suggest a fairer split**, at the bottom of the same view, uses the estimates to look ahead: it adds up the minutes each child has scheduled in the next 7 days, compares them with a fair share, and suggests chores to move. See [Insights → Suggestions](Insights.md#suggestions--evening-out-the-week-ahead). Chores with no estimate are left out of it.
+
 ---
 
 ## Related

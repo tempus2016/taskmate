@@ -266,6 +266,10 @@
         "completed_date": {
           "name": "Faite le",
           "description": "Enregistre la tâche pour un jour précédent (jusqu'à 7 jours avant, pas aujourd'hui) où elle a été faite mais pas cochée. Parents uniquement ; approuvée directement. La limite quotidienne de ce jour s'applique."
+        },
+        "handover_note": {
+          "name": "Mot de passage",
+          "description": "Un petit mot de l'enfant pour celui qui aura la corvée ensuite, jusqu'à 140 caractères de texte brut. Utilisé seulement sur une corvée en rotation ou au premier arrivé dont les mots de passage sont activés."
         }
       }
     },
@@ -1359,6 +1363,16 @@
         }
       }
     },
+    "clear_handover_note": {
+      "name": "Retirer le mot de passage",
+      "description": "Retire le mot qu'un enfant a laissé sur une corvée pour celui qui l'aura ensuite. Parents uniquement.",
+      "fields": {
+        "chore_id": {
+          "name": "ID de la corvée",
+          "description": "L'identifiant de la corvée dont le mot doit être retiré"
+        }
+      }
+    },
     "gift_points": {
       "name": "Offrir des points",
       "description": "Transfère des points dépensables d'un enfant à un autre (contrôlé par les parents).",
@@ -1456,6 +1470,36 @@
         "points": {
           "name": "Points",
           "description": "Points à convertir en argent et à déduire"
+        }
+      }
+    },
+    "record_money_entry": {
+      "name": "Enregistrer une écriture d’argent",
+      "description": "Registre d’argent réel : enregistre l’argent remis à un enfant, ou ajoute ou retire du montant qui lui est dû. Argent uniquement : les points ne changent pas. Réservé aux administrateurs, et le registre doit être activé.",
+      "fields": {
+        "child_id": {
+          "name": "ID enfant",
+          "description": "L’ID de l’enfant concerné par l’argent"
+        },
+        "type": {
+          "name": "Type",
+          "description": "paid (argent remis), add (devoir plus) ou subtract (devoir moins)."
+        },
+        "amount": {
+          "name": "Montant",
+          "description": "Combien, dans votre devise, avec deux décimales au maximum. Toujours supérieur à zéro."
+        },
+        "method": {
+          "name": "Moyen",
+          "description": "Comment le paiement a été fait : cash, bank ou other. Utilisé uniquement avec paid."
+        },
+        "note": {
+          "name": "Note",
+          "description": "Une courte note conservée avec l’écriture."
+        },
+        "date": {
+          "name": "Date",
+          "description": "Le jour où cela s’est passé. Laissez vide pour aujourd’hui."
         }
       }
     },
@@ -1613,6 +1657,24 @@
         }
       }
     },
+    "set_wish_match": {
+      "name": "Définir le coup de pouce d’un souhait",
+      "description": "Promettre un coup de pouce unique pour un souhait : quand il atteint le seuil pour la première fois, les points sont ajoutés au souhait. L’objectif ne change pas.",
+      "fields": {
+        "wish_id": {
+          "name": "ID du souhait",
+          "description": "L'ID du souhait"
+        },
+        "match_percent": {
+          "name": "Seuil (%)",
+          "description": "Part de l’objectif que le souhait doit atteindre, de 1 à 99. Mettez 0 avec 0 point pour retirer le coup de pouce."
+        },
+        "match_points": {
+          "name": "Points à ajouter",
+          "description": "Points que les parents ajoutent au souhait quand il atteint le seuil"
+        }
+      }
+    },
     "remove_wish": {
       "name": "Supprimer un souhait",
       "description": "Supprime un souhait. Les points économisés reviennent à l'enfant et les promesses sont annulées.",
@@ -1751,6 +1813,28 @@
         }
       }
     },
+    "set_away_day": {
+      "name": "Définir un jour ailleurs",
+      "description": "Échange un jour du planning ici et ailleurs d’un enfant. Un jour ailleurs, ses tâches sont masquées, rien n’est manqué et sa série est conservée.",
+      "fields": {
+        "child_id": {
+          "name": "ID de l’enfant",
+          "description": "L’enfant concerné"
+        },
+        "date": {
+          "name": "Date",
+          "description": "Le jour (aujourd’hui par défaut). D’une semaine en arrière à un an en avant."
+        },
+        "away": {
+          "name": "Ailleurs",
+          "description": "Activé pour ailleurs, désactivé pour ici."
+        },
+        "clear": {
+          "name": "Retour au motif",
+          "description": "Active pour supprimer l’échange : le jour suit de nouveau le motif."
+        }
+      }
+    },
     "set_weekly_goal": {
       "name": "Fixer l’objectif de la semaine",
       "description": "Fixe l’objectif de points personnel d’un enfant pour la semaine. L’atteindre verse le bonus d’objectif une fois par semaine. 0 l’efface.",
@@ -1790,6 +1874,24 @@
         "raffle_id": {
           "name": "ID de la tombola",
           "description": "La tombola à tirer"
+        }
+      }
+    },
+    "give_points": {
+      "name": "Donner des points",
+      "description": "Un enfant verse des points de son solde à l'une des causes du bocal à dons de la famille. Les points donnés ne reviennent pas.",
+      "fields": {
+        "child_id": {
+          "name": "ID de l’enfant",
+          "description": "L'enfant qui donne"
+        },
+        "cause_id": {
+          "name": "ID de la cause",
+          "description": "La cause à laquelle donner"
+        },
+        "points": {
+          "name": "Points",
+          "description": "Combien de points donner"
         }
       }
     },
@@ -1871,7 +1973,7 @@
       "fields": {
         "kind": {
           "name": "Quoi",
-          "description": "Quel fichier : transactions (historique des points), completions (tâches accomplies) ou payouts (versements d’argent de poche)."
+          "description": "Quel fichier : transactions (historique des points), completions (tâches accomplies) ou payouts (versements d’argent de poche). ledger est le registre d’argent réel."
         },
         "start_date": {
           "name": "Du",
@@ -2317,6 +2419,7 @@
               "chore_auto_approved": "Tâche approuvée automatiquement",
               "penalty_redeemed": "Pénalité regagnée",
               "raffle_won": "Tombola gagnée",
+              "points_given": "Points donnés",
               "pet_evolved": "L’animal a grandi",
               "pet_item_bought": "Article pour l’animal acheté",
               "reward_delivered": "Récompense remise",
@@ -2359,6 +2462,9 @@
     "binary_sensor": {
       "has_pending_approvals": {
         "name": "Approbations en attente présentes"
+      },
+      "school_holiday": {
+        "name": "Vacances scolaires TaskMate"
       }
     },
     "button": {
@@ -2572,6 +2678,9 @@
     "backdate_sick_day": {
       "message": "{child} était malade {weekday, select, Monday {ce lundi-là} Tuesday {ce mardi-là} Wednesday {ce mercredi-là} Thursday {ce jeudi-là} Friday {ce vendredi-là} Saturday {ce samedi-là} Sunday {ce dimanche-là} other {ce jour-là ({weekday})}}, donc aucune tâche n’était prévue."
     },
+    "backdate_away_day": {
+      "message": "{child} était ailleurs ce jour-là, donc aucune tâche n’était prévue."
+    },
     "backdate_birthday": {
       "message": "C’était l’anniversaire de {child} {weekday, select, Monday {ce lundi-là} Tuesday {ce mardi-là} Wednesday {ce mercredi-là} Thursday {ce jeudi-là} Friday {ce vendredi-là} Saturday {ce samedi-là} Sunday {ce dimanche-là} other {ce jour-là ({weekday})}}, un jour sans tâches."
     },
@@ -2688,6 +2797,36 @@
     },
     "gift_not_enough_points": {
       "message": "Pas assez de points : {child} en a {points}, cadeau {gift}"
+    },
+    "give_jar_off": {
+      "message": "Le bocal à dons est désactivé."
+    },
+    "give_cause_not_found": {
+      "message": "Cette cause est introuvable."
+    },
+    "give_amount_positive": {
+      "message": "Donne au moins 1 point."
+    },
+    "give_amount_max": {
+      "message": "Tu peux donner au maximum {max} points à la fois."
+    },
+    "give_not_enough_points": {
+      "message": "Pas assez de points : {child} peut donner {points}, pas {give}."
+    },
+    "give_cause_name_required": {
+      "message": "Donne un nom à la cause."
+    },
+    "give_cause_limit": {
+      "message": "Tu peux avoir au maximum {max} causes."
+    },
+    "give_cause_has_points": {
+      "message": "{name} contient encore des points. Marque-la d'abord comme donnée."
+    },
+    "give_nothing_to_donate": {
+      "message": "{name} n'a pas encore de points à donner."
+    },
+    "give_undo_donated": {
+      "message": "Ce don a déjà été remis, il ne peut donc plus être annulé."
     },
     "reward_jackpot_pool_short": {
       "message": "« {name} » est un jackpot commun et sa cagnotte n’est pas pleine. Il faut {cost}, {saved} sont économisés"
@@ -2854,6 +2993,15 @@
     "sick_day_range": {
       "message": "Choisis un jour entre il y a une semaine et dans un mois."
     },
+    "home_away_invalid": {
+      "message": "Ce planning ici et ailleurs n’est pas valide."
+    },
+    "home_away_too_many_swaps": {
+      "message": "Un enfant peut avoir jusqu’à {max} échanges ponctuels."
+    },
+    "home_away_swap_range": {
+      "message": "Choisis un jour entre il y a une semaine et dans un an."
+    },
     "trash_nothing_to_restore": {
       "message": "Rien à restaurer : l’élément n’a jamais été supprimé ou a été purgé"
     },
@@ -2937,6 +3085,27 @@
     },
     "wish_pledge_not_found": {
       "message": "Promesse introuvable"
+    },
+    "match_incomplete": {
+      "message": "Un coup de pouce des parents a besoin d’un seuil et d’un nombre de points"
+    },
+    "match_too_big": {
+      "message": "Un coup de pouce de {points} à {mark} dépasserait les {target} qu’il faut pour « {name} ». Baissez le coup de pouce ou le seuil"
+    },
+    "reward_match_not_jackpot": {
+      "message": "« {name} » est un jackpot partagé. Le coup de pouce des parents ne fonctionne que sur la tirelire d’un seul enfant"
+    },
+    "reward_match_needs_pool": {
+      "message": "« {name} » n’est pas une tirelire. Activez le mode cagnotte avant d’ajouter un coup de pouce des parents"
+    },
+    "wish_match_not_open": {
+      "message": "« {name} » n’est pas ouvert à l’épargne, on ne peut donc pas y mettre de coup de pouce"
+    },
+    "wish_match_already_paid": {
+      "message": "Le coup de pouce pour « {name} » a déjà été versé ({points}) et ne peut plus être modifié"
+    },
+    "wish_match_mark_passed": {
+      "message": "« {name} » contient déjà {saved} et a atteint le seuil de {mark}. Choisissez un seuil plus élevé"
     },
     "wish_claim_missing": {
       "message": "Souhait ou enfant introuvable pour la demande {claim_id}"
@@ -3355,6 +3524,18 @@
     "vacation_periods_bad_dates": {
       "message": "chaque période de vacances doit avoir des dates de début et de fin valides (AAAA-MM-JJ)"
     },
+    "school_holidays_too_many": {
+      "message": "trop de périodes de vacances scolaires (max. {max})"
+    },
+    "school_holidays_bad_dates": {
+      "message": "chaque période de vacances scolaires doit avoir des dates de début et de fin valides (AAAA-MM-JJ)"
+    },
+    "chore_term_time_only": {
+      "message": "« {name} » est réservée à la période scolaire, et aujourd'hui ce sont les vacances scolaires"
+    },
+    "chore_holidays_only": {
+      "message": "« {name} » est réservée aux vacances scolaires, et aujourd'hui c'est la période scolaire"
+    },
     "template_apply_empty": {
       "message": "Impossible d’appliquer un modèle sans tâches"
     },
@@ -3474,6 +3655,15 @@
     },
     "allowance_not_enough_points": {
       "message": "{name} n’a que {points} {points_name} à verser."
+    },
+    "money_ledger_not_enabled": {
+      "message": "Le registre d’argent est désactivé."
+    },
+    "money_amount_invalid": {
+      "message": "Saisissez un montant supérieur à zéro avec deux décimales au maximum."
+    },
+    "money_date_future": {
+      "message": "La date ne peut pas être dans le futur."
     },
     "appeals_off": {
       "message": "Les contestations sont désactivées."

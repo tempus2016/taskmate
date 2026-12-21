@@ -121,8 +121,8 @@ class ChoreInsightsMixin:
         return streak
 
     def _chore_streak_excused(self, child, day: date, mandatory: bool) -> bool:
-        """A holiday, a sick day or a birthday day off never breaks a streak."""
-        if self.is_vacation_day(day) or self.is_sick_day(child.id, day):
+        """A holiday, a sick or scheduled away day, or a birthday day off never breaks a streak."""
+        if self.is_vacation_day(day) or self.is_child_day_off(child.id, day):
             return True
         return not mandatory and self.is_birthday_day_off(child, day)
 
@@ -181,9 +181,9 @@ class ChoreInsightsMixin:
         return [c.id for c in self.storage.get_chores() if c.id in due]
 
     def tomorrow_chore_ids(self, child_id: str) -> list[str]:
-        """What's due for the child tomorrow (empty on a holiday or sick day)."""
+        """What's due for the child tomorrow (empty on a holiday, sick day or away day)."""
         tomorrow = dt_util.as_local(dt_util.now()).date() + timedelta(days=1)
-        if self.is_vacation_day(tomorrow) or self.is_sick_day(child_id, tomorrow):
+        if self.is_vacation_day(tomorrow) or self.is_child_day_off(child_id, tomorrow):
             return []
         return self.chores_due_on(child_id, tomorrow)
 

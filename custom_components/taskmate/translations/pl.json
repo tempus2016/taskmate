@@ -266,6 +266,10 @@
         "completed_date": {
           "name": "Wykonano dnia",
           "description": "Zapisz obowiązek z wcześniejszego dnia (do 7 dni wstecz, nie dziś), który był zrobiony, ale nie odhaczony. Tylko rodzice; zatwierdzany od razu. Dzienny limit tego dnia nadal obowiązuje."
+        },
+        "handover_note": {
+          "name": "Notatka przy przekazaniu",
+          "description": "Krótka notatka od dziecka dla osoby, która ma obowiązek następna, do 140 znaków zwykłego tekstu. Używana tylko przy obowiązku rotacyjnym lub „kto pierwszy”, gdy notatki przy przekazaniu są włączone."
         }
       }
     },
@@ -1359,6 +1363,16 @@
         }
       }
     },
+    "clear_handover_note": {
+      "name": "Usuń notatkę przy przekazaniu",
+      "description": "Usuwa notatkę, którą dziecko zostawiło przy obowiązku dla następnej osoby. Tylko dla rodziców.",
+      "fields": {
+        "chore_id": {
+          "name": "ID obowiązku",
+          "description": "ID obowiązku, którego notatka ma zostać usunięta"
+        }
+      }
+    },
     "gift_points": {
       "name": "Podaruj punkty",
       "description": "Przekaż dostępne punkty od jednego dziecka do drugiego (pod kontrolą rodzica).",
@@ -1456,6 +1470,36 @@
         "points": {
           "name": "Punkty",
           "description": "Punkty do zamiany na gotówkę i odjęcia"
+        }
+      }
+    },
+    "record_money_entry": {
+      "name": "Zapisz wpis pieniężny",
+      "description": "Rejestr prawdziwych pieniędzy: zapisuje pieniądze przekazane dziecku albo zwiększa lub zmniejsza należną mu kwotę. Tylko pieniądze: punkty się nie zmieniają. Tylko dla administratorów, a rejestr musi być włączony.",
+      "fields": {
+        "child_id": {
+          "name": "ID dziecka",
+          "description": "ID dziecka, którego dotyczą pieniądze"
+        },
+        "type": {
+          "name": "Typ",
+          "description": "paid (pieniądze przekazane), add (należy się więcej) lub subtract (należy się mniej)."
+        },
+        "amount": {
+          "name": "Kwota",
+          "description": "Ile, w twojej walucie, z najwyżej dwoma miejscami po przecinku. Zawsze więcej niż zero."
+        },
+        "method": {
+          "name": "Sposób",
+          "description": "Jak zapłacono: cash, bank lub other. Używane tylko z paid."
+        },
+        "note": {
+          "name": "Notatka",
+          "description": "Krótka notatka zapisana przy wpisie."
+        },
+        "date": {
+          "name": "Data",
+          "description": "Dzień, w którym to się stało. Pomiń, aby użyć dzisiejszego."
         }
       }
     },
@@ -1613,6 +1657,24 @@
         }
       }
     },
+    "set_wish_match": {
+      "name": "Ustaw dopłatę do marzenia",
+      "description": "Obiecaj jednorazową dopłatę do marzenia: gdy po raz pierwszy osiągnie próg, punkty trafiają do marzenia. Cel się nie zmienia.",
+      "fields": {
+        "wish_id": {
+          "name": "ID marzenia",
+          "description": "ID marzenia"
+        },
+        "match_percent": {
+          "name": "Próg (%)",
+          "description": "Część celu, którą marzenie musi osiągnąć, od 1 do 99. Wpisz 0 i 0 punktów, aby usunąć dopłatę."
+        },
+        "match_points": {
+          "name": "Punkty do dodania",
+          "description": "Punkty, które rodzice dokładają do marzenia, gdy osiągnie próg"
+        }
+      }
+    },
     "remove_wish": {
       "name": "Usuń marzenie",
       "description": "Usuń marzenie. Zaoszczędzone punkty wracają do dziecka, a wsparcia zostają anulowane.",
@@ -1751,6 +1813,28 @@
         }
       }
     },
+    "set_away_day": {
+      "name": "Ustaw dzień poza domem",
+      "description": "Zamienia jeden dzień w planie „w domu i poza domem” dziecka. W dzień poza domem jego zadania są ukryte, nic nie przepada, a seria jest zachowana.",
+      "fields": {
+        "child_id": {
+          "name": "ID dziecka",
+          "description": "Dziecko, którego dotyczy dzień"
+        },
+        "date": {
+          "name": "Data",
+          "description": "Dzień (domyślnie dziś). Od tygodnia wstecz do roku naprzód."
+        },
+        "away": {
+          "name": "Poza domem",
+          "description": "Włączone: poza domem, wyłączone: tutaj."
+        },
+        "clear": {
+          "name": "Powrót do wzoru",
+          "description": "Włącz, aby usunąć zamianę, a dzień znów będzie zgodny ze wzorem."
+        }
+      }
+    },
     "set_weekly_goal": {
       "name": "Ustaw cel tygodnia",
       "description": "Ustaw własny cel punktowy dziecka na tydzień. Osiągnięcie go raz w tygodniu wypłaca premię rodzinną. 0 go usuwa.",
@@ -1790,6 +1874,24 @@
         "raffle_id": {
           "name": "ID losowania",
           "description": "Losowanie do rozstrzygnięcia"
+        }
+      }
+    },
+    "give_points": {
+      "name": "Przekaż punkty",
+      "description": "Dziecko przenosi punkty ze swojego salda na jeden z celów w rodzinnym słoiku na dary. Przekazane punkty nie wracają.",
+      "fields": {
+        "child_id": {
+          "name": "ID dziecka",
+          "description": "Dziecko, które daje"
+        },
+        "cause_id": {
+          "name": "ID celu",
+          "description": "Cel, na który trafiają punkty"
+        },
+        "points": {
+          "name": "Punkty",
+          "description": "Ile punktów przekazać"
         }
       }
     },
@@ -1871,7 +1973,7 @@
       "fields": {
         "kind": {
           "name": "Co",
-          "description": "Który plik: transactions (historia punktów), completions (wykonane obowiązki) lub payouts (wypłaty kieszonkowego)."
+          "description": "Który plik: transactions (historia punktów), completions (wykonane obowiązki) lub payouts (wypłaty kieszonkowego). ledger to rejestr prawdziwych pieniędzy."
         },
         "start_date": {
           "name": "Od",
@@ -2317,6 +2419,7 @@
               "chore_auto_approved": "Zadanie zatwierdzone automatycznie",
               "penalty_redeemed": "Odrobiono karę",
               "raffle_won": "Wygrano losowanie",
+              "points_given": "Przekazano punkty",
               "pet_evolved": "Zwierzak urósł",
               "pet_item_bought": "Kupiono rzecz dla zwierzaka",
               "reward_delivered": "Nagroda wręczona",
@@ -2359,6 +2462,9 @@
     "binary_sensor": {
       "has_pending_approvals": {
         "name": "Są oczekujące zatwierdzenia"
+      },
+      "school_holiday": {
+        "name": "TaskMate – przerwa szkolna"
       }
     },
     "button": {
@@ -2572,6 +2678,9 @@
     "backdate_sick_day": {
       "message": "{child} chorował(a) {weekday, select, Monday {w poniedziałek} Tuesday {we wtorek} Wednesday {w środę} Thursday {w czwartek} Friday {w piątek} Saturday {w sobotę} Sunday {w niedzielę} other {w dniu {weekday}}}, więc nie było żadnych obowiązków."
     },
+    "backdate_away_day": {
+      "message": "{child} tego dnia poza domem, więc nie było zadań."
+    },
     "backdate_birthday": {
       "message": "{child} miał(a) urodziny {weekday, select, Monday {w poniedziałek} Tuesday {we wtorek} Wednesday {w środę} Thursday {w czwartek} Friday {w piątek} Saturday {w sobotę} Sunday {w niedzielę} other {w dniu {weekday}}}, dzień wolny od obowiązków."
     },
@@ -2688,6 +2797,36 @@
     },
     "gift_not_enough_points": {
       "message": "Za mało punktów: {child} ma {points}, prezent {gift}"
+    },
+    "give_jar_off": {
+      "message": "Słoik na dary jest wyłączony."
+    },
+    "give_cause_not_found": {
+      "message": "Nie znaleziono tego celu."
+    },
+    "give_amount_positive": {
+      "message": "Przekaż co najmniej 1 punkt."
+    },
+    "give_amount_max": {
+      "message": "Jednorazowo można przekazać najwyżej {max} pkt."
+    },
+    "give_not_enough_points": {
+      "message": "Za mało punktów: {child} może przekazać {points}, a nie {give}."
+    },
+    "give_cause_name_required": {
+      "message": "Nadaj celowi nazwę."
+    },
+    "give_cause_limit": {
+      "message": "Można mieć najwyżej {max} celów."
+    },
+    "give_cause_has_points": {
+      "message": "Cel {name} nadal ma punkty. Najpierw oznacz go jako przekazany."
+    },
+    "give_nothing_to_donate": {
+      "message": "Cel {name} nie ma jeszcze punktów do przekazania."
+    },
+    "give_undo_donated": {
+      "message": "Ten dar został już przekazany, więc nie da się go cofnąć."
     },
     "reward_jackpot_pool_short": {
       "message": "„{name}” to wspólna pula, która nie jest jeszcze pełna. Potrzeba {cost}, odłożono {saved}"
@@ -2854,6 +2993,15 @@
     "sick_day_range": {
       "message": "Wybierz dzień od tygodnia wstecz do miesiąca naprzód."
     },
+    "home_away_invalid": {
+      "message": "Ten plan „w domu i poza domem” jest nieprawidłowy."
+    },
+    "home_away_too_many_swaps": {
+      "message": "Dziecko może mieć najwyżej {max} jednorazowych zamian."
+    },
+    "home_away_swap_range": {
+      "message": "Wybierz dzień od tygodnia wstecz do roku naprzód."
+    },
     "trash_nothing_to_restore": {
       "message": "Nie ma czego przywracać: element nigdy nie został usunięty albo został trwale wyczyszczony"
     },
@@ -2937,6 +3085,27 @@
     },
     "wish_pledge_not_found": {
       "message": "Nie znaleziono wkładu"
+    },
+    "match_incomplete": {
+      "message": "Dopłata rodziców wymaga progu i liczby punktów"
+    },
+    "match_too_big": {
+      "message": "Dopłata {points} przy {mark} przekroczyłaby {target}, których potrzeba na „{name}”. Zmniejsz dopłatę albo próg"
+    },
+    "reward_match_not_jackpot": {
+      "message": "„{name}” to wspólna pula. Dopłata rodziców działa tylko w skarbonce jednego dziecka"
+    },
+    "reward_match_needs_pool": {
+      "message": "„{name}” nie jest skarbonką. Włącz tryb skarbonki, zanim dodasz dopłatę rodziców"
+    },
+    "wish_match_not_open": {
+      "message": "Na „{name}” nie można teraz oszczędzać, więc nie da się ustawić dopłaty"
+    },
+    "wish_match_already_paid": {
+      "message": "Dopłata do „{name}” została już wpłacona ({points}) i nie można jej zmienić"
+    },
+    "wish_match_mark_passed": {
+      "message": "„{name}” ma już {saved} i osiągnęło próg {mark}. Wybierz wyższy próg"
     },
     "wish_claim_missing": {
       "message": "Nie znaleziono życzenia lub dziecka dla prośby {claim_id}"
@@ -3355,6 +3524,18 @@
     "vacation_periods_bad_dates": {
       "message": "każdy okres wakacji wymaga prawidłowej daty początku i końca (RRRR-MM-DD)"
     },
+    "school_holidays_too_many": {
+      "message": "za dużo przerw szkolnych (maks. {max})"
+    },
+    "school_holidays_bad_dates": {
+      "message": "każda przerwa szkolna wymaga poprawnych dat początku i końca (RRRR-MM-DD)"
+    },
+    "chore_term_time_only": {
+      "message": "„{name}” jest tylko na czas nauki, a dziś jest przerwa szkolna"
+    },
+    "chore_holidays_only": {
+      "message": "„{name}” jest tylko na przerwy szkolne, a dziś jest czas nauki"
+    },
     "template_apply_empty": {
       "message": "Nie można zastosować szablonu bez obowiązków"
     },
@@ -3474,6 +3655,15 @@
     },
     "allowance_not_enough_points": {
       "message": "{name} ma tylko {points_name}: {points} do wypłaty."
+    },
+    "money_ledger_not_enabled": {
+      "message": "Rejestr pieniędzy jest wyłączony."
+    },
+    "money_amount_invalid": {
+      "message": "Wpisz kwotę większą od zera, z najwyżej dwoma miejscami po przecinku."
+    },
+    "money_date_future": {
+      "message": "Data nie może być w przyszłości."
     },
     "appeals_off": {
       "message": "Odwołania są wyłączone."

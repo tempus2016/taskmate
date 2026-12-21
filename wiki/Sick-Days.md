@@ -70,6 +70,7 @@ Each child's entry in `sensor.taskmate_overview`'s `children` attribute carries 
 ## Related
 
 - [Vacation Mode](Vacation-Mode.md) — time off for the whole family, or by date range
+- [Home and Away](Home-and-Away.md) — planned days away for a child who lives in two homes
 - [Streak Freezes](Streak-Freezes.md) — tokens that save a streak on a missed day
 - [Mandatory Chores](Mandatory-Chores.md) — what a missed mandatory chore normally does
 - [Mood Check-In](Mood-Check-In.md)

@@ -52,9 +52,11 @@ class TestPhotoAttachment:
 
     @pytest.mark.asyncio
     async def test_approve_reject_actions_survive_the_photo(self):
+        """With the photo, Reject is split into a plain Send back and one
+        that asks for a reason (tests/test_notify_photo_approval.py)."""
         data = await _send("mobile_app_phone", {"entry_id": "c1", "photo_url": SIGNED})
         actions = [a["action"] for a in data["data"]["actions"]]
-        assert actions == ["TASKMATE_APPROVE_c1", "TASKMATE_REJECT_c1"]
+        assert actions == ["TASKMATE_APPROVE_c1", "TASKMATE_SENDBACK_c1", "TASKMATE_REJECT_c1"]
         assert data["data"]["tag"]
 
     @pytest.mark.asyncio
