@@ -9,6 +9,8 @@ on:
   workflow_dispatch:
 
 permissions:
+  # v7 of the labeler reads labels.yml through the API, not the checkout.
+  contents: read
   issues: write
 
 concurrency:
@@ -27,8 +29,8 @@ jobs:
       - name: Apply labels
         uses: crazy-max/ghaction-github-labeler@092cfbf23c7572d3b5d55be3d667ede3df412e52 # v7.0.0
         with:
-          yaml_file: .github/labels.yml
+          files: .github/labels.yml
           # Never delete labels not listed in labels.yml — create/update only.
           # Set to false once the label list is confirmed complete.
-          skip_delete: true
-          dry_run: false
+          skip-delete: true
+          dry-run: false
