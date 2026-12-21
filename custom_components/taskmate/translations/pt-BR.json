@@ -1459,6 +1459,36 @@
         }
       }
     },
+    "record_money_entry": {
+      "name": "Registrar lançamento de dinheiro",
+      "description": "Registro de dinheiro de verdade: registra dinheiro entregue a uma criança, ou soma ou retira do que é devido a ela. Só dinheiro: os pontos não mudam. Somente administradores, e o registro precisa estar ativado.",
+      "fields": {
+        "child_id": {
+          "name": "ID da criança",
+          "description": "O ID da criança a quem o dinheiro se refere"
+        },
+        "type": {
+          "name": "Tipo",
+          "description": "paid (dinheiro entregue), add (dever mais) ou subtract (dever menos)."
+        },
+        "amount": {
+          "name": "Valor",
+          "description": "Quanto, na sua moeda, com no máximo duas casas decimais. Sempre acima de zero."
+        },
+        "method": {
+          "name": "Método",
+          "description": "Como foi pago: cash, bank ou other. Usado somente com paid."
+        },
+        "note": {
+          "name": "Observação",
+          "description": "Uma observação curta guardada com o lançamento."
+        },
+        "date": {
+          "name": "Data",
+          "description": "O dia em que aconteceu. Deixe em branco para hoje."
+        }
+      }
+    },
     "add_wish": {
       "name": "Adicionar desejo",
       "description": "Uma criança adiciona algo para o qual quer economizar. Fica aguardando a aprovação de um responsável.",
@@ -1871,7 +1901,7 @@
       "fields": {
         "kind": {
           "name": "O quê",
-          "description": "Qual arquivo: transactions (histórico de pontos), completions (tarefas concluídas) ou payouts (pagamentos de mesada)."
+          "description": "Qual arquivo: transactions (histórico de pontos), completions (tarefas concluídas) ou payouts (pagamentos de mesada). ledger é o registro de dinheiro de verdade."
         },
         "start_date": {
           "name": "De",
@@ -3462,6 +3492,15 @@
     },
     "allowance_not_enough_points": {
       "message": "{name} só tem {points} {points_name} para pagar."
+    },
+    "money_ledger_not_enabled": {
+      "message": "O registro de dinheiro está desativado."
+    },
+    "money_amount_invalid": {
+      "message": "Digite um valor acima de zero com no máximo duas casas decimais."
+    },
+    "money_date_future": {
+      "message": "A data não pode estar no futuro."
     },
     "appeals_off": {
       "message": "Os recursos estão desativados."

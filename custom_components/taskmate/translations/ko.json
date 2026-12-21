@@ -1459,6 +1459,36 @@
         }
       }
     },
+    "record_money_entry": {
+      "name": "돈 기록 추가",
+      "description": "실제 돈 장부: 아이에게 건넨 돈을 기록하거나, 줘야 할 돈을 늘리거나 줄여요. 돈만 다루며 포인트는 바뀌지 않아요. 관리자 전용이며 장부가 켜져 있어야 해요.",
+      "fields": {
+        "child_id": {
+          "name": "아이 ID",
+          "description": "돈을 받을 아이의 ID"
+        },
+        "type": {
+          "name": "종류",
+          "description": "paid(돈을 건넴), add(줄 돈 늘리기), subtract(줄 돈 줄이기)."
+        },
+        "amount": {
+          "name": "금액",
+          "description": "사용하는 통화 기준 금액. 소수점 둘째 자리까지, 항상 0보다 커야 해요."
+        },
+        "method": {
+          "name": "방법",
+          "description": "건넨 방법: cash, bank, other. paid 에서만 사용해요."
+        },
+        "note": {
+          "name": "메모",
+          "description": "기록과 함께 남길 짧은 메모."
+        },
+        "date": {
+          "name": "날짜",
+          "description": "실제로 일어난 날. 비워 두면 오늘이에요."
+        }
+      }
+    },
     "add_wish": {
       "name": "소원 추가",
       "description": "아이가 모으고 싶은 것을 추가해요. 부모 승인을 기다려요.",
@@ -1871,7 +1901,7 @@
       "fields": {
         "kind": {
           "name": "내보낼 내용",
-          "description": "내보낼 파일: transactions(포인트 내역), completions(집안일 완료 기록), payouts(용돈 지급 내역)."
+          "description": "내보낼 파일: transactions(포인트 내역), completions(집안일 완료 기록), payouts(용돈 지급 내역). ledger 는 실제 돈 장부예요."
         },
         "start_date": {
           "name": "시작일",
@@ -3462,6 +3492,15 @@
     },
     "allowance_not_enough_points": {
       "message": "{name}: 지급할 수 있는 건 {points} {points_name}뿐이에요."
+    },
+    "money_ledger_not_enabled": {
+      "message": "돈 장부가 꺼져 있어요."
+    },
+    "money_amount_invalid": {
+      "message": "0보다 큰 금액을 소수점 둘째 자리까지 입력하세요."
+    },
+    "money_date_future": {
+      "message": "미래 날짜는 쓸 수 없어요."
     },
     "appeals_off": {
       "message": "이의 제기가 꺼져 있어요."

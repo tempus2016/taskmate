@@ -1459,6 +1459,36 @@
         }
       }
     },
+    "record_money_entry": {
+      "name": "Zapisz wpis pieniężny",
+      "description": "Rejestr prawdziwych pieniędzy: zapisuje pieniądze przekazane dziecku albo zwiększa lub zmniejsza należną mu kwotę. Tylko pieniądze: punkty się nie zmieniają. Tylko dla administratorów, a rejestr musi być włączony.",
+      "fields": {
+        "child_id": {
+          "name": "ID dziecka",
+          "description": "ID dziecka, którego dotyczą pieniądze"
+        },
+        "type": {
+          "name": "Typ",
+          "description": "paid (pieniądze przekazane), add (należy się więcej) lub subtract (należy się mniej)."
+        },
+        "amount": {
+          "name": "Kwota",
+          "description": "Ile, w twojej walucie, z najwyżej dwoma miejscami po przecinku. Zawsze więcej niż zero."
+        },
+        "method": {
+          "name": "Sposób",
+          "description": "Jak zapłacono: cash, bank lub other. Używane tylko z paid."
+        },
+        "note": {
+          "name": "Notatka",
+          "description": "Krótka notatka zapisana przy wpisie."
+        },
+        "date": {
+          "name": "Data",
+          "description": "Dzień, w którym to się stało. Pomiń, aby użyć dzisiejszego."
+        }
+      }
+    },
     "add_wish": {
       "name": "Dodaj marzenie",
       "description": "Dziecko dodaje coś, na co chce oszczędzać. Czeka to na zatwierdzenie przez rodzica.",
@@ -1871,7 +1901,7 @@
       "fields": {
         "kind": {
           "name": "Co",
-          "description": "Który plik: transactions (historia punktów), completions (wykonane obowiązki) lub payouts (wypłaty kieszonkowego)."
+          "description": "Który plik: transactions (historia punktów), completions (wykonane obowiązki) lub payouts (wypłaty kieszonkowego). ledger to rejestr prawdziwych pieniędzy."
         },
         "start_date": {
           "name": "Od",
@@ -3462,6 +3492,15 @@
     },
     "allowance_not_enough_points": {
       "message": "{name} ma tylko {points_name}: {points} do wypłaty."
+    },
+    "money_ledger_not_enabled": {
+      "message": "Rejestr pieniędzy jest wyłączony."
+    },
+    "money_amount_invalid": {
+      "message": "Wpisz kwotę większą od zera, z najwyżej dwoma miejscami po przecinku."
+    },
+    "money_date_future": {
+      "message": "Data nie może być w przyszłości."
     },
     "appeals_off": {
       "message": "Odwołania są wyłączone."

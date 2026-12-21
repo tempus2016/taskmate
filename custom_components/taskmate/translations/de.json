@@ -1459,6 +1459,36 @@
         }
       }
     },
+    "record_money_entry": {
+      "name": "Geldeintrag erfassen",
+      "description": "Echtgeld-Kassenbuch: Erfasst Geld, das einem Kind übergeben wurde, oder erhöht oder senkt den offenen Betrag. Nur Geld: Punkte ändern sich nicht. Nur für Administratoren, und das Kassenbuch muss eingeschaltet sein.",
+      "fields": {
+        "child_id": {
+          "name": "Kind-ID",
+          "description": "Die ID des Kindes, für das das Geld ist"
+        },
+        "type": {
+          "name": "Art",
+          "description": "paid (Geld übergeben), add (mehr offen) oder subtract (weniger offen)."
+        },
+        "amount": {
+          "name": "Betrag",
+          "description": "Wie viel, in deiner Währung, mit höchstens zwei Nachkommastellen. Immer über null."
+        },
+        "method": {
+          "name": "Zahlungsart",
+          "description": "Wie bezahlt wurde: cash, bank oder other. Nur bei paid."
+        },
+        "note": {
+          "name": "Notiz",
+          "description": "Eine kurze Notiz zum Eintrag."
+        },
+        "date": {
+          "name": "Datum",
+          "description": "Der Tag, an dem es passiert ist. Für heute weglassen."
+        }
+      }
+    },
     "add_wish": {
       "name": "Wunsch hinzufügen",
       "description": "Ein Kind fügt etwas hinzu, auf das es sparen möchte. Es wartet auf die Freigabe durch ein Elternteil.",
@@ -1871,7 +1901,7 @@
       "fields": {
         "kind": {
           "name": "Was",
-          "description": "Welche Datei: transactions (Punkteverlauf), completions (erledigte Aufgaben) oder payouts (Taschengeldauszahlungen)."
+          "description": "Welche Datei: transactions (Punkteverlauf), completions (erledigte Aufgaben) oder payouts (Taschengeldauszahlungen). ledger ist das Echtgeld-Kassenbuch."
         },
         "start_date": {
           "name": "Von",
@@ -3462,6 +3492,15 @@
     },
     "allowance_not_enough_points": {
       "message": "{name} hat nur {points} {points_name} zum Auszahlen."
+    },
+    "money_ledger_not_enabled": {
+      "message": "Das Kassenbuch ist ausgeschaltet."
+    },
+    "money_amount_invalid": {
+      "message": "Gib einen Betrag über null mit höchstens zwei Nachkommastellen ein."
+    },
+    "money_date_future": {
+      "message": "Das Datum darf nicht in der Zukunft liegen."
     },
     "appeals_off": {
       "message": "Einsprüche sind ausgeschaltet."

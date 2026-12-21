@@ -1459,6 +1459,36 @@
         }
       }
     },
+    "record_money_entry": {
+      "name": "Registrera pengapost",
+      "description": "Kassabok för riktiga pengar: registrerar pengar som lämnats över till ett barn, eller lägger till eller drar från det barnet har att få. Bara pengar: poäng ändras inte. Endast administratörer, och kassaboken måste vara på.",
+      "fields": {
+        "child_id": {
+          "name": "Barn-ID",
+          "description": "ID för barnet som pengarna gäller"
+        },
+        "type": {
+          "name": "Typ",
+          "description": "paid (pengar överlämnade), add (skyldig mer) eller subtract (skyldig mindre)."
+        },
+        "amount": {
+          "name": "Belopp",
+          "description": "Hur mycket, i din valuta, med högst två decimaler. Alltid över noll."
+        },
+        "method": {
+          "name": "Metod",
+          "description": "Hur det betalades: cash, bank eller other. Används bara med paid."
+        },
+        "note": {
+          "name": "Anteckning",
+          "description": "En kort anteckning som sparas med posten."
+        },
+        "date": {
+          "name": "Datum",
+          "description": "Dagen det hände. Utelämna för i dag."
+        }
+      }
+    },
     "add_wish": {
       "name": "Lägg till önskan",
       "description": "Ett barn lägger till något det vill spara till. Den väntar på att en förälder godkänner den.",
@@ -1871,7 +1901,7 @@
       "fields": {
         "kind": {
           "name": "Vad",
-          "description": "Vilken fil: transactions (poänghistorik), completions (utförda sysslor) eller payouts (veckopengsutbetalningar)."
+          "description": "Vilken fil: transactions (poänghistorik), completions (utförda sysslor) eller payouts (veckopengsutbetalningar). ledger är kassaboken för riktiga pengar."
         },
         "start_date": {
           "name": "Från",
@@ -3462,6 +3492,15 @@
     },
     "allowance_not_enough_points": {
       "message": "{name} har bara {points} {points_name} att betala ut."
+    },
+    "money_ledger_not_enabled": {
+      "message": "Kassaboken är avstängd."
+    },
+    "money_amount_invalid": {
+      "message": "Ange ett belopp över noll med högst två decimaler."
+    },
+    "money_date_future": {
+      "message": "Datumet kan inte ligga i framtiden."
     },
     "appeals_off": {
       "message": "Överklaganden är avstängda."

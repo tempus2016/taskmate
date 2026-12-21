@@ -1459,6 +1459,36 @@
         }
       }
     },
+    "record_money_entry": {
+      "name": "Registrer pengepostering",
+      "description": "Regnskab over rigtige penge: registrer penge givet til et barn, eller læg til eller træk fra det, barnet har til gode. Kun penge: point ændres ikke. Kun for administratorer, og regnskabet skal være slået til.",
+      "fields": {
+        "child_id": {
+          "name": "Barn-ID",
+          "description": "ID'et på det barn, pengene gælder"
+        },
+        "type": {
+          "name": "Type",
+          "description": "paid (penge givet), add (skylder mere) eller subtract (skylder mindre)."
+        },
+        "amount": {
+          "name": "Beløb",
+          "description": "Hvor meget, i din valuta, med højst to decimaler. Altid over nul."
+        },
+        "method": {
+          "name": "Metode",
+          "description": "Hvordan der blev betalt: cash, bank eller other. Bruges kun med paid."
+        },
+        "note": {
+          "name": "Note",
+          "description": "En kort note, der gemmes med posteringen."
+        },
+        "date": {
+          "name": "Dato",
+          "description": "Dagen, det skete. Udelad for i dag."
+        }
+      }
+    },
     "add_wish": {
       "name": "Tilføj ønske",
       "description": "Et barn tilføjer noget, det vil spare op til. Det venter på, at en forælder godkender det.",
@@ -1871,7 +1901,7 @@
       "fields": {
         "kind": {
           "name": "Hvad",
-          "description": "Hvilken fil: transactions (pointhistorik), completions (udførte pligter) eller payouts (lommepengeudbetalinger)."
+          "description": "Hvilken fil: transactions (pointhistorik), completions (udførte pligter) eller payouts (lommepengeudbetalinger). ledger er regnskabet over rigtige penge."
         },
         "start_date": {
           "name": "Fra",
@@ -3462,6 +3492,15 @@
     },
     "allowance_not_enough_points": {
       "message": "{name} har kun {points} {points_name} at udbetale."
+    },
+    "money_ledger_not_enabled": {
+      "message": "Pengeregnskabet er slået fra."
+    },
+    "money_amount_invalid": {
+      "message": "Skriv et beløb over nul med højst to decimaler."
+    },
+    "money_date_future": {
+      "message": "Datoen kan ikke ligge i fremtiden."
     },
     "appeals_off": {
       "message": "Klager er slået fra."

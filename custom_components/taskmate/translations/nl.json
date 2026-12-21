@@ -1459,6 +1459,36 @@
         }
       }
     },
+    "record_money_entry": {
+      "name": "Geldregel vastleggen",
+      "description": "Kasboek voor echt geld: legt geld vast dat aan een kind is gegeven, of telt op bij of haalt af van wat het kind tegoed heeft. Alleen geld: punten veranderen niet. Alleen voor beheerders, en het kasboek moet aanstaan.",
+      "fields": {
+        "child_id": {
+          "name": "Kind-ID",
+          "description": "Het ID van het kind voor wie het geld is"
+        },
+        "type": {
+          "name": "Soort",
+          "description": "paid (geld gegeven), add (meer schuldig) of subtract (minder schuldig)."
+        },
+        "amount": {
+          "name": "Bedrag",
+          "description": "Hoeveel, in je valuta, met hooguit twee decimalen. Altijd boven nul."
+        },
+        "method": {
+          "name": "Manier",
+          "description": "Hoe er is betaald: cash, bank of other. Alleen bij paid."
+        },
+        "note": {
+          "name": "Notitie",
+          "description": "Een korte notitie bij de regel."
+        },
+        "date": {
+          "name": "Datum",
+          "description": "De dag waarop het gebeurde. Laat leeg voor vandaag."
+        }
+      }
+    },
     "add_wish": {
       "name": "Wens toevoegen",
       "description": "Een kind voegt iets toe waarvoor het wil sparen. Een ouder moet de wens eerst goedkeuren.",
@@ -1871,7 +1901,7 @@
       "fields": {
         "kind": {
           "name": "Wat",
-          "description": "Welk bestand: transactions (puntengeschiedenis), completions (voltooide taken) of payouts (zakgelduitbetalingen)."
+          "description": "Welk bestand: transactions (puntengeschiedenis), completions (voltooide taken) of payouts (zakgelduitbetalingen). ledger is het kasboek voor echt geld."
         },
         "start_date": {
           "name": "Van",
@@ -3462,6 +3492,15 @@
     },
     "allowance_not_enough_points": {
       "message": "{name} heeft maar {points} {points_name} om uit te betalen."
+    },
+    "money_ledger_not_enabled": {
+      "message": "Het kasboek staat uit."
+    },
+    "money_amount_invalid": {
+      "message": "Vul een bedrag boven nul in met hooguit twee decimalen."
+    },
+    "money_date_future": {
+      "message": "De datum mag niet in de toekomst liggen."
     },
     "appeals_off": {
       "message": "Bezwaar maken staat uit."

@@ -1459,6 +1459,36 @@
         }
       }
     },
+    "record_money_entry": {
+      "name": "Enregistrer une écriture d’argent",
+      "description": "Registre d’argent réel : enregistre l’argent remis à un enfant, ou ajoute ou retire du montant qui lui est dû. Argent uniquement : les points ne changent pas. Réservé aux administrateurs, et le registre doit être activé.",
+      "fields": {
+        "child_id": {
+          "name": "ID enfant",
+          "description": "L’ID de l’enfant concerné par l’argent"
+        },
+        "type": {
+          "name": "Type",
+          "description": "paid (argent remis), add (devoir plus) ou subtract (devoir moins)."
+        },
+        "amount": {
+          "name": "Montant",
+          "description": "Combien, dans votre devise, avec deux décimales au maximum. Toujours supérieur à zéro."
+        },
+        "method": {
+          "name": "Moyen",
+          "description": "Comment le paiement a été fait : cash, bank ou other. Utilisé uniquement avec paid."
+        },
+        "note": {
+          "name": "Note",
+          "description": "Une courte note conservée avec l’écriture."
+        },
+        "date": {
+          "name": "Date",
+          "description": "Le jour où cela s’est passé. Laissez vide pour aujourd’hui."
+        }
+      }
+    },
     "add_wish": {
       "name": "Ajouter un souhait",
       "description": "Un enfant ajoute quelque chose pour lequel il veut économiser. Le souhait attend l'approbation d'un parent.",
@@ -1871,7 +1901,7 @@
       "fields": {
         "kind": {
           "name": "Quoi",
-          "description": "Quel fichier : transactions (historique des points), completions (tâches accomplies) ou payouts (versements d’argent de poche)."
+          "description": "Quel fichier : transactions (historique des points), completions (tâches accomplies) ou payouts (versements d’argent de poche). ledger est le registre d’argent réel."
         },
         "start_date": {
           "name": "Du",
@@ -3462,6 +3492,15 @@
     },
     "allowance_not_enough_points": {
       "message": "{name} n’a que {points} {points_name} à verser."
+    },
+    "money_ledger_not_enabled": {
+      "message": "Le registre d’argent est désactivé."
+    },
+    "money_amount_invalid": {
+      "message": "Saisissez un montant supérieur à zéro avec deux décimales au maximum."
+    },
+    "money_date_future": {
+      "message": "La date ne peut pas être dans le futur."
     },
     "appeals_off": {
       "message": "Les contestations sont désactivées."
