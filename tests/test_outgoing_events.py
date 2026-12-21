@@ -492,7 +492,7 @@ def test_an_address_with_a_login_in_it_is_refused():
 
 
 def test_good_addresses_pass():
-    for url in ("http://192.168.1.20:1880/taskmate", "HTTPS://Example.invalid/hook?x=1", "http://[::1]:8080/"):
+    for url in ("http://10.0.0.20:1880/taskmate", "HTTPS://Example.invalid/hook?x=1", "http://[::1]:8080/"):
         assert validate_url(f"  {url} ") == url
     assert validate_url("") == ""
 
