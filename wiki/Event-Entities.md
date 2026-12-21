@@ -132,5 +132,6 @@ Nothing changes for existing automations: every `taskmate_*` bus event still fir
 ## Related
 
 - [Automations](Automations.md) — every TaskMate bus event and YAML examples
+- [Outgoing Events](Outgoing-Events.md) — send the main events to MQTT or a webhook
 - [Notifications](Notifications.md) — TaskMate's own pushes
 - [Sensor Reference](Sensor-Reference.md) — the other TaskMate entities

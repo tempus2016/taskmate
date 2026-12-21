@@ -2425,6 +2425,24 @@
     "export_range_invalid": {
       "message": "시작일이 종료일보다 늦어요."
     },
+    "outgoing_url_invalid": {
+      "message": "웹훅 주소는 http:// 또는 https://로 시작하고 호스트를 포함해야 합니다."
+    },
+    "outgoing_url_credentials": {
+      "message": "웹훅 주소에 사용자 이름이나 비밀번호를 넣지 마세요. 대신 서명 비밀 키를 사용하세요."
+    },
+    "outgoing_url_required": {
+      "message": "웹훅을 켜기 전에 웹훅 주소를 입력하세요."
+    },
+    "outgoing_prefix_invalid": {
+      "message": "토픽 접두사에는 영문자, 숫자, -, _만 쓸 수 있고 단계는 /로 구분합니다."
+    },
+    "outgoing_mqtt_not_set_up": {
+      "message": "Home Assistant의 MQTT 통합이 설정되어 있지 않아 MQTT를 켤 수 없습니다."
+    },
+    "outgoing_nothing_enabled": {
+      "message": "테스트를 보내기 전에 MQTT나 웹훅을 켜고 저장하세요."
+    },
     "chore_not_found": {
       "message": "집안일 {chore_id} 찾을 수 없음"
     },

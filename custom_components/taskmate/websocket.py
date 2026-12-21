@@ -328,6 +328,8 @@ _AUDIT_EXCLUDE: Final = {
     "taskmate/reports/needs_attention",
     # CSV export: builds a file for the browser, changes nothing.
     "taskmate/export/csv",
+    # Outgoing events: reading the config (saving it and sending a test are logged).
+    "taskmate/outgoing_events/get",
     # Lookups the panel makes just by opening a page or dialog.
     WS_LIST_HA_USERS,
     WS_DAY_COMPLETIONS,

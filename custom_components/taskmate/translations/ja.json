@@ -2425,6 +2425,24 @@
     "export_range_invalid": {
       "message": "開始日が終了日より後になっています。"
     },
+    "outgoing_url_invalid": {
+      "message": "Webhook のアドレスは http:// または https:// で始まり、ホスト名を含む必要があります。"
+    },
+    "outgoing_url_credentials": {
+      "message": "Webhook のアドレスにユーザー名やパスワードを入れないでください。代わりに署名用シークレットを使ってください。"
+    },
+    "outgoing_url_required": {
+      "message": "Webhook をオンにする前に、Webhook のアドレスを入力してください。"
+    },
+    "outgoing_prefix_invalid": {
+      "message": "トピックのプレフィックスに使えるのは英数字、-、_ だけです。階層は / で区切ります。"
+    },
+    "outgoing_mqtt_not_set_up": {
+      "message": "Home Assistant の MQTT 統合が設定されていないため、MQTT をオンにできません。"
+    },
+    "outgoing_nothing_enabled": {
+      "message": "テストを送信する前に、MQTT か Webhook をオンにして保存してください。"
+    },
     "chore_not_found": {
       "message": "お手伝い {chore_id} が見つかりません"
     },

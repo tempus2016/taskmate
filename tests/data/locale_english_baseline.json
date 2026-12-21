@@ -66,6 +66,9 @@
     "panel.health_count_badges",
     "panel.insp_bonus",
     "panel.notif_send_test",
+    "panel.outgoing_mqtt",
+    "panel.outgoing_test",
+    "panel.outgoing_webhook",
     "panel.petshop_emoji",
     "panel.petshop_pending_meta",
     "panel.pts_display",
@@ -170,6 +173,8 @@
     "panel.group_policy_sticky_short",
     "panel.insights_view_fairness",
     "panel.insp_bonus",
+    "panel.outgoing_mqtt",
+    "panel.outgoing_webhook",
     "panel.penbon_name_label",
     "panel.penbon_table_name",
     "panel.petshop_emoji",
@@ -246,6 +251,8 @@
     "panel.health_sev_error",
     "panel.manual",
     "panel.notif_escalation_minutes_suffix",
+    "panel.outgoing_mqtt",
+    "panel.outgoing_webhook",
     "panel.petshop_emoji",
     "panel.sched_value_no",
     "panel.screen_time_hours",
@@ -351,6 +358,8 @@
     "panel.notif_matrix_col_notification",
     "panel.notif_recipients_parents",
     "panel.notif_tab_title",
+    "panel.outgoing_mqtt",
+    "panel.outgoing_webhook",
     "panel.penbon_table_points",
     "panel.petshop_catalogue",
     "panel.petshop_emoji",
@@ -452,6 +461,8 @@
     "panel.insp_left_hm",
     "panel.insp_left_m",
     "panel.notif_escalation_minutes_suffix",
+    "panel.outgoing_mqtt",
+    "panel.outgoing_webhook",
     "panel.petshop_emoji",
     "panel.reward_badge_jackpot",
     "panel.reward_limit_period",
@@ -487,6 +498,8 @@
     "panel.fb_install_haos",
     "panel.fb_install_supervised",
     "panel.fb_lovelace_yaml",
+    "panel.outgoing_mqtt",
+    "panel.outgoing_webhook",
     "recap.new"
   ],
   "ko.json": [
@@ -502,7 +515,8 @@
     "panel.fb_install_supervised",
     "panel.fb_link_faq",
     "panel.fb_lovelace_yaml",
-    "panel.fb_method_hacs_default"
+    "panel.fb_method_hacs_default",
+    "panel.outgoing_mqtt"
   ],
   "nb.json": [
     "activity.reason_bonus",
@@ -558,6 +572,9 @@
     "panel.insp_bonus",
     "panel.notif_escalation_minutes_suffix",
     "panel.notif_send_test",
+    "panel.outgoing_mqtt",
+    "panel.outgoing_test",
+    "panel.outgoing_webhook",
     "panel.petshop_emoji",
     "panel.petshop_pending_meta",
     "panel.pts_display",
@@ -660,6 +677,8 @@
     "panel.insp_bonus",
     "panel.insp_left_m",
     "panel.notif_escalation_minutes_suffix",
+    "panel.outgoing_mqtt",
+    "panel.outgoing_webhook",
     "panel.petshop_emoji",
     "panel.petshop_pending_meta",
     "panel.pts_display",
@@ -764,6 +783,9 @@
     "panel.notif_day_sun",
     "panel.notif_escalation_minutes_suffix",
     "panel.notif_send_test",
+    "panel.outgoing_mqtt",
+    "panel.outgoing_test",
+    "panel.outgoing_webhook",
     "panel.petshop_emoji",
     "panel.petshop_pending_meta",
     "panel.pts_display",
@@ -832,6 +854,8 @@
     "panel.fb_lovelace_yaml",
     "panel.fb_method_hacs_default",
     "panel.notif_escalation_minutes_suffix",
+    "panel.outgoing_mqtt",
+    "panel.outgoing_webhook",
     "panel.petshop_emoji",
     "panel.petshop_pending_meta",
     "panel.pts_display",
@@ -899,6 +923,8 @@
     "panel.group_policy_sticky_short",
     "panel.manual",
     "panel.notif_escalation_minutes_suffix",
+    "panel.outgoing_mqtt",
+    "panel.outgoing_webhook",
     "panel.petshop_col_item",
     "panel.petshop_emoji",
     "panel.petshop_pending_meta",
@@ -967,6 +993,8 @@
     "panel.group_policy_sticky_short",
     "panel.manual",
     "panel.notif_escalation_minutes_suffix",
+    "panel.outgoing_mqtt",
+    "panel.outgoing_webhook",
     "panel.petshop_emoji",
     "panel.petshop_pending_meta",
     "panel.pts_display",
@@ -998,7 +1026,8 @@
     "panel.fb_install_haos",
     "panel.fb_install_supervised",
     "panel.fb_lovelace_yaml",
-    "panel.fb_method_hacs_default"
+    "panel.fb_method_hacs_default",
+    "panel.outgoing_mqtt"
   ],
   "sv.json": [
     "activity.reason_bonus",
@@ -1056,6 +1085,8 @@
     "panel.fb_method_hacs_default",
     "panel.insp_bonus",
     "panel.notif_escalation_minutes_suffix",
+    "panel.outgoing_mqtt",
+    "panel.outgoing_webhook",
     "panel.petshop_emoji",
     "panel.reward_limit_period",
     "panel.screen_time_hours",
@@ -1104,6 +1135,8 @@
     "panel.fb_lovelace_yaml",
     "panel.fb_method_hacs_default",
     "panel.insp_bonus",
+    "panel.outgoing_mqtt",
+    "panel.outgoing_webhook",
     "panel.petshop_emoji",
     "panel.quest_bonus_label",
     "panel.quest_stat_bonus",
@@ -1122,7 +1155,8 @@
     "panel.fb_install_haos",
     "panel.fb_install_supervised",
     "panel.fb_lovelace_yaml",
-    "panel.fb_method_hacs_default"
+    "panel.fb_method_hacs_default",
+    "panel.outgoing_mqtt"
   ],
   "zh-Hans.json": [
     "common.design.cleanpro",
@@ -1134,6 +1168,8 @@
     "panel.fb_install_haos",
     "panel.fb_install_supervised",
     "panel.fb_lovelace_yaml",
-    "panel.fb_method_hacs_default"
+    "panel.fb_method_hacs_default",
+    "panel.outgoing_mqtt",
+    "panel.outgoing_webhook"
   ]
 }
