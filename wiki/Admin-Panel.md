@@ -374,7 +374,7 @@ All management — children, chores, rewards, penalties/bonuses, task groups, se
 - [Setup Wizard](Setup-Wizard.md) — the guided setup with chores suggested by age
 - [Settings](Settings.md) — all configurable settings
 - [Insights](Insights.md) — fairness, friction, week-ahead, health and mood reports
-- [Raffles](Raffles.md), [Help Requests](Help-Requests.md), [Sick Days](Sick-Days.md), [Make-It-Right Penalties](Make-It-Right-Penalties.md) — v7.0.0 features run from the panel
+- [Raffles](Raffles.md), [Help Requests](Help-Requests.md), [Sick Days](Sick-Days.md), [Home and Away](Home-and-Away.md), [Make-It-Right Penalties](Make-It-Right-Penalties.md) — v7.0.0 features run from the panel
 - [Repairs & Diagnostics](Repairs-and-Diagnostics.md) — setup problems raised in Home Assistant's Settings → Repairs
 - [Printable Weekly Chart](Printable-Weekly-Chart.md) — a fridge-ready A4 chore chart
 - [QR Chore Sheet](QR-Chore-Sheet.md) — a printed QR code for each chore

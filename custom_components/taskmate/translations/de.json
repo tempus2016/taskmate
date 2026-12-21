@@ -1813,6 +1813,28 @@
         }
       }
     },
+    "set_away_day": {
+      "name": "Abwesenheitstag setzen",
+      "description": "Tauscht einen Tag im „Hier und weg“-Plan eines Kindes. An einem Tag, an dem es weg ist, werden seine Aufgaben ausgeblendet, nichts gilt als verpasst und die Serie bleibt erhalten.",
+      "fields": {
+        "child_id": {
+          "name": "Kind-ID",
+          "description": "Das Kind, für das der Tag gilt"
+        },
+        "date": {
+          "name": "Datum",
+          "description": "Der Tag (Standard: heute). Von einer Woche zurück bis ein Jahr voraus."
+        },
+        "away": {
+          "name": "Weg",
+          "description": "An für weg, aus für hier."
+        },
+        "clear": {
+          "name": "Zurück zum Muster",
+          "description": "Einschalten, um den Tausch zu entfernen, damit der Tag wieder dem Muster folgt."
+        }
+      }
+    },
     "set_weekly_goal": {
       "name": "Wochenziel setzen",
       "description": "Setzt das eigene Punkteziel eines Kindes für die Woche. Wer es erreicht, bekommt einmal pro Woche den Wochenziel-Bonus. 0 löscht es.",
@@ -2647,6 +2669,9 @@
     "backdate_sick_day": {
       "message": "{child} war {weekday, select, Monday {am Montag} Tuesday {am Dienstag} Wednesday {am Mittwoch} Thursday {am Donnerstag} Friday {am Freitag} Saturday {am Samstag} Sunday {am Sonntag} other {am {weekday}}} krank, also war keine Aufgabe fällig."
     },
+    "backdate_away_day": {
+      "message": "{child} war an diesem Tag weg, also war keine Aufgabe fällig."
+    },
     "backdate_birthday": {
       "message": "{child} hatte {weekday, select, Monday {am Montag} Tuesday {am Dienstag} Wednesday {am Mittwoch} Thursday {am Donnerstag} Friday {am Freitag} Saturday {am Samstag} Sunday {am Sonntag} other {am {weekday}}} Geburtstag, ein aufgabenfreier Tag."
     },
@@ -2958,6 +2983,15 @@
     },
     "sick_day_range": {
       "message": "Wähle einen Tag zwischen vor einer Woche und in einem Monat."
+    },
+    "home_away_invalid": {
+      "message": "Dieser „Hier und weg“-Plan ist nicht gültig."
+    },
+    "home_away_too_many_swaps": {
+      "message": "Ein Kind kann bis zu {max} einmalige Tausche haben."
+    },
+    "home_away_swap_range": {
+      "message": "Wähle einen Tag zwischen vor einer Woche und in einem Jahr."
     },
     "trash_nothing_to_restore": {
       "message": "Nichts wiederherzustellen: Es wurde nie gelöscht oder ist endgültig entfernt"

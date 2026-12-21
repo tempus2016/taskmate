@@ -1813,6 +1813,28 @@
         }
       }
     },
+    "set_away_day": {
+      "name": "Marcar día fuera",
+      "description": "Cambia un día del calendario de en casa y fuera de un niño. Un día fuera, sus tareas se ocultan, nada se pierde y su racha se mantiene.",
+      "fields": {
+        "child_id": {
+          "name": "ID del niño",
+          "description": "El niño al que se aplica el día"
+        },
+        "date": {
+          "name": "Fecha",
+          "description": "El día (hoy por defecto). Desde hace una semana hasta dentro de un año."
+        },
+        "away": {
+          "name": "Fuera",
+          "description": "Activado para fuera, desactivado para aquí."
+        },
+        "clear": {
+          "name": "Volver al patrón",
+          "description": "Actívalo para quitar el cambio y que el día vuelva a seguir el patrón."
+        }
+      }
+    },
     "set_weekly_goal": {
       "name": "Fijar meta semanal",
       "description": "Fija la meta semanal de puntos propia de un niño. Alcanzarla paga la bonificación de meta semanal de la familia una vez a la semana. 0 la borra.",
@@ -2647,6 +2669,9 @@
     "backdate_sick_day": {
       "message": "El {weekday} fue día de enfermo de {child}, así que no había tareas."
     },
+    "backdate_away_day": {
+      "message": "{child} estaba fuera ese día, así que no había tareas."
+    },
     "backdate_birthday": {
       "message": "El {weekday} fue el cumpleaños de {child}, un día libre de tareas."
     },
@@ -2958,6 +2983,15 @@
     },
     "sick_day_range": {
       "message": "Elige un día entre hace una semana y dentro de un mes."
+    },
+    "home_away_invalid": {
+      "message": "Ese calendario de en casa y fuera no es válido."
+    },
+    "home_away_too_many_swaps": {
+      "message": "Un niño puede tener hasta {max} cambios puntuales."
+    },
+    "home_away_swap_range": {
+      "message": "Elige un día entre hace una semana y dentro de un año."
     },
     "trash_nothing_to_restore": {
       "message": "Nada que restaurar: nunca se eliminó o ya se ha borrado definitivamente"

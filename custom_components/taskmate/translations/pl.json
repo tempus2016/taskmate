@@ -1813,6 +1813,28 @@
         }
       }
     },
+    "set_away_day": {
+      "name": "Ustaw dzień poza domem",
+      "description": "Zamienia jeden dzień w planie „w domu i poza domem” dziecka. W dzień poza domem jego zadania są ukryte, nic nie przepada, a seria jest zachowana.",
+      "fields": {
+        "child_id": {
+          "name": "ID dziecka",
+          "description": "Dziecko, którego dotyczy dzień"
+        },
+        "date": {
+          "name": "Data",
+          "description": "Dzień (domyślnie dziś). Od tygodnia wstecz do roku naprzód."
+        },
+        "away": {
+          "name": "Poza domem",
+          "description": "Włączone: poza domem, wyłączone: tutaj."
+        },
+        "clear": {
+          "name": "Powrót do wzoru",
+          "description": "Włącz, aby usunąć zamianę, a dzień znów będzie zgodny ze wzorem."
+        }
+      }
+    },
     "set_weekly_goal": {
       "name": "Ustaw cel tygodnia",
       "description": "Ustaw własny cel punktowy dziecka na tydzień. Osiągnięcie go raz w tygodniu wypłaca premię rodzinną. 0 go usuwa.",
@@ -2647,6 +2669,9 @@
     "backdate_sick_day": {
       "message": "{child} chorował(a) {weekday, select, Monday {w poniedziałek} Tuesday {we wtorek} Wednesday {w środę} Thursday {w czwartek} Friday {w piątek} Saturday {w sobotę} Sunday {w niedzielę} other {w dniu {weekday}}}, więc nie było żadnych obowiązków."
     },
+    "backdate_away_day": {
+      "message": "{child} tego dnia poza domem, więc nie było zadań."
+    },
     "backdate_birthday": {
       "message": "{child} miał(a) urodziny {weekday, select, Monday {w poniedziałek} Tuesday {we wtorek} Wednesday {w środę} Thursday {w czwartek} Friday {w piątek} Saturday {w sobotę} Sunday {w niedzielę} other {w dniu {weekday}}}, dzień wolny od obowiązków."
     },
@@ -2958,6 +2983,15 @@
     },
     "sick_day_range": {
       "message": "Wybierz dzień od tygodnia wstecz do miesiąca naprzód."
+    },
+    "home_away_invalid": {
+      "message": "Ten plan „w domu i poza domem” jest nieprawidłowy."
+    },
+    "home_away_too_many_swaps": {
+      "message": "Dziecko może mieć najwyżej {max} jednorazowych zamian."
+    },
+    "home_away_swap_range": {
+      "message": "Wybierz dzień od tygodnia wstecz do roku naprzód."
     },
     "trash_nothing_to_restore": {
       "message": "Nie ma czego przywracać: element nigdy nie został usunięty albo został trwale wyczyszczony"

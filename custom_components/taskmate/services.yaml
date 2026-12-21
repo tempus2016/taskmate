@@ -2624,6 +2624,37 @@ set_sick_day:
       selector:
         boolean:
 
+set_away_day:
+  name: Set away day
+  description: Swap one day of a child's home and away schedule. On an away day their chores are hidden, nothing is missed and their streak is held.
+  fields:
+    child_id:
+      name: Child ID
+      description: The child the day is for
+      required: true
+      selector:
+        text:
+    date:
+      name: Date
+      description: The day (default today). From a week ago to a year ahead.
+      required: false
+      selector:
+        date:
+    away:
+      name: Away
+      description: On for away, off for here.
+      required: false
+      default: true
+      selector:
+        boolean:
+    clear:
+      name: Back to the pattern
+      description: Turn on to remove the swap, so the day follows the repeating pattern again.
+      required: false
+      default: false
+      selector:
+        boolean:
+
 set_weekly_goal:
   name: Set weekly goal
   description: Set a child's own weekly points goal. Reaching it pays the family's weekly goal bonus once a week. 0 clears it.

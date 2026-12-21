@@ -1813,6 +1813,28 @@
         }
       }
     },
+    "set_away_day": {
+      "name": "없는 날 지정",
+      "description": "아이의 있는 날·없는 날 일정에서 하루를 바꿔요. 없는 날에는 집안일을 숨기고, 놓친 것으로 세지 않으며, 연속 기록도 유지해요.",
+      "fields": {
+        "child_id": {
+          "name": "아이 ID",
+          "description": "해당 아이"
+        },
+        "date": {
+          "name": "날짜",
+          "description": "날짜 (기본값 오늘). 일주일 전부터 1년 뒤까지."
+        },
+        "away": {
+          "name": "없음",
+          "description": "켜면 없는 날, 끄면 있는 날."
+        },
+        "clear": {
+          "name": "패턴으로 되돌리기",
+          "description": "켜면 바꾼 것을 지우고 그날은 다시 반복 패턴을 따라요."
+        }
+      }
+    },
     "set_weekly_goal": {
       "name": "주간 목표 설정",
       "description": "아이의 개인 주간 포인트 목표를 정해요. 달성하면 가족의 주간 목표 보너스를 일주일에 한 번 지급해요. 0이면 지워요.",
@@ -2647,6 +2669,9 @@
     "backdate_sick_day": {
       "message": "{weekday}: {child}의 아픈 날이라 예정된 할 일이 없었어요."
     },
+    "backdate_away_day": {
+      "message": "그날은 {child}이(가) 없는 날이라 할 집안일이 없었어요."
+    },
     "backdate_birthday": {
       "message": "{weekday}: {child}의 생일이라 쉬는 날이었어요."
     },
@@ -2958,6 +2983,15 @@
     },
     "sick_day_range": {
       "message": "일주일 전부터 한 달 뒤까지의 날을 고르세요."
+    },
+    "home_away_invalid": {
+      "message": "있는 날·없는 날 일정이 올바르지 않아요."
+    },
+    "home_away_too_many_swaps": {
+      "message": "하루만 바꾸기는 {max}개까지 만들 수 있어요."
+    },
+    "home_away_swap_range": {
+      "message": "일주일 전부터 1년 뒤까지의 날을 고르세요."
     },
     "trash_nothing_to_restore": {
       "message": "복원할 게 없어요: 삭제된 적이 없거나 이미 완전히 지워졌어요"

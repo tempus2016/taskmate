@@ -1813,6 +1813,28 @@
         }
       }
     },
+    "set_away_day": {
+      "name": "Marcar dia fora",
+      "description": "Troca um dia do horário de em casa e fora de uma criança. Num dia fora, as tarefas ficam escondidas, nada falha e a sequência mantém-se.",
+      "fields": {
+        "child_id": {
+          "name": "ID da criança",
+          "description": "A criança a quem o dia se aplica"
+        },
+        "date": {
+          "name": "Data",
+          "description": "O dia (hoje por omissão). De uma semana atrás a um ano à frente."
+        },
+        "away": {
+          "name": "Fora",
+          "description": "Ligado para fora, desligado para aqui."
+        },
+        "clear": {
+          "name": "Voltar ao padrão",
+          "description": "Liga para remover a troca, e o dia volta a seguir o padrão."
+        }
+      }
+    },
     "set_weekly_goal": {
       "name": "Definir objetivo semanal",
       "description": "Define o objetivo de pontos pessoal de uma criança para a semana. Atingi-lo paga o bónus uma vez por semana. 0 apaga-o.",
@@ -2647,6 +2669,9 @@
     "backdate_sick_day": {
       "message": "{child} esteve doente {weekday, select, Monday {na segunda-feira} Tuesday {na terça-feira} Wednesday {na quarta-feira} Thursday {na quinta-feira} Friday {na sexta-feira} Saturday {no sábado} Sunday {no domingo} other {em {weekday}}}, por isso não havia tarefas."
     },
+    "backdate_away_day": {
+      "message": "{child} estava fora nesse dia, por isso não havia tarefas."
+    },
     "backdate_birthday": {
       "message": "{child} fez anos {weekday, select, Monday {na segunda-feira} Tuesday {na terça-feira} Wednesday {na quarta-feira} Thursday {na quinta-feira} Friday {na sexta-feira} Saturday {no sábado} Sunday {no domingo} other {em {weekday}}}, um dia sem tarefas."
     },
@@ -2958,6 +2983,15 @@
     },
     "sick_day_range": {
       "message": "Escolhe um dia entre há uma semana e daqui a um mês."
+    },
+    "home_away_invalid": {
+      "message": "Esse horário de em casa e fora não é válido."
+    },
+    "home_away_too_many_swaps": {
+      "message": "Uma criança pode ter até {max} trocas pontuais."
+    },
+    "home_away_swap_range": {
+      "message": "Escolhe um dia entre há uma semana e daqui a um ano."
     },
     "trash_nothing_to_restore": {
       "message": "Nada para restaurar: nunca foi eliminado ou já foi apagado de vez"

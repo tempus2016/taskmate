@@ -1813,6 +1813,28 @@
         }
       }
     },
+    "set_away_day": {
+      "name": "Sæt væk-dag",
+      "description": "Byt én dag i et barns plan for hjemme og væk. På en væk-dag skjules opgaverne, intet bliver overset, og stimen holdes.",
+      "fields": {
+        "child_id": {
+          "name": "Barn-ID",
+          "description": "Barnet, dagen gælder for"
+        },
+        "date": {
+          "name": "Dato",
+          "description": "Dagen (standard i dag). Fra en uge tilbage til et år frem."
+        },
+        "away": {
+          "name": "Væk",
+          "description": "Til for væk, fra for her."
+        },
+        "clear": {
+          "name": "Tilbage til mønstret",
+          "description": "Slå til for at fjerne byttet, så dagen igen følger det gentagne mønster."
+        }
+      }
+    },
     "set_weekly_goal": {
       "name": "Sæt ugemål",
       "description": "Sæt et barns eget pointmål for ugen. Når det nås, udbetales familiens ugemålsbonus én gang om ugen. 0 fjerner det.",
@@ -2647,6 +2669,9 @@
     "backdate_sick_day": {
       "message": "{child} var syg {weekday, select, Monday {i mandags} Tuesday {i tirsdags} Wednesday {i onsdags} Thursday {i torsdags} Friday {i fredags} Saturday {i lørdags} Sunday {i søndags} other {om {weekday}}}, så ingen opgaver skulle laves."
     },
+    "backdate_away_day": {
+      "message": "{child} var væk den dag, så ingen opgaver skulle laves."
+    },
     "backdate_birthday": {
       "message": "{child} havde fødselsdag {weekday, select, Monday {i mandags} Tuesday {i tirsdags} Wednesday {i onsdags} Thursday {i torsdags} Friday {i fredags} Saturday {i lørdags} Sunday {i søndags} other {om {weekday}}}, en fridag fra opgaver."
     },
@@ -2958,6 +2983,15 @@
     },
     "sick_day_range": {
       "message": "Vælg en dag fra en uge siden til en måned frem."
+    },
+    "home_away_invalid": {
+      "message": "Planen for hjemme og væk er ikke gyldig."
+    },
+    "home_away_too_many_swaps": {
+      "message": "Et barn kan have op til {max} enkeltbytter."
+    },
+    "home_away_swap_range": {
+      "message": "Vælg en dag fra en uge siden til et år frem."
     },
     "trash_nothing_to_restore": {
       "message": "Intet at gendanne: det blev aldrig slettet eller er ryddet væk"

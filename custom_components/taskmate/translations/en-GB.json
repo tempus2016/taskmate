@@ -1813,6 +1813,28 @@
         }
       }
     },
+    "set_away_day": {
+      "name": "Set away day",
+      "description": "Swap one day of a child's home and away schedule. On an away day their chores are hidden, nothing is missed and their streak is held.",
+      "fields": {
+        "child_id": {
+          "name": "Child ID",
+          "description": "The child the day is for"
+        },
+        "date": {
+          "name": "Date",
+          "description": "The day (default today). From a week ago to a year ahead."
+        },
+        "away": {
+          "name": "Away",
+          "description": "On for away, off for here."
+        },
+        "clear": {
+          "name": "Back to the pattern",
+          "description": "Turn on to remove the swap, so the day follows the repeating pattern again."
+        }
+      }
+    },
     "set_weekly_goal": {
       "name": "Set weekly goal",
       "description": "Set a child's own weekly points goal. Reaching it pays the family's weekly goal bonus once a week. 0 clears it.",
@@ -2647,6 +2669,9 @@
     "backdate_sick_day": {
       "message": "{weekday} was {child}’s sick day, so no jobs were due."
     },
+    "backdate_away_day": {
+      "message": "{child} was away that day, so no jobs were due."
+    },
     "backdate_birthday": {
       "message": "{weekday} was {child}’s birthday, a day off from jobs."
     },
@@ -2958,6 +2983,15 @@
     },
     "sick_day_range": {
       "message": "Pick a day from a week ago to a month ahead."
+    },
+    "home_away_invalid": {
+      "message": "That home and away schedule isn’t valid."
+    },
+    "home_away_too_many_swaps": {
+      "message": "A child can have up to {max} one-off swaps."
+    },
+    "home_away_swap_range": {
+      "message": "Pick a day from a week ago to a year ahead."
     },
     "trash_nothing_to_restore": {
       "message": "Nothing to restore: it was never deleted or has been purged"

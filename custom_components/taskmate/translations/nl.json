@@ -1813,6 +1813,28 @@
         }
       }
     },
+    "set_away_day": {
+      "name": "Weg-dag instellen",
+      "description": "Ruilt één dag in het thuis-en-weg-schema van een kind. Op een weg-dag zijn de taken verborgen, telt niets als gemist en blijft de reeks staan.",
+      "fields": {
+        "child_id": {
+          "name": "Kind-ID",
+          "description": "Het kind waarvoor de dag geldt"
+        },
+        "date": {
+          "name": "Datum",
+          "description": "De dag (standaard vandaag). Van een week geleden tot een jaar vooruit."
+        },
+        "away": {
+          "name": "Weg",
+          "description": "Aan voor weg, uit voor hier."
+        },
+        "clear": {
+          "name": "Terug naar het patroon",
+          "description": "Zet aan om de ruil te verwijderen, zodat de dag het patroon weer volgt."
+        }
+      }
+    },
     "set_weekly_goal": {
       "name": "Weekdoel instellen",
       "description": "Stel het eigen wekelijkse puntendoel van een kind in. Wie het haalt, krijgt één keer per week de bonus voor persoonlijke weekdoelen uit de instellingen. 0 wist het doel.",
@@ -2647,6 +2669,9 @@
     "backdate_sick_day": {
       "message": "{child} was ziek {weekday, select, Monday {op maandag} Tuesday {op dinsdag} Wednesday {op woensdag} Thursday {op donderdag} Friday {op vrijdag} Saturday {op zaterdag} Sunday {op zondag} other {op {weekday}}}, dus er waren geen taken."
     },
+    "backdate_away_day": {
+      "message": "{child} was die dag weg, dus er waren geen taken."
+    },
     "backdate_birthday": {
       "message": "{child} was jarig {weekday, select, Monday {op maandag} Tuesday {op dinsdag} Wednesday {op woensdag} Thursday {op donderdag} Friday {op vrijdag} Saturday {op zaterdag} Sunday {op zondag} other {op {weekday}}}, een dag zonder taken."
     },
@@ -2958,6 +2983,15 @@
     },
     "sick_day_range": {
       "message": "Kies een dag van een week geleden tot een maand vooruit."
+    },
+    "home_away_invalid": {
+      "message": "Dat schema voor thuis en weg is niet geldig."
+    },
+    "home_away_too_many_swaps": {
+      "message": "Een kind kan maximaal {max} eenmalige ruilen hebben."
+    },
+    "home_away_swap_range": {
+      "message": "Kies een dag van een week geleden tot een jaar vooruit."
     },
     "trash_nothing_to_restore": {
       "message": "Niets te herstellen: het is nooit verwijderd of al definitief opgeruimd"

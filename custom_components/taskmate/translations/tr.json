@@ -1813,6 +1813,28 @@
         }
       }
     },
+    "set_away_day": {
+      "name": "Dışarıda gününü ayarla",
+      "description": "Bir çocuğun evde ve dışarıda planında bir günü değiştirir. Dışarıda olduğu gün görevleri gizlenir, hiçbir şey kaçırılmış sayılmaz ve serisi korunur.",
+      "fields": {
+        "child_id": {
+          "name": "Çocuk kimliği",
+          "description": "Günün geçerli olduğu çocuk"
+        },
+        "date": {
+          "name": "Tarih",
+          "description": "Gün (varsayılan bugün). Bir hafta önceden bir yıl sonrasına kadar."
+        },
+        "away": {
+          "name": "Dışarıda",
+          "description": "Açık: dışarıda, kapalı: burada."
+        },
+        "clear": {
+          "name": "Düzene dön",
+          "description": "Değişikliği kaldırmak için aç; gün yeniden düzeni izler."
+        }
+      }
+    },
     "set_weekly_goal": {
       "name": "Haftalık hedef belirle",
       "description": "Çocuğun kendi haftalık puan hedefini belirle. Ulaşmak, ailenin haftalık hedef bonusunu haftada bir kez öder. 0 temizler.",
@@ -2647,6 +2669,9 @@
     "backdate_sick_day": {
       "message": "{weekday}: {child} için hasta günüydü, bu yüzden yapılacak iş yoktu."
     },
+    "backdate_away_day": {
+      "message": "{child} o gün dışarıdaydı, bu yüzden yapılacak görev yoktu."
+    },
     "backdate_birthday": {
       "message": "{weekday}: {child} için doğum günüydü, işlerden izin günü."
     },
@@ -2958,6 +2983,15 @@
     },
     "sick_day_range": {
       "message": "Bir hafta önceden bir ay sonrasına kadar bir gün seç."
+    },
+    "home_away_invalid": {
+      "message": "Bu evde ve dışarıda planı geçerli değil."
+    },
+    "home_away_too_many_swaps": {
+      "message": "Bir çocuğun en fazla {max} tek seferlik değişikliği olabilir."
+    },
+    "home_away_swap_range": {
+      "message": "Bir hafta önceden bir yıl sonrasına kadar bir gün seç."
     },
     "trash_nothing_to_restore": {
       "message": "Geri yüklenecek bir şey yok: hiç silinmedi veya kalıcı olarak temizlendi"

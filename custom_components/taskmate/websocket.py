@@ -680,6 +680,9 @@ def _build_state_snapshot(coordinator: TaskMateCoordinator) -> dict[str, Any]:
         # Screen-time bank: each child's balance, devices and recent changes.
         "screen_time": coordinator.screen_time_state(),
         "sick_today": [c.id for c in coordinator.storage.get_children() if coordinator.is_sick_day(c.id)],
+        # Home and away: each child's schedule (only children who have one).
+        "home_away": coordinator.home_away_state(),
+        "away_today": [c.id for c in coordinator.storage.get_children() if coordinator.is_scheduled_away(c.id)],
         "moods_today": {c.id: m for c in coordinator.storage.get_children() if (m := coordinator.mood_on(c.id))},
         "raffles": coordinator.all_raffles(),
         # Give jar: causes with their totals, and the donations log.
@@ -4247,6 +4250,7 @@ def async_register_websocket_commands(hass: HomeAssistant) -> None:
     from .websocket_chore_extras import CHORE_EXTRA_COMMANDS
     from .websocket_family_style import FAMILY_STYLE_COMMANDS
     from .websocket_give_jar import GIVE_JAR_COMMANDS
+    from .websocket_home_away import HOME_AWAY_COMMANDS
     from .websocket_house_celebrations import HOUSE_CELEBRATION_COMMANDS
     from .websocket_household import HOUSEHOLD_COMMANDS
     from .websocket_inspections import INSPECTION_COMMANDS
@@ -4275,6 +4279,7 @@ def async_register_websocket_commands(hass: HomeAssistant) -> None:
         *CHOICE_SET_COMMANDS,
         *PET_SHOP_COMMANDS,
         *PLANNER_COMMANDS,
+        *HOME_AWAY_COMMANDS,
         *TOUR_COMMANDS,
         *FAMILY_STYLE_COMMANDS,
         *HOUSE_CELEBRATION_COMMANDS,

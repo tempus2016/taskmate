@@ -65,6 +65,7 @@ Welcome to the TaskMate documentation. TaskMate is a Home Assistant integration 
 | [Auto-Approve](Auto-Approve.md) | Approve chores nobody reviewed within a set number of hours |
 | [Help Requests](Help-Requests.md) | An "I'm stuck" button that asks a parent for help without skipping the chore |
 | [Sick Days](Sick-Days.md) | One tap gives a child the day off: chores hidden, streak frozen |
+| [Home and Away](Home-and-Away.md) | A repeating schedule for a child who lives in two homes: away days are days off |
 | [Tomorrow Preview](Tomorrow-Preview.md) | A Today / Tomorrow switch on the child card to see what's coming |
 | [Sibling Checks](Sibling-Checks.md) | An older child checks a younger one's chore, for a small bonus |
 | [Praise Notes](Praise-Notes.md) | Approve with a short message the child sees on their card |

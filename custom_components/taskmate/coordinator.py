@@ -42,6 +42,7 @@ from .coord_goals import WeeklyGoalsMixin
 from .coord_green_bonus import GreenBonusMixin
 from .coord_guests import GuestsMixin
 from .coord_handover import HandoverMixin
+from .coord_home_away import HomeAwayMixin
 from .coord_house_celebrations import HouseCelebrationsMixin
 from .coord_inspections import InspectionsMixin
 from .coord_mandatory import MandatoryMixin
@@ -161,6 +162,7 @@ class TaskMateCoordinator(
     AutoApproveMixin,
     WellbeingMixin,
     SickDaysMixin,
+    HomeAwayMixin,
     StagesMixin,
     WeeklyGoalsMixin,
     PlannerMixin,
@@ -436,8 +438,9 @@ class TaskMateCoordinator(
             return True
         if self._vacation_calendar_active():
             return True
-        # A sick day (one tap by a parent) is a one-child, one-day vacation.
-        if child is not None and self.is_sick_day(child.id, on):
+        # A sick day (one tap by a parent) or a scheduled away day (home and
+        # away) is a one-child, one-day vacation.
+        if child is not None and self.is_child_day_off(child.id, on):
             return True
         return (
             child is not None

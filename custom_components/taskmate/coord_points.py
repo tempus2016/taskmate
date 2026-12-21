@@ -30,8 +30,9 @@ class PointsMixin:
         they are extras on top of the jobs). ``available`` is every scheduled
         job's points at its daily limit across all seven days, with the weekend
         multiplier on Saturday and Sunday and the family's planned vacation days
-        left out (a child's live away-sensor is not used: it says nothing about
-        the rest of the week). Rotation
+        and the child's scheduled away days (home and away) left out (a child's
+        live away-sensor is not used: it says nothing about the rest of the
+        week). Rotation
         chores are skipped — who is active on a future day can't be known — so
         ``earned`` may run past ``available``; cards cap the display.
 
@@ -86,6 +87,9 @@ class PointsMixin:
                 for day in days:
                     if self.is_vacation_day(day) or not self._is_chore_scheduled_for_date(chore, day):
                         continue
+                    # Home and away: nothing can be earned on a scheduled away day.
+                    if self.is_scheduled_away(child.id, day):
+                        continue
                     # A birthday off (#924) only excuses non-mandatory chores.
                     birthday = self.is_birthday(child, day)
                     if birthday and not getattr(chore, "mandatory", False) and self.birthday_chores_off():
@@ -113,7 +117,7 @@ class PointsMixin:
         checked yet, and seven of them would otherwise pay a bonus a parent
         may still reject every one of. A day with nothing scheduled isn't
         required (weekends for weekday-only chores); a birthday day off never
-        is (#924); rotation-mode chores are skipped because who was active on
+        is (#924), nor is a scheduled away day (home and away); rotation-mode chores are skipped because who was active on
         a past day can't be reconstructed. When no scheduled day can be
         derived (rotation-only setups) every day of the week is required.
         With ``perfect_week_requires_all_chores`` (#563) a day counts only
@@ -134,7 +138,8 @@ class PointsMixin:
         required: set[str] = set()
         for d_str in week_dates:
             day = date.fromisoformat(d_str)
-            if self.is_birthday_day_off(child, day):
+            # A birthday day off or a scheduled away day (home and away) is not required.
+            if self.is_birthday_day_off(child, day) or self.is_scheduled_away(child.id, day):
                 continue
             for chore in chores:
                 assigned = chore.assigned_to or []
@@ -302,7 +307,8 @@ class PointsMixin:
     def _unprotected_missed_days(self, last_date_str: str, today: date, child: Child | None = None) -> list[date]:
         """Days strictly between the last completion and today that nothing covers.
 
-        A day is covered by a vacation period, a birthday day off (#924) or by
+        A day is covered by a vacation period, a sick or scheduled away day, a
+        birthday day off (#924) or by
         a streak-freeze token the child already spent on it. Anything left is a genuinely missed day.
         """
         try:
@@ -317,6 +323,7 @@ class PointsMixin:
                 not self.is_vacation_day(d)
                 and d.isoformat() not in frozen
                 and not self.is_birthday_day_off(child, d)
+                and not (child is not None and self.is_child_day_off(child.id, d))
                 and not (child is not None and self.is_sick_day(child.id, d))
                 and not (child is not None and self.is_training_try_day(child.id, d))
             ):
@@ -343,6 +350,7 @@ class PointsMixin:
             elif (
                 not self.is_vacation_day(d)
                 and not self.is_birthday_day_off(child, d)
+                and not self.is_child_day_off(child.id, d)
                 and not self.is_sick_day(child.id, d)
                 and not self.is_training_try_day(child.id, d)
             ):

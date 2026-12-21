@@ -234,6 +234,11 @@ const ROTATION_EVERY_MAX = 12;
 // Multipart chores (#1253): models.MAX_CHORE_STEPS.
 const CHORE_STEPS_MAX = 20;
 
+// Home and away: the icons that tell "here" from "away" without colour.
+const HA_HERE_ICON = "mdi:home";
+const HA_AWAY_ICON = "mdi:bag-suitcase-outline";
+const HA_MAX_WEEKS = 4;
+
 // The week planner's weekdays (Monday first, like the backend) and the edge
 // colour of a chore that belongs to more than one child.
 const PL_WEEKDAYS = DAYS.map(d => d.v);
@@ -1177,6 +1182,7 @@ class TaskMatePanel extends HTMLElement {
     if (act === "reward-delivered") { this._markRewardDelivered(t.dataset.id); return; }
     if (act === "print-voucher") { this._printVoucher(t.dataset.id); return; }
     if (act === "toggle-sick") { this._toggleSickDay(t.dataset.id); return; }
+    if (act && act.startsWith("homeaway-") && this._homeAwayClick(act, t)) return;
     if (act === "backdate-open") { this._openBackdateDialog(t.dataset.id); return; }
     if (act === "save-backdate") { this._saveBackdateDialog(); return; }
     if (act === "close-backdate") { this._closeDialog(true); this._fetchState(); return; }
@@ -6602,7 +6608,8 @@ class TaskMatePanel extends HTMLElement {
     }
 
     const windows = [7, 14, 30];
-    const maxShare = Math.max(1, ...report.children.map(c => c.share_completions));
+    // Home and away: a child's own fair share follows their days at home.
+    const maxShare = Math.max(1, ...report.children.map(c => Math.max(c.share_completions, c.fair_share || 0)));
 
     return `
       <div class="tm-card">
@@ -6635,7 +6642,7 @@ class TaskMatePanel extends HTMLElement {
                 <div class="tm-fair-name">${this._esc(c.name)}</div>
                 <div class="tm-fair-bar">
                   <i class="tm-fair-${c.status}" style="width:${Math.round(c.share_completions / maxShare * 100)}%"></i>
-                  <span class="tm-fair-target" style="inset-inline-start:${Math.round(report.fair_share / maxShare * 100)}%"></span>
+                  <span class="tm-fair-target" style="inset-inline-start:${Math.round((c.fair_share == null ? report.fair_share : c.fair_share) / maxShare * 100)}%"></span>
                 </div>
                 <div class="tm-fair-figs">
                   <strong>${__tmNum(this._hass, c.completions)}</strong> ${this._t(c.completions === 1 ? "panel.insights_chore" : "panel.insights_chores")}
@@ -6892,7 +6899,7 @@ class TaskMatePanel extends HTMLElement {
         <div class="tm-child-head">
           <div class="tm-avatar tm-avatar-kid" style="--kc:${this._childColor(child.id)}">${this._mdi(child.avatar)}</div>
           <div class="tm-child-name">
-            <h3>${this._esc(child.name || this._t("panel.child_unnamed"))}${child.is_adult ? ` <span class="tm-pill tm-pill-accent">${this._t("panel.child_adult_pill")}</span>` : ""}${this._num(child.current_streak) > 0 ? ` <span class="tm-pill"><ha-icon icon="mdi:fire"></ha-icon>${this._ltrNums(this._t("panel.today_streak", { count: this._num(child.current_streak) }))}</span>` : ""}</h3>
+            <h3>${this._esc(child.name || this._t("panel.child_unnamed"))}${child.is_adult ? ` <span class="tm-pill tm-pill-accent">${this._t("panel.child_adult_pill")}</span>` : ""}${this._num(child.current_streak) > 0 ? ` <span class="tm-pill"><ha-icon icon="mdi:fire"></ha-icon>${this._ltrNums(this._t("panel.today_streak", { count: this._num(child.current_streak) }))}</span>` : ""}${(this._state.away_today || []).includes(child.id) ? ` <span class="tm-pill tm-pill-away"><ha-icon icon="${HA_AWAY_ICON}"></ha-icon>${this._t("panel.home_away_away")}</span>` : ""}</h3>
             ${this._idBadge(child.id)}
             <div class="tm-meta">${child.availability_entity ? `<code title="${this._esc(child.availability_entity)}">${this._esc(child.availability_entity)}</code>${child.availability_inverted ? ` <em>${this._t("panel.child_inverted")}</em>` : ""}` : `${this._t("panel.child_no_availability")}`}${child.unavailability_entity ? ` · ${this._t("panel.child_busy_label")} <code title="${this._esc(child.unavailability_entity)}">${this._esc(child.unavailability_entity)}</code>` : ""}</div>
           </div>
@@ -6908,6 +6915,7 @@ class TaskMatePanel extends HTMLElement {
           <button type="button" class="tm-btn tm-btn-sm" data-act="edit-child" data-id="${this._esc(child.id)}">${this._t("panel.btn_edit")}</button>
           <button type="button" class="tm-btn tm-btn-sm" data-act="reorder-chores-for-child" data-id="${this._esc(child.id)}" title="${this._t("panel.chore_order_title")}">⇅ ${this._t("panel.chore_order_title")}</button>
           <button type="button" class="tm-btn tm-btn-sm" data-act="backdate-open" data-id="${this._esc(child.id)}" title="${this._esc(this._t("panel.backdate_hint"))}">📅 ${this._t("panel.backdate_button")}</button>
+          <button type="button" class="tm-btn tm-btn-sm tm-ha-open ${this._homeAwayOn(child.id) ? "tm-ha-btn-on" : ""}" data-act="homeaway-open" data-id="${this._esc(child.id)}"><ha-icon icon="mdi:home-switch-outline"></ha-icon>${this._t("panel.home_away_title")}</button>
           ${child.is_adult ? "" : `<button type="button" class="tm-btn tm-btn-sm" data-act="view-as" data-id="${this._esc(child.id)}">👁 ${this._t("panel.view_as_button")}</button>`}
           <button type="button" class="tm-btn tm-btn-sm tm-btn-danger" data-act="delete-child" data-id="${this._esc(child.id)}">${this._t("panel.btn_delete")}</button>
         </div>
@@ -8658,6 +8666,7 @@ class TaskMatePanel extends HTMLElement {
         </div>
         <div class="tm-kid-pills">
           ${sick ? `<span class="tm-pill tm-pill-info">🤒 ${this._t("panel.today_sick_pill")}</span>` : ""}
+          ${(this._state.away_today || []).includes(child.id) ? `<span class="tm-pill tm-pill-away"><ha-icon icon="${HA_AWAY_ICON}"></ha-icon>${this._t("panel.home_away_away")}</span>` : ""}
           ${mood ? `<span class="tm-pill" title="${this._esc(this._t("panel.today_mood_pill"))}">${MOOD_FACES[mood] || ""} ${this._t("panel.today_mood_pill")}</span>` : ""}
           ${streak > 0 ? `<span class="tm-pill"><ha-icon icon="mdi:fire"></ha-icon>${this._ltrNums(this._t("panel.today_streak", { count: streak }))}</span>` : ""}
           ${dayPill}
@@ -11805,6 +11814,181 @@ class TaskMatePanel extends HTMLElement {
     `;
   }
 
+  // -- Home and away -------------------------------------------------------
+  // A repeating pattern of 1 to 4 weeks for a child who lives in two homes,
+  // each day "here" or "away", plus one-off swaps. Saved in one go with
+  // taskmate/home_away/set. Day buttons are real buttons (Tab, then Enter or
+  // Space), and toggling one updates it in place so keyboard focus stays put.
+
+  _homeAwayOn(childId) {
+    const rec = (this._state.home_away || {})[childId];
+    return !!(rec && rec.enabled);
+  }
+
+  _openHomeAwayDialog(childId) {
+    const child = (this._state.children || []).find(c => c.id === childId);
+    if (!child) return;
+    const rec = (this._state.home_away || {})[childId] || {};
+    const away = Array.isArray(rec.away) ? rec.away : [];
+    const weeks = Math.min(HA_MAX_WEEKS, Math.max(1, away.length || 1));
+    this._openDialog({ kind: "home-away", data: {
+      child_id: childId,
+      child_name: child.name || this._t("panel.child_unnamed"),
+      enabled: !!rec.enabled,
+      weeks: String(weeks),
+      start: this._plValidIso(rec.start) ? rec.start : this._plWeekStart(this._plTodayIso()),
+      // Always four weeks in the draft, so shortening the pattern and
+      // lengthening it again brings the days back.
+      away: [0, 1, 2, 3].map(i => (Array.isArray(away[i]) ? away[i].filter(n => Number.isInteger(n) && n >= 0 && n <= 6) : [])),
+      swaps: { ...(rec.swaps || {}) },
+      swap_date: "",
+    } });
+  }
+
+  _haWeeks(d) {
+    return Math.min(HA_MAX_WEEKS, Math.max(1, Number(d.weeks) || 1));
+  }
+
+  // What the repeating pattern alone says about a day (mirrors coord_home_away.py).
+  _haPatternAway(d, iso) {
+    if (!this._plValidIso(d.start)) return false;
+    const delta = this._plDiff(this._plWeekStart(d.start), iso);
+    if (delta < 0) return false;
+    const week = Math.floor(delta / 7) % this._haWeeks(d);
+    return (d.away[week] || []).includes(this._plDow(iso));
+  }
+
+  _haDayLabel(week, day, away) {
+    const name = this._plFmt(this._plAddDays("2024-01-01", day), { weekday: "long" });
+    const state = this._t(away ? "panel.home_away_away" : "panel.home_away_here");
+    return `${name}, ${this._t("panel.home_away_week", { n: this._fmtNum(week + 1) })}: ${state}`;
+  }
+
+  _haDayInner(day, away) {
+    return `<span>${this._esc(this._plFmt(this._plAddDays("2024-01-01", day), { weekday: "short" }))}</span><ha-icon icon="${away ? HA_AWAY_ICON : HA_HERE_ICON}"></ha-icon>`;
+  }
+
+  _haSwapText(iso, state) {
+    return this._t(state === "away" ? "panel.home_away_swap_away" : "panel.home_away_swap_here",
+      { date: this._plFmt(iso, { weekday: "short", day: "numeric", month: "short" }) });
+  }
+
+  _haFocus(selector) {
+    requestAnimationFrame(() => {
+      const el = this.querySelector(selector);
+      if (el) el.focus({ preventScroll: true });
+    });
+  }
+
+  _renderHomeAwayDialog() {
+    const d = this._dialog.data;
+    const weeks = this._haWeeks(d);
+    const today = this._plTodayIso();
+    const swaps = Object.keys(d.swaps).sort();
+    const pill = (away) => `<span class="tm-pill ${away ? "tm-pill-away" : "tm-pill-info"}"><ha-icon icon="${away ? HA_AWAY_ICON : HA_HERE_ICON}"></ha-icon>${this._t(away ? "panel.home_away_away" : "panel.home_away_here")}</span>`;
+    const body = `
+      <p class="tm-meta">${this._esc(d.child_name)}</p>
+      ${this._switch(this._t("panel.home_away_enable"), "enabled", d.enabled, this._esc(this._t("panel.home_away_enable_hint")), true)}
+      ${d.enabled ? `
+        <div class="tm-ha-two">
+          ${this._select(this._t("panel.home_away_weeks"), "weeks", String(weeks),
+            [1, 2, 3, 4].map(n => ({ v: String(n), l: this._fmtNum(n) })), "", true)}
+          <div class="tm-field">
+            <label class="tm-field-label" for="tm-ha-start">${this._t("panel.home_away_start")}</label>
+            <input class="tm-input" id="tm-ha-start" type="date" data-field="start" value="${this._esc(d.start)}">
+            <span class="tm-field-hint">${this._t("panel.home_away_start_hint")}</span>
+          </div>
+        </div>
+        ${Array.from({ length: weeks }, (_, w) => `
+          <div class="tm-ha-sec" id="tm-ha-w${w}">${this._t("panel.home_away_week", { n: this._fmtNum(w + 1) })}</div>
+          <div class="tm-ha-days" role="group" aria-labelledby="tm-ha-w${w}">
+            ${[0, 1, 2, 3, 4, 5, 6].map(day => {
+              const away = (d.away[w] || []).includes(day);
+              return `<button type="button" class="tm-ha-day ${away ? "tm-ha-away" : "tm-ha-here"}" data-act="homeaway-day" data-week="${w}" data-day="${day}"
+                        aria-pressed="${away ? "true" : "false"}" aria-label="${this._esc(this._haDayLabel(w, day, away))}" title="${this._esc(this._haDayLabel(w, day, away))}">${this._haDayInner(day, away)}</button>`;
+            }).join("")}
+          </div>`).join("")}
+        <p class="tm-ha-legend">${pill(false)} ${pill(true)} <span>${this._t("panel.home_away_tap")}</span></p>
+        <div class="tm-ha-sec">${this._t("panel.home_away_swaps")}</div>
+        ${swaps.length ? `<ul class="tm-ha-swaps">${swaps.map(iso => `
+          <li><span>${this._esc(this._haSwapText(iso, d.swaps[iso]))}</span>
+            <button type="button" class="tm-icon-btn tm-ha-x" data-act="homeaway-swap-remove" data-iso="${iso}"
+                    title="${this._esc(this._t("panel.tooltip_remove"))}" aria-label="${this._esc(`${this._t("panel.tooltip_remove")}: ${this._haSwapText(iso, d.swaps[iso])}`)}">&times;</button></li>`).join("")}</ul>` : ""}
+        <div class="tm-ha-add">
+          <input class="tm-input" type="date" data-field="swap_date" min="${this._plAddDays(today, -7)}" max="${this._plAddDays(today, 366)}"
+                 value="${this._esc(d.swap_date || "")}" aria-label="${this._esc(this._t("panel.home_away_swap_date"))}">
+          <button type="button" class="tm-btn" data-act="homeaway-swap-add">${this._t("panel.home_away_swap_add")}</button>
+        </div>` : ""}`;
+    return this._dialogShell(this._t("panel.home_away_title"), body,
+      `<button type="button" class="tm-btn" data-act="close-dialog">${this._t("panel.btn_cancel")}</button>
+       <button type="button" class="tm-btn tm-btn-raised" data-act="homeaway-save">${this._t("panel.btn_save")}</button>`);
+  }
+
+  _homeAwayClick(act, t) {
+    if (act === "homeaway-open") { this._openHomeAwayDialog(t.dataset.id); return true; }
+    const d = this._dialog && this._dialog.kind === "home-away" ? this._dialog.data : null;
+    if (!d) return false;
+    if (act === "homeaway-day") {
+      const w = Number(t.dataset.week);
+      const day = Number(t.dataset.day);
+      const set = new Set(d.away[w] || []);
+      const away = !set.has(day);
+      if (away) set.add(day); else set.delete(day);
+      d.away[w] = [...set].sort((a, b) => a - b);
+      // Updated in place: a full redraw would drop keyboard focus.
+      t.classList.toggle("tm-ha-away", away);
+      t.classList.toggle("tm-ha-here", !away);
+      t.setAttribute("aria-pressed", away ? "true" : "false");
+      t.setAttribute("aria-label", this._haDayLabel(w, day, away));
+      t.setAttribute("title", this._haDayLabel(w, day, away));
+      t.innerHTML = this._haDayInner(day, away);
+      return true;
+    }
+    if (act === "homeaway-swap-add") {
+      const iso = d.swap_date;
+      const today = this._plTodayIso();
+      if (!this._plValidIso(iso) || iso < this._plAddDays(today, -7) || iso > this._plAddDays(today, 366)) {
+        this._showToast("err", this._t("panel.home_away_swap_bad_date"));
+        return true;
+      }
+      // A swap flips whatever the pattern says for that day.
+      d.swaps[iso] = this._haPatternAway(d, iso) ? "here" : "away";
+      d.swap_date = "";
+      this._render();
+      this._haFocus('.tm-ha-add input[data-field="swap_date"]');
+      return true;
+    }
+    if (act === "homeaway-swap-remove") {
+      delete d.swaps[t.dataset.iso];
+      this._render();
+      this._haFocus('.tm-ha-add input[data-field="swap_date"]');
+      return true;
+    }
+    if (act === "homeaway-save") { this._saveHomeAway(); return true; }
+    return false;
+  }
+
+  async _saveHomeAway() {
+    const d = this._dialog.data;
+    const weeks = this._haWeeks(d);
+    // A cleared start date falls back to this week.
+    const start = this._plValidIso(d.start) ? this._plWeekStart(d.start) : this._plWeekStart(this._plTodayIso());
+    // A swap that only repeats the pattern (after later edits) says nothing: drop it.
+    const draft = { ...d, start };
+    const swaps = Object.fromEntries(Object.entries(d.swaps)
+      .filter(([iso, state]) => (state === "away") !== this._haPatternAway(draft, iso)));
+    const { ok, err } = await this._callWS({
+      type: "taskmate/home_away/set", child_id: d.child_id, enabled: !!d.enabled, start,
+      away: d.away.slice(0, weeks), swaps,
+    });
+    if (!ok) { this._showToast("err", err); return; }
+    this._closeDialog(true);
+    // The week planner greys away days from its own cache: read it again.
+    if (this._pl) { this._pl.picks = {}; this._pl.away = {}; }
+    await this._fetchState();
+    this._showToast("ok", this._t(d.enabled ? "panel.home_away_saved" : "panel.home_away_saved_off", { name: d.child_name }));
+  }
+
   // -- Week planner ------------------------------------------------------
   // Seven day columns for a chosen week. Dragging a chore card plans a change
   // to its schedule or its assignee; nothing is saved until "Save week",
@@ -11815,7 +11999,7 @@ class TaskMatePanel extends HTMLElement {
   // taskmate/planner/week.
 
   _plS() {
-    if (!this._pl) this._pl = { week: "", day: "", ops: [], errors: {}, picks: {}, picksLoading: "", saving: false };
+    if (!this._pl) this._pl = { week: "", day: "", ops: [], errors: {}, picks: {}, away: {}, picksLoading: "", saving: false };
     return this._pl;
   }
 
@@ -12206,6 +12390,9 @@ class TaskMatePanel extends HTMLElement {
     const week = S.week || this._plWeekStart(today);
     if (!S.picks[week] && S.picksLoading !== week) this._plLoadPicks(week);
     const picks = S.picks[week] || {};
+    // Home and away: who is scheduled away on each day of this week.
+    const awayOn = (S.away && S.away[week]) || {};
+    const kidAway = (iso, id) => (awayOn[iso] || []).includes(id);
     const base = this._sortChoresByDisplayOrder(this._state.chores || []);
     const working = this._plWorking(base, S.ops);
     const kids = this._plKids();
@@ -12228,6 +12415,12 @@ class TaskMatePanel extends HTMLElement {
                 title="${this._esc(this._t(iso ? "planner.move_menu" : "planner.menu_add"))}" aria-label="${this._esc(this._t(iso ? "planner.move_menu" : "planner.menu_add"))}: ${this._esc(c.name)}"><ha-icon icon="mdi:dots-vertical"></ha-icon></button>
       </div>`;
     const railCard = c => card(c, "", this._plWho(c, "", {}, kids), !scope || this._plDoers(c, "", {}, kids).includes(scope));
+    // A day is greyed when the child in view (or every child) is away; a card
+    // is dimmed when everyone who could do it is.
+    const dayAway = iso => (awayOn[iso] || []).length > 0
+      && (scope ? kidAway(iso, scope) : kids.length > 0 && kids.every(k => kidAway(iso, k.id)));
+    const hereFor = (it, iso) => !it.doers.length || it.doers.some(id => !kidAway(iso, id));
+    const awayLabel = this._t("panel.home_away_away");
     const pointsName = this._pointsName();
     return `
       <div class="tm-toolbar tm-pl-bar-top">
@@ -12267,13 +12460,15 @@ class TaskMatePanel extends HTMLElement {
         </aside>
         <div class="tm-pl-grid">
           ${view.days.map(d => `
-            <section class="tm-pl-day ${d.iso === today ? "tm-pl-today" : ""} ${d.iso < today ? "tm-pl-past" : ""} ${d.iso === sel ? "tm-pl-sel" : ""}" data-pl-drop="day" data-iso="${d.iso}" aria-label="${this._esc(this._plFmt(d.iso, { weekday: "long", day: "numeric", month: "long" }))}">
-              <header class="tm-pl-dh"><b>${this._esc(this._plFmt(d.iso, { weekday: "short" }))}</b><span>${this._esc(this._plFmt(d.iso, { day: "numeric", month: "short" }))}${d.iso === today ? ` · ${this._t("planner.today")}` : ""}</span></header>
+            <section class="tm-pl-day ${d.iso === today ? "tm-pl-today" : ""} ${d.iso < today ? "tm-pl-past" : ""} ${d.iso === sel ? "tm-pl-sel" : ""} ${dayAway(d.iso) ? "tm-pl-away" : ""}" data-pl-drop="day" data-iso="${d.iso}" aria-label="${this._esc(this._plFmt(d.iso, { weekday: "long", day: "numeric", month: "long" }))}${dayAway(d.iso) ? ` · ${this._esc(awayLabel)}` : ""}">
+              <header class="tm-pl-dh"><b>${this._esc(this._plFmt(d.iso, { weekday: "short" }))}</b><span>${this._esc(this._plFmt(d.iso, { day: "numeric", month: "short" }))}${d.iso === today ? ` · ${this._t("planner.today")}` : ""}</span>${dayAway(d.iso) ? `<em class="tm-pl-awaytag"><ha-icon icon="${HA_AWAY_ICON}"></ha-icon>${this._esc(awayLabel)}</em>` : ""}</header>
               <div class="tm-pl-db">
-                ${d.items.map(it => card(it.c, d.iso, it.who, !scope || it.doers.includes(scope))).join("") || `<p class="tm-pl-none">${this._t("planner.empty_day")}</p>`}
+                ${d.items.map(it => card(it.c, d.iso, it.who, (!scope || it.doers.includes(scope)) && hereFor(it, d.iso))).join("") || `<p class="tm-pl-none">${this._t("planner.empty_day")}</p>`}
               </div>
               <footer class="tm-pl-df">
-                <span class="tm-pl-pts-kids">${kids.map(k => `<span class="tm-pl-kidpts" style="--kc:${this._childColor(k.id)}" data-pl-drop="kid" data-iso="${d.iso}" data-child="${this._esc(k.id)}" title="${this._esc(this._t("planner.day_points", { name: k.name, points: this._fmtNum(d.points[k.id] || 0), points_name: pointsName }))}">${this._esc(initials[k.id])} <b class="tm-numeric">${this._fmtNum(d.points[k.id] || 0)}</b></span>`).join("")}</span>
+                <span class="tm-pl-pts-kids">${kids.map(k => `${kidAway(d.iso, k.id)
+                  ? `<span class="tm-pl-kidpts tm-pl-kidaway" data-pl-drop="kid" data-iso="${d.iso}" data-child="${this._esc(k.id)}" title="${this._esc(`${k.name}: ${awayLabel}`)}" aria-label="${this._esc(`${k.name}: ${awayLabel}`)}"><ha-icon icon="${HA_AWAY_ICON}"></ha-icon>${this._esc(initials[k.id])}</span>`
+                  : `<span class="tm-pl-kidpts" style="--kc:${this._childColor(k.id)}" data-pl-drop="kid" data-iso="${d.iso}" data-child="${this._esc(k.id)}" title="${this._esc(this._t("planner.day_points", { name: k.name, points: this._fmtNum(d.points[k.id] || 0), points_name: pointsName }))}">${this._esc(initials[k.id])} <b class="tm-numeric">${this._fmtNum(d.points[k.id] || 0)}</b></span>`}`).join("")}</span>
                 <span class="tm-pl-mins tm-numeric">${this._t("panel.boost_minutes", { count: this._fmtNum(d.minutes) })}</span>
               </footer>
             </section>`).join("")}
@@ -12310,9 +12505,15 @@ class TaskMatePanel extends HTMLElement {
     const { ok, res, err } = await this._callWS({ type: "taskmate/planner/week", week_start: week });
     if (S.picksLoading === week) S.picksLoading = "";
     const map = {};
-    if (ok && res && Array.isArray(res.days)) for (const d of res.days) map[d.date] = d.picks || {};
-    else this._showToast("err", this._t("planner.load_failed", { error: err || "" }));
+    const away = {};
+    if (ok && res && Array.isArray(res.days)) {
+      for (const d of res.days) {
+        map[d.date] = d.picks || {};
+        if (Array.isArray(d.away) && d.away.length) away[d.date] = d.away;
+      }
+    } else this._showToast("err", this._t("planner.load_failed", { error: err || "" }));
     S.picks[week] = map;
+    S.away[week] = away;
     if (this._activeTab === "planner") this._render();
   }
 
@@ -12756,6 +12957,11 @@ class TaskMatePanel extends HTMLElement {
       .tm-pl-lifted { transform: scale(1.04); box-shadow: 0 6px 16px rgba(0,0,0,.25); background: var(--tm-surface-0); z-index: 2; }
       .tm-pl-series { background: repeating-linear-gradient(45deg, var(--tm-surface-2) 0 6px, color-mix(in srgb, var(--tm-text) 7%, var(--tm-surface-2)) 6px 12px); }
       .tm-pl-dim { opacity: .45; }
+      /* Home and away: a day the child in view is away is hatched and marked in words. */
+      .tm-pl-away { background: repeating-linear-gradient(135deg, var(--tm-surface-2) 0 8px, var(--tm-surface-0) 8px 16px); }
+      .tm-pl-away .tm-pl-db { opacity: .55; }
+      .tm-pl-awaytag { margin-inline-start: auto; flex: none; display: inline-flex; align-items: center; gap: 3px; font-style: normal; font-size: 11px; font-weight: 600; color: var(--tm-text-muted); --mdc-icon-size: 13px; }
+      .tm-pl-kidaway { color: var(--tm-text-muted); font-weight: 600; text-decoration: line-through; display: inline-flex; align-items: center; gap: 2px; --mdc-icon-size: 12px; }
       .tm-pl-changed { box-shadow: 0 0 0 1.5px var(--tm-accent); }
       .tm-pl-ic { --mdc-icon-size: 16px; color: var(--kc); flex: none; display: inline-flex; }
       .tm-pl-name { flex: 1; min-width: 0; overflow-wrap: break-word; hyphens: auto; -webkit-hyphens: auto; }
@@ -17990,6 +18196,7 @@ class TaskMatePanel extends HTMLElement {
     if (this._dialog.kind === "money")        return this._renderMoneyDialog();
     if (this._dialog.kind === "backdate")     return this._renderBackdateDialog();
     if (this._dialog.kind === "child")        return this._renderChildDialog();
+    if (this._dialog.kind === "home-away")    return this._renderHomeAwayDialog();
     if (this._dialog.kind === "chore")        return this._renderChoreDialog();
     if (this._dialog.kind === "reward")       return this._renderRewardDialog();
     if (this._dialog.kind === "penalty")      return this._renderPenBonDialog("penalty");
@@ -23213,6 +23420,26 @@ class TaskMatePanel extends HTMLElement {
       .tm-kid-text { display: flex; flex-direction: column; min-width: 0; }
       .tm-kid-sick-on { color: var(--info-color, #039be5); background: color-mix(in srgb, var(--info-color, #039be5) 14%, transparent); }
       .tm-pill-info { background: color-mix(in srgb, var(--info-color, #039be5) 14%, transparent); color: var(--info-color, #039be5); }
+      /* Home and away (Children page). Here and away differ by icon and word, never by colour alone. */
+      .tm-pill-away { background: color-mix(in srgb, #8e44ad 16%, transparent); color: var(--tm-text); --mdc-icon-size: 14px; }
+      .tm-ha-btn-on { border-color: #8e44ad; }
+      .tm-ha-open ha-icon { --mdc-icon-size: 16px; vertical-align: -3px; margin-inline-end: 4px; }
+      .tm-ha-two { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0 12px; }
+      .tm-ha-sec { margin: 14px 0 6px; font-size: 13px; font-weight: 700; }
+      .tm-ha-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+      .tm-ha-day { min-width: 0; min-height: 52px; padding: 6px 0; border-radius: 10px; border: 2px solid var(--tm-border); background: var(--tm-surface-0); color: var(--tm-text); font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; --mdc-icon-size: 18px; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+      .tm-ha-day span { max-width: 100%; overflow: hidden; text-overflow: clip; white-space: nowrap; }
+      .tm-ha-day.tm-ha-away { background: color-mix(in srgb, #8e44ad 22%, var(--tm-surface-0)); border-color: #8e44ad; }
+      .tm-ha-day.tm-ha-here { background: color-mix(in srgb, var(--info-color, #039be5) 14%, var(--tm-surface-0)); border-color: color-mix(in srgb, var(--info-color, #039be5) 60%, var(--tm-border)); }
+      .tm-ha-day:focus-visible, .tm-ha-x:focus-visible { outline: 3px solid var(--tm-accent); outline-offset: 2px; }
+      .tm-ha-legend { margin: 10px 0 0; font-size: 12.5px; color: var(--tm-text-muted); display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+      .tm-ha-legend .tm-pill { --mdc-icon-size: 14px; color: var(--tm-text); }
+      .tm-ha-swaps { list-style: none; margin: 0 0 8px; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+      .tm-ha-swaps li { display: flex; align-items: center; gap: 8px; padding-block: 6px; padding-inline: 10px 6px; border: 1px solid var(--tm-border); border-radius: 10px; font-size: 13px; }
+      .tm-ha-swaps li span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+      .tm-ha-x { flex: none; min-width: 36px; min-height: 36px; }
+      .tm-ha-add { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+      .tm-ha-add .tm-input { flex: 1 1 150px; min-width: 0; }
       .tm-help-card { border-inline-start: 4px solid var(--warning-color, #ffa600); }
       .tm-owed-card { border-inline-start: 4px solid #8e44ad; }
       /* Reward extras: pictures, ratings, vouchers */

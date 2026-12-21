@@ -1813,6 +1813,28 @@
         }
       }
     },
+    "set_away_day": {
+      "name": "Set bortedag",
+      "description": "Byt éin dag i planen for heime og borte til eit barn. På ein bortedag blir oppgåvene gøymde, ingenting blir rekna som gløymt og rekkja blir halden.",
+      "fields": {
+        "child_id": {
+          "name": "Barne-ID",
+          "description": "Barnet dagen gjeld for"
+        },
+        "date": {
+          "name": "Dato",
+          "description": "Dagen (standard i dag). Frå ei veke tilbake til eit år fram."
+        },
+        "away": {
+          "name": "Borte",
+          "description": "På for borte, av for her."
+        },
+        "clear": {
+          "name": "Tilbake til mønsteret",
+          "description": "Slå på for å fjerne bytet, så dagen følgjer mønsteret igjen."
+        }
+      }
+    },
     "set_weekly_goal": {
       "name": "Set vekesmål",
       "description": "Set eit barn sitt eige poengmål for veka. Når det blir nådd, blir familien sin vekesmålbonus betalt éin gong per veke. 0 fjernar det.",
@@ -2647,6 +2669,9 @@
     "backdate_sick_day": {
       "message": "{child} var sjuk {weekday, select, Monday {på måndag} Tuesday {på tysdag} Wednesday {på onsdag} Thursday {på torsdag} Friday {på fredag} Saturday {på laurdag} Sunday {på sundag} other {på {weekday}}}, så ingen oppgåver skulle gjerast."
     },
+    "backdate_away_day": {
+      "message": "{child} var borte den dagen, så ingen oppgåver skulle gjerast."
+    },
     "backdate_birthday": {
       "message": "{child} hadde bursdag {weekday, select, Monday {på måndag} Tuesday {på tysdag} Wednesday {på onsdag} Thursday {på torsdag} Friday {på fredag} Saturday {på laurdag} Sunday {på sundag} other {på {weekday}}}, ein fridag frå oppgåver."
     },
@@ -2958,6 +2983,15 @@
     },
     "sick_day_range": {
       "message": "Vel ein dag frå ei veke sidan til ein månad fram."
+    },
+    "home_away_invalid": {
+      "message": "Planen for heime og borte er ikkje gyldig."
+    },
+    "home_away_too_many_swaps": {
+      "message": "Eit barn kan ha opptil {max} enkeltbyte."
+    },
+    "home_away_swap_range": {
+      "message": "Vel ein dag frå ei veke sidan til eit år fram."
     },
     "trash_nothing_to_restore": {
       "message": "Ingenting å gjenopprette: det vart aldri sletta eller er fjerna for godt"
