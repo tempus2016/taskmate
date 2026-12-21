@@ -1613,6 +1613,24 @@
         }
       }
     },
+    "set_wish_match": {
+      "name": "ほしいものに上乗せを設定",
+      "description": "ほしいものへの一度きりの上乗せを約束します。はじめて目印に届いたときに、ポイントがほしいものに加わります。目標は変わりません。",
+      "fields": {
+        "wish_id": {
+          "name": "ほしいものID",
+          "description": "ほしいもののID"
+        },
+        "match_percent": {
+          "name": "目印（%）",
+          "description": "ほしいものが届く必要のある目標の割合（1〜99）。0と0ポイントにすると上乗せを取り消します。"
+        },
+        "match_points": {
+          "name": "加えるポイント",
+          "description": "目印に届いたときに、おうちの人がほしいものに加えるポイント"
+        }
+      }
+    },
     "remove_wish": {
       "name": "ほしいものを削除",
       "description": "ほしいものを削除します。貯めたポイントは子どもに戻り、寄付は無効になります。",
@@ -2359,6 +2377,9 @@
     "binary_sensor": {
       "has_pending_approvals": {
         "name": "承認待ちあり"
+      },
+      "school_holiday": {
+        "name": "TaskMate 学校の休み"
       }
     },
     "button": {
@@ -2938,6 +2959,27 @@
     "wish_pledge_not_found": {
       "message": "寄付が見つかりません"
     },
+    "match_incomplete": {
+      "message": "おうちの人の上乗せには、目印とポイント数の両方が必要です"
+    },
+    "match_too_big": {
+      "message": "{mark}で{points}を上乗せすると、「{name}」に必要な{target}を超えてしまいます。上乗せか目印を下げてください"
+    },
+    "reward_match_not_jackpot": {
+      "message": "「{name}」はみんなのジャックポットです。おうちの人の上乗せは、子ども一人の貯金箱でしか使えません"
+    },
+    "reward_match_needs_pool": {
+      "message": "「{name}」は貯金箱ではありません。上乗せを追加する前に、共同貯金モードをオンにしてください"
+    },
+    "wish_match_not_open": {
+      "message": "「{name}」は貯金を受け付けていないため、上乗せを設定できません"
+    },
+    "wish_match_already_paid": {
+      "message": "「{name}」の上乗せはすでに入っていて（{points}）、変更できません"
+    },
+    "wish_match_mark_passed": {
+      "message": "「{name}」にはすでに{saved}あり、目印の{mark}に届いています。もっと高い目印を選んでください"
+    },
     "wish_claim_missing": {
       "message": "申請 {claim_id} のほしいものまたは子どもが見つかりません"
     },
@@ -3354,6 +3396,18 @@
     },
     "vacation_periods_bad_dates": {
       "message": "各休暇期間には有効な開始日と終了日（YYYY-MM-DD）が必要です"
+    },
+    "school_holidays_too_many": {
+      "message": "学校の休みが多すぎます（最大{max}）"
+    },
+    "school_holidays_bad_dates": {
+      "message": "学校の休みには有効な開始日と終了日（YYYY-MM-DD）が必要です"
+    },
+    "chore_term_time_only": {
+      "message": "「{name}」は登校期間だけのお手伝いで、今日は学校の休みです"
+    },
+    "chore_holidays_only": {
+      "message": "「{name}」は学校の休みだけのお手伝いで、今日は登校期間です"
     },
     "template_apply_empty": {
       "message": "お手伝いのないテンプレートは適用できません"

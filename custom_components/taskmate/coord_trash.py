@@ -214,14 +214,21 @@ class RecentlyDeletedMixin:
             child = children.get(alloc.get("child_id"))
             if not child:
                 continue
-            amount = min(int(alloc.get("allocated_points", 0) or 0), max(0, child.points))
+            # A parent match that was in the jar comes back with it: only the
+            # child's own points were refunded, so only those are taken again.
+            saved = PoolAllocation.from_dict(alloc)
+            amount = min(saved.own_points, max(0, child.points))
             if amount <= 0:
                 continue
             child.points -= amount
             self.storage.update_child(child)
             self.storage.upsert_pool_allocation(
-                PoolAllocation.from_dict(
-                    {**alloc, "child_id": child.id, "reward_id": reward.id, "allocated_points": amount}
+                PoolAllocation(
+                    child_id=child.id,
+                    reward_id=reward.id,
+                    allocated_points=amount + saved.match_points,
+                    match_points=saved.match_points,
+                    id=saved.id,
                 )
             )
             self.storage.add_points_transaction(

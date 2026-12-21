@@ -1613,6 +1613,24 @@
         }
       }
     },
+    "set_wish_match": {
+      "name": "Ustaw dopłatę do marzenia",
+      "description": "Obiecaj jednorazową dopłatę do marzenia: gdy po raz pierwszy osiągnie próg, punkty trafiają do marzenia. Cel się nie zmienia.",
+      "fields": {
+        "wish_id": {
+          "name": "ID marzenia",
+          "description": "ID marzenia"
+        },
+        "match_percent": {
+          "name": "Próg (%)",
+          "description": "Część celu, którą marzenie musi osiągnąć, od 1 do 99. Wpisz 0 i 0 punktów, aby usunąć dopłatę."
+        },
+        "match_points": {
+          "name": "Punkty do dodania",
+          "description": "Punkty, które rodzice dokładają do marzenia, gdy osiągnie próg"
+        }
+      }
+    },
     "remove_wish": {
       "name": "Usuń marzenie",
       "description": "Usuń marzenie. Zaoszczędzone punkty wracają do dziecka, a wsparcia zostają anulowane.",
@@ -2359,6 +2377,9 @@
     "binary_sensor": {
       "has_pending_approvals": {
         "name": "Są oczekujące zatwierdzenia"
+      },
+      "school_holiday": {
+        "name": "TaskMate – przerwa szkolna"
       }
     },
     "button": {
@@ -2938,6 +2959,27 @@
     "wish_pledge_not_found": {
       "message": "Nie znaleziono wkładu"
     },
+    "match_incomplete": {
+      "message": "Dopłata rodziców wymaga progu i liczby punktów"
+    },
+    "match_too_big": {
+      "message": "Dopłata {points} przy {mark} przekroczyłaby {target}, których potrzeba na „{name}”. Zmniejsz dopłatę albo próg"
+    },
+    "reward_match_not_jackpot": {
+      "message": "„{name}” to wspólna pula. Dopłata rodziców działa tylko w skarbonce jednego dziecka"
+    },
+    "reward_match_needs_pool": {
+      "message": "„{name}” nie jest skarbonką. Włącz tryb skarbonki, zanim dodasz dopłatę rodziców"
+    },
+    "wish_match_not_open": {
+      "message": "Na „{name}” nie można teraz oszczędzać, więc nie da się ustawić dopłaty"
+    },
+    "wish_match_already_paid": {
+      "message": "Dopłata do „{name}” została już wpłacona ({points}) i nie można jej zmienić"
+    },
+    "wish_match_mark_passed": {
+      "message": "„{name}” ma już {saved} i osiągnęło próg {mark}. Wybierz wyższy próg"
+    },
     "wish_claim_missing": {
       "message": "Nie znaleziono życzenia lub dziecka dla prośby {claim_id}"
     },
@@ -3354,6 +3396,18 @@
     },
     "vacation_periods_bad_dates": {
       "message": "każdy okres wakacji wymaga prawidłowej daty początku i końca (RRRR-MM-DD)"
+    },
+    "school_holidays_too_many": {
+      "message": "za dużo przerw szkolnych (maks. {max})"
+    },
+    "school_holidays_bad_dates": {
+      "message": "każda przerwa szkolna wymaga poprawnych dat początku i końca (RRRR-MM-DD)"
+    },
+    "chore_term_time_only": {
+      "message": "„{name}” jest tylko na czas nauki, a dziś jest przerwa szkolna"
+    },
+    "chore_holidays_only": {
+      "message": "„{name}” jest tylko na przerwy szkolne, a dziś jest czas nauki"
     },
     "template_apply_empty": {
       "message": "Nie można zastosować szablonu bez obowiązków"

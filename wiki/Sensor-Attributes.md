@@ -114,6 +114,8 @@ This is the main sensor. Its `extra_state_attributes` contain everything most ca
 | `calculated_costs` | `{child_id: int}` | Per-child cost (currently static; all equal `cost`) |
 | `pool_allocations` | `{child_id: int}` | (v3.0+) Points each assigned child has deposited |
 | `jackpot_pool_total` | int \| null | (v3.0+) Combined pool for jackpot rewards; `null` otherwise |
+| `match` | `{at, points}` | Only on a savings jar with a [parent match](Pool-Mode-(Savings-Jars).md#parent-match): the points a jar must hold (`at`) and the points then added |
+| `pool_matched` | `{child_id: int}` | Only once a match has been paid: the match points in each child's jar. They are included in `pool_allocations` |
 | `quantity` | int \| null | Remaining stock (`null` = unlimited) |
 | `expires_at` | string \| null | ISO date expiry deadline (`null` = never) |
 | `is_sold_out` | bool | `true` when quantity has reached 0 |
@@ -144,6 +146,7 @@ This is the main sensor. Its `extra_state_attributes` contain everything most ca
 | `recurrence` / `recurrence_day` / `recurrence_start` | — | Used in `recurring` mode |
 | `first_occurrence_mode` | string | `available_immediately` / `wait_for_first_occurrence` |
 | `visibility_entity` / `visibility_state` / `visibility_operator` | — | Optional dynamic visibility guard |
+| `term_mode` | string | `term` or `holidays`, only on a chore set to show in term time only or in the school holidays only — see [School Terms](School-Terms.md) |
 | `enabled` | bool | False = soft-disabled (one-shot completed or expired) |
 | `disabled_for` | list[string] | Child IDs this chore is disabled for |
 | `created_date` | string | ISO date for one-shot chore expiry |
@@ -195,7 +198,7 @@ Each child gets two sensors created at onboarding:
 
 (v6.0.0) Two more per child:
 
-- **`sensor.taskmate_<child_name>_wishlist`** — state is the number of wishes on the go; attributes `wishlist_child_id`, `wish_max_open` and `wishes` (each `id`, `name`, `target`, `status`, and when set `saved`, `pledged`, `pledges`, `link`, `image_url`, `decline_reason`). See [Wishlist](Wishlist.md)
+- **`sensor.taskmate_<child_name>_wishlist`** — state is the number of wishes on the go; attributes `wishlist_child_id`, `wish_max_open` and `wishes` (each `id`, `name`, `target`, `status`, and when set `saved`, `pledged`, `pledges`, `link`, `image_url`, `decline_reason`; with a [parent match](Wishlist.md#parent-match), `match` (`at`, `points`) while it is promised and `matched` once it is paid). See [Wishlist](Wishlist.md)
 - **`sensor.taskmate_<child_name>_watch`** — state is a short phrase such as `3 left`, `All done` or `No chores`, in Home Assistant's language; attributes `child_id`, `status` (`to_do` / `all_done` / `no_chores`), `left`, `done`, `total`, `progress` (0–1), `points`, `streak`, `next_chore`. See [Watch Complications](Watch-Complications.md)
 
 ## Companion sensors
@@ -204,7 +207,7 @@ The overview sensor's heavy data has been split across companion sensors to stay
 
 | Sensor | State | Key attributes |
 |--------|-------|----------------|
-| `sensor.taskmate_chores` | Chore count | `chores`, `todays_completions` |
+| `sensor.taskmate_chores` | Chore count | `chores`, `todays_completions`, and `school_holidays` once [School Terms](School-Terms.md) are in use |
 | `sensor.taskmate_chore_availability` | Available chore/child pairs | `chore_availability` (matrix `{chore_id: {child_id: bool}}`) |
 | `sensor.taskmate_rewards` | Reward count | `rewards`, `pending_reward_claims`, `pool_allocations`, (v7.0.0) `raffles` — open [raffles](Raffles.md) and those finished in the last day. Not recorded in history |
 | `sensor.taskmate_activity` | All-time completion count | `recent_completions` (max 35), `recent_transactions` (max 20), `career_score_history`, `photo_gallery` (v4.4.0, max 40) |

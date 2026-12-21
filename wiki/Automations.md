@@ -214,6 +214,8 @@ All wish events carry `wish_id`, `wish_name`, `child_id`, `child_name`, `target`
 | `taskmate_wish_pledged` | `points`, `pledger` — someone pledged points towards it |
 | `taskmate_wish_saved` | `points` — the child moved points into it |
 
+`taskmate_savings_match_paid` fires when a [parent match](Wishlist.md#parent-match) is paid into a wish or a savings jar. It carries `kind` (`wish` or `jar`), `child_id`, `child_name`, `name`, `points`, `timestamp`, and `wish_id` or `reward_id`.
+
 **Inspections** — see [Surprise Inspections](Surprise-Inspections.md)
 
 All inspection events carry `inspection_id`, `completion_id`, `child_id`, `child_name`, `chore_id`, `chore_name`, `bonus`, `status` and `timestamp`.

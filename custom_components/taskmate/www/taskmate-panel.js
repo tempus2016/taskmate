@@ -97,6 +97,13 @@ const SCHEDULE_MODES = [
   { v: "one_shot",      lk: "panel.schedule_one_shot" },
 ];
 
+// School terms: when a chore shows. "" = always (every chore's default).
+const TERM_MODES = [
+  { v: "",         lk: "panel.chore_term_mode_always" },
+  { v: "term",     lk: "panel.chore_term_mode_term" },
+  { v: "holidays", lk: "panel.chore_term_mode_holidays" },
+];
+
 const RECURRENCES = [
   { v: "every_2_days",   lk: "panel.recurrence_every_2_days" },
   { v: "every_n_days",   lk: "panel.recurrence_every_n_days" },
@@ -468,6 +475,7 @@ class TaskMatePanel extends HTMLElement {
     this._loading = false;
     this._timePeriodsDraft = null;  // local edit state for the period editor
     this._vacationDraft = null;     // local edit state for the vacation editor
+    this._schoolDraft = null;       // local edit state for the school holidays editor
     this._bulkMode = false;         // chores multi-select mode
     this._bulkSel = new Set();      // selected chore ids for bulk actions
     this._choreSort = null;         // Earn table: {key, dir} from a header click (#1173)
@@ -713,6 +721,7 @@ class TaskMatePanel extends HTMLElement {
       "Allocated to pool:", "Pool refund", "Points decay", "Points expired",
       "Savings interest", "Badge", "Streak freeze",
       "Wish savings", "Wish refund", "Wish pledge", "Wish redeemed",
+      "Wish match", "Pool match",
       "Raffle tickets", "Raffle called off", "Allowance payout", "Made it right",
       "Quest complete", "Quest reversed", "Challenge complete", "Challenge reversed",
       "Weekly goal reached", "Weekly goal reversed", "All times done", "Early-bird bonus",
@@ -1312,6 +1321,14 @@ class TaskMatePanel extends HTMLElement {
       this._loadFairness(this._insightDays);
       return;
     }
+    if (act === "fairness-suggest") {
+      this._fairnessSuggest = true;
+      this._fairness = null;
+      this._loadFairness(this._insightDays || 7);
+      this._render();
+      return;
+    }
+    if (act === "fairness-apply") { this._applyLoadMove(Number(t.dataset.id)); return; }
     if (act === "remove-allowlist")         { this._removeFromAllowlist(t.dataset.id); return; }
     if (act === "add-scheduled")            { this._addScheduledChange(); return; }
     if (act === "remove-scheduled")         { this._removeScheduledChange(t.dataset.id); return; }
@@ -1567,6 +1584,19 @@ class TaskMatePanel extends HTMLElement {
       this._render();
       return;
     }
+    // School terms: the holidays editor
+    if (act === "sch-add") {
+      this._syncSchoolInputs();
+      this._schoolDraft.push({ id: "", name: "", start: "", end: "" });
+      this._render();
+      return;
+    }
+    if (act === "sch-remove") {
+      this._syncSchoolInputs();
+      this._schoolDraft.splice(Number(t.dataset.idx), 1);
+      this._render();
+      return;
+    }
 
     // Activity / approvals
     // Wishlists (#932)
@@ -1578,6 +1608,9 @@ class TaskMatePanel extends HTMLElement {
     if (act === "wish-pledge-who")   { if (this._dialog) { this._dialog.data.name = t.dataset.name || ""; this._render(); } return; }
     if (act === "wish-pledge-amt")   { if (this._dialog) { this._dialog.data.points = Number(t.dataset.points) || 0; this._render(); } return; }
     if (act === "save-wish-pledge")  { this._doPledgeWish(); return; }
+    if (act === "wish-match")        { this._openWishMatch(t.dataset.id); return; }
+    if (act === "save-wish-match")   { this._doSaveWishMatch(); return; }
+    if (act === "clear-wish-match")  { this._doSaveWishMatch(true); return; }
     if (act === "wish-unpledge")     { this._doWishService("remove_wish_pledge", { wish_id: t.dataset.id, pledge_id: t.dataset.pledge }, "panel.wish_toast_pledge_removed", "panel.wish_confirm_unpledge"); return; }
     if (act === "wish-fulfil")       { this._doApprove("reward", t.dataset.id); return; }
     if (act === "wish-delete")       { this._doWishService("remove_wish", { wish_id: t.dataset.id }, "panel.wish_toast_removed", "panel.wish_confirm_delete"); return; }
@@ -1718,6 +1751,11 @@ class TaskMatePanel extends HTMLElement {
     const vacIdx = t.dataset?.vacIdx;
     if (vacField && vacIdx != null && this._vacationDraft?.[Number(vacIdx)]) {
       this._vacationDraft[Number(vacIdx)][vacField] = t.value;
+      return;
+    }
+    // School holidays editor field edits
+    if (t.dataset?.schField && t.dataset.schIdx != null && this._schoolDraft?.[Number(t.dataset.schIdx)]) {
+      this._schoolDraft[Number(t.dataset.schIdx)][t.dataset.schField] = t.value;
       return;
     }
     // Template preview chore field edits
@@ -1862,6 +1900,11 @@ class TaskMatePanel extends HTMLElement {
     // Vacation editor (date inputs fire change on blur)
     if (t.dataset?.vacField && t.dataset.vacIdx != null && this._vacationDraft?.[Number(t.dataset.vacIdx)]) {
       this._vacationDraft[Number(t.dataset.vacIdx)][t.dataset.vacField] = t.value;
+      return;
+    }
+    // School holidays editor (date inputs fire change on blur)
+    if (t.dataset?.schField && t.dataset.schIdx != null && this._schoolDraft?.[Number(t.dataset.schIdx)]) {
+      this._schoolDraft[Number(t.dataset.schIdx)][t.dataset.schField] = t.value;
       return;
     }
     // Notifications tab change-driven actions
@@ -3130,6 +3173,7 @@ class TaskMatePanel extends HTMLElement {
       visibility_entity: "", visibility_state: "on", visibility_operator: "none",
       weather_entity: "", weather_block_conditions: [],
       weather_temp_min: "", weather_temp_max: "", weather_wind_max: "",
+      term_mode: "",
       enabled: true,
       expires_on: "",
       created_date: "",
@@ -3468,6 +3512,8 @@ class TaskMatePanel extends HTMLElement {
       weather_temp_min: this._optNum(d.weather_temp_min),
       weather_temp_max: this._optNum(d.weather_temp_max),
       weather_wind_max: this._optNum(d.weather_wind_max),
+      // School terms: "" = always. A one-off has its own date, so never gated.
+      term_mode: d.schedule_mode !== "one_shot" && ["term", "holidays"].includes(d.term_mode) ? d.term_mode : "",
       enabled: d.enabled !== false,
       expires_on: (d.expires_on || "").trim(),
       // Blank = today on a new one-off, "keep its day" on an existing one.
@@ -3587,6 +3633,7 @@ class TaskMatePanel extends HTMLElement {
       unlock_entity: "", unlock_minutes: 30,
       time_lock_enabled: false, available_days: [], available_from: "", available_until: "",
       streak_freeze: false, screen_minutes: 0, limit_count: 0, limit_period: "week", image_url: "",
+      match_pct: 0, match_points: 0,
       mystery_box: false, mystery_prizes: [], mystery_show_odds: false, mystery_no_repeats: false };
     if (id) {
       const r = (this._state.rewards || []).find(x => x.id === id);
@@ -3652,6 +3699,8 @@ class TaskMatePanel extends HTMLElement {
       limit_count: Math.max(0, Math.min(99, Math.round(Number(d.limit_count) || 0))),
       limit_period: ["day", "week", "month"].includes(d.limit_period) ? d.limit_period : "week",
       image_url: this._safeChoreImage(d.image_url),
+      // Parent match: only a child's own savings jar can carry one.
+      ...this._rewardMatchPayload(d),
     };
     const payload = wasAdd ? { type: "taskmate/add_reward", ...base } : { type: "taskmate/update_reward", reward_id: d.id, ...base };
     const { ok, err } = await this._callWS(payload);
@@ -4487,6 +4536,106 @@ class TaskMatePanel extends HTMLElement {
         </div>`;
   }
 
+  // -- School terms -------------------------------------------------------
+  // Settings → School terms: the school holidays, entered by hand and/or read
+  // from a calendar. Any day outside them is term time. A chore's "School
+  // terms" choice (chore editor) then shows it always, in term time only or
+  // in the holidays only; the backend decides, the cards just follow.
+
+  _schoolDaysUntil(iso) {
+    const today = this._haTodayKey();
+    return Math.round((Date.parse(`${iso}T00:00:00Z`) - Date.parse(`${today}T00:00:00Z`)) / 86400000);
+  }
+
+  // "On now" / "In 3 days" beside a holiday; nothing for one that is over
+  // or more than a month away.
+  _schoolWhenTag(start, end) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(start || "") || !/^\d{4}-\d{2}-\d{2}$/.test(end || "")) return "";
+    const from = this._schoolDaysUntil(start);
+    const to = this._schoolDaysUntil(end);
+    if (Number.isNaN(from) || Number.isNaN(to) || to < 0 || from > 31) return "";
+    const text = from <= 0 ? this._t("panel.school_now") : this._tn("panel.school_in_days", from);
+    return `<span class="tm-pill ${from <= 0 ? "tm-pill-success" : "tm-pill-warn"}">${this._esc(text)}</span>`;
+  }
+
+  _schoolDateRange(start, end) {
+    return start === end ? this._fmtIsoDate(start) : `${this._fmtIsoDate(start)} – ${this._fmtIsoDate(end)}`;
+  }
+
+  _renderSchoolTermsSection() {
+    if (!this._schoolDraft) {
+      const saved = (this._state?.settings?.school_holidays) || [];
+      this._schoolDraft = saved.map(p => ({ id: p.id || "", name: p.name || "", start: p.start || "", end: p.end || "" }));
+    }
+    const rows = this._schoolDraft.map((p, i) => `
+            <div class="tm-setting-row tm-vacation-row tm-school-row">
+              <input type="text" class="tm-input" data-sch-field="name" data-sch-idx="${i}" maxlength="60" value="${this._esc(p.name || "")}" placeholder="${this._esc(this._t("panel.school_name_placeholder"))}" aria-label="${this._esc(this._t("panel.school_name_placeholder"))}">
+              <div class="tm-time-pair">
+                <input type="date" class="tm-input" data-sch-field="start" data-sch-idx="${i}" value="${this._esc(p.start || "")}">
+                <span>–</span>
+                <input type="date" class="tm-input" data-sch-field="end" data-sch-idx="${i}" value="${this._esc(p.end || "")}">
+              </div>
+              ${this._schoolWhenTag(p.start, p.end)}
+              <button type="button" class="tm-icon-btn tm-period-del" data-act="sch-remove" data-idx="${i}" title="${this._esc(this._t("panel.school_delete_title"))}" aria-label="${this._esc(this._t("panel.school_delete_title"))}"><ha-icon icon="mdi:trash-can-outline"></ha-icon></button>
+            </div>`).join("");
+    const calValue = this._settingsEntityDraft?.school_calendar
+      ?? this._state?.settings?.school_calendar ?? "";
+    // What the backend last read from the saved calendar.
+    const cal = this._state?.school_terms?.calendar;
+    let calInfo = "";
+    if (cal && cal.entity_id === calValue) {
+      const found = (cal.holidays || []).map(h => `
+              <div class="tm-setting-row">
+                <div><strong>${this._esc(h.name || this._t("panel.school_unnamed"))}</strong>
+                  <div class="tm-meta">${this._esc(this._schoolDateRange(h.start, h.end))}</div></div>
+                ${this._schoolWhenTag(h.start, h.end)}
+              </div>`).join("");
+      calInfo = `
+            ${cal.ok ? "" : `<div class="tm-meta" style="padding: 4px 20px 8px;"><ha-icon icon="mdi:alert-outline"></ha-icon> ${this._t("panel.school_calendar_unavailable")}</div>`}
+            <div class="tm-meta" style="padding: 8px 20px 0;"><strong>${this._t("panel.school_calendar_found")}</strong></div>
+            ${found || `<div class="tm-meta" style="padding: 4px 20px 8px;">${this._t("panel.school_calendar_empty")}</div>`}`;
+    }
+    const st = this._state?.school_terms;
+    const status = st && st.configured
+      ? `<span class="tm-pill ${st.holiday ? "tm-pill-success" : "tm-pill-accent"}">${this._t(st.holiday ? "panel.school_status_holiday" : "panel.school_status_term")}</span>`
+      : "";
+    return `
+        <div class="tm-section">
+          <div class="tm-section-head"><div><h3>${this._t("panel.school_title")} ${status}</h3><p class="tm-meta">${this._t("panel.school_hint")}</p></div></div>
+          <div class="tm-section-body">
+            ${rows || `<div class="tm-meta" style="padding: 4px 20px 8px;">${this._t("panel.school_none")}</div>`}
+            <div class="tm-period-actions">
+              <button type="button" class="tm-btn" data-act="sch-add"><ha-icon icon="mdi:plus"></ha-icon> ${this._t("panel.school_add")}</button>
+            </div>
+            <div style="padding: 12px 20px 4px;">
+              ${this._entityPickerField(this._t("panel.school_calendar_label"), "school_calendar", calValue, ["calendar"], this._t("panel.school_calendar_hint"))}
+            </div>
+            ${calInfo}
+          </div>
+        </div>`;
+  }
+
+  _syncSchoolInputs() {
+    if (!this._schoolDraft) return;
+    this.querySelectorAll("[data-sch-field]").forEach(el => {
+      const idx = Number(el.dataset.schIdx);
+      const field = el.dataset.schField;
+      if (this._schoolDraft[idx] && el.value != null) this._schoolDraft[idx][field] = el.value;
+    });
+  }
+
+  // True on a day a chore's "School terms" choice takes it off. Mirrors
+  // school_term_hides in coord_school_terms.py: nothing is hidden until the
+  // feature is set up.
+  _schoolTermHides(c, iso) {
+    const mode = c.term_mode;
+    if (mode !== "term" && mode !== "holidays") return false;
+    const st = this._state?.school_terms;
+    if (!st || !st.configured) return false;
+    const holiday = (st.spans || []).some(([a, b]) => a <= iso && iso <= b);
+    return mode === "term" ? holiday : !holiday;
+  }
+
   _syncVacationInputs() {
     if (!this._vacationDraft) return;
     this.querySelectorAll("[data-vac-field]").forEach(el => {
@@ -4785,6 +4934,22 @@ class TaskMatePanel extends HTMLElement {
       }
       payload.vacation_periods = vacs;
     }
+    if (this._schoolDraft) {
+      // School terms: the hand-entered holidays, saved whole like vacations.
+      this._syncSchoolInputs();
+      const holidays = [];
+      for (const p of this._schoolDraft) {
+        const name = (p.name || "").trim();
+        const start = p.start || "";
+        const end = p.end || "";
+        if (!start && !end && !name) continue;  // skip wholly-empty rows
+        if (!start || !end) { this._showToast("err", this._t("panel.school_dates_required")); return; }
+        holidays.push({ ...(p.id ? { id: p.id } : {}), name, start, end });
+      }
+      const saved = this._state?.settings?.school_holidays || [];
+      // An install that never used the feature sends nothing.
+      if (holidays.length || saved.length) payload.school_holidays = holidays;
+    }
     if (this._recapDraft) {
       // Recaps (#929): only children that still exist keep a Custom override.
       const ids = new Set((this._state.children || []).map(c => c.id));
@@ -4797,6 +4962,7 @@ class TaskMatePanel extends HTMLElement {
     this._recapDraft = null;
     this._timePeriodsDraft = null;  // rebuild from saved state on next render
     this._vacationDraft = null;
+    this._schoolDraft = null;
     this._settingsEntityDraft = null;
     await this._fetchState();
     this._captureSettingsBaseline();
@@ -6159,8 +6325,87 @@ class TaskMatePanel extends HTMLElement {
           </div>
           <span class="tm-field-hint">${this._t("panel.insights_fairness_note", { tolerance: report.tolerance })}</span>
         `}
+        ${this._renderLoadBalance(report.load)}
       </div>
     `;
+  }
+
+  /**
+   * Load balancer: the next 7 days in estimated minutes against each child's
+   * stage-weighted fair share, with up to three single-chore moves. Only asked
+   * for once the parent presses the button; Apply goes through the ordinary
+   * chore update, so nothing moves on its own.
+   */
+  _renderLoadBalance(load) {
+    if (!load) {
+      return `
+        <div class="tm-load-ask">
+          <button type="button" class="tm-btn tm-btn-sm" data-act="fairness-suggest">${this._t("panel.insights_load_show")}</button>
+        </div>`;
+    }
+    const head = `
+      <h3 class="tm-section-title tm-load-title">${this._t("panel.insights_load_title")}</h3>
+      <span class="tm-field-hint">${this._t(load.weighted ? "panel.insights_load_intro_weighted" : "panel.insights_load_intro", {
+        start: this._fmtIsoDate(load.start), end: this._fmtIsoDate(load.end),
+      })}</span>`;
+    if (!load.total_minutes) {
+      return `${head}<div class="tm-empty">${this._t("panel.insights_load_none")}</div>`;
+    }
+    const scale = Math.max(1, ...load.children.map(c => Math.max(c.minutes, c.fair_minutes)));
+    const tag = (c) => c.status === "over"
+      ? this._t("panel.insights_load_over", { percent: Math.abs(c.gap) })
+      : c.status === "under"
+        ? this._t("panel.insights_load_under", { percent: Math.abs(c.gap) })
+        : this._t("panel.insights_status_balanced");
+    return `
+      ${head}
+      <div class="tm-fairness tm-load">
+        ${load.children.map(c => `
+          <div class="tm-fair-row">
+            <div class="tm-fair-name">${this._esc(c.name)}</div>
+            <div class="tm-fair-bar">
+              <i class="tm-fair-${c.status}" style="width:${Math.round(c.minutes / scale * 100)}%"></i>
+              <span class="tm-fair-target" style="inset-inline-start:${Math.round(c.fair_minutes / scale * 100)}%"></span>
+            </div>
+            <div class="tm-fair-figs">${this._t("panel.insights_load_minutes", { minutes: this._num(c.minutes), fair: this._num(c.fair_minutes) })}</div>
+            <div class="tm-fair-status tm-fair-${c.status}">${tag(c)}</div>
+          </div>
+        `).join("")}
+      </div>
+      <h3 class="tm-section-title tm-load-title">${this._t("panel.insights_load_suggestions")}</h3>
+      ${load.suggestions.length ? `
+        <div class="tm-load-moves">
+          ${load.suggestions.map((m, i) => `
+            <div class="tm-load-move">
+              <div class="tm-load-move-main">
+                <strong>${this._t("panel.insights_load_move", { chore: this._esc(m.chore_name), from: this._esc(m.from_name), to: this._esc(m.to_name) })}</strong>
+                <span class="tm-field-hint">${this._t("panel.insights_load_move_detail", {
+                  minutes: this._num(m.minutes), count: this._num(m.occurrences), before: m.gap_before, after: m.gap_after,
+                })}</span>
+              </div>
+              <button type="button" class="tm-btn tm-btn-raised tm-btn-sm" data-act="fairness-apply" data-id="${i}">${this._t("panel.insights_load_apply")}</button>
+            </div>
+          `).join("")}
+        </div>
+      ` : `
+        <div class="tm-empty">${this._t(load.flagged ? "panel.insights_load_no_move" : "panel.insights_load_ok", { threshold: load.threshold })}</div>
+      `}
+    `;
+  }
+
+  /** Apply one suggested move: an ordinary chore update of who it is assigned to. */
+  async _applyLoadMove(index) {
+    const move = this._fairness?.load?.suggestions?.[index];
+    if (!move || this._loadApplying) return;
+    this._loadApplying = true;
+    const { ok, err } = await this._callWS({ type: "taskmate/update_chore", chore_id: move.chore_id, assigned_to: move.assigned_to });
+    this._loadApplying = false;
+    if (!ok) { this._showToast("err", err); return; }
+    await this._fetchState();
+    this._showToast("ok", this._t("panel.insights_load_applied", { chore: move.chore_name, to: move.to_name }));
+    this._fairness = null;
+    this._loadFairness(this._insightDays || 7);
+    this._render();
   }
 
   /**
@@ -6245,7 +6490,10 @@ class TaskMatePanel extends HTMLElement {
   async _loadFairness(days) {
     if (this._fairnessLoading) return;
     this._fairnessLoading = true;
-    const { ok, res, err } = await this._callWS({ type: "taskmate/reports/fairness", days });
+    const msg = { type: "taskmate/reports/fairness", days };
+    // The week-ahead suggestions are only worked out once they're asked for.
+    if (this._fairnessSuggest) msg.suggestions = true;
+    const { ok, res, err } = await this._callWS(msg);
     this._fairnessLoading = false;
     if (!ok) { this._showToast("err", err); return; }
     this._fairness = res;
@@ -11028,6 +11276,10 @@ class TaskMatePanel extends HTMLElement {
     const weeklyPill = Number(c.weekly_target) > 0
       ? ` <span class="tm-pill tm-pill-accent">${this._t("panel.chore_weekly_target_pill", { count: Number(c.weekly_target) })}</span>`
       : "";
+    // School terms: say so on the row when the chore isn't an every-term one.
+    const termPill = (c.term_mode === "term" || c.term_mode === "holidays") && c.schedule_mode !== "one_shot"
+      ? ` <span class="tm-pill tm-pill-accent">${this._t(`panel.chore_term_mode_${c.term_mode}`)}</span>`
+      : "";
     const teamPill = Number(c.team_size) >= 2
       ? ` <span class="tm-pill tm-pill-accent">${this._t("panel.chore_team_pill", { count: Number(c.team_size) })}</span>`
       : "";
@@ -11057,7 +11309,7 @@ class TaskMatePanel extends HTMLElement {
         <td>${assignedNames}${teamPill}</td>
         <td>${modeBadge || `<span class="tm-text-muted">${this._t("panel.chore_mode_everyone")}</span>`}</td>
         <td>${currentName}</td>
-        <td><span class="tm-pill ${schedClass} tm-pill-dot">${this._esc(schedLabel)}</span>${weeklyPill}</td>
+        <td><span class="tm-pill ${schedClass} tm-pill-dot">${this._esc(schedLabel)}</span>${weeklyPill}${termPill}</td>
         <td>${c.requires_approval ? `<span class='tm-yes'>${this._t("panel.common_yes")}</span>` : `<span class='tm-no'>${this._t("panel.common_no")}</span>`}</td>
         <td>${c.enabled === false ? `<span class="tm-pill">${this._t("panel.chore_status_disabled")}</span>` : `<span class="tm-text-muted">${this._t("panel.chore_status_enabled")}</span>`}</td>
       </tr>
@@ -11180,6 +11432,8 @@ class TaskMatePanel extends HTMLElement {
 
   _plOccurs(c, iso, today) {
     if (c.enabled === false) return false;
+    // School terms: off on a holiday (or a term day), as on the backend.
+    if (this._schoolTermHides(c, iso)) return false;
     const o = this._plOverride(c, iso);
     return o === null ? this._plBaseOn(c, iso, today) : o;
   }
@@ -12248,10 +12502,17 @@ class TaskMatePanel extends HTMLElement {
     const target = this._num(w.target);
     const saved = this._num(w.saved);
     const pledged = this._num(w.pledged);
+    // Parent match: a paid one is part of the bar; a promised one is a line.
+    const matched = this._num(w.match_paid);
     const pct = (n) => (target > 0 ? Math.max(0, Math.min(100, (n / target) * 100)) : 0);
+    const matchLine = matched > 0
+      ? `<div class="tm-meta">${this._esc(this._t("panel.wish_match_paid", { points: this._fmtNum(matched) }))}</div>`
+      : (this._num(w.match_at) > 0
+        ? `<div class="tm-meta">${this._esc(this._t("panel.wish_match_promise", { mark: this._fmtNum(w.match_at), points: this._fmtNum(w.match_points) }))}</div>`
+        : "");
     return `
-      <div class="tm-wl-split"><i class="tm-wl-me" style="width:${pct(saved)}%"></i><i class="tm-wl-fam" style="width:${pct(Math.min(pledged, Math.max(0, target - saved)))}%"></i></div>
-      <div class="tm-meta tm-numeric">${this._ltrNums(`${this._fmtNum(Math.min(target, saved + pledged))} / ${this._fmtNum(target)}`)}</div>`;
+      <div class="tm-wl-split"><i class="tm-wl-me" style="width:${pct(saved)}%"></i><i class="tm-wl-fam" style="width:${pct(Math.min(pledged, Math.max(0, target - saved)))}%"></i>${matched > 0 ? `<i class="tm-wl-match" style="width:${pct(Math.min(matched, Math.max(0, target - saved - pledged)))}%"></i>` : ""}</div>
+      <div class="tm-meta tm-numeric">${this._ltrNums(`${this._fmtNum(Math.min(target, saved + pledged + matched))} / ${this._fmtNum(target)}`)}</div>${matchLine}`;
   }
 
   _renderWishlistsTab() {
@@ -12316,7 +12577,8 @@ class TaskMatePanel extends HTMLElement {
               const main = w.status === "redeem_requested" && w.claim_id
                 ? `<button type="button" class="tm-btn tm-btn-raised tm-btn-sm" data-act="wish-fulfil" data-id="${this._esc(w.claim_id)}">${this._mdi("mdi:gift-outline")} ${this._t("panel.wish_fulfil")}</button>`
                 : (!w.funded && w.status === "active")
-                  ? `<button type="button" class="tm-btn tm-btn-sm" data-act="wish-pledge" data-id="${this._esc(w.id)}">${this._mdi("mdi:heart-outline")} ${this._t("panel.wish_pledge")}</button>`
+                  ? `<button type="button" class="tm-btn tm-btn-sm" data-act="wish-pledge" data-id="${this._esc(w.id)}">${this._mdi("mdi:heart-outline")} ${this._t("panel.wish_pledge")}</button>${
+                    this._num(w.match_paid) > 0 ? "" : `<button type="button" class="tm-btn tm-btn-sm" data-act="wish-match" data-id="${this._esc(w.id)}">${this._mdi("mdi:hand-coin-outline")} ${this._t("panel.wish_match")}</button>`}`
                   : "";
               return `
                 <tr class="tm-row">
@@ -12444,13 +12706,53 @@ class TaskMatePanel extends HTMLElement {
         <i class="tm-wl-fam" style="width:${pct(this._num(w.pledged))}%"></i>
         <i class="tm-wl-new" style="width:${pct(amount)}%"></i>
       </div>
-      <p class="tm-meta">${this._ltrNums(this._t("panel.wish_pledge_preview", { total: this._fmtNum(Math.min(target, this._num(w.saved) + this._num(w.pledged) + amount)), target: this._fmtNum(target) }))}</p>`;
+      <p class="tm-meta">${this._ltrNums(this._t("panel.wish_pledge_preview", { total: this._fmtNum(Math.min(target, this._num(w.saved) + this._num(w.pledged) + this._num(w.match_paid) + amount)), target: this._fmtNum(target) }))}</p>`;
     return this._dialogShell(
       this._t("panel.wish_pledge_title", { child: child.name || "", wish: w.name }),
       body,
       `<button type="button" class="tm-btn" data-act="close-dialog">${this._t("panel.btn_cancel")}</button>
        <button type="button" class="tm-btn tm-btn-raised" data-act="save-wish-pledge">${this._mdi("mdi:heart-outline")} ${this._t("panel.wish_pledge_add")}</button>`
     );
+  }
+
+  // Parent match on a wish: "when it reaches X%, we add Y". A one-off top-up
+  // paid into the wish; the target stays what it is.
+  _openWishMatch(wishId) {
+    const w = (this._state.wishes || []).find(x => x.id === wishId);
+    if (!w) return;
+    this._openDialog({ kind: "wish-match", data: { wish_id: w.id, match_pct: this._num(w.match_pct), match_points: this._num(w.match_points) } });
+  }
+
+  _renderWishMatchDialog() {
+    const d = this._dialog.data;
+    const w = (this._state.wishes || []).find(x => x.id === d.wish_id);
+    if (!w) return "";
+    const child = (this._state.children || []).find(c => c.id === w.child_id) || {};
+    const body = `
+      <div class="tm-field-row">
+        ${this._field(this._t("panel.match_pct"), "match_pct", d.match_pct || 0, "number")}
+        ${this._field(this._t("panel.match_points"), "match_points", d.match_points || 0, "number")}
+      </div>
+      <span class="tm-field-hint">${this._t("panel.match_hint")}</span>`;
+    return this._dialogShell(
+      this._t("panel.wish_match_title", { child: child.name || "", wish: w.name }),
+      body,
+      `<button type="button" class="tm-btn" data-act="close-dialog">${this._t("panel.btn_cancel")}</button>
+       ${this._num(w.match_pct) > 0 ? `<button type="button" class="tm-btn" data-act="clear-wish-match">${this._t("panel.wish_match_remove")}</button>` : ""}
+       <button type="button" class="tm-btn tm-btn-raised" data-act="save-wish-match">${this._mdi("mdi:hand-coin-outline")} ${this._t("panel.wish_match_save")}</button>`
+    );
+  }
+
+  async _doSaveWishMatch(clear = false) {
+    const d = this._dialog.data;
+    const pct = clear ? 0 : Math.round(Number(d.match_pct));
+    const points = clear ? 0 : Math.round(Number(d.match_points));
+    if (!clear && !(pct >= 1 && pct <= 99 && points >= 1)) {
+      this._showToast("err", this._t("panel.wish_err_match"));
+      return;
+    }
+    const data = { wish_id: d.wish_id, match_percent: pct, match_points: points };
+    if (await this._doWishService("set_wish_match", data, clear ? "panel.wish_toast_match_removed" : "panel.wish_toast_match_saved")) this._closeDialog(true);
   }
 
   _renderWishDeclineDialog() {
@@ -15382,7 +15684,7 @@ class TaskMatePanel extends HTMLElement {
     if (!this._setSecCache || this._setSecCache.state !== this._state) {
       // A dry render: it must not start the recap fetch or seed the drafts
       // the Settings page builds when it is really shown.
-      const kept = [this._recapScheduleLoading, this._timePeriodsDraft, this._vacationDraft];
+      const kept = [this._recapScheduleLoading, this._timePeriodsDraft, this._vacationDraft, this._schoolDraft];
       this._recapScheduleLoading = true;
       let sections = [];
       try {
@@ -15390,7 +15692,7 @@ class TaskMatePanel extends HTMLElement {
       } catch (err) {
         console.warn("TaskMate: settings sections unavailable for search", err);
       } finally {
-        [this._recapScheduleLoading, this._timePeriodsDraft, this._vacationDraft] = kept;
+        [this._recapScheduleLoading, this._timePeriodsDraft, this._vacationDraft, this._schoolDraft] = kept;
       }
       this._setSecCache = { state: this._state, sections };
     }
@@ -15511,6 +15813,7 @@ class TaskMatePanel extends HTMLElement {
   _discardSettings() {
     this._timePeriodsDraft = null;
     this._vacationDraft = null;
+    this._schoolDraft = null;
     this._recapDraft = null;
     this._settingsEntityDraft = null;
     if (this._zoneCache) this._zoneCache.body = null;
@@ -16039,6 +16342,8 @@ class TaskMatePanel extends HTMLElement {
         ${this._renderTimePeriodsSection()}
 
         ${this._renderVacationSection()}
+
+        ${this._renderSchoolTermsSection()}
 
         ${this._renderInspectionsSection()}
 
@@ -17046,6 +17351,7 @@ class TaskMatePanel extends HTMLElement {
     if (this._dialog.kind === "badge")       return this._renderBadgeDialog();
     if (this._dialog.kind === "award-badge") return this._renderAwardDialog();
     if (this._dialog.kind === "wish-pledge")  return this._renderWishPledgeDialog();
+    if (this._dialog.kind === "wish-match")   return this._renderWishMatchDialog();
     if (this._dialog.kind === "wish-decline") return this._renderWishDeclineDialog();
     if (this._dialog.kind === "reject")       return this._renderRejectDialog();
     if (this._dialog.kind === "wizard-confirm") return this._renderWizardConfirmDialog();
@@ -17796,6 +18102,9 @@ class TaskMatePanel extends HTMLElement {
               ${this._select(this._t("panel.chore_first_occurrence_label"), "first_occurrence_mode", d.first_occurrence_mode, FIRST_OCCURRENCE)}
             </div>
           ` : "",
+          // School terms: always, term time only, or school holidays only.
+          showOneOff ? "" : this._select(this._t("panel.chore_term_mode_label"), "term_mode", d.term_mode || "", TERM_MODES,
+            this._esc(this._t(this._state?.school_terms?.configured ? "panel.chore_term_mode_hint" : "panel.chore_term_mode_setup_hint"))),
           // Minimum days between completions (#1267): a rest after each go.
           // A one-off is only ever done once, so it has nothing to rest from.
           showOneOff ? "" : this._field(this._t("panel.chore_min_days_between_label"), "min_days_between",
@@ -18189,7 +18498,7 @@ class TaskMatePanel extends HTMLElement {
         (d.streak_freeze || Number(d.screen_minutes) > 0 || d.mystery_box) ? "" : this._switch(this._t("panel.reward_is_jackpot_label"), "is_jackpot", d.is_jackpot,
           this._t("panel.reward_is_jackpot_hint"), true),
         (d.is_jackpot && !d.streak_freeze && !(Number(d.screen_minutes) > 0) && !d.mystery_box) ? "" : this._switch(this._t("panel.reward_pool_label"), "pool_enabled", d.pool_enabled,
-          this._t("panel.reward_pool_hint")),
+          this._t("panel.reward_pool_hint"), true),
         `<div class="tm-field-row">
           ${this._field(this._t("panel.reward_quantity_label"), "quantity_str", d.quantity_str, "text", this._t("panel.reward_quantity_hint"))}
           ${this._dateField(this._t("panel.reward_expires_label"), "expires_at", d.expires_at, this._t("panel.reward_expires_hint"))}
@@ -18209,6 +18518,7 @@ class TaskMatePanel extends HTMLElement {
         this._renderRewardUnlock(d),
         this._renderRewardScreenTime(d),
         this._renderRewardLimit(d),
+        this._renderRewardMatch(d),
       ].join(""),
       `<button type="button" class="tm-btn" data-act="close-dialog">${this._t("panel.btn_cancel")}</button>
        <button type="button" class="tm-btn tm-btn-raised" data-act="save-reward">${this._t("panel.btn_save")}</button>`
@@ -18338,6 +18648,39 @@ class TaskMatePanel extends HTMLElement {
           ${this._switch(this._t("panel.reward_mystery_no_repeats_label"), "mystery_no_repeats", d.mystery_no_repeats,
             this._t("panel.reward_mystery_no_repeats_hint"))}
         ` : ""}
+      </div>
+    </details>`;
+  }
+
+  /** True when this reward is one child's own savings jar (not a jackpot, not wallet). */
+  _rewardIsOwnJar(d) {
+    const jackpot = !d.streak_freeze && !(Number(d.screen_minutes) > 0) && !!d.is_jackpot;
+    return !!d.pool_enabled && !jackpot;
+  }
+
+  _rewardMatchPayload(d) {
+    if (!this._rewardIsOwnJar(d)) return { match_pct: 0, match_points: 0 };
+    return {
+      match_pct: Math.max(0, Math.min(99, Math.round(Number(d.match_pct) || 0))),
+      match_points: Math.max(0, Math.min(100000, Math.round(Number(d.match_points) || 0))),
+    };
+  }
+
+  /**
+   * Parent match on a savings jar: "when saved reaches X%, add Y points".
+   * A one-off top-up paid INTO the jar. The reward's cost is never touched.
+   */
+  _renderRewardMatch(d) {
+    if (!this._rewardIsOwnJar(d)) return "";
+    const open = this._dialog._openAdvanced?.has("match") || Number(d.match_pct) > 0 || Number(d.match_points) > 0;
+    return `<details class="tm-advanced" data-section="match"${open ? " open" : ""}>
+      <summary>${this._t("panel.match_section")}</summary>
+      <div>
+        <div class="tm-field-row">
+          ${this._field(this._t("panel.match_pct"), "match_pct", d.match_pct || 0, "number")}
+          ${this._field(this._t("panel.match_points"), "match_points", d.match_points || 0, "number")}
+        </div>
+        <span class="tm-field-hint">${this._t("panel.match_hint")}</span>
       </div>
     </details>`;
   }
@@ -20566,6 +20909,15 @@ class TaskMatePanel extends HTMLElement {
         gap: 12px;
       }
       .tm-vacation-row > .tm-input { max-width: none; }
+      /* School holiday rows carry a "when" pill between the dates and the bin. */
+      .tm-school-row { grid-template-columns: minmax(140px, 1fr) auto auto 36px; }
+      .tm-school-row .tm-pill { white-space: nowrap; justify-self: start; }
+      @media (max-width: 720px) {
+        .tm-school-row { grid-template-columns: minmax(0, 1fr) 36px; }
+        .tm-school-row > .tm-input { grid-column: 1 / -1; }
+        .tm-school-row .tm-time-pair { grid-column: 1 / -1; flex-wrap: wrap; }
+        .tm-school-row .tm-time-pair .tm-input { flex: 1 1 120px; min-width: 0; max-width: none; }
+      }
       .tm-bulk-bar {
         display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
         padding: 10px 16px; margin: 0 0 10px;
@@ -20970,6 +21322,16 @@ class TaskMatePanel extends HTMLElement {
         .tm-fair-row { grid-template-columns: 1fr auto; }
         .tm-fair-bar { grid-column: 1 / -1; }
       }
+      /* Load balancer: the week ahead and its suggested moves. */
+      .tm-load-ask { margin-top: 16px; }
+      .tm-load-title { margin-top: 20px; }
+      .tm-load { margin-top: 10px; }
+      .tm-load-moves { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+      .tm-load-move {
+        display: flex; align-items: center; gap: 12px; padding: 10px 12px;
+        border: 1px solid var(--tm-border); border-radius: 10px;
+      }
+      .tm-load-move-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; overflow-wrap: anywhere; }
 
       /* Health & diagnostics (#682) */
       .tm-health-issues { display: flex; flex-direction: column; gap: 8px; margin-bottom: 18px; }
@@ -21964,6 +22326,7 @@ class TaskMatePanel extends HTMLElement {
       .tm-wl-me { background: #e91e63; }
       .tm-wl-fam { background: repeating-linear-gradient(135deg, #f1c40f 0 6px, #f39c12 6px 12px); }
       .tm-wl-new { background: var(--tm-text); opacity: .35; }
+      .tm-wl-match { background: #3498db; }
       @media (max-width: 700px) {
         .tm-wl-appr { flex-wrap: wrap; }
         .tm-wl-progress { min-width: 120px; }
