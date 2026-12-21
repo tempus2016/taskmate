@@ -664,6 +664,10 @@ class PointsMixin:
         "Wish refund",
         "Wish pledge",
         "Wish redeemed",
+        # Parent match: a zero-point row for a top-up paid into a wish or a
+        # jar. There is nothing in a balance to reverse.
+        "Wish match",
+        "Pool match",
         # Each of these is the consequence of something else — a draw, a
         # payout ledger, a chore, a quest step, a decision — and has its own
         # way back (or none). The panel and the activity card carry the same
@@ -681,6 +685,7 @@ class PointsMixin:
         "All times done",
         # Its completion owns it: undo or reject that instead.
         "Early-bird bonus",
+        "Green bonus",
         "Appeal:",
         "Sibling check:",
         "Surprise bonus",

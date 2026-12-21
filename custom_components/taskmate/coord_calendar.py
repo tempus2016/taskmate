@@ -20,6 +20,7 @@ from .const import (
     TIME_CATEGORY_ICONS,
     recurrence_interval_days,
 )
+from .coord_school_terms import term_hidden
 from .errors import TaskMateError
 from .models import Chore
 
@@ -186,6 +187,10 @@ class CalendarMixin:
         (#977) is honoured everywhere at once.
         """
         if not getattr(chore, "enabled", True):
+            return False
+        # School terms: off on a holiday (or a term day) whatever the schedule
+        # or a calendar move says, so every caller agrees with the cards.
+        if term_hidden(self, chore, day):
             return False
         override = self.occurrence_override(chore, day)
         if override is not None:

@@ -1459,6 +1459,36 @@
         }
       }
     },
+    "record_money_entry": {
+      "name": "Registrer pengepostering",
+      "description": "Regnskab over rigtige penge: registrer penge givet til et barn, eller læg til eller træk fra det, barnet har til gode. Kun penge: point ændres ikke. Kun for administratorer, og regnskabet skal være slået til.",
+      "fields": {
+        "child_id": {
+          "name": "Barn-ID",
+          "description": "ID'et på det barn, pengene gælder"
+        },
+        "type": {
+          "name": "Type",
+          "description": "paid (penge givet), add (skylder mere) eller subtract (skylder mindre)."
+        },
+        "amount": {
+          "name": "Beløb",
+          "description": "Hvor meget, i din valuta, med højst to decimaler. Altid over nul."
+        },
+        "method": {
+          "name": "Metode",
+          "description": "Hvordan der blev betalt: cash, bank eller other. Bruges kun med paid."
+        },
+        "note": {
+          "name": "Note",
+          "description": "En kort note, der gemmes med posteringen."
+        },
+        "date": {
+          "name": "Dato",
+          "description": "Dagen, det skete. Udelad for i dag."
+        }
+      }
+    },
     "add_wish": {
       "name": "Tilføj ønske",
       "description": "Et barn tilføjer noget, det vil spare op til. Det venter på, at en forælder godkender det.",
@@ -1610,6 +1640,24 @@
         "pledge_id": {
           "name": "Tilsagn-ID",
           "description": "ID'et på det tilsagn, der skal fjernes"
+        }
+      }
+    },
+    "set_wish_match": {
+      "name": "Sæt tilskud på ønske",
+      "description": "Lov et engangstilskud til et ønske: Når det første gang når grænsen, lægges pointene i ønsket. Målet ændres ikke.",
+      "fields": {
+        "wish_id": {
+          "name": "Ønske-ID",
+          "description": "ID'et på ønsket"
+        },
+        "match_percent": {
+          "name": "Grænse (%)",
+          "description": "Den andel af målet, ønsket skal nå, 1 til 99. Brug 0 og 0 point for at fjerne tilskuddet."
+        },
+        "match_points": {
+          "name": "Point der lægges til",
+          "description": "Point, som forældrene lægger i ønsket, når det når grænsen"
         }
       }
     },
@@ -1871,7 +1919,7 @@
       "fields": {
         "kind": {
           "name": "Hvad",
-          "description": "Hvilken fil: transactions (pointhistorik), completions (udførte pligter) eller payouts (lommepengeudbetalinger)."
+          "description": "Hvilken fil: transactions (pointhistorik), completions (udførte pligter) eller payouts (lommepengeudbetalinger). ledger er regnskabet over rigtige penge."
         },
         "start_date": {
           "name": "Fra",
@@ -2359,6 +2407,9 @@
     "binary_sensor": {
       "has_pending_approvals": {
         "name": "Har afventende godkendelser"
+      },
+      "school_holiday": {
+        "name": "TaskMate Skoleferie"
       }
     },
     "button": {
@@ -2929,6 +2980,27 @@
     "wish_pledge_not_found": {
       "message": "Tilsagnet blev ikke fundet"
     },
+    "match_incomplete": {
+      "message": "Et forældretilskud kræver både en grænse og et antal point"
+    },
+    "match_too_big": {
+      "message": "Et tilskud på {points} ved {mark} går over de {target}, som »{name}« kræver. Sænk tilskuddet eller grænsen"
+    },
+    "reward_match_not_jackpot": {
+      "message": "»{name}« er en fælles jackpot. Et forældretilskud virker kun på et barns egen sparebøsse"
+    },
+    "reward_match_needs_pool": {
+      "message": "»{name}« er ikke en sparebøsse. Slå puljetilstand til, før du tilføjer et forældretilskud"
+    },
+    "wish_match_not_open": {
+      "message": "Der kan ikke spares op til »{name}«, så der kan ikke sættes et tilskud på det"
+    },
+    "wish_match_already_paid": {
+      "message": "Tilskuddet til »{name}« er allerede udbetalt ({points}) og kan ikke ændres"
+    },
+    "wish_match_mark_passed": {
+      "message": "»{name}« har allerede {saved}, og grænsen på {mark} er nået. Vælg en højere grænse"
+    },
     "wish_claim_missing": {
       "message": "Ønsket eller barnet blev ikke fundet for anmodning {claim_id}"
     },
@@ -3346,6 +3418,18 @@
     "vacation_periods_bad_dates": {
       "message": "hver ferieperiode skal have gyldige start- og slutdatoer (ÅÅÅÅ-MM-DD)"
     },
+    "school_holidays_too_many": {
+      "message": "for mange skoleferier (højst {max})"
+    },
+    "school_holidays_bad_dates": {
+      "message": "hver skoleferie skal have gyldige start- og slutdatoer (ÅÅÅÅ-MM-DD)"
+    },
+    "chore_term_time_only": {
+      "message": "“{name}” er kun til skoletiden, og i dag er det skoleferie"
+    },
+    "chore_holidays_only": {
+      "message": "“{name}” er kun til skoleferierne, og i dag er det skoledag"
+    },
     "template_apply_empty": {
       "message": "En skabelon uden opgaver kan ikke bruges"
     },
@@ -3465,6 +3549,15 @@
     },
     "allowance_not_enough_points": {
       "message": "{name} har kun {points} {points_name} at udbetale."
+    },
+    "money_ledger_not_enabled": {
+      "message": "Pengeregnskabet er slået fra."
+    },
+    "money_amount_invalid": {
+      "message": "Skriv et beløb over nul med højst to decimaler."
+    },
+    "money_date_future": {
+      "message": "Datoen kan ikke ligge i fremtiden."
     },
     "appeals_off": {
       "message": "Klager er slået fra."

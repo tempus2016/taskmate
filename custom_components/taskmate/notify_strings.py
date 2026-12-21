@@ -128,6 +128,12 @@ DEFAULTS: dict[str, str] = {
     "read_aloud_many": "{name}, you have {count} things left: {chores}.",
     "read_aloud_one": "{name}, you have one thing left: {chores}.",
     "read_aloud_done": "{name}, you're all done. Nice one!",
+    # Around the house (coord_house_celebrations.py): what the speaker says.
+    # Fixed sentences; only the child's name and a badge or reward name go in.
+    "house_approved": "Well done, {name}!",
+    "house_badge": "Well done, {name}! You earned the {badge_name} badge.",
+    "house_reward": "Well done, {name}! You have earned a reward: {reward_name}.",
+    "house_family_goal": "Family goal reached. Well done, everyone!",
     # Printable weekly chart (printable.py).
     "print_chart_empty": "No chores to show for this week.",
     "print_chart_footer": "Tick each box as it's done. {points_name} are still awarded in TaskMate.",
@@ -153,6 +159,9 @@ DEFAULTS: dict[str, str] = {
     "recap_ready_many": "✨ {count} new recaps are ready, {child_name}! Tap to watch them.",
     "recap_parent_one": "✨ New {period} recaps are ready for {names}. Tap to see them.",
     "recap_parent_many": "✨ New recaps are ready for {names}. Tap to see them.",
+    # The year in review, sent in the first days of January.
+    "year_review_ready": "🎉 Your {year} year in review is ready, {child_name}! Tap to see it.",
+    "year_review_parent": "🎉 The family's {year} year in review is ready. Tap to see it.",
     "period_weekly": "weekly",
     "period_range": "{start}–{end}",
     # Lists, dates and month names used inside messages.

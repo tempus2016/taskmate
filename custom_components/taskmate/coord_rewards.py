@@ -10,7 +10,7 @@ from homeassistant.util import dt as dt_util
 
 from .coord_rejections import clean_reject_reason
 from .errors import TaskMateError
-from .models import Child, PointsTransaction, PoolAllocation, Reward, RewardClaim, clean_template_id
+from .models import Child, PointsTransaction, PoolAllocation, Reward, RewardClaim, clean_template_id, match_mark
 from .timewindow import has_window, is_within_window
 
 if TYPE_CHECKING:
@@ -98,6 +98,65 @@ class RewardsMixin:
         if pool_total < cost:
             raise TaskMateError("reward_jackpot_pool_short", name=reward.name, cost=cost, saved=pool_total)
 
+    # ── parent match on a savings jar ────────────────────────────────────
+    @staticmethod
+    def validate_match(name: str, target: int, pct: int, points: int) -> None:
+        """Check a "reach X%, parents add Y" promise fits its wish or jar.
+
+        The mark plus the top-up must not go past the target: the match is a
+        fixed number of points paid into the jar, so it has to fit in it. The
+        target (a reward's cost, a wish's target) is never changed by it.
+        """
+        pct = int(pct or 0)
+        points = int(points or 0)
+        if pct <= 0 and points <= 0:
+            return
+        if pct <= 0 or points <= 0:
+            raise TaskMateError("match_incomplete")
+        mark = match_mark(target, pct)
+        if mark + points > int(target):
+            raise TaskMateError("match_too_big", name=name, points=points, mark=mark, target=target)
+
+    def validate_reward_match(self, reward: Reward) -> None:
+        """Clear a match the reward can't carry, then check the one it can.
+
+        A match lives in one child's own jar, so it goes when the reward
+        becomes a shared jackpot or stops being a jar at all.
+        """
+        if reward.is_jackpot or not reward.pool_enabled:
+            reward.match_pct = 0
+            reward.match_points = 0
+        self.validate_match(reward.name, reward.cost, reward.match_pct, reward.match_points)
+
+    def _jar_match_pending(self, reward: Reward, allocation: PoolAllocation | None) -> bool:
+        """True while this child's jar can still earn the reward's match.
+
+        A jar earns it by being saved up to the mark, so one already at or
+        past the mark (the match was added or changed later) no longer can.
+        """
+        if not reward.has_match or reward.is_jackpot:
+            return False
+        if allocation is None:
+            return True
+        return allocation.match_points <= 0 and allocation.allocated_points < reward.match_mark
+
+    def _log_jar_match(self, child_id: str, reward: Reward, points: int, *, voided: bool = False) -> None:
+        """A zero-point row: the match moves no balance, it only fills the jar."""
+        self.storage.add_points_transaction(
+            PointsTransaction(
+                child_id=child_id,
+                points=0,
+                reason=(
+                    f"Pool match voided ({points}): {reward.name}"
+                    if voided
+                    else f"Pool match (+{points}): {reward.name}"
+                ),
+                created_at=dt_util.now(),
+                reason_key="pool_match_voided" if voided else "pool_match",
+                reason_params={"points": points, "name": reward.name},
+            )
+        )
+
     async def async_add_reward(
         self,
         name: str,
@@ -160,6 +219,9 @@ class RewardsMixin:
         # Jackpots are always pool-mode (#552); keep stored data consistent.
         if reward.is_jackpot:
             reward.pool_enabled = True
+        # Refused before anything is stored: a match that no longer fits the
+        # (possibly just edited) cost.
+        self.validate_reward_match(reward)
         if old and reward.cost != old.cost:
             self._freeze_unrecorded_prices(old)
         self.storage.update_reward(reward)
@@ -365,35 +427,48 @@ class RewardsMixin:
                     self._apply_pool_refund(alloc, alloc.allocated_points - reward.cost, reward, reason)
 
     def _apply_pool_refund(self, allocation: PoolAllocation, refund: int, reward: Reward, reason: str) -> None:
-        """Refund `refund` points from `allocation` back to the child's wallet.
+        """Take `refund` points out of `allocation`, the child's own going back to their wallet.
 
         Updates or removes the allocation record and writes an audit transaction.
+
+        A parent match in the jar is never paid out. The child's own points
+        leave first and are the only ones credited; anything beyond them comes
+        off the match and is simply gone. Emptying the jar voids the match.
         """
         if refund <= 0:
             return
         child = self.get_child(allocation.child_id)
         if not child:
             return
-        child.points += refund
-        self.storage.update_child(child)
+        refund = min(refund, allocation.allocated_points)
+        back = min(refund, allocation.own_points)
+        match_left = allocation.match_points - (refund - back)
+        if back > 0:
+            child.points += back
+            self.storage.update_child(child)
 
         remaining = allocation.allocated_points - refund
         if remaining <= 0:
             self.storage.remove_pool_allocation(allocation.child_id, allocation.reward_id)
+            if allocation.match_points > 0:
+                self._log_jar_match(allocation.child_id, reward, allocation.match_points, voided=True)
         else:
             self.storage.upsert_pool_allocation(
                 PoolAllocation(
                     child_id=allocation.child_id,
                     reward_id=allocation.reward_id,
                     allocated_points=remaining,
+                    match_points=max(0, match_left),
                     id=allocation.id,
                 )
             )
 
+        if back <= 0:
+            return
         self.storage.add_points_transaction(
             PointsTransaction(
                 child_id=allocation.child_id,
-                points=refund,
+                points=back,
                 reason=f"{reason}: {reward.name}",
                 created_at=dt_util.now(),
                 reason_key=_POOL_REFUND_KEYS.get(reason, ""),
@@ -876,10 +951,16 @@ class RewardsMixin:
         # Compute remaining pool capacity
         existing = self.storage.get_pool_allocation(child_id, reward_id)
         current_child_allocation = existing.allocated_points if existing else 0
+        # Parent match: while the jar can still earn it, the room the match
+        # will take is kept free, so the child never saves the part their
+        # parents are going to add. The mark is always inside that room.
+        match_pending = self._jar_match_pending(reward, existing)
         if reward.is_jackpot:
             room_left = reward.cost - self.storage.get_total_allocated_for_reward(reward_id)
         else:
             room_left = reward.cost - current_child_allocation
+            if match_pending:
+                room_left -= reward.match_points
 
         if room_left <= 0:
             raise TaskMateError("pool_full", name=reward.name)
@@ -894,8 +975,16 @@ class RewardsMixin:
             child_id=child_id,
             reward_id=reward_id,
             allocated_points=current_child_allocation + capped_points,
+            match_points=existing.match_points if existing else 0,
             id=existing.id if existing else PoolAllocation(child_id, reward_id).id,
         )
+        # This deposit took the jar to its mark: the parents' fixed top-up goes
+        # in, once. It is part of the jar from here on and never the child's.
+        matched = 0
+        if match_pending and allocation.allocated_points >= reward.match_mark:
+            matched = reward.match_points
+            allocation.match_points = matched
+            allocation.allocated_points += matched
         self.storage.upsert_pool_allocation(allocation)
 
         # Audit trail: negative transaction showing the deduction
@@ -908,9 +997,24 @@ class RewardsMixin:
             created_at=dt_util.now(),
         )
         self.storage.add_points_transaction(transaction)
+        if matched:
+            self._log_jar_match(child_id, reward, matched)
 
         await self.storage.async_save()
         await self.async_refresh()
+        if matched:
+            self.hass.bus.async_fire(
+                "taskmate_savings_match_paid",
+                {
+                    "kind": "jar",
+                    "child_id": child_id,
+                    "child_name": child.name,
+                    "reward_id": reward.id,
+                    "name": reward.name,
+                    "points": matched,
+                    "timestamp": dt_util.now().isoformat(),
+                },
+            )
         return allocation
 
     async def _async_restock_rewards(self) -> None:

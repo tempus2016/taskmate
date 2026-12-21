@@ -20,6 +20,7 @@ from .const import (
     recurrence_interval_days,
 )
 from .coord_rejections import clean_reject_reason
+from .coord_school_terms import chore_term_mode, term_hidden
 from .coord_set_times import chore_has_times, set_time_label
 from .coord_teamwork import teamwork_config_error
 from .errors import TaskMateError
@@ -995,6 +996,16 @@ class ChoresMixin:
                 )
                 return None
 
+        # School terms: a chore that is off today because of its "School terms"
+        # choice can't be done today, by the child or for them, and the caller
+        # is told why. A make-it-right offer is the one thing that outranks it,
+        # as it does in is_chore_available_for_child.
+        if term_hidden(self, chore) and self.open_redemption_for(chore.id, child_id) is None:
+            raise TaskMateError(
+                "chore_term_time_only" if chore_term_mode(chore) == "term" else "chore_holidays_only",
+                name=chore.name,
+            )
+
         # Chores were historically only filtered by the child card (see
         # get_due_chores_for_child), so a crafted service / entity / Dev Tools
         # call could complete one that is disabled, not scheduled today, or
@@ -1190,6 +1201,7 @@ class ChoresMixin:
             boostable=auction_price is None,
             time_id=set_time.id if set_time is not None else "",
             # Nor does a won auction or an inspection redo earn the early-bird bonus.
+            # (The green bonus follows the same switch.)
             early_bird=auction_price is None and redo is None,
         )
         if redo is not None:
@@ -1290,7 +1302,8 @@ class ChoresMixin:
 
         ``early_bird`` lets the completion earn the chore's early-bird bonus
         when ``now`` is before its time. Never for a job logged afterwards for
-        an earlier day: nobody marked that one done early.
+        an earlier day: nobody marked that one done early. The green bonus
+        follows the same rule, judged by the green source at ``now``.
 
         The part of completing a chore that is per child. The caller has already
         run every eligibility gate and then calls _async_after_completions once
@@ -1326,6 +1339,11 @@ class ChoresMixin:
             early_bird_points=(
                 self.early_bird_points_for(chore, child, now)
                 if early_bird and not backdated and hasattr(self, "early_bird_points_for")
+                else 0
+            ),
+            green_bonus_points=(
+                self.green_bonus_points_for(chore, child, now)
+                if early_bird and not backdated and hasattr(self, "green_bonus_points_for")
                 else 0
             ),
         )
@@ -1369,6 +1387,8 @@ class ChoresMixin:
             await self._async_pay_set_times_bonus(chore, child, completion)
             if completion.early_bird_points:
                 await self._async_pay_early_bird_bonus(chore, child, completion)
+            if completion.green_bonus_points:
+                await self._async_pay_green_bonus(chore, child, completion)
             await self._async_redeem_penalty(chore, child, completion)
             self.training_on_approved(completion)
 
@@ -1962,6 +1982,8 @@ class ChoresMixin:
                     await self._async_pay_set_times_bonus(chore, child, completion)
                     if getattr(completion, "early_bird_points", 0):
                         await self._async_pay_early_bird_bonus(chore, child, completion)
+                    if getattr(completion, "green_bonus_points", 0):
+                        await self._async_pay_green_bonus(chore, child, completion)
                     await self._async_redeem_penalty(chore, child, completion)
                     self.training_on_approved(completion)
 
@@ -2150,6 +2172,9 @@ class ChoresMixin:
                 # Its own early-bird bonus.
                 if getattr(completion, "early_bird_points", 0):
                     self._reverse_early_bird_bonus(completion, child)
+                # And its green bonus.
+                if getattr(completion, "green_bonus_points", 0):
+                    self._reverse_green_bonus(completion, child)
                 # And a penalty it earned back (make it right).
                 self._reverse_penalty_redemption(completion, child)
             # One fewer approved go towards the chore's training total.
@@ -2254,6 +2279,8 @@ class ChoresMixin:
         owed += self._set_times_bonus_refund_owed(completion, child)
         if getattr(completion, "early_bird_points", 0):
             owed += self._early_bird_refund_owed(completion)
+        if getattr(completion, "green_bonus_points", 0):
+            owed += self._green_bonus_refund_owed(completion)
         if hasattr(self, "_quest_refund_owed"):
             owed += self._quest_refund_owed(child.id, completion.chore_id, completion.id)
         if hasattr(self, "_challenge_refund_owed"):
@@ -2546,6 +2573,11 @@ class ChoresMixin:
             if self._is_rotation_done_today(chore):
                 return False
 
+        # School terms: a "term time only" chore is off in the holidays and a
+        # "holidays only" chore is off in term time.
+        if term_hidden(self, chore):
+            return False
+
         # Check visibility entity first — if not visible, chore is not available
         visibility_entity = getattr(chore, "visibility_entity", "")
         visibility_state = getattr(chore, "visibility_state", "on")
@@ -2724,7 +2756,7 @@ class ChoresMixin:
         for step in range(1, 367):
             day = today + timedelta(days=step)
             override = self.occurrence_override(chore, day)
-            if override is False:
+            if override is False or term_hidden(self, chore, day):
                 continue
             if self._recurrence_open_on(chore, child_id, day, override) and not self.min_gap_rest_until(
                 chore, child_id, day

@@ -620,7 +620,14 @@ def _registered(monkeypatch):
 
 
 CHILD_SERVICES = {"add_wish", "withdraw_wish", "move_points_to_wish", "take_points_from_wish", "request_wish_redeem"}
-PARENT_SERVICES = {"approve_wish", "decline_wish", "pledge_to_wish", "remove_wish_pledge", "remove_wish"}
+PARENT_SERVICES = {
+    "approve_wish",
+    "decline_wish",
+    "pledge_to_wish",
+    "remove_wish_pledge",
+    "set_wish_match",
+    "remove_wish",
+}
 
 
 def test_every_wishlist_service_is_registered_and_declared(monkeypatch):
