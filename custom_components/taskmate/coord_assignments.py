@@ -194,6 +194,10 @@ class AssignmentsMixin:
             entity for c in self.storage.get_children() if (entity := (getattr(c, "picture_entity", "") or "").strip())
         }
 
+        # Green bonus: the one family-wide source, when one is chosen.
+        if hasattr(self, "_refresh_green_tracking"):
+            self._refresh_green_tracking()
+
     @callback
     def _availability_state_changed(self, event: Any) -> None:
         """Cheap bus-filter: react only when a tracked entity changes.
@@ -209,6 +213,10 @@ class AssignmentsMixin:
 
         if entity_id in getattr(self, "_tracked_picture_entities", set()):
             self._picture_entity_changed(data)
+
+        # Green bonus: the cards' "green now" flag, republished only on a flip.
+        if entity_id == getattr(self, "_green_tracked_entity", ""):
+            self._green_state_changed(data)
 
         is_availability = entity_id in getattr(self, "_tracked_availability_entities", set())
         is_visibility = entity_id in getattr(self, "_tracked_visibility_entities", set())
