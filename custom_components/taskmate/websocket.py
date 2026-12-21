@@ -115,6 +115,7 @@ from .coord_green_bonus import (
     GREEN_SOURCE_THRESHOLD_KEY,
     GREEN_THRESHOLD_LIMIT,
 )
+from .coord_house_celebrations import HOUSE_SETTING, validate_house_celebrations
 from .coord_inspections import INSPECTION_BONUS_MAX, INSPECTION_FAIL_MODES, INSPECTION_WINDOWS
 from .coord_pets import PET_BOOL_SETTINGS, PET_INT_SETTINGS
 from .coord_points_expiry import POINTS_EXPIRY_MAX_DAYS, POINTS_EXPIRY_MAX_WARN
@@ -318,6 +319,8 @@ _AUDIT_EXCLUDE: Final = {
     "taskmate/planner/week",
     # Family style (#1260): the confirm dialog's read-only diff.
     "taskmate/family_style/preview",
+    # Around the house: "Try it" flashes and speaks, it changes nothing.
+    "taskmate/house_celebrations/try",
     WS_NOTIF_GET_STATE,
     WS_NOTIF_LIST_NOTIFY,
     WS_TEMPLATES_LIST,
@@ -2557,6 +2560,8 @@ _SUBKEY_SETTINGS = {
     "read_aloud_one_template",
     "read_aloud_done_template",
     "read_aloud_joiner",
+    # Around the house: light and speaker celebrations.
+    HOUSE_SETTING,
     # Kid onboarding tour
     "tour_enabled",
     "tour_auto_read",
@@ -3010,6 +3015,8 @@ _UPDATE_SETTINGS_SCHEMA = {
     vol.Optional("read_aloud_one_template"): vol.All(str, vol.Length(max=300)),
     vol.Optional("read_aloud_done_template"): vol.All(str, vol.Length(max=300)),
     vol.Optional("read_aloud_joiner"): vol.All(str, vol.Length(max=20)),
+    # Around the house: only light.* and media_player.* entities get through.
+    vol.Optional(HOUSE_SETTING): validate_house_celebrations,
     vol.Optional("tour_enabled"): bool,
     vol.Optional("tour_auto_read"): bool,
     vol.Optional("roulette_enabled"): bool,
@@ -4206,6 +4213,7 @@ def async_register_websocket_commands(hass: HomeAssistant) -> None:
     from .websocket_choice_sets import CHOICE_SET_COMMANDS
     from .websocket_chore_extras import CHORE_EXTRA_COMMANDS
     from .websocket_family_style import FAMILY_STYLE_COMMANDS
+    from .websocket_house_celebrations import HOUSE_CELEBRATION_COMMANDS
     from .websocket_household import HOUSEHOLD_COMMANDS
     from .websocket_inspections import INSPECTION_COMMANDS
     from .websocket_panel_tools import PANEL_TOOL_COMMANDS
@@ -4234,6 +4242,7 @@ def async_register_websocket_commands(hass: HomeAssistant) -> None:
         *PLANNER_COMMANDS,
         *TOUR_COMMANDS,
         *FAMILY_STYLE_COMMANDS,
+        *HOUSE_CELEBRATION_COMMANDS,
     )
     for cmd in (*_COMMANDS, *extra):
         websocket_api.async_register_command(hass, cmd)
