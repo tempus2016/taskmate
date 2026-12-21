@@ -53,6 +53,21 @@ const MAX_TARGET = 100000;
  * rendered as a link — never javascript:, data: or a relative path — even
  * though the backend already refuses anything else.
  */
+/**
+ * Parent match on a wish, from its sensor row. While it is only promised the
+ * row carries `match: {at, points}`; once paid it carries `matched` instead.
+ * `reserve` is what the match takes (or will take) of the target, so the
+ * child is never asked to save the part their parents add.
+ */
+function wishMatch(w) {
+  const paid = Math.max(0, Number(w && w.matched) || 0);
+  const m = w && w.match && typeof w.match === "object" ? w.match : null;
+  const points = !paid && m ? Math.max(0, Number(m.points) || 0) : 0;
+  const at = !paid && m ? Math.max(0, Number(m.at) || 0) : 0;
+  const promised = points > 0 && at > 0;
+  return { paid, promised, at: promised ? at : 0, points: promised ? points : 0, reserve: paid || (promised ? points : 0) };
+}
+
 function safeLink(value) {
   if (typeof value !== "string" || !value) return null;
   try {
@@ -193,11 +208,12 @@ class TaskMateWishlistCard extends LitElement {
   }
 
   _remaining(w) {
-    return Math.max(0, (Number(w.target) || 0) - (Number(w.saved) || 0) - this._pledged(w));
+    return Math.max(0, (Number(w.target) || 0) - (Number(w.saved) || 0) - this._pledged(w) - wishMatch(w).reserve);
   }
 
   _funded(w) {
-    return (Number(w.target) || 0) > 0 && this._remaining(w) === 0;
+    const target = Number(w.target) || 0;
+    return target > 0 && (Number(w.saved) || 0) + this._pledged(w) + wishMatch(w).paid >= target;
   }
 
   // ── pictures ────────────────────────────────────────────────────────────
@@ -454,6 +470,10 @@ class TaskMateWishlistCard extends LitElement {
       : w.status === "declined" ? "declined"
       : (funded || w.status === "redeem_requested") ? "funded" : "";
     const pct = (n) => (target > 0 ? Math.max(0, Math.min(100, (n / target) * 100)) : 0);
+    // Parent match: a promise (a mark on the bar) until it is paid, then a
+    // third stripe. It never changes the target.
+    const match = wishMatch(w);
+    const total = Math.min(target, saved + pledged + match.paid);
 
     return html`
       <div class="wl-wish ${cls}" data-wish="${w.id}">
@@ -463,21 +483,28 @@ class TaskMateWishlistCard extends LitElement {
             <div class="wl-wish-name">${w.name}</div>
             <div class="wl-wish-meta">
               <span class="wl-tag"><ha-icon icon="mdi:flag-checkered"></ha-icon>${this._t("wishlist.target_tag", { points: __tmNum(this.hass, target) })}</span>
+              ${showProgress && (match.promised || match.paid) ? html`<span class="wl-tag wl-tag-match"><ha-icon icon="mdi:hand-coin-outline"></ha-icon>${this._t("wishlist.match_tag")}</span>` : ""}
               ${link ? html`<a class="wl-link" href="${link.href}" target="_blank" rel="noopener noreferrer"
                   title="${this._t("wishlist.open_link")}"><ha-icon icon="mdi:link-variant"></ha-icon>${link.host}</a>` : ""}
             </div>
           </div>
         </div>
         ${showProgress ? html`
-          <div class="wl-split" role="img" aria-label="${this._t("wishlist.progress_label", { total: __tmNum(this.hass, Math.min(target, saved + pledged)), target: __tmNum(this.hass, target) })}">
+          <div class="wl-split" role="img" aria-label="${this._t("wishlist.progress_label", { total: __tmNum(this.hass, total), target: __tmNum(this.hass, target) })}">
             <i class="wl-me" style="width:${pct(saved)}%"></i>
             <i class="wl-fam" style="width:${pct(Math.min(pledged, Math.max(0, target - saved)))}%"></i>
+            ${match.paid ? html`<i class="wl-match" style="width:${pct(Math.min(match.paid, Math.max(0, target - saved - pledged)))}%"></i>` : ""}
+            ${match.promised && w.status === "active" ? html`<span class="wl-mark" style="inset-inline-start:${pct(match.at)}%"></span>` : ""}
           </div>
           <div class="wl-legend">
             <span><span class="wl-sw wl-sw-me"></span>${this._t("wishlist.legend_me", { points: __tmNum(this.hass, saved) })}</span>
             <span><span class="wl-sw wl-sw-fam"></span>${this._t("wishlist.legend_family", { points: __tmNum(this.hass, pledged) })}</span>
-            <span class="wl-tot">${_ltrRatio(__tmNum(this.hass, Math.min(target, saved + pledged)), __tmNum(this.hass, target))}</span>
+            ${match.paid ? html`<span><span class="wl-sw wl-sw-match"></span>${this._t("wishlist.legend_match", { points: __tmNum(this.hass, match.paid) })}</span>` : ""}
+            <span class="wl-tot">${_ltrRatio(__tmNum(this.hass, total), __tmNum(this.hass, target))}</span>
           </div>
+          ${match.paid ? html`<div class="wl-match-note paid"><ha-icon icon="mdi:hand-coin-outline"></ha-icon>${this._t("wishlist.match_paid", { points: __tmNum(this.hass, match.paid) })}</div>`
+            : match.promised ? html`<div class="wl-match-note"><ha-icon icon="mdi:hand-coin-outline"></ha-icon>${this._t("wishlist.match_promise", { mark: __tmNum(this.hass, match.at), points: __tmNum(this.hass, match.points) })}</div>`
+            : ""}
           ${Array.isArray(w.pledges) && w.pledges.length ? html`
             <div class="wl-pledges">
               ${w.pledges.map((p) => html`<span class="wl-pl"><ha-icon icon="mdi:heart"></ha-icon>${p.name} +${__tmNum(this.hass, p.points)}</span>`)}
@@ -637,6 +664,7 @@ class TaskMateWishlistCard extends LitElement {
         --wl-surface-2: var(--tmd-surface-2, var(--secondary-background-color, #f5f5f5));
         --wl-border: var(--tmd-border, var(--divider-color, #e0e0e0));
         --wl-me: var(--wl-accent);
+        --wl-match: var(--tmd-info, #3498db);
         --wl-link: var(--tmd-accent, var(--primary-color, #03a9f4));
       }
       /* Graphite keeps colour for meaning only: its accent is a neutral that
@@ -741,6 +769,21 @@ class TaskMateWishlistCard extends LitElement {
         border: 2px solid color-mix(in srgb, var(--wl-text) 8%, transparent);
       }
       .wl-split i { display: block; height: 100%; }
+      /* Parent match: where the promise pays out, and the paid stripe. */
+      .wl-split { position: relative; }
+      .wl-mark {
+        position: absolute; top: 0; bottom: 0; width: 3px; margin-inline-start: -1px;
+        background: var(--wl-text); border-radius: 2px;
+      }
+      .wl-match { background: var(--wl-match); }
+      .wl-sw-match { background: var(--wl-match); }
+      .wl-tag-match { background: color-mix(in srgb, var(--wl-match) 16%, transparent); color: var(--wl-match); }
+      .wl-match-note {
+        display: flex; align-items: center; gap: 6px; padding: 6px 12px 0;
+        font-size: .82rem; color: var(--wl-dim);
+      }
+      .wl-match-note ha-icon { --mdc-icon-size: 15px; color: var(--wl-match); flex: none; }
+      .wl-match-note.paid { color: var(--wl-text); font-weight: 600; }
       .wl-me { background: var(--wl-me); }
       .wl-fam { background: repeating-linear-gradient(135deg, var(--wl-gold) 0 6px, #f39c12 6px 12px); }
       .wl-legend {

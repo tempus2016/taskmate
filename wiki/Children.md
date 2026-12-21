@@ -143,6 +143,12 @@ The order chores appear on the Child Card can be customised per child using the 
 
 ---
 
+## Home and Away
+
+Each child's profile card has a **Home and away** button, for a child who lives in two homes: a repeating pattern of days here and days away, with one-off swaps. Away days are days off. See [Home and Away](Home-and-Away.md).
+
+---
+
 ## Logging a Past Job
 
 Each child's profile card has a **Log a past job** button for a job done on an earlier day that nobody ticked at the time. See [Logging Past Jobs](Logging-Past-Jobs.md).

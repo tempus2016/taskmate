@@ -24,14 +24,41 @@ Children keep a list of things they'd love to have and save their points towards
 |--------|----------------------|-------------------------|
 | **Saved** ("Me") | The child's own balance | Yes. The child can **Take back** their own savings at any time |
 | **Pledged** ("Family") | A gift you record on someone's behalf | No. Pledges never come out of a wish and never touch any child's balance |
+| **Parent match** ("Parents") | A top-up you promised, paid when the wish reaches its mark | No. It stays in the wish and never touches any child's balance |
 
 Saved points leave the child's spendable balance straight away, like a savings jar, but they are still theirs. The card shows both numbers: "You can spend 596 · 160 saved in wishes".
 
-- **Declining or deleting** a wish gives the child back everything they saved and cancels every pledge.
+- **Declining or deleting** a wish gives the child back everything they saved and cancels every pledge and any parent match.
 - **Redeeming** a wish takes nothing more from the wallet, because the saved points already left it.
 - Moving points in and taking them back out doesn't count towards the monthly leaderboard, so it can't be used to farm season points.
 - With [points expiry](Points-Economy.md) on, saved points keep the dates they were earned: taking them back out doesn't restart their clock. With decay on, saved points shrink by the same share as the balance.
-- Every movement (save, take back, pledge, pledge removed, refund, redeem) is written to the activity log.
+- Every movement (save, take back, pledge, pledge removed, parent match, refund, redeem) is written to the activity log.
+
+---
+
+## Parent Match
+
+A promise that rewards saving: **"reach 80% and we add 100"**. When the wish first holds the share of its target you chose, the points you promised are added to it. It happens once, and the target stays exactly what it was.
+
+**TaskMate panel → Wishlists → Match** on an active wish. Enter the share (1 to 99%) and the points you will add.
+
+The child sees it from the start: a **Parent match** tag, a mark on the progress bar where it pays out, and "Reach 400 and your parents add +100". Once paid, the match is its own stripe on the bar.
+
+| Question | Answer |
+|----------|--------|
+| **What counts towards the mark?** | Everything in the wish: the child's own savings plus pledges. So a pledge from a brother, sister or grandparent can be what gets it there |
+| **How much does the child have to save?** | The target minus the match. With a 500 target and a 100 match, saving stops at 400 and the match fills the rest |
+| **Does the match have to fit?** | Yes. The mark plus the match can't go past the target, so the match is always paid in full. A match that doesn't fit is refused with the reason |
+| **What if points are taken back out before the mark?** | They don't count. Only what is in the wish at that moment is measured |
+| **What if points are taken back out after it was paid?** | Only the child's own savings come out. The match stays in the wish, can't be spent on anything else, and is not paid a second time when they save back up |
+| **What if a pledge is removed after it was paid?** | The match stays. The wish just needs that many points again |
+| **What if the wish is declined or deleted?** | The child gets their own savings back. The match is cancelled, like a pledge |
+| **What if you say "not yet" to a redeem?** | Nothing changes. The savings and the match stay in the wish |
+| **Can the target change?** | No. A wish's target is fixed once you approve it, so the mark never moves |
+| **Can the match be changed?** | Until it is paid: change it, or remove it. It has to be set while the wish is still below the mark. Once paid it is part of the wish |
+| **Can a match row be undone in the activity log?** | No, like the other wish rows. Taking points back or deleting the wish is the way back |
+
+The same promise can be put on a savings jar: see [Pool Mode](Pool-Mode-(Savings-Jars).md#parent-match).
 
 ---
 
@@ -44,7 +71,7 @@ Saved points leave the child's spendable balance straight away, like a savings j
 | Section | What's there |
 |---------|--------------|
 | **Waiting for approval** | New wishes, with an editable target, **Approve** and **Decline** |
-| **Active wishes** | Progress, saved and pledged amounts, and status. **Pledge**, **Fulfil** (once redeem is requested) and delete on each row |
+| **Active wishes** | Progress, saved and pledged amounts, and status. **Pledge**, **Match**, **Fulfil** (once redeem is requested) and delete on each row |
 | **Pledges** | Everything relatives have chipped in, with a remove button until the wish is redeemed |
 | **History** | Redeemed and declined wishes |
 
@@ -110,11 +137,12 @@ Both are off until you switch them on under **Notifications**:
 | `taskmate.decline_wish` | Parent | Decline, with an optional `reason` |
 | `taskmate.pledge_to_wish` | Parent | Record a pledge (`name`, `points`, optional `message`) |
 | `taskmate.remove_wish_pledge` | Parent | Remove a pledge |
+| `taskmate.set_wish_match` | Parent | Promise a parent match (`match_percent`, `match_points`); two zeros remove it |
 | `taskmate.remove_wish` | Parent | Delete a wish, refunding the child's savings |
 
 Each child gets a `sensor.taskmate_<child>_wishlist` sensor listing their wishes.
 
-Events: `taskmate_wish_added`, `taskmate_wish_approved`, `taskmate_wish_declined`, `taskmate_wish_saved` and `taskmate_wish_pledged`. Redemption uses the usual `taskmate_reward_claimed` / `_approved` / `_rejected` events, with a `wish_id` field.
+Events: `taskmate_wish_added`, `taskmate_wish_approved`, `taskmate_wish_declined`, `taskmate_wish_saved` and `taskmate_wish_pledged`. Redemption uses the usual `taskmate_reward_claimed` / `_approved` / `_rejected` events, with a `wish_id` field. A paid parent match fires `taskmate_savings_match_paid`.
 
 ---
 
