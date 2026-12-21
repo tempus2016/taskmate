@@ -669,3 +669,122 @@ class TestSettings:
         assert snapshot["school_terms"]["spans"] == [["2024-03-29", "2024-04-14"]]
         # A parent who may manage chores sees it too: the chore editor reads it.
         assert "school_terms" in websocket._CHORE_MANAGER_STATE_KEYS
+
+
+# ── Today on the cards, and doing a hidden chore anyway ──────────────────────
+# Found on a real Home Assistant: a "term time only" chore stayed on the child
+# card in the holidays. The cards only ask the availability matrix about
+# recurring chores; for the rest, the chore record's `occ_today: false` is what
+# takes a chore off today (tests/frontend/taskmate-school-terms.test.cjs).
+
+
+class TestTodayFlag:
+    def _records(self, coord, storage, mod, day):
+        with _on(mod, day):
+            return {r["id"]: r for r in sensor_mod._build_chores_list(coord, _common(coord, storage))}
+
+    def test_a_term_chore_is_flagged_off_today_in_the_holidays(self):
+        coord, storage, mod, kid = _system(holidays=[EASTER])
+        term = _chore(storage, term_mode="term")
+        hols = _chore(storage, term_mode="holidays")
+        plain = _chore(storage)
+        records = self._records(coord, storage, mod, HOLIDAY)
+        assert records[term.id]["occ_today"] is False
+        assert "occ_today" not in records[hols.id]
+        assert "occ_today" not in records[plain.id]
+
+    def test_a_holiday_chore_is_flagged_off_today_in_term_time(self):
+        coord, storage, mod, kid = _system(holidays=[EASTER])
+        term = _chore(storage, term_mode="term")
+        hols = _chore(storage, term_mode="holidays")
+        records = self._records(coord, storage, mod, TERM_DAY)
+        assert "occ_today" not in records[term.id]
+        assert records[hols.id]["occ_today"] is False
+
+    def test_a_recurring_chore_is_flagged_too(self):
+        coord, storage, mod, kid = _system(holidays=[EASTER])
+        chore = Chore(name="Spelling", schedule_mode="recurring", recurrence="weekly", term_mode="term")
+        storage.add_chore(chore)
+        assert self._records(coord, storage, mod, HOLIDAY)[chore.id]["occ_today"] is False
+
+    def test_the_flag_beats_an_occurrence_moved_onto_today(self):
+        coord, storage, mod, kid = _system(holidays=[EASTER])
+        chore = _chore(storage, term_mode="term", due_days=["monday"])
+        chore.moved_occurrences = {"2024-04-01": HOLIDAY.isoformat()}
+        storage.update_chore(chore)
+        assert self._records(coord, storage, mod, HOLIDAY)[chore.id]["occ_today"] is False
+
+    def test_nothing_is_flagged_until_school_terms_are_set_up(self):
+        coord, storage, mod, kid = _system()
+        chore = _chore(storage, term_mode="holidays")
+        assert "occ_today" not in self._records(coord, storage, mod, TERM_DAY)[chore.id]
+
+    def test_the_servers_own_due_list_leaves_it_out(self):
+        """What the kiosk, the to-do list, the watch and voice all read."""
+        coord, storage, mod, kid = _system(holidays=[EASTER])
+        term = _chore(storage, term_mode="term")
+        hols = _chore(storage, term_mode="holidays")
+        with _on(mod, HOLIDAY):
+            assert [c.id for c in coord.get_due_chores_for_child(kid.id)] == [hols.id]
+        with _on(mod, TERM_DAY):
+            assert [c.id for c in coord.get_due_chores_for_child(kid.id)] == [term.id]
+
+
+class TestCompletingAHiddenChore:
+    def _complete(self, coord, mod, day, chore, kid, **kwargs):
+        coord.hass.bus = MagicMock()
+        coord.badges = None
+        with _on(mod, day):
+            return run(coord.async_complete_chore(chore.id, kid.id, **kwargs))
+
+    def test_a_term_chore_is_refused_in_the_holidays_and_says_why(self):
+        coord, storage, mod, kid = _system(holidays=[EASTER])
+        chore = _chore(storage, term_mode="term", requires_approval=False)
+        with pytest.raises(ValueError) as err:
+            self._complete(coord, mod, HOLIDAY, chore, kid)
+        assert err.value.translation_key == "chore_term_time_only"
+        assert "term time only" in str(err.value) and "Pack school bag" in str(err.value)
+        assert storage.get_completions() == []
+        assert storage.get_child(kid.id).points == 0
+
+    def test_a_holiday_chore_is_refused_in_term_time_and_says_why(self):
+        coord, storage, mod, kid = _system(holidays=[EASTER])
+        chore = _chore(storage, term_mode="holidays", requires_approval=False)
+        with pytest.raises(ValueError) as err:
+            self._complete(coord, mod, TERM_DAY, chore, kid)
+        assert err.value.translation_key == "chore_holidays_only"
+        assert storage.get_completions() == []
+
+    def test_a_parent_is_told_the_same(self):
+        coord, storage, mod, kid = _system(holidays=[EASTER])
+        chore = _chore(storage, term_mode="term", requires_approval=False)
+        with pytest.raises(ValueError) as err:
+            self._complete(coord, mod, HOLIDAY, chore, kid, as_parent=True)
+        assert err.value.translation_key == "chore_term_time_only"
+        assert storage.get_completions() == []
+
+    def test_it_can_be_done_on_a_day_it_is_on(self):
+        coord, storage, mod, kid = _system(holidays=[EASTER])
+        chore = _chore(storage, term_mode="term", requires_approval=False)
+        assert self._complete(coord, mod, TERM_DAY, chore, kid) is not None
+        assert len(storage.get_completions()) == 1
+
+    def test_a_plain_chore_is_done_as_before_on_a_holiday(self):
+        coord, storage, mod, kid = _system(holidays=[EASTER])
+        chore = _chore(storage, requires_approval=False)
+        assert self._complete(coord, mod, HOLIDAY, chore, kid) is not None
+
+    def test_nothing_is_refused_until_school_terms_are_set_up(self):
+        coord, storage, mod, kid = _system()
+        chore = _chore(storage, term_mode="holidays", requires_approval=False)
+        assert self._complete(coord, mod, TERM_DAY, chore, kid) is not None
+
+    def test_both_reasons_are_translated_everywhere(self):
+        import json
+        from pathlib import Path
+
+        root = Path(__file__).resolve().parent.parent / "custom_components" / "taskmate"
+        for path in [root / "strings.json", *sorted((root / "translations").glob("*.json"))]:
+            messages = json.loads(path.read_text(encoding="utf-8"))["exceptions"]
+            for key in ("chore_term_time_only", "chore_holidays_only"):
+                assert "{name}" in messages[key]["message"], f"{path.name}: {key}"

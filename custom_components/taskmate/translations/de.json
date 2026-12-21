@@ -3352,6 +3352,12 @@
     "school_holidays_bad_dates": {
       "message": "jede Ferienzeit braucht ein gültiges Start- und Enddatum (JJJJ-MM-TT)"
     },
+    "chore_term_time_only": {
+      "message": "„{name}“ gilt nur in der Schulzeit, und heute sind Schulferien"
+    },
+    "chore_holidays_only": {
+      "message": "„{name}“ gilt nur in den Schulferien, und heute ist Schulzeit"
+    },
     "template_apply_empty": {
       "message": "Eine Vorlage ohne Aufgaben kann nicht angewendet werden"
     },

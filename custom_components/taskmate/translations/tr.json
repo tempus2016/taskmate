@@ -3352,6 +3352,12 @@
     "school_holidays_bad_dates": {
       "message": "her okul tatili için geçerli başlangıç ve bitiş tarihleri gerekir (YYYY-AA-GG)"
     },
+    "chore_term_time_only": {
+      "message": "“{name}” yalnızca okul dönemi içindir ve bugün okul tatili"
+    },
+    "chore_holidays_only": {
+      "message": "“{name}” yalnızca okul tatilleri içindir ve bugün okul dönemi"
+    },
     "template_apply_empty": {
       "message": "Görevi olmayan şablon uygulanamaz"
     },

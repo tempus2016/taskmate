@@ -64,7 +64,8 @@ Until you have entered a holiday or chosen a calendar, the choice does nothing a
 
 School terms use the same check as scheduling, so everything agrees. On a day a chore is hidden by its **School terms** choice:
 
-- it is not on the child's card, the kiosk, the routine or the sticker chart
+- it is not on the child's card, the kiosk, the routine, the sticker chart, the overview or the parent dashboard
+- it cannot be marked done. A tag, a button, a voice command or the `taskmate.complete_chore` action is refused, and the message (or the log, for a tag or a button) says why: the chore is for term time only, or for the school holidays only
 - it is **not due**, so it never counts as missed
 - a [mandatory](Mandatory-Chores.md) chore raises no miss and no penalty
 - it does not break a [streak](Bonus-Points.md) or a perfect week

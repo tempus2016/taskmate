@@ -3352,6 +3352,12 @@
     "school_holidays_bad_dates": {
       "message": "każda przerwa szkolna wymaga poprawnych dat początku i końca (RRRR-MM-DD)"
     },
+    "chore_term_time_only": {
+      "message": "„{name}” jest tylko na czas nauki, a dziś jest przerwa szkolna"
+    },
+    "chore_holidays_only": {
+      "message": "„{name}” jest tylko na przerwy szkolne, a dziś jest czas nauki"
+    },
     "template_apply_empty": {
       "message": "Nie można zastosować szablonu bez obowiązków"
     },

@@ -24,7 +24,7 @@ from .chore_undo import child_undo_metadata, undo_window_seconds
 from .const import BOUNTY_RECENT_HOURS, DOMAIN, WISH_MAX_OPEN_PER_CHILD
 from .coord_early_bird import early_bird_config
 from .coord_rewards import reward_is_time_locked
-from .coord_school_terms import chore_term_mode
+from .coord_school_terms import chore_term_mode, term_hidden
 from .coord_set_times import set_time_label, set_time_of
 from .coordinator import TaskMateCoordinator
 from .entity import taskmate_device_info
@@ -543,6 +543,13 @@ def _build_chores_list(coordinator: TaskMateCoordinator, common: dict) -> list[d
         # for later in the week, or yesterday's before the midnight sweep. Same
         # flag, so every card's today filter drops it as the backend does.
         if record["schedule_mode"] == "one_shot" and record["enabled"] and _one_off_not_today(c, today):
+            record["occ_today"] = False
+        # School terms: a "term time only" chore on a holiday (or a "holidays
+        # only" chore in term time) is not on today. The cards only ask the
+        # availability matrix about recurring chores, so today is settled with
+        # the flag every card's today filter already drops a chore on — even
+        # when an occurrence was moved onto today.
+        if term_hidden(coordinator, c, today):
             record["occ_today"] = False
         # Won at auction (#982). Only chores with a won occurrence this week
         # carry these: `auction` settles today for the cards (the winner alone,

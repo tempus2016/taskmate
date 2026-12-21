@@ -3352,6 +3352,12 @@
     "school_holidays_bad_dates": {
       "message": "elke schoolvakantie heeft een geldige begin- en einddatum nodig (JJJJ-MM-DD)"
     },
+    "chore_term_time_only": {
+      "message": "“{name}” is alleen voor schoolweken, en vandaag is het schoolvakantie"
+    },
+    "chore_holidays_only": {
+      "message": "“{name}” is alleen voor de schoolvakanties, en vandaag is het een schooldag"
+    },
     "template_apply_empty": {
       "message": "Een sjabloon zonder taken kan niet worden toegepast"
     },

@@ -20,7 +20,7 @@ from .const import (
     recurrence_interval_days,
 )
 from .coord_rejections import clean_reject_reason
-from .coord_school_terms import term_hidden
+from .coord_school_terms import chore_term_mode, term_hidden
 from .coord_set_times import chore_has_times, set_time_label
 from .coord_teamwork import teamwork_config_error
 from .errors import TaskMateError
@@ -989,6 +989,16 @@ class ChoresMixin:
                     child.name,
                 )
                 return None
+
+        # School terms: a chore that is off today because of its "School terms"
+        # choice can't be done today, by the child or for them, and the caller
+        # is told why. A make-it-right offer is the one thing that outranks it,
+        # as it does in is_chore_available_for_child.
+        if term_hidden(self, chore) and self.open_redemption_for(chore.id, child_id) is None:
+            raise TaskMateError(
+                "chore_term_time_only" if chore_term_mode(chore) == "term" else "chore_holidays_only",
+                name=chore.name,
+            )
 
         # Chores were historically only filtered by the child card (see
         # get_due_chores_for_child), so a crafted service / entity / Dev Tools

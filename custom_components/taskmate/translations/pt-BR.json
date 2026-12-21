@@ -3352,6 +3352,12 @@
     "school_holidays_bad_dates": {
       "message": "cada período de férias escolares precisa de datas de início e fim válidas (AAAA-MM-DD)"
     },
+    "chore_term_time_only": {
+      "message": "“{name}” é só para o período de aulas, e hoje são férias escolares"
+    },
+    "chore_holidays_only": {
+      "message": "“{name}” é só para as férias escolares, e hoje é período de aulas"
+    },
     "template_apply_empty": {
       "message": "Não é possível aplicar um modelo sem tarefas"
     },

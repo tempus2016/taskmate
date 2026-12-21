@@ -3352,6 +3352,12 @@
     "school_holidays_bad_dates": {
       "message": "cada periodo de vacaciones escolares necesita fechas de inicio y fin válidas (AAAA-MM-DD)"
     },
+    "chore_term_time_only": {
+      "message": "«{name}» es solo para el periodo lectivo, y hoy son vacaciones escolares"
+    },
+    "chore_holidays_only": {
+      "message": "«{name}» es solo para las vacaciones escolares, y hoy es periodo lectivo"
+    },
     "template_apply_empty": {
       "message": "No se puede aplicar una plantilla sin tareas"
     },

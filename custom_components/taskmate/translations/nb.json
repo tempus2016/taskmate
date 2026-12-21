@@ -3352,6 +3352,12 @@
     "school_holidays_bad_dates": {
       "message": "hver skoleferie må ha gyldige start- og sluttdatoer (ÅÅÅÅ-MM-DD)"
     },
+    "chore_term_time_only": {
+      "message": "«{name}» gjelder bare i skoletiden, og i dag er det skoleferie"
+    },
+    "chore_holidays_only": {
+      "message": "«{name}» gjelder bare i skoleferiene, og i dag er det skoledag"
+    },
     "template_apply_empty": {
       "message": "En mal uten oppgaver kan ikke brukes"
     },

@@ -3352,6 +3352,12 @@
     "school_holidays_bad_dates": {
       "message": "学校の休みには有効な開始日と終了日（YYYY-MM-DD）が必要です"
     },
+    "chore_term_time_only": {
+      "message": "「{name}」は登校期間だけのお手伝いで、今日は学校の休みです"
+    },
+    "chore_holidays_only": {
+      "message": "「{name}」は学校の休みだけのお手伝いで、今日は登校期間です"
+    },
     "template_apply_empty": {
       "message": "お手伝いのないテンプレートは適用できません"
     },
