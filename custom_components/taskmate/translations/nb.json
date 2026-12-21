@@ -1613,6 +1613,24 @@
         }
       }
     },
+    "set_wish_match": {
+      "name": "Sett tilskudd på ønske",
+      "description": "Lov et engangstilskudd til et ønske: Når det når grensen for første gang, legges poengene i ønsket. Målet endres ikke.",
+      "fields": {
+        "wish_id": {
+          "name": "Ønske-ID",
+          "description": "ID-en til ønsket"
+        },
+        "match_percent": {
+          "name": "Grense (%)",
+          "description": "Andelen av målet ønsket må nå, 1 til 99. Bruk 0 og 0 poeng for å fjerne tilskuddet."
+        },
+        "match_points": {
+          "name": "Poeng som legges til",
+          "description": "Poeng foreldrene legger i ønsket når det når grensen"
+        }
+      }
+    },
     "remove_wish": {
       "name": "Fjern ønske",
       "description": "Slett et ønske. Sparte poeng går tilbake til barnet, og tilsagn annulleres.",
@@ -2928,6 +2946,27 @@
     },
     "wish_pledge_not_found": {
       "message": "Fant ikke tilsagnet"
+    },
+    "match_incomplete": {
+      "message": "Et foreldretilskudd trenger både en grense og et antall poeng"
+    },
+    "match_too_big": {
+      "message": "Et tilskudd på {points} ved {mark} går over de {target} som «{name}» trenger. Senk tilskuddet eller grensen"
+    },
+    "reward_match_not_jackpot": {
+      "message": "«{name}» er en felles jackpot. Foreldretilskudd virker bare på et barns egen sparebøsse"
+    },
+    "reward_match_needs_pool": {
+      "message": "«{name}» er ikke en sparebøsse. Slå på sparemodus før du legger til et foreldretilskudd"
+    },
+    "wish_match_not_open": {
+      "message": "Det går ikke an å spare til «{name}», så det kan ikke settes tilskudd på det"
+    },
+    "wish_match_already_paid": {
+      "message": "Tilskuddet til «{name}» er allerede utbetalt ({points}) og kan ikke endres"
+    },
+    "wish_match_mark_passed": {
+      "message": "«{name}» har allerede {saved} og har nådd grensen på {mark}. Velg en høyere grense"
     },
     "wish_claim_missing": {
       "message": "Fant ikke ønsket eller barnet for forespørsel {claim_id}"

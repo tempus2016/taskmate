@@ -35,6 +35,8 @@ You can flip the toggle on an existing reward at any time. If you turn it off af
 
 See [Pool Mode (Savings Jars)](Pool-Mode-(Savings-Jars).md) for full semantics.
 
+A pool reward can also carry a **Parent match**: "when a child's jar reaches 80% of the cost, add 100 points". It is a one-off top-up paid into the jar; the cost stays fixed. See [Parent match](Pool-Mode-(Savings-Jars).md#parent-match).
+
 ## Editing an existing reward
 
 Click a reward's **✏** button to edit it. The dialog is identical to the add form but pre-filled, with **Save** to persist changes and **Delete** to remove the reward.

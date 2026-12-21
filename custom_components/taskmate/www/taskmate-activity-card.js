@@ -56,6 +56,7 @@ class TaskMateActivityCard extends LitElement {
       "Allocated to pool:", "Pool refund", "Points decay", "Points expired",
       "Savings interest", "Badge", "Streak freeze",
       "Wish savings", "Wish refund", "Wish pledge", "Wish redeemed",
+      "Wish match", "Pool match",
       "Raffle tickets", "Raffle called off", "Allowance payout", "Made it right",
       "Quest complete", "Quest reversed", "Challenge complete", "Challenge reversed",
       "Weekly goal reached", "Weekly goal reversed", "All times done", "Early-bird bonus",

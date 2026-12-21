@@ -1613,6 +1613,24 @@
         }
       }
     },
+    "set_wish_match": {
+      "name": "Définir le coup de pouce d’un souhait",
+      "description": "Promettre un coup de pouce unique pour un souhait : quand il atteint le seuil pour la première fois, les points sont ajoutés au souhait. L’objectif ne change pas.",
+      "fields": {
+        "wish_id": {
+          "name": "ID du souhait",
+          "description": "L'ID du souhait"
+        },
+        "match_percent": {
+          "name": "Seuil (%)",
+          "description": "Part de l’objectif que le souhait doit atteindre, de 1 à 99. Mettez 0 avec 0 point pour retirer le coup de pouce."
+        },
+        "match_points": {
+          "name": "Points à ajouter",
+          "description": "Points que les parents ajoutent au souhait quand il atteint le seuil"
+        }
+      }
+    },
     "remove_wish": {
       "name": "Supprimer un souhait",
       "description": "Supprime un souhait. Les points économisés reviennent à l'enfant et les promesses sont annulées.",
@@ -2928,6 +2946,27 @@
     },
     "wish_pledge_not_found": {
       "message": "Promesse introuvable"
+    },
+    "match_incomplete": {
+      "message": "Un coup de pouce des parents a besoin d’un seuil et d’un nombre de points"
+    },
+    "match_too_big": {
+      "message": "Un coup de pouce de {points} à {mark} dépasserait les {target} qu’il faut pour « {name} ». Baissez le coup de pouce ou le seuil"
+    },
+    "reward_match_not_jackpot": {
+      "message": "« {name} » est un jackpot partagé. Le coup de pouce des parents ne fonctionne que sur la tirelire d’un seul enfant"
+    },
+    "reward_match_needs_pool": {
+      "message": "« {name} » n’est pas une tirelire. Activez le mode cagnotte avant d’ajouter un coup de pouce des parents"
+    },
+    "wish_match_not_open": {
+      "message": "« {name} » n’est pas ouvert à l’épargne, on ne peut donc pas y mettre de coup de pouce"
+    },
+    "wish_match_already_paid": {
+      "message": "Le coup de pouce pour « {name} » a déjà été versé ({points}) et ne peut plus être modifié"
+    },
+    "wish_match_mark_passed": {
+      "message": "« {name} » contient déjà {saved} et a atteint le seuil de {mark}. Choisissez un seuil plus élevé"
     },
     "wish_claim_missing": {
       "message": "Souhait ou enfant introuvable pour la demande {claim_id}"

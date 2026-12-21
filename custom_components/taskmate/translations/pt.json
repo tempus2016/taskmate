@@ -1613,6 +1613,24 @@
         }
       }
     },
+    "set_wish_match": {
+      "name": "Definir reforço do desejo",
+      "description": "Prometa um reforço único para um desejo: quando chega à marca pela primeira vez, os pontos são adicionados ao desejo. O objetivo não muda.",
+      "fields": {
+        "wish_id": {
+          "name": "ID do desejo",
+          "description": "O ID do desejo"
+        },
+        "match_percent": {
+          "name": "Marca (%)",
+          "description": "Parte do objetivo que o desejo tem de atingir, de 1 a 99. Use 0 com 0 pontos para remover o reforço."
+        },
+        "match_points": {
+          "name": "Pontos a adicionar",
+          "description": "Pontos que os pais adicionam ao desejo quando chega à marca"
+        }
+      }
+    },
     "remove_wish": {
       "name": "Remover desejo",
       "description": "Apaga um desejo. Os pontos poupados voltam para a criança e as promessas são anuladas.",
@@ -2928,6 +2946,27 @@
     },
     "wish_pledge_not_found": {
       "message": "Promessa não encontrada"
+    },
+    "match_incomplete": {
+      "message": "Um reforço dos pais precisa de uma marca e de um número de pontos"
+    },
+    "match_too_big": {
+      "message": "Um reforço de {points} ao chegar a {mark} ultrapassaria os {target} de que “{name}” precisa. Reduza o reforço ou a marca"
+    },
+    "reward_match_not_jackpot": {
+      "message": "“{name}” é um jackpot partilhado. O reforço dos pais só funciona no mealheiro de uma única criança"
+    },
+    "reward_match_needs_pool": {
+      "message": "“{name}” não é um mealheiro. Ative o modo de fundo antes de adicionar um reforço dos pais"
+    },
+    "wish_match_not_open": {
+      "message": "Não é possível poupar para “{name}”, por isso não se pode definir um reforço"
+    },
+    "wish_match_already_paid": {
+      "message": "O reforço de “{name}” já foi pago ({points}) e não pode ser alterado"
+    },
+    "wish_match_mark_passed": {
+      "message": "“{name}” já tem {saved} e chegou à marca de {mark}. Escolha uma marca mais alta"
     },
     "wish_claim_missing": {
       "message": "Desejo ou criança não encontrados para o pedido {claim_id}"
