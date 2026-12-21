@@ -253,6 +253,8 @@ Chores that need approval show **A grown-up will check** and change to **Waiting
 
 A [mandatory chore](Mandatory-Chores.md) carries a red **⚠ Mandatory** tag, first in the line under its name, and a red edge on its row. For a chore with [set times](Set-Times.md), only a time that is due now or already missed carries it.
 
+While the child has a [combo chain](Combo-Chain.md) running, a strip above the chores shows **Combo: 2 of 3 🔥** and how many minutes are left for the next chore. It goes when the time runs out.
+
 A chore with an [early-bird bonus](Early-Bird-Bonus.md) carries a **🐦 +3 before 08:00** tag until that time passes or the chore is ticked.
 
 A [first-come chore](Chore-Scheduling.md#first-come-first-served) sits on every child's list until one of them finishes it, so it's marked **Up for grabs — first one wins**, with a dashed border, a tinted row and a soft glow, to tell it apart from the child's own chores. The child who gets there first sees **You got it first!** (see [Celebrations](#celebrations)).

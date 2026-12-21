@@ -681,6 +681,8 @@ class PointsMixin:
         "All times done",
         # Its completion owns it: undo or reject that instead.
         "Early-bird bonus",
+        # The chain's chores own it: undo or reject one of those instead.
+        "Combo bonus",
         "Appeal:",
         "Sibling check:",
         "Surprise bonus",

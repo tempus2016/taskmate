@@ -107,6 +107,7 @@ from .coord_bin_days import BIN_DAY_MAX_CALENDARS, BIN_DAY_MAX_POINTS, BIN_DAY_M
 from .coord_birthdays import normalize_birthday
 from .coord_boosts import BOOST_STACKING_MODES
 from .coord_choice_sets import MISS_REVIEW_LOCATIONS
+from .coord_combo import COMBO_ENABLED_SETTING, COMBO_INT_SETTINGS
 from .coord_inspections import INSPECTION_BONUS_MAX, INSPECTION_FAIL_MODES, INSPECTION_WINDOWS
 from .coord_pets import PET_BOOL_SETTINGS, PET_INT_SETTINGS
 from .coord_points_expiry import POINTS_EXPIRY_MAX_DAYS, POINTS_EXPIRY_MAX_WARN
@@ -2496,6 +2497,9 @@ _SUBKEY_SETTINGS = {
     "roulette_enabled",
     "roulette_multiplier",
     "roulette_daily_spins",
+    # Combo chain: off by default.
+    COMBO_ENABLED_SETTING,
+    *COMBO_INT_SETTINGS,
     "surprise_bonus_enabled",
     "surprise_bonus_chance",
     "surprise_bonus_min",
@@ -2899,6 +2903,11 @@ _UPDATE_SETTINGS_SCHEMA = {
     vol.Optional("roulette_multiplier"): vol.All(vol.Coerce(float), vol.Range(min=1.0, max=5.0)),
     vol.Optional("roulette_daily_spins"): vol.All(int, vol.Range(min=1, max=10)),
     vol.Optional("surprise_bonus_enabled"): bool,
+    vol.Optional(COMBO_ENABLED_SETTING): bool,
+    **{
+        vol.Optional(key): vol.All(vol.Coerce(int), vol.Range(min=low, max=high))
+        for key, (_d, low, high) in COMBO_INT_SETTINGS.items()
+    },
     vol.Optional("surprise_bonus_chance"): vol.All(vol.Coerce(float), vol.Range(min=0.0, max=100.0)),
     vol.Optional("surprise_bonus_min"): vol.All(int, vol.Range(min=0, max=10000)),
     vol.Optional("surprise_bonus_max"): vol.All(int, vol.Range(min=0, max=10000)),

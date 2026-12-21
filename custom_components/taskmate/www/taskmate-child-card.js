@@ -58,6 +58,23 @@ const __tmEarlyBird = (hass, chore, now) => {
   return minsLeft > 0 ? { points, time: `${m[1].padStart(2, "0")}:${m[2]}`, minsLeft } : null;
 };
 
+// Combo chain: the child's running chain from the overview sensor's
+// `combo_chains` block: { count, length, bonus, endsMs, minsLeft }, or null
+// when there is none or its clock has run out. The block is only there while
+// the feature is on and a chain is running; the clock is checked here so the
+// strip goes at the right moment, not at the next sensor update.
+const __tmCombo = (attrs, childId, nowMs) => {
+  const raw = attrs && attrs.combo_chains && childId ? attrs.combo_chains[childId] : null;
+  if (!raw) return null;
+  const endsMs = Date.parse(raw.ends_at);
+  const now = nowMs == null ? Date.now() : nowMs;
+  const count = Number(raw.count) || 0;
+  const length = Number(raw.length) || 0;
+  const bonus = Number(raw.bonus) || 0;
+  if (isNaN(endsMs) || now >= endsMs || count < 1 || length <= count || bonus <= 0) return null;
+  return { count, length, bonus, endsMs, minsLeft: Math.ceil((endsMs - now) / 60000) };
+};
+
 // A picture for a chore that has none, guessed from its name (and icon id).
 // Shared by the designed rows and the pre-reader tiles, so "Bins" and
 // "Plants" get a bin and a plant on both instead of two identical clocks.
@@ -234,6 +251,8 @@ class TaskMateChildCard extends LitElement {
     this._stopTimerTick();
     clearInterval(this._earlyBirdInterval);
     this._earlyBirdInterval = null;
+    clearInterval(this._comboInterval);
+    this._comboInterval = null;
     clearTimeout(this._undoExpiryTimer);
     this._undoExpiryTimer = null;
     clearTimeout(this._settleTimer);
@@ -284,6 +303,14 @@ class TaskMateChildCard extends LitElement {
     } else if (!hasEarlyBird && this._earlyBirdInterval) {
       clearInterval(this._earlyBirdInterval);
       this._earlyBirdInterval = null;
+    }
+    // Combo chain: the strip's minutes are repainted in place by a slow tick
+    // of its own, so a running chain never re-renders the card.
+    if (this._combo && !this._comboInterval) {
+      this._comboInterval = setInterval(() => this._comboTick(), 5000);
+    } else if (!this._combo && this._comboInterval) {
+      clearInterval(this._comboInterval);
+      this._comboInterval = null;
     }
     if ((hasRunning || hasDeadline) && !this._timerInterval) {
       this._timerInterval = setInterval(() => { this._timerTick++; this.requestUpdate(); }, 1000);
@@ -1246,6 +1273,28 @@ class TaskMateChildCard extends LitElement {
         color: var(--tmd-ink, var(--primary-text-color));
       }
       .tm-insp-banner.designed { margin: 0 0 10px; }
+      /* Combo chain strip: the running chain and what one more chore earns.
+         Still, like the banners: nothing here animates. */
+      .tm-combo {
+        display: flex; align-items: center; gap: 12px;
+        margin: 10px 12px; padding: 10px 14px;
+        border-radius: var(--tmd-r, 16px);
+        border: 2px solid #f39c12;
+        background: rgba(243, 156, 18, 0.16);
+        color: var(--tmd-ink, var(--primary-text-color));
+      }
+      .tm-combo.designed { margin: 0 0 10px; }
+      .tm-combo-main { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+      .tm-combo-title { font-weight: 800; font-size: 1rem; line-height: 1.25; }
+      .tm-combo-hint { font-size: 0.82rem; font-weight: 600; opacity: 0.85; overflow-wrap: anywhere; }
+      .tm-combo-links { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px; flex: none; max-width: 45%; }
+      .tm-combo-links i {
+        width: 24px; height: 24px; border-radius: 50%; box-sizing: border-box;
+        display: grid; place-items: center;
+        font-style: normal; font-size: 12px; font-weight: 800;
+        background: #f39c12; color: #3a2500; border: 2px solid #f39c12;
+      }
+      .tm-combo-links i.off { background: transparent; color: inherit; opacity: 0.6; }
       .tm-insp-banner.is-open { --ib: #f39c12; }
       .tm-insp-banner.is-passed { --ib: var(--tmd-good, #2ecc71); }
       .tm-insp-banner.is-redo { --ib: #e67e22; }
@@ -3530,6 +3579,8 @@ class TaskMateChildCard extends LitElement {
       return html``;
     }
     this._syncStageConfig();
+    // Set again by _renderCombo when this render shows a chain.
+    this._combo = null;
 
     const design = window.__taskmate_design
       ? window.__taskmate_design.apply(this, this.hass, this.config, this.config.entity)
@@ -3741,6 +3792,7 @@ class TaskMateChildCard extends LitElement {
         ${this._renderCareBlocks(child, "classic")}
         ${this._renderAdvent(child, attrs, allChores, "classic")}
         ${this._renderQuests(child, allChores, childChores, todaysCompletions, "classic")}
+        ${this._renderCombo(child, "classic")}
         <div class="chores-container">
           ${this._renderDayTabs(child, allChores, "classic")}
           ${this._showingTomorrow(child, allChores)
@@ -4334,6 +4386,7 @@ class TaskMateChildCard extends LitElement {
         ${this._renderCareBlocks(child, "tmd")}
         ${this._renderAdvent(child, attrs, allChores, "tmd")}
         ${this._renderQuests(child, allChores, childChores, todaysCompletions, "tmd")}
+        ${this._renderCombo(child, "tmd")}
         ${this._renderDayTabs(child, allChores, "tmd")}
         ${this._showingTomorrow(child, allChores)
           ? this._renderTomorrow(child, allChores, "tmd")
@@ -5626,6 +5679,61 @@ class TaskMateChildCard extends LitElement {
         <div class="submessage">${this._t('child.no_chores_right_now')}</div>
       </div>
     `;
+  }
+
+  /**
+   * Combo chain strip ("Combo: 2 of 3 🔥 / One more in 18 min for +5"), from
+   * the overview sensor's per-child `combo_chains` block. Nothing when the
+   * feature is off, no chain is running or its clock has run out. Called
+   * from the classic render AND _renderDesigned, so every design shows it
+   * (two-render-paths rule). The minutes are kept fresh by _comboTick.
+   */
+  _renderCombo(child, mode) {
+    const combo = __tmCombo(this._attrsNow(), child && child.id);
+    if (!combo) return '';
+    this._combo = combo;
+    const links = [];
+    for (let i = 1; i <= combo.length; i++) {
+      links.push(html`<i class="${i <= combo.count ? '' : 'off'}">${__tmNum(this.hass, i)}</i>`);
+    }
+    return html`
+      <div class="tm-combo ${mode === 'tmd' ? 'designed' : ''}" role="status">
+        <div class="tm-combo-main">
+          <span class="tm-combo-title">${_ltrNums(this._t('child.combo_title', { count: __tmNum(this.hass, combo.count), length: __tmNum(this.hass, combo.length) }))} 🔥</span>
+          <span class="tm-combo-hint">${this._comboHint(combo, combo.minsLeft)}</span>
+        </div>
+        <div class="tm-combo-links" aria-hidden="true">${links}</div>
+      </div>`;
+  }
+
+  /** "One more in 18 min for +5": the plural form follows the language. */
+  _comboHint(combo, minsLeft) {
+    const more = combo.length - combo.count;
+    const lang = this.hass?.language === 'pt' ? 'pt-PT' : this.hass?.language || 'en';
+    let one;
+    try { one = new Intl.PluralRules(lang).select(more) === 'one'; } catch (_e) { one = more === 1; }
+    return _ltrNums(this._t(one ? 'child.combo_hint_one' : 'child.combo_hint', {
+      count: __tmNum(this.hass, more), mins: __tmNum(this.hass, minsLeft), points: __tmNum(this.hass, combo.bonus),
+    }));
+  }
+
+  /**
+   * Keep the strip's minutes right without rendering the card: every few
+   * seconds, rewrite the hint's own text node when the minute has changed.
+   * When the clock runs out, one render takes the strip away (and with it
+   * this timer, in updated()).
+   */
+  _comboTick() {
+    const combo = this._combo;
+    if (!combo) return;
+    const now = Date.now();
+    if (now >= combo.endsMs) { this.requestUpdate(); return; }
+    const hint = this.shadowRoot && this.shadowRoot.querySelector('.tm-combo-hint');
+    if (!hint) return;
+    const text = this._comboHint(combo, Math.ceil((combo.endsMs - now) / 60000));
+    const node = Array.from(hint.childNodes).find((n) => n.nodeType === 3);
+    if (!node) { this.requestUpdate(); return; }
+    if (node.data !== text) node.data = text;
   }
 
   /**

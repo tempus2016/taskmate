@@ -58,7 +58,7 @@ class TaskMateActivityCard extends LitElement {
       "Wish savings", "Wish refund", "Wish pledge", "Wish redeemed",
       "Raffle tickets", "Raffle called off", "Allowance payout", "Made it right",
       "Quest complete", "Quest reversed", "Challenge complete", "Challenge reversed",
-      "Weekly goal reached", "Weekly goal reversed", "All times done", "Early-bird bonus",
+      "Weekly goal reached", "Weekly goal reversed", "All times done", "Early-bird bonus", "Combo bonus",
       "Appeal:", "Sibling check:", "Surprise bonus",
       "Perfect week bonus reversed", "Streak milestone reversed", "Pet shop:",
     ];

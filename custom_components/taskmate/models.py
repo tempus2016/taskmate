@@ -1021,6 +1021,8 @@ MAX_QUANTITY = 10000
 QUANTITY_UNIT_MAX_LENGTH = 30
 # The most an early-bird bonus can be worth.
 MAX_EARLY_BIRD_POINTS = 1000
+# The most a combo chain's bonus can be worth.
+MAX_COMBO_POINTS = 1000
 
 
 def _clamp_int(value: Any, lo: int, hi: int) -> int:
@@ -1661,6 +1663,12 @@ class ChoreCompletion:
     # chore's early-bird time; 0 on every other completion. Paid as its own
     # line when the completion is approved, taken back when that is reversed.
     early_bird_points: int = 0
+    # Combo chain: the chain this completion is a link of ("" = none). The
+    # link that finished the chain also carries the bonus it earned
+    # (combo_points) and whether that has been paid (combo_paid).
+    combo_id: str = ""
+    combo_points: int = 0
+    combo_paid: bool = False
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> ChoreCompletion:
@@ -1698,6 +1706,9 @@ class ChoreCompletion:
             checked_by=str(data.get("checked_by", "") or ""),
             check_note=clean_label(data.get("check_note", ""), PRAISE_NOTE_MAX),
             early_bird_points=_clamp_int(data.get("early_bird_points"), 0, MAX_EARLY_BIRD_POINTS),
+            combo_id=str(data.get("combo_id", "") or ""),
+            combo_points=_clamp_int(data.get("combo_points"), 0, MAX_COMBO_POINTS),
+            combo_paid=data.get("combo_paid") is True,
         )
 
     def child_note_fields(self) -> dict[str, Any]:
@@ -1763,6 +1774,12 @@ class ChoreCompletion:
                 data["check_note"] = self.check_note
         if self.early_bird_points:
             data["early_bird_points"] = self.early_bird_points
+        if self.combo_id:
+            data["combo_id"] = self.combo_id
+            if self.combo_points:
+                data["combo_points"] = self.combo_points
+                if self.combo_paid:
+                    data["combo_paid"] = True
         return data
 
 

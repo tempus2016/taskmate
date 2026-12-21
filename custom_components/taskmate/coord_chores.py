@@ -1191,6 +1191,9 @@ class ChoresMixin:
             time_id=set_time.id if set_time is not None else "",
             # Nor does a won auction or an inspection redo earn the early-bird bonus.
             early_bird=auction_price is None and redo is None,
+            # A redo is the same chore again, and a parent ticking it for the
+            # child is not the child working through their list.
+            combo=redo is None and not as_parent,
         )
         if redo is not None:
             self._inspection_on_redo_recorded(redo, completion.id)
@@ -1282,6 +1285,7 @@ class ChoresMixin:
         boostable: bool = True,
         time_id: str = "",
         early_bird: bool = True,
+        combo: bool = True,
     ) -> ChoreCompletion:
         """Store one completion and, when auto-approved, pay it.
 
@@ -1291,6 +1295,10 @@ class ChoresMixin:
         ``early_bird`` lets the completion earn the chore's early-bird bonus
         when ``now`` is before its time. Never for a job logged afterwards for
         an earlier day: nobody marked that one done early.
+
+        ``combo`` lets the completion be a link in the child's combo chain.
+        Never for a parent's tick on the child's behalf or a job logged
+        afterwards: the chain is for chores the child marks done themselves.
 
         The part of completing a chore that is per child. The caller has already
         run every eligibility gate and then calls _async_after_completions once
@@ -1329,6 +1337,8 @@ class ChoresMixin:
                 else 0
             ),
         )
+        if combo and not as_parent and not backdated and hasattr(self, "combo_stamp"):
+            completion.combo_id, completion.combo_points = self.combo_stamp(chore, child, now)
         # Training mode: a go made while the child is still learning the chore.
         self.training_on_submitted(chore, child, completion)
 
@@ -1369,6 +1379,8 @@ class ChoresMixin:
             await self._async_pay_set_times_bonus(chore, child, completion)
             if completion.early_bird_points:
                 await self._async_pay_early_bird_bonus(chore, child, completion)
+            if completion.combo_id:
+                await self._async_pay_combo_bonus(child, completion)
             await self._async_redeem_penalty(chore, child, completion)
             self.training_on_approved(completion)
 
@@ -1962,6 +1974,8 @@ class ChoresMixin:
                     await self._async_pay_set_times_bonus(chore, child, completion)
                     if getattr(completion, "early_bird_points", 0):
                         await self._async_pay_early_bird_bonus(chore, child, completion)
+                    if getattr(completion, "combo_id", ""):
+                        await self._async_pay_combo_bonus(child, completion)
                     await self._async_redeem_penalty(chore, child, completion)
                     self.training_on_approved(completion)
 
@@ -2150,6 +2164,9 @@ class ChoresMixin:
                 # Its own early-bird bonus.
                 if getattr(completion, "early_bird_points", 0):
                     self._reverse_early_bird_bonus(completion, child)
+                # The combo chain bonus it was a link of.
+                if getattr(completion, "combo_id", ""):
+                    self._reverse_combo_bonus(completion, child)
                 # And a penalty it earned back (make it right).
                 self._reverse_penalty_redemption(completion, child)
             # One fewer approved go towards the chore's training total.
@@ -2254,6 +2271,8 @@ class ChoresMixin:
         owed += self._set_times_bonus_refund_owed(completion, child)
         if getattr(completion, "early_bird_points", 0):
             owed += self._early_bird_refund_owed(completion)
+        if getattr(completion, "combo_id", ""):
+            owed += self._combo_refund_owed(completion)
         if hasattr(self, "_quest_refund_owed"):
             owed += self._quest_refund_owed(child.id, completion.chore_id, completion.id)
         if hasattr(self, "_challenge_refund_owed"):
@@ -2285,6 +2304,9 @@ class ChoresMixin:
                 self.storage.remove_completion(bc.id)
 
         self.storage.remove_completion(completion_id)
+        if target_completion and getattr(target_completion, "combo_id", ""):
+            # Its combo chain is a chore short now.
+            self._combo_on_completion_removed(target_completion)
         if target_completion and not rejected:
             # The child took their own go back: it was never a learning try.
             self.training_on_withdrawn(target_completion)
