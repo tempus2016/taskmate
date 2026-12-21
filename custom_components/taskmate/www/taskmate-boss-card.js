@@ -255,6 +255,13 @@ class TaskMateBossCard extends LitElement {
       .bs-hd-sub { font-size: .85rem; opacity: .9; }
       .bs-hd-pill { flex: 0 1 auto; max-width: 45%; background: rgba(var(--tmd-hd-ink, 255,255,255), .2); padding: 4px 12px; border-radius: 16px;
         font-size: .85rem; font-weight: 600; text-align: center; overflow-wrap: anywhere; }
+      /* Phones: the prize pill moves under the name, so the boss's name keeps
+         the full width instead of breaking one word per line. */
+      @media (max-width: 420px) {
+        .bs-hd { flex-wrap: wrap; row-gap: 8px; }
+        .bs-hd-text { flex-basis: calc(100% - 54px); }
+        .bs-hd-pill { max-width: none; margin-inline-start: 54px; }
+      }
       .bs-body { padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 10px; }
       .bs-art { text-align: center; font-size: 54px; line-height: 1.1; }
       .bs-escaped .bs-art { opacity: .45; }
