@@ -20,6 +20,7 @@ from .const import (
     recurrence_interval_days,
 )
 from .coord_rejections import clean_reject_reason
+from .coord_school_terms import term_hidden
 from .coord_set_times import chore_has_times, set_time_label
 from .coord_teamwork import teamwork_config_error
 from .errors import TaskMateError
@@ -2496,6 +2497,11 @@ class ChoresMixin:
             if self._is_rotation_done_today(chore):
                 return False
 
+        # School terms: a "term time only" chore is off in the holidays and a
+        # "holidays only" chore is off in term time.
+        if term_hidden(self, chore):
+            return False
+
         # Check visibility entity first — if not visible, chore is not available
         visibility_entity = getattr(chore, "visibility_entity", "")
         visibility_state = getattr(chore, "visibility_state", "on")
@@ -2674,7 +2680,7 @@ class ChoresMixin:
         for step in range(1, 367):
             day = today + timedelta(days=step)
             override = self.occurrence_override(chore, day)
-            if override is False:
+            if override is False or term_hidden(self, chore, day):
                 continue
             if self._recurrence_open_on(chore, child_id, day, override) and not self.min_gap_rest_until(
                 chore, child_id, day

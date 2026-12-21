@@ -2359,6 +2359,9 @@
     "binary_sensor": {
       "has_pending_approvals": {
         "name": "Iets wacht op goedkeuring"
+      },
+      "school_holiday": {
+        "name": "TaskMate Schoolvakantie"
       }
     },
     "button": {
@@ -3342,6 +3345,12 @@
     },
     "vacation_periods_bad_dates": {
       "message": "elke vakantieperiode heeft een geldige begin- en einddatum nodig (JJJJ-MM-DD)"
+    },
+    "school_holidays_too_many": {
+      "message": "te veel schoolvakanties (max. {max})"
+    },
+    "school_holidays_bad_dates": {
+      "message": "elke schoolvakantie heeft een geldige begin- en einddatum nodig (JJJJ-MM-DD)"
     },
     "template_apply_empty": {
       "message": "Een sjabloon zonder taken kan niet worden toegepast"

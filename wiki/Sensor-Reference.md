@@ -191,6 +191,7 @@ Each entry in the `chores` array (from `sensor.taskmate_chores`):
 | `recurrence_day` | string | Day-of-week anchor for recurring weekly/fortnightly (omitted when empty) |
 | `recurrence_start` | string | ISO date anchor for `every_2_days` / `every_<N>_days` recurrence (omitted when empty) |
 | `visibility_entity` / `visibility_operator` / `visibility_state` | string | Dynamic visibility guard — emitted together when `visibility_entity` is set. See [Dynamic Chore Visibility](Dynamic-Chore-Visibility.md) |
+| `term_mode` | string | `term` (term time only) or `holidays` (school holidays only). Omitted when the chore always shows. See [School Terms](School-Terms.md) |
 | `requires_approval` | bool | Whether parent approval is needed (omitted when `true` — default) |
 | `assignment_mode` | string | `everyone` / `alternating` / `random` / `balanced` / `first_come` / `unassigned`. See [Chore Scheduling](Chore-Scheduling.md) |
 | `assignment_current_child_id` | string | Child ID assigned today (for alternating/random/balanced modes; omitted when empty) |
@@ -418,6 +419,7 @@ Chore definitions and today's completions.
 | `vacation_active` | bool | `true` if a [vacation period](Vacation-Mode.md) covers today |
 | `vacation_name` | string | Name of the active vacation period (empty when none) |
 | `vacation_end` | string | ISO end date of the active vacation period (empty when none) |
+| `school_holidays` | list | School holiday dates as `[[start, end], ...]`, from last month onwards. Only present once [School Terms](School-Terms.md) are set up and at least one chore uses them |
 
 ---
 
@@ -680,6 +682,29 @@ Simple on/off sensor for use in automations and notifications.
 | `pending_chore_completions` | int | Count of chores pending |
 | `pending_reward_claims` | int | Count of reward claims pending |
 | `total_pending` | int | Combined total |
+
+---
+
+## binary_sensor.taskmate_school_holiday
+
+Only exists once [School Terms](School-Terms.md) are set up (a holiday entered or a calendar chosen), and is removed again if they are cleared.
+
+| Property | Value |
+|----------|-------|
+| `on` | Today is a school holiday |
+| `off` | Today is term time |
+| Icon (on) | `mdi:beach` |
+| Icon (off) | `mdi:school` |
+| Device class | None |
+
+### Attributes
+
+| Attribute | Type | Description |
+|-----------|------|-------------|
+| `holiday_name` | string | Name of today's holiday (empty in term time) |
+| `holiday_start` / `holiday_end` | string | Its first and last day (empty in term time) |
+| `next_holiday_name` | string | Name of the next holiday still to come (empty when none) |
+| `next_holiday_start` / `next_holiday_end` | string | Its first and last day (empty when none) |
 
 ---
 

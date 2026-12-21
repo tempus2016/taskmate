@@ -704,6 +704,9 @@ class Chore:
     weather_temp_min: float | None = None  # block below this temperature
     weather_temp_max: float | None = None  # block above this temperature
     weather_wind_max: float | None = None  # block above this wind speed
+    # School terms: "" = always, "term" = term time only, "holidays" = school
+    # holidays only. Does nothing until holidays are entered in Settings.
+    term_mode: str = ""
     # One-shot chore fields
     enabled: bool = True  # False = soft-disabled (completed or expired)
     disabled_for: list[str] = field(default_factory=list)  # Child IDs this chore is disabled for
@@ -856,6 +859,7 @@ class Chore:
             weather_temp_min=optional_float(data.get("weather_temp_min")),
             weather_temp_max=optional_float(data.get("weather_temp_max")),
             weather_wind_max=optional_float(data.get("weather_wind_max")),
+            term_mode=data.get("term_mode") if data.get("term_mode") in ("term", "holidays") else "",
             deadline_at=data.get("deadline_at", ""),
             speed_bonus_points=int(data.get("speed_bonus_points", 0) or 0),
             enabled=data.get("enabled", True),
@@ -913,7 +917,7 @@ class Chore:
 
     def to_dict(self) -> dict[str, Any]:
         """Convert to dictionary."""
-        return {
+        data = {
             "name": self.name,
             "points": self.points,
             "description": self.description,
@@ -991,6 +995,11 @@ class Chore:
             "steps": [step.to_dict() for step in self.steps],
             "id": self.id,
         }
+        # School terms: only a chore with a "When" stores it, so chores that
+        # never use it are saved exactly as before.
+        if self.term_mode:
+            data["term_mode"] = self.term_mode
+        return data
 
 
 # Bounds for the per-chore estimate and quantity fields.

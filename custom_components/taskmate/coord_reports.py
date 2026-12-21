@@ -17,6 +17,7 @@ from typing import Any
 from homeassistant.util import dt as dt_util
 
 from .const import recurrence_period_days
+from .coord_school_terms import chore_term_mode, term_hidden
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -184,6 +185,12 @@ class ReportsMixin:
         if mode == "one_shot":
             return 1
 
+        # School terms: only the days the chore's "When" leaves it on count.
+        days = [start + timedelta(days=i) for i in range(span)]
+        if chore_term_mode(chore):
+            days = [d for d in days if not term_hidden(self, chore, d)]
+            span = len(days)
+
         # Calendar moves/removals (#977): every entry took an occurrence off its
         # original day, and a move put one back on its new day.
         lo, hi = start.isoformat(), end.isoformat()
@@ -213,7 +220,7 @@ class ReportsMixin:
         targets = {wanted[d] for d in due_days if d in wanted}
         if not targets:
             return max(0, span + shift)
-        return max(0, sum(1 for i in range(span) if (start + timedelta(days=i)).weekday() in targets) + shift)
+        return max(0, sum(1 for d in days if d.weekday() in targets) + shift)
 
     def friction_report(self, days: int | None = None) -> dict[str, Any]:
         """Which chores are not working, and what to do about them.
@@ -339,7 +346,10 @@ class ReportsMixin:
         Schedule only. Entity-driven gates (weather, visibility, availability)
         are current-state facts that can't be known for a future date, so the
         projection is explicitly "what the calendar says", not a promise.
+        School terms are dates, so they are known and do count.
         """
+        if term_hidden(self, chore, day):
+            return False
         mode = getattr(chore, "schedule_mode", "specific_days")
         if mode == "one_shot":
             created = getattr(chore, "created_date", "")

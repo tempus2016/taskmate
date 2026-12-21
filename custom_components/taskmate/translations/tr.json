@@ -2359,6 +2359,9 @@
     "binary_sensor": {
       "has_pending_approvals": {
         "name": "Bekleyen Onay Var"
+      },
+      "school_holiday": {
+        "name": "TaskMate Okul Tatili"
       }
     },
     "button": {
@@ -3342,6 +3345,12 @@
     },
     "vacation_periods_bad_dates": {
       "message": "her tatil döneminin geçerli başlangıç ve bitiş tarihi olmalı (YYYY-MM-DD)"
+    },
+    "school_holidays_too_many": {
+      "message": "çok fazla okul tatili (en fazla {max})"
+    },
+    "school_holidays_bad_dates": {
+      "message": "her okul tatili için geçerli başlangıç ve bitiş tarihleri gerekir (YYYY-AA-GG)"
     },
     "template_apply_empty": {
       "message": "Görevi olmayan şablon uygulanamaz"

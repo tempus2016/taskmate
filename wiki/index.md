@@ -41,6 +41,7 @@ Welcome to the TaskMate documentation. TaskMate is a Home Assistant integration 
 | [Chore Dependencies](Chore-Dependencies.md) | Lock a chore until its prerequisite chores are approved that day |
 | [To-Do Lists](To-Do-Lists.md) | Each child's due chores as a native HA To-do list entity |
 | [Vacation Mode](Vacation-Mode.md) | Pause chores and freeze streaks during time off |
+| [School Terms](School-Terms.md) | Show a chore in term time only, or in the school holidays only |
 | [Calendar](Calendar.md) | Per-child HA calendar entities, plus an ICS subscription feed |
 | [Dynamic Chore Visibility](Dynamic-Chore-Visibility.md) | Show/hide chores based on HA entity state |
 | [Weather-Aware Chores](Weather-Aware-Chores.md) | Hide outdoor chores when the weather is unsuitable |

@@ -23,6 +23,7 @@ from .chore_sort import chore_sort_mode, effective_chore_order
 from .chore_undo import child_undo_metadata, undo_window_seconds
 from .const import BOUNTY_RECENT_HOURS, DOMAIN, WISH_MAX_OPEN_PER_CHILD
 from .coord_rewards import reward_is_time_locked
+from .coord_school_terms import chore_term_mode
 from .coord_set_times import set_time_label, set_time_of
 from .coordinator import TaskMateCoordinator
 from .entity import taskmate_device_info
@@ -585,6 +586,11 @@ def _build_chores_list(coordinator: TaskMateCoordinator, common: dict) -> list[d
             record["visibility_entity"] = visibility_entity
             record["visibility_operator"] = getattr(c, "visibility_operator", "equals")
             record["visibility_state"] = getattr(c, "visibility_state", "on")
+        # School terms: only a chore with a "When" carries it ("term" or
+        # "holidays"), for the calendar card to place it on the right days.
+        term_mode = chore_term_mode(c)
+        if term_mode:
+            record["term_mode"] = term_mode
         weather_entity = getattr(c, "weather_entity", "")
         if weather_entity:
             record["weather_entity"] = weather_entity
@@ -1580,7 +1586,7 @@ class TaskMateChoresSensor(_CachedAttrsSensor):
             for g in self.coordinator.storage.get_task_groups()
         ]
         active_vacation = self.coordinator.active_vacation()
-        return {
+        attrs = {
             "chores": _build_chores_list(self.coordinator, common),
             "todays_completions": _build_todays_completions(common),
             # Lookup table for chores whose completion_sound is "custom:<file>" (#856).
@@ -1591,6 +1597,12 @@ class TaskMateChoresSensor(_CachedAttrsSensor):
             "vacation_name": active_vacation.get("name", "") if active_vacation else "",
             "vacation_end": active_vacation.get("end", "") if active_vacation else "",
         }
+        # School terms: the holiday dates, [[start, end], ...], only once the
+        # feature is set up and a chore uses it. The calendar card needs them
+        # to leave a "term time only" chore off a holiday.
+        if self.coordinator.school_terms_in_use() is True:
+            attrs["school_holidays"] = self.coordinator.school_holiday_spans()
+        return attrs
 
 
 class TaskMateChoreAvailabilitySensor(_CachedAttrsSensor):
