@@ -52,6 +52,13 @@ const RECAP_FREQUENCIES = ["weekly", "monthly", "every_3_months", "every_6_month
 const BADGE_OPERATORS = ["≥", "=", "≤", ">", "<", "≠"];
 const BADGE_OP_VALUES = { "≥": ">=", "=": "==", "≤": "<=", ">": ">", "<": "<", "≠": "!=" };
 // Dialogs that edit one thing open as a side panel, not a centred dialog.
+// Import chores and rewards (CSV): the server's own limits (csv_import.py),
+// checked here first so an oversized file is never sent, and the reasons it
+// can give for a file or a row. Anything else it sent would not be shown.
+const CSV_IMPORT_MAX_ROWS = 500;
+const CSV_IMPORT_MAX_KB = 256;
+const CSV_IMPORT_PROBLEMS = ["empty", "too_big", "too_many_rows", "unreadable", "no_name_column", "no_cost_column"];
+const CSV_IMPORT_REASONS = ["no_name", "exists", "duplicate", "no_cost", "bad_cost", "name_cut", "points_changed", "no_child", "no_child_unassigned", "bad_how_often", "bad_icon"];
 const EDITOR_KINDS = new Set(["child", "chore", "reward", "penalty", "bonus", "raffle", "group", "quest", "challenge", "choice_set", "bounty", "auction", "badge"]);
 
 // The Manual: wiki/ bundled into the integration by scripts/build_manual.py.
@@ -1145,6 +1152,7 @@ class TaskMatePanel extends HTMLElement {
     if (act === "answer-help") { this._answerHelp(t.dataset.id); return; }
     if (act && act.startsWith("boost-") && this._boostClick(act, t)) return;
     if (act && act.startsWith("qr-") && this._qrClick(act, t)) return;
+    if (act && act.startsWith("csvi-") && this._csvImportClick(act, t)) return;
     if (act && act.startsWith("petshop-") && this._petShopClick(act, t)) return;
     if (act && (act.startsWith("st-") || act.startsWith("bin-") || act.startsWith("shop-")) && this._householdClick(act, t)) return;
     if (act && act.startsWith("spack-") && this._seasonPackClick(act, t)) return;
@@ -1806,6 +1814,7 @@ class TaskMatePanel extends HTMLElement {
     if ("viewAsDesign" in t.dataset) { this._setViewAs("design", t.value); return; }
     if (t.dataset.fbField) { this._fbInput(t); return; }
     if (t.dataset.libIn) { this._libInput(t, true); return; }
+    if (t.dataset.csviMap) { this._csvImportRemap(t.dataset.csviMap, Number(t.value)); return; }
     if (t.dataset.export) {
       (this._exportDraft || (this._exportDraft = this._exportDefaults()))[t.dataset.export] = t.value || "";
       return;
@@ -1832,6 +1841,12 @@ class TaskMatePanel extends HTMLElement {
       const file = t.files && t.files[0];
       t.value = "";  // allow re-selecting the same file later
       if (file) this._doImportConfig(file);
+      return;
+    }
+    if (t.dataset.role === "csv-import-file") {
+      const file = t.files && t.files[0];
+      t.value = "";
+      if (file) this._csvImportFile(file);
       return;
     }
     if (t.dataset.local === "auction-reveal") {
@@ -4557,6 +4572,289 @@ class TaskMatePanel extends HTMLElement {
     } catch (e) {
       this._showToast("err", String(e));
     }
+  }
+
+  // ---- Import chores and rewards (CSV) ---------------------------------
+  // Two steps in one dialog: the file, then a check of every row. The check
+  // comes from the server and writes nothing; only "Import" saves, and the
+  // server checks every row again when it does. The file's text is only
+  // ever shown escaped: nothing in it is run.
+
+  _renderImportData() {
+    return `
+            <div class="tm-setting-row">
+              <div class="tm-setting-label">${this._t("panel.import_title")}<small>${this._t("panel.import_hint")}</small></div>
+            </div>
+            <div class="tm-period-actions">
+              <button type="button" class="tm-btn" data-act="csvi-open"><ha-icon icon="mdi:file-import-outline"></ha-icon> ${this._t("panel.import_open")}</button>
+            </div>`;
+  }
+
+  _csvImportData() {
+    return this._dialog && this._dialog.kind === "csv-import" ? this._dialog.data : null;
+  }
+
+  /**
+   * Reads CSV text the way the server does: byte-order mark off, comma or
+   * semicolon (whichever the first row uses more), quoted fields. Used to
+   * turn away an empty, oversized or over-long file before it is sent.
+   */
+  _csvParse(text) {
+    let s = String(text == null ? "" : text);
+    if (s.length > CSV_IMPORT_MAX_KB * 1024) return { problem: "too_big", max: CSV_IMPORT_MAX_KB };
+    s = s.replace(/^\uFEFF+/, "");
+    const first = s.split(/\r\n|\n|\r/).find(l => l.trim()) || "";
+    let commas = 0, semis = 0, quoted = false;
+    for (const ch of first) {
+      if (ch === '"') quoted = !quoted;
+      else if (!quoted && ch === ",") commas++;
+      else if (!quoted && ch === ";") semis++;
+    }
+    const sep = semis > commas ? ";" : ",";
+    const rows = [];
+    let row = [], cell = "";
+    quoted = false;
+    for (let i = 0; i < s.length; i++) {
+      const ch = s[i];
+      if (quoted) {
+        if (ch !== '"') cell += ch;
+        else if (s[i + 1] === '"') { cell += '"'; i++; }
+        else quoted = false;
+      } else if (ch === '"' && cell === "") quoted = true;
+      else if (ch === sep) { row.push(cell); cell = ""; }
+      else if (ch === "\n" || ch === "\r") {
+        if (ch === "\r" && s[i + 1] === "\n") i++;
+        row.push(cell); rows.push(row); row = []; cell = "";
+      } else cell += ch;
+    }
+    if (cell !== "" || row.length) { row.push(cell); rows.push(row); }
+    const full = rows.filter(r => r.some(c => c.trim()));
+    if (full.length < 2) return { problem: "empty" };
+    const count = full.length - 1;
+    if (count > CSV_IMPORT_MAX_ROWS) return { problem: "too_many_rows", count, max: CSV_IMPORT_MAX_ROWS };
+    return { headers: full[0].map(h => h.trim()), count };
+  }
+
+  _csvImportProblem(p) {
+    if (!p || !CSV_IMPORT_PROBLEMS.includes(p.problem)) return "";
+    return this._t(`panel.import_err_${p.problem}`, { count: this._fmtNum(p.count || 0), max: this._fmtNum(p.max || 0) });
+  }
+
+  _csvImportReason(r) {
+    if (!r || !CSV_IMPORT_REASONS.includes(r.code)) return "";
+    return this._t(`panel.import_reason_${r.code}`, {
+      value: String(r.value == null ? "" : r.value), name: String(r.name == null ? "" : r.name),
+      used: this._fmtNum(Number(r.used) || 0), max: this._fmtNum(Number(r.max) || 0),
+    });
+  }
+
+  _csvImportOpen() {
+    this._openDialog({ kind: "csv-import", data: { step: 1, kind: "chores", text: "", file: "", plan: null, result: null, err: "", busy: false } });
+    // Nothing is saved until Import, so closing never asks about unsaved changes.
+    this._dialogInitialHash = null;
+  }
+
+  async _csvImportFile(file) {
+    const d = this._csvImportData();
+    if (!d) return;
+    // A byte can't be more than one character, so this is safe to refuse unread.
+    if (file.size > CSV_IMPORT_MAX_KB * 1024 * 4) {
+      d.err = this._csvImportProblem({ problem: "too_big", max: CSV_IMPORT_MAX_KB });
+      this._render();
+      return;
+    }
+    const text = await file.text().catch(() => "");
+    if (this._csvImportData() !== d) return;
+    d.text = text;
+    d.file = String(file.name || "");
+    d.err = text ? "" : this._csvImportProblem({ problem: "unreadable" });
+    this._render();
+  }
+
+  /** A starter file with the column names the import matches on its own. */
+  _csvImportTemplate(kind) {
+    const lines = kind === "rewards"
+      ? ["name,cost", "Ice cream,30", "Cinema trip,120"]
+      : ["name,points,who,how often,icon", "Feed the cat,5,everyone,daily,mdi:cat", 'Hoover the stairs,15,,"sat, sun",mdi:vacuum', "Wash the car,20,,weekly,"];
+    try {
+      const blob = new Blob(["\uFEFF" + lines.join("\r\n") + "\r\n"], { type: "text/csv;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `taskmate-${kind === "rewards" ? "rewards" : "chores"}-template.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch (e) {
+      this._showToast("err", String(e));
+    }
+  }
+
+  /** Ask the server what importing the file would do. Writes nothing. */
+  async _csvImportCheck(mapping = null) {
+    const d = this._csvImportData();
+    if (!d || d.busy) return;
+    const local = this._csvParse(d.text);
+    if (local.problem) { d.err = this._csvImportProblem(local); this._render(); return; }
+    d.busy = true; d.err = "";
+    this._render();
+    const msg = { type: "taskmate/import/csv_preview", kind: d.kind, content: d.text };
+    if (mapping) msg.mapping = mapping;
+    const { ok, err, res } = await this._callWS(msg);
+    if (this._csvImportData() !== d) return;
+    d.busy = false;
+    if (!ok || !res) { d.err = err || ""; this._render(); return; }
+    const columnProblem = res.problem === "no_name_column" || res.problem === "no_cost_column";
+    if (res.problem && !columnProblem) { d.err = this._csvImportProblem(res); this._render(); return; }
+    d.plan = res;
+    d.step = 2;
+    this._render();
+  }
+
+  _csvImportRemap(field, index) {
+    const d = this._csvImportData();
+    if (!d || !d.plan || d.busy) return;
+    const mapping = { ...(d.plan.mapping || {}) };
+    if (!(field in mapping)) return;
+    mapping[field] = Number.isInteger(index) && index >= 0 ? index : -1;
+    this._csvImportCheck(mapping);
+  }
+
+  async _csvImportRun() {
+    const d = this._csvImportData();
+    if (!d || d.busy || !d.plan || d.plan.problem || !d.plan.add) return;
+    d.busy = true; d.err = "";
+    this._render();
+    const { ok, err, res } = await this._callWS({ type: "taskmate/import/csv", kind: d.kind, content: d.text, mapping: d.plan.mapping });
+    const open = this._csvImportData() === d;
+    d.busy = false;
+    if (!ok || !res) {
+      if (open) { d.err = err || ""; this._render(); } else this._showToast("err", err);
+      return;
+    }
+    if (res.added) await this._fetchState();
+    const done = this._t(`panel.import_done_${d.kind}`, { added: this._fmtNum(res.added || 0), skipped: this._fmtNum(res.skipped || 0) });
+    if (!open) { this._showToast("ok", done); return; }
+    if (res.problem) { d.err = this._csvImportProblem(res); this._render(); return; }
+    d.result = res;
+    d.step = 3;
+    this._render();
+  }
+
+  _csvImportClick(act, t) {
+    if (act === "csvi-open") { this._csvImportOpen(); return true; }
+    const d = this._csvImportData();
+    if (!d) return false;
+    switch (act) {
+      case "csvi-kind": d.kind = t.dataset.id === "rewards" ? "rewards" : "chores"; d.err = ""; break;
+      case "csvi-file": this.querySelector("[data-role='csv-import-file']")?.click(); return true;
+      case "csvi-template": this._csvImportTemplate(d.kind); return true;
+      case "csvi-next": this._csvImportCheck(); return true;
+      case "csvi-back": d.step = 1; d.plan = null; d.err = ""; break;
+      case "csvi-run": this._csvImportRun(); return true;
+      default: return false;
+    }
+    this._render();
+    return true;
+  }
+
+  /** The rows of a check or a finished import, one line each with what happened. */
+  _csvImportTable(plan, done) {
+    const chores = plan.kind !== "rewards";
+    const tag = (row) => {
+      const why = (row.reasons || []).map(r => this._csvImportReason(r)).filter(Boolean).join("; ");
+      if (row.status === "skipped") return `<span class="tm-pill tm-pill-danger">${this._esc(this._t("panel.import_tag_skipped", { reason: why }))}</span>`;
+      if (row.status === "changed") return `<span class="tm-pill tm-pill-warn">${this._esc(why)}</span>`;
+      return `<span class="tm-pill tm-pill-success">${this._esc(this._t(done ? "panel.import_tag_added" : "panel.import_tag_ok"))}</span>`;
+    };
+    const cell = (row, key) => this._esc((row.cells && row.cells[key]) || "");
+    return `
+      <div class="tm-table-wrap tm-csvi-rows">
+        <table class="tm-table">
+          <thead><tr>
+            <th>${this._t("panel.common_name")}</th>
+            ${chores
+              ? `<th class="tm-csvi-num">${this._t("panel.common_points")}</th><th>${this._t("panel.import_col_who")}</th><th>${this._t("panel.import_col_how_often")}</th>`
+              : `<th class="tm-csvi-num">${this._t("wizard.cost")}</th>`}
+            <th>${this._t("panel.import_col_result")}</th>
+          </tr></thead>
+          <tbody>
+            ${(plan.rows || []).map(row => `<tr>
+              <td class="tm-csvi-wrap">${this._esc(row.name || "")}</td>
+              ${chores
+                ? `<td class="tm-csvi-num">${cell(row, "points")}</td><td class="tm-csvi-wrap">${cell(row, "who")}</td><td class="tm-csvi-wrap">${cell(row, "how_often")}</td>`
+                : `<td class="tm-csvi-num">${cell(row, "cost")}</td>`}
+              <td class="tm-csvi-wrap">${tag(row)}</td>
+            </tr>`).join("")}
+          </tbody>
+        </table>
+      </div>`;
+  }
+
+  _renderCsvImportDialog() {
+    const d = this._dialog.data;
+    const name = this._t(d.kind === "rewards" ? "panel.import_dialog_rewards" : "panel.import_dialog_chores");
+    const err = `<div class="tm-csvi-err" role="alert">${this._esc(d.err || "")}</div>`;
+    const busy = d.busy ? "disabled" : "";
+    if (d.step === 3 && d.result) {
+      const r = d.result;
+      const body = `
+        <p class="tm-csvi-sum" role="status">${this._esc(this._t(`panel.import_done_${d.kind}`, { added: this._fmtNum(r.added || 0), skipped: this._fmtNum(r.skipped || 0) }))}</p>
+        ${this._csvImportTable(r, true)}`;
+      return this._dialogShell(name, body,
+        `<button type="button" class="tm-btn tm-btn-raised" data-act="close-dialog">${this._t("panel.btn_close")}</button>`, { wide: true });
+    }
+    if (d.step === 2 && d.plan) {
+      const p = d.plan;
+      const fields = d.kind === "rewards" ? ["name", "cost"] : ["name", "points", "who", "how_often", "icon"];
+      const label = { name: "panel.common_name", points: "panel.common_points", who: "panel.import_col_who", how_often: "panel.import_col_how_often", icon: "panel.penbon_icon_label", cost: "wizard.cost" };
+      const headers = p.headers || [];
+      const problem = this._csvImportProblem(p);
+      const body = `
+        <div class="tm-field">
+          <span class="tm-field-label">${this._t("panel.import_map_title")}</span>
+          <div class="tm-csvi-map">
+            ${fields.map(f => `<label>${this._t(label[f])}
+              <select class="tm-select" data-csvi-map="${f}" ${busy}>
+                <option value="-1">${this._t("panel.import_map_none")}</option>
+                ${headers.map((h, i) => `<option value="${i}" ${(p.mapping || {})[f] === i ? "selected" : ""}>${this._esc(h || `#${i + 1}`)}</option>`).join("")}
+              </select></label>`).join("")}
+          </div>
+        </div>
+        ${problem ? `<div class="tm-csvi-err" role="alert">${this._esc(problem)}</div>` : `
+        <p class="tm-csvi-sum" role="status">${this._esc(this._t("panel.import_summary", { add: this._fmtNum(p.add || 0), changed: this._fmtNum(p.changed || 0), skipped: this._fmtNum(p.skipped || 0) }))}</p>
+        ${this._csvImportTable(p, false)}`}
+        ${err}`;
+      const title = `${name} · ${this._t("panel.import_step", { n: 2, total: 2 })}`;
+      return this._dialogShell(title, body,
+        `<button type="button" class="tm-btn" data-act="csvi-back" ${busy}>${this._t("wizard.back")}</button>
+         <button type="button" class="tm-btn tm-btn-raised" data-act="csvi-run" ${d.busy || problem || !p.add ? "disabled" : ""}><ha-icon icon="mdi:file-import-outline"></ha-icon>${this._esc(this._t(`panel.import_run_${d.kind}`, { count: this._fmtNum(p.add || 0) }))}</button>`, { wide: true });
+    }
+    const chip = (id, labelKey) =>
+      `<button type="button" class="tm-chip-btn ${d.kind === id ? "tm-chip-on" : ""}" aria-pressed="${d.kind === id}" data-act="csvi-kind" data-id="${id}">${this._t(labelKey)}</button>`;
+    const body = `
+      <p class="tm-meta">${this._t("panel.import_intro", { max: this._fmtNum(CSV_IMPORT_MAX_ROWS) })}</p>
+      <div class="tm-field">
+        <span class="tm-field-label">${this._t("panel.export_what")}</span>
+        <div class="tm-chip-row">${chip("chores", "library.tab_chores")}${chip("rewards", "library.tab_rewards")}</div>
+        <span class="tm-field-hint">${this._t(`panel.import_columns_${d.kind}`)}</span>
+      </div>
+      <div class="tm-field">
+        <div class="tm-chip-row">
+          <button type="button" class="tm-btn tm-btn-sm" data-act="csvi-file"><ha-icon icon="mdi:upload"></ha-icon> ${this._t("panel.import_choose_file")}</button>
+          <button type="button" class="tm-btn tm-btn-sm" data-act="csvi-template"><ha-icon icon="mdi:download"></ha-icon> ${this._t("panel.import_template")}</button>
+          <input type="file" accept=".csv,text/csv,text/plain" data-role="csv-import-file" style="display:none">
+        </div>
+        ${d.file ? `<span class="tm-csvi-file">${this._esc(d.file)}</span>` : ""}
+      </div>
+      <div class="tm-field">
+        <span class="tm-field-label">${this._t("panel.import_paste_label")}</span>
+        <textarea class="tm-input tm-csvi-text" data-field="text" rows="7" dir="ltr" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="${this._esc(this._t("panel.import_paste_label"))}">${this._esc(d.text || "")}</textarea>
+      </div>
+      ${err}`;
+    const title = `${name} · ${this._t("panel.import_step", { n: 1, total: 2 })}`;
+    return this._dialogShell(title, body,
+      `<button type="button" class="tm-btn" data-act="close-dialog">${this._t("panel.btn_cancel")}</button>
+       <button type="button" class="tm-btn tm-btn-raised" data-act="csvi-next" ${busy}>${this._t("panel.import_next")}</button>`, { wide: true });
   }
 
   async _icsShow() {
@@ -16074,6 +16372,7 @@ class TaskMatePanel extends HTMLElement {
               <input type="file" accept="application/json,.json" data-role="config-import-file" style="display:none">
             </div>
             ${this._renderExportData()}
+            ${this._renderImportData()}
           </div>
         </div>
 
@@ -16975,6 +17274,7 @@ class TaskMatePanel extends HTMLElement {
     if (this._dialog.kind === "bounty")       return this._renderBountyDialog();
     if (this._dialog.kind === "boost")        return this._renderBoostDialog();
     if (this._dialog.kind === "qr-sheet")     return this._renderQrSheetDialog();
+    if (this._dialog.kind === "csv-import")   return this._renderCsvImportDialog();
     if (this._dialog.kind === "boost-rule")   return this._renderBoostRuleDialog();
     if (this._dialog.kind === "pet-item")     return this._renderPetItemDialog();
     if (this._dialog.kind === "auction")      return this._renderAuctionDialog();
@@ -21933,6 +22233,19 @@ class TaskMatePanel extends HTMLElement {
       }
       .tm-qr-preview:empty { display: none; }
       .tm-qr-preview.tm-qr-bad { color: var(--error-color, #b3261e); }
+      /* Import chores and rewards (CSV) */
+      .tm-csvi-text { width: 100%; box-sizing: border-box; min-height: 130px; resize: vertical; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12.5px; line-height: 1.45; white-space: pre; overflow: auto; }
+      .tm-csvi-file { font-size: 12.5px; color: var(--tm-text-muted); overflow-wrap: anywhere; }
+      .tm-csvi-err { color: var(--error-color, #b3261e); font-size: 13px; margin-top: 8px; }
+      .tm-csvi-err:empty { display: none; }
+      .tm-csvi-map { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px 12px; }
+      .tm-csvi-map label { display: flex; flex-direction: column; gap: 3px; font-size: 11.5px; color: var(--tm-text-faint); min-width: 0; }
+      .tm-csvi-map .tm-select { width: 100%; }
+      .tm-csvi-sum { font-size: 13px; color: var(--tm-text-muted); margin: 12px 0 8px; }
+      .tm-table-wrap.tm-csvi-rows { max-height: 44vh; overflow-y: auto; }
+      .tm-csvi-rows td.tm-csvi-wrap { white-space: normal; overflow-wrap: anywhere; min-width: 110px; }
+      .tm-csvi-rows .tm-pill { white-space: normal; text-align: start; }
+      .tm-csvi-rows .tm-csvi-num { text-align: end; font-variant-numeric: tabular-nums; }
       .tm-boost-preview { background: #fff8ef; border: 1px dashed #ffc778; border-radius: 10px; padding: 10px 12px; color: #6b3a00; font-size: .92rem; }
       .tm-setting-top { align-items: flex-start; }
       .tm-boost-radios, .tm-boost-cks, .tm-boost-rules { display: flex; flex-direction: column; gap: 8px; flex: 1; min-width: 0; }
