@@ -200,6 +200,7 @@ def async_register_family_services(
 
     async def cancel_duel(coordinator, call):
         await coordinator.async_cancel_duel(call.data["duel_id"])
+
     # Points loans: a child asks for themselves; the answer is a parent's.
     async def request_loan(coordinator, call):
         await coordinator.async_request_loan(call.data["child_id"], call.data["reward_id"])

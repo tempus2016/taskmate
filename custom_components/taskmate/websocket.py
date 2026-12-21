@@ -111,8 +111,8 @@ from .coord_bin_days import BIN_DAY_MAX_CALENDARS, BIN_DAY_MAX_POINTS, BIN_DAY_M
 from .coord_birthdays import normalize_birthday
 from .coord_boosts import BOOST_STACKING_MODES
 from .coord_choice_sets import MISS_REVIEW_LOCATIONS
-from .coord_duels import DUEL_STAKE_MAX
 from .coord_combo import COMBO_ENABLED_SETTING, COMBO_INT_SETTINGS
+from .coord_duels import DUEL_STAKE_MAX
 from .coord_green_bonus import (
     GREEN_DIRECTIONS,
     GREEN_ENTITY_RE,

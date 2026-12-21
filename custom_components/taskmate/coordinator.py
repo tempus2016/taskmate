@@ -37,8 +37,8 @@ from .coord_choice_sets import ChoiceSetsMixin
 from .coord_chore_insights import ChoreInsightsMixin
 from .coord_chore_reminders import ChoreRemindersMixin
 from .coord_chores import ChoresMixin
-from .coord_duels import DuelsMixin
 from .coord_combo import ComboChainMixin
+from .coord_duels import DuelsMixin
 from .coord_early_bird import EarlyBirdMixin
 from .coord_fulfilment import FulfilmentMixin
 from .coord_give_jar import GiveJarMixin
