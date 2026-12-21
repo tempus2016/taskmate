@@ -263,6 +263,8 @@ Completions from today (both approved and pending):
 | `child_undo_pending` | bool | (v6.0.0) `true` when the child may still withdraw this pending submission. Only present while the [child undo window](Child-Undo-Window.md) is on |
 | `child_undo_until` | string | (v6.0.0) ISO datetime until which the child may undo this automatically approved chore. Only present while it can still be undone |
 | `quantity` | int | (v7.0.0) How many units the child did on a [quantity chore](Quantity-Chores.md). Only present on those |
+| `ai_verdict` | string | What [AI Photo Check](AI-Photo-Check.md) made of the photo: `looks_done`, `not_sure`, `not_done` or `unavailable`. Only present on a completion that is still waiting and was checked |
+| `ai_reason` | string | The AI's one short reason (at most 140 characters, plain text). Only present with `ai_verdict`, and never with `unavailable` |
 
 A chore that a [surprise inspection](Surprise-Inspections.md) sent back to redo is left out, because it is owed again today.
 

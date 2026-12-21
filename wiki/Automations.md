@@ -247,7 +247,7 @@ All auction events carry `auction_id`, `chore_id`, `chore_name`, `occurrence` (t
 
 | Event | Data fields |
 |-------|-------------|
-| `taskmate_chore_auto_approved` | `child_id`, `child_name`, `chore_id`, `chore_name`, `points`, `hours`, `timestamp`, plus `note` and `suggested_points` when set — a chore nobody reviewed within `hours` approved itself. See [Auto-Approve](Auto-Approve.md). The usual `taskmate_chore_approved` fires as well |
+| `taskmate_chore_auto_approved` | `child_id`, `child_name`, `chore_id`, `chore_name`, `points`, `hours`, `timestamp`, plus `note` and `suggested_points` when set — a chore nobody reviewed within `hours` approved itself. See [Auto-Approve](Auto-Approve.md). The usual `taskmate_chore_approved` fires as well. When [AI Photo Check](AI-Photo-Check.md) approved it instead, `hours` is `0` and there is a `by: ai_photo_check` field |
 | `taskmate_help_requested` | `child_id`, `child_name`, `chore_id`, `chore_name`, `message`, `message_text`, `request_id`, `recipients` (no `timestamp`) — a child tapped "I'm stuck". Pass `request_id` to `taskmate.answer_help`. See [Help Requests](Help-Requests.md) |
 | `taskmate_mood_logged` | `child_id`, `child_name`, `mood`, `emoji`, `timestamp` — a child did the end-of-day [mood check-in](Mood-Check-In.md). `mood` is `great`, `good`, `ok`, `sad` or `upset` |
 | `taskmate_mood_low` | `child_id`, `child_name`, `mood`, `emoji`, `recipients` (no `timestamp`) — the mood was `sad` or `upset` |

@@ -35,6 +35,18 @@ const tmSafePhotoUrl = (u) =>
 const safeReferenceUrl = (u) =>
   typeof u === "string" && u.startsWith("/api/taskmate/image/") ? u : "";
 
+// AI photo check: what Home Assistant's AI made of the evidence photo. Only
+// the four fixed verdicts are ever shown; anything else, and a completion
+// that was never checked, gives null. The reason is the model's own words:
+// it is cut short here and only ever rendered as text.
+const aiAdvice = (c) => {
+  const kinds = { looks_done: "ok", not_sure: "warn", not_done: "bad", unavailable: "off" };
+  const verdict = c && typeof c.ai_verdict === "string" ? c.ai_verdict : "";
+  if (!Object.prototype.hasOwnProperty.call(kinds, verdict)) return null;
+  const reason = verdict !== "unavailable" && typeof c.ai_reason === "string" ? c.ai_reason.slice(0, 140) : "";
+  return { kind: kinds[verdict], label: `approvals.ai_${verdict}`, reason };
+};
+
 // A pending-claims attribute is only ever usable as a list. The resolver used
 // to hand back the pending-approvals sensor's scalar COUNT under this name,
 // which turned .filter()/.some() into a TypeError and blanked the whole card
@@ -744,6 +756,12 @@ class TaskMateApprovalsCard extends LitElement {
         display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden;
       }
       .ap-kid-note-lbl { font-weight: 600; }
+      .ap-ai { font-size: 12px; margin-top: 4px; line-height: 1.5; overflow-wrap: anywhere; }
+      .ap-ai-chip { display: inline-block; padding: 1px 8px; border-radius: 999px; font-weight: 700; white-space: nowrap; }
+      .ap-ai-ok { background: rgba(46, 125, 50, 0.14); color: #2e7d32; }
+      .ap-ai-warn { background: rgba(239, 108, 0, 0.16); color: #b85500; }
+      .ap-ai-bad { background: rgba(198, 40, 40, 0.14); color: #c62828; }
+      .ap-ai-off { background: rgba(120, 120, 120, 0.18); color: var(--secondary-text-color, #666); }
       .ap-kid-sugg { font-size: 12px; margin-top: 2px; }
       .ap-cn-item.miss { flex-wrap: wrap; }
       .ap-cn-miss-actions { flex: 1 1 100%; display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
@@ -1283,7 +1301,7 @@ class TaskMateApprovalsCard extends LitElement {
   // A mandatory miss's day, window and progress (#1271); for a chore, what
   // the child wrote and the points they suggested (#1279); nothing otherwise.
   _apContext(it) {
-    if (it.kind === "completion") return this._childNote(it.completion);
+    if (it.kind === "completion") return html`${this._childNote(it.completion)}${this._aiAdvice(it.completion)}`;
     if (!it.context || !it.context.length) return "";
     return html`${it.context.map((line) => html`<div class="muted ap-miss-ctx">${line}</div>`)}`;
   }
@@ -1299,6 +1317,18 @@ class TaskMateApprovalsCard extends LitElement {
     return html`
       ${note ? html`<div class="ap-kid-note" title="${note}"><span class="ap-kid-note-lbl">${this._t('approvals.child_said')}</span> “${note}”</div>` : ""}
       ${suggested ? html`<div class="muted ap-kid-sugg">${this._t('approvals.suggested', { points: __tmNum(this.hass, suggested) })}</div>` : ""}`;
+  }
+
+  // AI photo check: what Home Assistant's AI made of the photo. Advice for
+  // the parent, shown beside the photo; the buttons still decide. The verdict
+  // is one of a fixed set and the reason is the model's own words, rendered
+  // as text. Nothing shows for a completion that was never checked.
+  _aiAdvice(completion) {
+    const advice = aiAdvice(completion);
+    if (!advice) return "";
+    return html`<div class="ap-ai">
+      <span class="ap-ai-chip ap-ai-${advice.kind}" title="${this._t('approvals.ai_hint')}">🤖 ${this._t(advice.label)}</span>${advice.reason ? html` <span class="ap-ai-reason">“${advice.reason}”</span>` : ""}
+    </div>`;
   }
 
   _apPlayroom(it, i) {
@@ -2005,6 +2035,7 @@ class TaskMateApprovalsCard extends LitElement {
             ${this._renderStars(completion)}
           </div>
           ${this._childNote(completion)}
+          ${this._aiAdvice(completion)}
           ${(() => {
             const photo = this._photoHref(completion.photo_url);
             const ref = safeReferenceUrl(completion.reference_image_url);
@@ -2299,6 +2330,7 @@ class TaskMateApprovalsCard extends LitElement {
             <div class="tm-rv-label">${this._t('approvals.child_said')}</div>
             <div class="tm-rv-quote">${completion.note}</div>
           ` : ""}
+          ${this._aiAdvice(completion)}
 
           ${(() => {
             const ref = safeReferenceUrl(completion.reference_image_url);

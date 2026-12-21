@@ -18,6 +18,7 @@ from homeassistant.util import dt as dt_util
 
 from . import family_goal, notify_strings, photos
 from .const import DOMAIN
+from .coord_ai_photo_check import AiPhotoCheckMixin
 from .coord_appeals import AppealsMixin
 from .coord_assignments import AssignmentsMixin
 from .coord_auctions import AuctionsMixin
@@ -168,6 +169,7 @@ class TaskMateCoordinator(
     RewardExtrasMixin,
     ChoreInsightsMixin,
     SiblingChecksMixin,
+    AiPhotoCheckMixin,
     ChoreRemindersMixin,
     DataUpdateCoordinator,
 ):

@@ -770,6 +770,22 @@ def _bounty_title(common: dict, comp) -> str:
     return bounty.title if bounty else ""
 
 
+def _ai_verdict_fields(comp) -> dict:
+    """``ai_verdict`` / ``ai_reason`` of a completion the AI photo check looked at.
+
+    Empty for every other completion, so an install that never uses the
+    check gains nothing in its attributes.
+    """
+    verdict = getattr(comp, "ai_verdict", "") or ""
+    if not verdict:
+        return {}
+    out = {"ai_verdict": verdict}
+    reason = getattr(comp, "ai_reason", "") or ""
+    if reason:
+        out["ai_reason"] = reason
+    return out
+
+
 def _build_todays_completions(common: dict) -> list[dict]:
     """Build today's completions (both approved and pending)."""
     now = dt_util.now()
@@ -844,6 +860,9 @@ def _build_todays_completions(common: dict) -> list[dict]:
         photo = getattr(comp, "photo_url", "") or ""
         if photo:
             rec["photo_url"] = photo
+        # AI photo check: only on a waiting completion that was checked.
+        if not comp.approved:
+            rec.update(_ai_verdict_fields(comp))
         out.append(rec)
     return out
 
@@ -2528,6 +2547,9 @@ class PendingApprovalsSensor(TaskMateBaseSensor):
                 photo = getattr(comp, "photo_url", "") or ""
                 if photo:
                     detail["photo_url"] = photo
+                # AI photo check: what the AI made of the photo, only when
+                # it was checked.
+                detail.update(_ai_verdict_fields(comp))
                 # The child's description and their own estimate (#832). Both
                 # are emitted only when set — an ordinary tap-to-complete
                 # carries neither, and this slice is capped at 16KB.

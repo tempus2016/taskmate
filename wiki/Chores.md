@@ -50,6 +50,7 @@ You can add chores one at a time or in bulk (multiple chores with the same setti
 | **Minutes (estimate)** | `0` | *(v7.0.0)* Roughly how long it takes, 0–600. Cards add these up into "About 25 min left". `0` = not set — see [Estimated Minutes](Estimated-Minutes.md) |
 | **Reference photo** | none | *(v7.0.0)* A picture of the job done well, shown next to the child's photo when you approve — see [Reference Photos](Reference-Photos.md) |
 | **Training mode** | off | The first few goes (1–10, starting at 3) are for learning: a grown-up always checks it and a "not quite" costs nothing — see [Training Mode](Training-Mode.md) |
+| **AI photo check** | off | Home Assistant's AI looks at the photo first and tells you what it sees; you still decide. Only with **Require photo proof**, and only shown once an AI entity is chosen in Settings — see [AI Photo Check](AI-Photo-Check.md) |
 | **Count in (unit)** | empty | *(v7.0.0)* Makes it a quantity chore ("pages", "laps"): the child says how many and **Points** become points per unit — see [Quantity Chores](Quantity-Chores.md) |
 | **Most per go** | `0` | *(v7.0.0)* Caps how many units one completion counts. `0` = no cap, and a parent approves each one |
 | **Steps** | none | Required steps the child ticks off one by one; the points come only once every step is done — see [Multipart Chores](Multipart-Chores.md) |

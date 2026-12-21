@@ -333,6 +333,9 @@ In **Settings → Parents (no admin rights)**, below the child undo window. See 
 | Setting | Default | Range | Description |
 |---------|---------|-------|-------------|
 | **Auto-approve after (hours)** (`auto_approve_hours`) | `0` (off) | 0–168 | A chore still waiting for approval this many hours after the child finished it approves itself, at the points the child was promised, exactly as if a parent had tapped Approve. Open-ended chores and bounties always wait for you. Checked once a minute |
+| **AI entity** (`ai_photo_check_entity`) | Off | an `ai_task` entity | **Photo proof: AI check.** Home Assistant's AI looks at a chore's photo first and advises you. Sends the photo to the service behind that entity. Hidden, with the reason, when Home Assistant has no usable AI Task entity. See [AI Photo Check](AI-Photo-Check.md) |
+| **Approve without me when the AI says it looks done** (`ai_photo_check_auto_approve`) | Off | on / off | A photo the AI says looks done is approved and paid with nobody looking. It never rejects |
+| **Most checks per day** (`ai_photo_check_daily_limit`) | `20` | 1–200 | After this many AI checks in a day, photos wait for you as normal |
 
 ### Personal Weekly Goals (v7.0.0)
 

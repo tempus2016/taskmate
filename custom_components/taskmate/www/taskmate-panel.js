@@ -2248,6 +2248,75 @@ class TaskMatePanel extends HTMLElement {
     return `${note ? `<div class="tm-child-note" title="${this._esc(note)}"><span class="tm-child-note-lbl">${this._esc(this._t("panel.child_said"))}</span> “${this._esc(note)}”</div>` : ""}${suggested ? `<div class="tm-meta">${this._esc(this._t("panel.child_suggested", { points: this._fmtNum(suggested) }))}</div>` : ""}`;
   }
 
+  // ── AI photo check ──────────────────────────────────────────────────────
+
+  // What the AI made of the photo: advice beside it, never a decision. The
+  // verdict is one of a fixed set and the reason is the model's own text, so
+  // both go through _esc and anything unknown shows nothing.
+  _aiVerdictLine(c) {
+    const kinds = { looks_done: "ok", not_sure: "warn", not_done: "bad", unavailable: "off" };
+    if (typeof c.ai_verdict !== "string" || !Object.prototype.hasOwnProperty.call(kinds, c.ai_verdict)) return "";
+    const kind = kinds[c.ai_verdict];
+    const reason = c.ai_verdict === "unavailable" ? "" : String(c.ai_reason || "").slice(0, 140);
+    return `<div class="tm-meta tm-ai-line"><span class="tm-ai-chip tm-ai-${kind}" title="${this._esc(this._t("approvals.ai_hint"))}">🤖 ${this._esc(this._t("approvals.ai_" + c.ai_verdict))}</span>${reason ? ` “${this._esc(reason)}”` : ""}</div>`;
+  }
+
+  /** What this Home Assistant said about the AI photo check (see get_state). */
+  _aiCheckStatus() {
+    return (this._state && this._state.ai_photo_check) || { entity: "", entities: [], reason: "no_service", ready: false, used_today: 0 };
+  }
+
+  // Settings → Photo proof: AI check. When this Home Assistant can't run the
+  // check, the controls are hidden and the reason is shown instead. They stay
+  // while an entity is still chosen, so it can always be switched off.
+  _renderAiCheckSettings(s) {
+    const st = this._aiCheckStatus();
+    const chosen = String(s.ai_photo_check_entity || "");
+    const entities = Array.isArray(st.entities) ? st.entities : [];
+    const reasonKeys = ["no_service", "no_entities", "no_media_folder", "entity_missing"];
+    const reason = reasonKeys.includes(st.reason) ? st.reason : "";
+    const hidden = !!reason && reason !== "entity_missing" && !chosen;
+    const options = [{ entity_id: "", name: this._t("panel.settings_ai_entity_off") }, ...entities];
+    if (chosen && !entities.some(e => e.entity_id === chosen)) options.push({ entity_id: chosen, name: chosen });
+    const reasonLine = reason
+      ? `<div class="tm-section-pad"><p class="tm-meta tm-ai-reason" role="status">${this._esc(this._t("panel.settings_ai_reason_" + reason))}</p></div>`
+      : "";
+    const controls = hidden ? "" : `
+            <div class="tm-section-pad"><p class="tm-ai-warning">${this._esc(this._t("panel.settings_ai_warning"))}</p></div>
+            <div class="tm-setting-row">
+              <div class="tm-setting-label">${this._esc(this._t("panel.settings_ai_entity_label"))}<small>${this._esc(this._t("panel.settings_ai_entity_hint"))}</small></div>
+              <select class="tm-select" data-setting="ai_photo_check_entity" aria-label="${this._esc(this._t("panel.settings_ai_entity_label"))}">
+                ${options.map(o => `<option value="${this._esc(o.entity_id)}" ${o.entity_id === chosen ? "selected" : ""}>${this._esc(o.name || o.entity_id)}</option>`).join("")}
+              </select>
+            </div>
+            <div class="tm-setting-row">
+              <div class="tm-setting-label">${this._esc(this._t("panel.settings_ai_auto_label"))}<small>${this._esc(this._t("panel.settings_ai_auto_hint"))}</small></div>
+              <ha-switch data-setting="ai_photo_check_auto_approve" aria-label="${this._esc(this._t("panel.settings_ai_auto_label"))}" ${s.ai_photo_check_auto_approve === true ? "checked" : ""}></ha-switch>
+            </div>
+            <div class="tm-setting-row">
+              <div class="tm-setting-label">${this._esc(this._t("panel.settings_ai_limit_label"))}<small>${this._esc(this._t("panel.settings_ai_limit_hint", { count: this._fmtNum(Number(st.used_today) || 0) }))}</small></div>
+              <input type="number" class="tm-input" min="1" max="200" step="1" data-setting="ai_photo_check_daily_limit" aria-label="${this._esc(this._t("panel.settings_ai_limit_label"))}" value="${this._num(s.ai_photo_check_daily_limit, 20)}">
+            </div>`;
+    return `
+        <div class="tm-section" data-ai-check="${hidden ? "hidden" : "shown"}">
+          <div class="tm-section-head"><div>
+            <h3>${this._esc(this._t("panel.settings_ai_title"))}</h3>
+            <p class="tm-meta">${this._esc(this._t("panel.settings_ai_hint"))}</p>
+          </div></div>
+          <div class="tm-section-body">${reasonLine}${controls}
+          </div>
+        </div>
+`;
+  }
+
+  // The chore editor's switch. Only offered while the check can run, or to
+  // let a parent switch off one that was left on.
+  _renderChoreAiCheck(d) {
+    if (!this._aiCheckStatus().ready && !d.ai_photo_check) return "";
+    return this._switch(this._t("panel.chore_ai_check_label"), "ai_photo_check", !!d.ai_photo_check,
+      this._esc(this._t("panel.chore_ai_check_hint")));
+  }
+
   // Sibling check: a brother or sister said "not yet" (approvals only show waiting ones).
   _siblingNoteLine(c, childById) {
     if (!c.checked_by) return "";
@@ -3150,6 +3219,8 @@ class TaskMatePanel extends HTMLElement {
       times: [], times_bonus: 0, _freq: "once",
       // Training mode: off, and three goes when it is switched on.
       training_times: 0, _training_on: false,
+      // AI photo check: off until a parent switches it on for this chore.
+      ai_photo_check: false,
     };
     // NFC / QR tags (#923): the picker lists HA's tag registry. Load it once in
     // the background — the dialog opens straight away and repaints when it lands.
@@ -3426,6 +3497,7 @@ class TaskMatePanel extends HTMLElement {
         .map(s => ({ ...(s.id ? { id: s.id } : {}), name: String(s.name).trim().slice(0, 100) })),
       estimated_minutes: Math.min(600, Math.max(0, Math.round(Number(d.estimated_minutes) || 0))),
       training_times: this._choreTrainingTimes(d),
+      ai_photo_check: !!d.ai_photo_check && !!d.require_photo,
       quantity_unit: (d.task_type || "standard") === "timed" || d.open_ended ? "" : String(d.quantity_unit || "").trim().slice(0, 30),
       quantity_max: Math.min(10000, Math.max(0, Math.round(Number(d.quantity_max) || 0))),
       points: Number(d.points) || 0,
@@ -4649,6 +4721,10 @@ class TaskMatePanel extends HTMLElement {
         this._showToast("err", this._t("panel.settings_auto_approve_invalid"));
         return;
       }
+    }
+    // AI photo check: whole checks per day, 1 to 200.
+    if ("ai_photo_check_daily_limit" in payload) {
+      payload.ai_photo_check_daily_limit = Math.min(200, Math.max(1, Math.round(Number(payload.ai_photo_check_daily_limit)) || 20));
     }
     // Pets: the stages must rise, and the legendary/egg numbers come after fully grown.
     if ("pet_stage_grown" in payload) {
@@ -6458,6 +6534,7 @@ class TaskMatePanel extends HTMLElement {
             <div class="tm-approval-line">${this._t("panel.activity_completed_text", {child: this._esc((child && child.name) || "?"), chore: this._esc(choreName)})}</div>
             <div class="tm-meta">${this._timeAgo(c.completed_at)} · ${this._fmtNum(chorePoints)} ${this._t("panel.activity_points")}${redoIds.has(c.id) ? ` · ${this._esc(this._t("panel.insp_redo_queue"))}` : ""}</div>
             ${this._childNoteLines(c)}
+            ${this._aiVerdictLine(c)}
             ${this._siblingNoteLine(c, childById)}
             ${this._praiseRow(c.id)}
           </div>
@@ -15837,6 +15914,7 @@ class TaskMatePanel extends HTMLElement {
           </div>
         </div>
 
+${this._renderAiCheckSettings(s)}
         <div class="tm-section">
           <div class="tm-section-head"><div><h3>${this._t("panel.settings_history_title")}</h3></div></div>
           <div class="tm-section-body">
@@ -17789,6 +17867,7 @@ class TaskMatePanel extends HTMLElement {
           this._switch(this._t("panel.chore_approval_label"), "requires_approval", d.requires_approval),
           this._switch(this._t("panel.chore_require_photo_label"), "require_photo", d.require_photo,
             this._t("panel.chore_require_photo_hint")),
+          this._renderChoreAiCheck(d),
           this._choreImageField(d.reference_image_url || "", "reference_image_url"),
           this._renderChoreTraining(d),
           this._switch(this._t("panel.chore_open_ended_label"), "open_ended", d.open_ended,
@@ -20824,6 +20903,17 @@ class TaskMatePanel extends HTMLElement {
       .tm-praise-row .tm-input { width: 100%; box-sizing: border-box; }
       .tm-praise-btn.tm-praise-on { background: var(--tm-accent-soft, rgba(3,169,244,.15)); }
       .tm-sibling-note { color: #5b4bb7; }
+      .tm-ai-line { margin-top: 4px; overflow-wrap: anywhere; }
+      .tm-ai-chip { display: inline-block; padding: 1px 8px; border-radius: 999px; font-weight: 600; white-space: nowrap; }
+      .tm-ai-ok { background: rgba(46, 125, 50, 0.12); color: #2e7d32; }
+      .tm-ai-warn { background: rgba(239, 108, 0, 0.14); color: #b85500; }
+      .tm-ai-bad { background: rgba(198, 40, 40, 0.12); color: #c62828; }
+      .tm-ai-off { background: rgba(120, 120, 120, 0.16); color: var(--secondary-text-color, #666); }
+      .tm-ai-warning {
+        margin: 0; padding: 10px 12px; border-radius: 8px; line-height: 1.4;
+        background: rgba(239, 108, 0, 0.12); border-inline-start: 4px solid #ef6c00;
+      }
+      .tm-ai-reason { margin: 0; }
       .tm-child-note {
         font-size: .9em; margin-top: 4px; line-height: 1.35;
         border-inline-start: 3px solid var(--tm-accent, var(--primary-color, #03a9f4)); padding-inline-start: 8px;
