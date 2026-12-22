@@ -17315,15 +17315,27 @@ class TaskMatePanel extends HTMLElement {
     return { kids, rows };
   }
 
-  /** "under a day", "1.6 days", "4 days", "9.4 weeks" or "never". */
+  /** "under a day", "1.6 days", "4 days", "9.4 weeks", "more than 2 years" or "never". */
   _simDuration(days) {
     if (!Number.isFinite(days)) return this._t("panel.sim_never");
     if (days < 1) return this._t("panel.sim_under_day");
+    if (days > 104 * 7) return this._t("panel.sim_over_two_years");
     const one = (n) => __tmNum(this._hass, n, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
     if (days < 2) return this._tn("panel.sim_days", 2, { count: one(days) });
     if (days < 7) { const n = Math.round(days); return this._tn("panel.sim_days", n, { count: this._fmtNum(n) }); }
     const weeks = Math.round(days / 7 * 10) / 10;
     return this._tn("panel.sim_weeks", weeks, { count: one(weeks) });
+  }
+
+  /**
+   * Weekly income as shown above the table. Whole points, except under 1 a
+   * week, where rounding to 0 would contradict a finite time in the table:
+   * one decimal there, and "<0.1" when even that would read as 0.
+   */
+  _simIncomeText(income) {
+    if (!(income > 0) || income >= 1) return this._fmtNum(Math.round(income || 0));
+    const one = (n) => __tmNum(this._hass, n, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+    return income < 0.05 ? `<${one(0.1)}` : one(income);
   }
 
   _simRateText(report) {
@@ -17347,7 +17359,7 @@ class TaskMatePanel extends HTMLElement {
       <div class="tm-stats-row tm-sim-stats">
         ${kids.map(k => `
           <div class="tm-stat">
-            <div class="tm-stat-value tm-numeric">${this._fmtNum(Math.round(k.income))}${this._pointsIconHtml()}</div>
+            <div class="tm-stat-value tm-numeric">${this._esc(this._simIncomeText(k.income))}${this._pointsIconHtml()}</div>
             <div class="tm-stat-label">${this._t("panel.sim_earns_week", { name: this._esc(k.name) })}</div>
           </div>`).join("")}
       </div>
