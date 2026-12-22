@@ -5699,6 +5699,8 @@
   "approvals.missed_on_period": "Missad {date} · {period}",
   "approvals.weekly_target_missed": "Veckomål · {done} av {target} gjorda ({week})",
   "approvals.miss_help": "Skjut upp ger en ny chans senare i dag eller i morgon. Avfärda tar bort den. Bara Ge avdrag drar poäng.",
+  "approvals.misses_show_more": "Visa {count} till",
+  "approvals.misses_show_less": "Visa färre",
   "activity.reason_penalty_missed_choice_set": "Avdrag: {name} (valfri grupp missad)",
   "panel.tab_choice_sets": "Valfria grupper",
   "panel.choice_set_title": "Valfria grupper",

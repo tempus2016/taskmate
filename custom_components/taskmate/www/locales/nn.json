@@ -5699,6 +5699,8 @@
   "approvals.missed_on_period": "Gløymd {date} · {period}",
   "approvals.weekly_target_missed": "Vekemål · {done} av {target} gjort ({week})",
   "approvals.miss_help": "Utset gir ein ny sjanse seinare i dag eller i morgon. Avvis fjernar han. Berre Gje straff trekkjer poeng.",
+  "approvals.misses_show_more": "Vis {count} til",
+  "approvals.misses_show_less": "Vis færre",
   "activity.reason_penalty_missed_choice_set": "Straff: {name} (valsett ikkje fullført)",
   "panel.tab_choice_sets": "Valsett",
   "panel.choice_set_title": "Valsett",

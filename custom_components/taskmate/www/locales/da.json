@@ -5699,6 +5699,8 @@
   "approvals.missed_on_period": "Glemt {date} · {period}",
   "approvals.weekly_target_missed": "Ugemål · {done} af {target} klaret ({week})",
   "approvals.miss_help": "Udskyd giver en ny chance senere i dag eller i morgen. Afvis rydder den. Kun Giv straf trækker point.",
+  "approvals.misses_show_more": "Vis {count} mere",
+  "approvals.misses_show_less": "Vis færre",
   "activity.reason_penalty_missed_choice_set": "Straf: {name} (valgsæt ikke klaret)",
   "panel.tab_choice_sets": "Valgsæt",
   "panel.choice_set_title": "Valgsæt",

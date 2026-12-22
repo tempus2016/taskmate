@@ -5699,6 +5699,8 @@
   "approvals.missed_on_period": "Pominięte {date} · {period}",
   "approvals.weekly_target_missed": "Cel tygodniowy · wykonano {done} z {target} ({week})",
   "approvals.miss_help": "Odłóż daje kolejną szansę później dziś lub jutro. Odrzuć bez kary usuwa wpis. Punkty odejmuje tylko Nałóż karę.",
+  "approvals.misses_show_more": "Pokaż jeszcze {count}",
+  "approvals.misses_show_less": "Pokaż mniej",
   "activity.reason_penalty_missed_choice_set": "Kara: {name} (niewykonany zestaw do wyboru)",
   "panel.tab_choice_sets": "Zestawy do wyboru",
   "panel.choice_set_title": "Zestawy do wyboru",

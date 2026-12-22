@@ -5699,6 +5699,8 @@
   "approvals.missed_on_period": "Perdida em {date} · {period}",
   "approvals.weekly_target_missed": "Meta semanal · {done} de {target} feitas ({week})",
   "approvals.miss_help": "Adiar dá outra chance mais tarde hoje ou amanhã. Dispensar a remove. Só Aplicar penalidade tira pontos.",
+  "approvals.misses_show_more": "Mostrar mais {count}",
+  "approvals.misses_show_less": "Mostrar menos",
   "activity.reason_penalty_missed_choice_set": "Penalidade: {name} (conjunto de escolha não cumprido)",
   "panel.tab_choice_sets": "Conjuntos de escolha",
   "panel.choice_set_title": "Conjuntos de escolha",
