@@ -5702,6 +5702,8 @@
   "approvals.miss_help": "«Відкласти» дає ще шанс пізніше сьогодні або завтра. «Пропустити» прибирає пропуск. Бали знімає лише «Застосувати штраф».",
   "approvals.misses_show_more": "Показати ще {count}",
   "approvals.misses_show_less": "Показати менше",
+  "approvals.dismiss_all": "Пропустити все",
+  "approvals.dismiss_all_confirm": "Закрити пропущені завдання ({count})? Бали не знімаються.",
   "activity.reason_penalty_missed_choice_set": "Штраф: {name} (набір на вибір не виконано)",
   "panel.tab_choice_sets": "Набори на вибір",
   "panel.choice_set_title": "Набори на вибір",

@@ -5702,6 +5702,8 @@
   "approvals.miss_help": "Utsett gir en ny sjanse senere i dag eller i morgen. Avvis fjerner den. Bare Gi straff trekker poeng.",
   "approvals.misses_show_more": "Vis {count} til",
   "approvals.misses_show_less": "Vis færre",
+  "approvals.dismiss_all": "Avvis alle",
+  "approvals.dismiss_all_confirm": "Avvise {count} glemte gjøremål? Ingen poeng trekkes.",
   "activity.reason_penalty_missed_choice_set": "Straff: {name} (valgsett ikke fullført)",
   "panel.tab_choice_sets": "Valgsett",
   "panel.choice_set_title": "Valgsett",

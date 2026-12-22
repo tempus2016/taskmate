@@ -446,6 +446,35 @@ class MandatoryMixin:
         )
         await self.async_refresh()
 
+    async def async_dismiss_all_mandatory_chores(self, miss_ids: list[str] | None = None) -> int:
+        """Dismiss many misses with one save and one refresh; None means all of them.
+
+        Returns how many were dismissed. Ids that are already gone are skipped.
+        """
+        wanted = None if miss_ids is None else set(miss_ids)
+        dismissed, kept = [], []
+        for miss in self.storage.get_mandatory_misses():
+            (dismissed if wanted is None or miss.id in wanted else kept).append(miss)
+        if not dismissed:
+            return 0
+        for miss in dismissed:
+            self._mark_miss_handled(miss)
+        self.storage.replace_mandatory_misses(kept)
+        await self.storage.async_save()
+        timestamp = dt_util.now().isoformat()
+        for miss in dismissed:
+            self.hass.bus.async_fire(
+                "taskmate_mandatory_dismissed",
+                {
+                    "miss_id": miss.id,
+                    "chore_id": miss.chore_id,
+                    "child_id": miss.child_id,
+                    "timestamp": timestamp,
+                },
+            )
+        await self.async_refresh()
+        return len(dismissed)
+
     # ---- escalation (FEAT-6) ----------------------------------------------
 
     async def async_escalate_mandatory_misses(self, now: datetime | None = None) -> int:

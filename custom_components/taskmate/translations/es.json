@@ -1369,6 +1369,16 @@
         }
       }
     },
+    "dismiss_all_mandatory_chores": {
+      "name": "Descartar todas las tareas obligatorias",
+      "description": "Cierra sin penalización todos los elementos de revisión de tareas obligatorias no hechas (o unos concretos).",
+      "fields": {
+        "miss_ids": {
+          "name": "ID de las tareas no hechas",
+          "description": "ID concretos de elementos de revisión que descartar; omítelo para descartarlos todos"
+        }
+      }
+    },
     "clear_handover_note": {
       "name": "Quitar nota de relevo",
       "description": "Quita la nota que un niño dejó en una tarea para quien la tenga después. Solo para padres.",

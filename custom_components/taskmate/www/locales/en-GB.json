@@ -5702,6 +5702,8 @@
   "approvals.miss_help": "Postpone gives another chance later today or tomorrow. Dismiss clears it. Only Apply penalty takes points.",
   "approvals.misses_show_more": "Show {count} more",
   "approvals.misses_show_less": "Show less",
+  "approvals.dismiss_all": "Dismiss all",
+  "approvals.dismiss_all_confirm": "Dismiss {count} missed chores? No points are taken.",
   "activity.reason_penalty_missed_choice_set": "Penalty: {name} (missed choice set)",
   "panel.tab_choice_sets": "Choice sets",
   "panel.choice_set_title": "Choice sets",

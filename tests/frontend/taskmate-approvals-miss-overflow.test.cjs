@@ -7,7 +7,9 @@ const { test } = require("node:test");
 
 const { loadCard, render, localize } = require("./harness.cjs");
 
-const ApprovalsCard = loadCard("taskmate-approvals-card.js").get("taskmate-approvals-card");
+let confirmAnswer = true;
+const ApprovalsCard = loadCard("taskmate-approvals-card.js", { window: { confirm: () => confirmAnswer } })
+  .get("taskmate-approvals-card");
 const ENTITY = "sensor.taskmate_pending_approvals";
 const DESIGNS = ["classic", "playroom", "console", "cleanpro"];
 
@@ -59,4 +61,38 @@ test("approvals: the header count still counts every miss, in every design", () 
   for (const design of DESIGNS.slice(1)) {
     assert.match(render(card(design, 25).render()).markup, /class="cnt">25</, design);
   }
+});
+
+for (const design of DESIGNS) {
+  test(`approvals ${design}: "Dismiss all" confirms, then sends every miss, hidden ones too`, async () => {
+    const c = card(design, 25);
+    const calls = [];
+    c.hass.callService = async (...args) => { calls.push(args); };
+    const button = render(c.render()).control(/miss-dismiss-all/);
+    assert.ok(button, "the button is there");
+    confirmAnswer = false;
+    await button.click();
+    assert.equal(calls.length, 0, "cancelled");
+    confirmAnswer = true;
+    await button.click();
+    assert.equal(calls.length, 1);
+    assert.equal(calls[0][1], "dismiss_all_mandatory_chores");
+    assert.equal(calls[0][2].miss_ids.length, 25);
+  });
+
+  test(`approvals ${design}: one miss has no "Dismiss all"`, () => {
+    assert.ok(!render(card(design, 1).render()).markup.includes("miss-dismiss-all"));
+    assert.ok(render(card(design, 2).render()).markup.includes("miss-dismiss-all"));
+  });
+}
+
+test("approvals: \"Dismiss all\" on a card for one child leaves the others' misses", async () => {
+  const c = card("classic", 4);
+  c.config.child_id = "kid1";
+  const [entity] = Object.values(c.hass.states);
+  entity.attributes.mandatory_misses[3].child_id = "kid2";
+  const calls = [];
+  c.hass.callService = async (...args) => { calls.push(args); };
+  await render(c.render()).control(/miss-dismiss-all/).click();
+  assert.deepEqual([...calls[0][2].miss_ids], ["m0", "m1", "m2"]);
 });

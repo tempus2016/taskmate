@@ -5702,6 +5702,8 @@
   "approvals.miss_help": "「延期」は今日のあとか明日にもう一度チャンスを与えます。「閉じる」は取り消します。ポイントが減るのは「ペナルティを適用」だけです。",
   "approvals.misses_show_more": "残り{count}件を表示",
   "approvals.misses_show_less": "少なく表示",
+  "approvals.dismiss_all": "すべて閉じる",
+  "approvals.dismiss_all_confirm": "できなかったお手伝い{count}件を閉じますか？ポイントは減りません。",
   "activity.reason_penalty_missed_choice_set": "ペナルティ: {name}（えらべるセット未達成）",
   "panel.tab_choice_sets": "えらべるセット",
   "panel.choice_set_title": "えらべるセット",

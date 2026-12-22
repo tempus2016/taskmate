@@ -5702,6 +5702,8 @@
   "approvals.miss_help": "«Отложить» даёт ещё шанс позже сегодня или завтра. «Закрыть» убирает пропуск. Баллы снимает только «Применить штраф».",
   "approvals.misses_show_more": "Показать ещё {count}",
   "approvals.misses_show_less": "Свернуть",
+  "approvals.dismiss_all": "Закрыть все",
+  "approvals.dismiss_all_confirm": "Закрыть пропущенные задания ({count})? Баллы не снимаются.",
   "activity.reason_penalty_missed_choice_set": "Штраф: {name} (набор на выбор не выполнен)",
   "panel.tab_choice_sets": "Наборы на выбор",
   "panel.choice_set_title": "Наборы на выбор",

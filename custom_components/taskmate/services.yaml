@@ -210,6 +210,17 @@ dismiss_mandatory_chore:
       selector:
         text:
 
+dismiss_all_mandatory_chores:
+  name: Dismiss All Mandatory Chores
+  description: Clear every missed mandatory chore review item (or a specific set) with no penalty.
+  fields:
+    miss_ids:
+      name: Miss IDs
+      description: Specific review item IDs to dismiss; omit to dismiss all of them
+      required: false
+      selector:
+        object:
+
 undo_transaction:
   name: Undo Transaction
   description: Reverse a points transaction by its ID — penalties, bonuses, manual add/remove adjustments and gifts (both legs). Automatic transactions (weekend/streak/perfect-week bonuses, pool moves, decay, interest) can't be undone.

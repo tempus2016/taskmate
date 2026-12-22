@@ -5702,6 +5702,8 @@
   "approvals.miss_help": "Skjut upp ger en ny chans senare i dag eller i morgon. Avfärda tar bort den. Bara Ge avdrag drar poäng.",
   "approvals.misses_show_more": "Visa {count} till",
   "approvals.misses_show_less": "Visa färre",
+  "approvals.dismiss_all": "Avfärda alla",
+  "approvals.dismiss_all_confirm": "Avfärda {count} missade sysslor? Inga poäng dras av.",
   "activity.reason_penalty_missed_choice_set": "Avdrag: {name} (valfri grupp missad)",
   "panel.tab_choice_sets": "Valfria grupper",
   "panel.choice_set_title": "Valfria grupper",

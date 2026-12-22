@@ -5702,6 +5702,8 @@
   "approvals.miss_help": "Adiar dá outra oportunidade mais tarde hoje ou amanhã. Dispensar remove-a. Só Aplicar penalização retira pontos.",
   "approvals.misses_show_more": "Mostrar mais {count}",
   "approvals.misses_show_less": "Mostrar menos",
+  "approvals.dismiss_all": "Dispensar tudo",
+  "approvals.dismiss_all_confirm": "Dispensar {count} tarefas falhadas? Não são retirados pontos.",
   "activity.reason_penalty_missed_choice_set": "Penalização: {name} (conjunto à escolha falhado)",
   "panel.tab_choice_sets": "Conjuntos à escolha",
   "panel.choice_set_title": "Conjuntos à escolha",

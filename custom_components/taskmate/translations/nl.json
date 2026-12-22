@@ -1369,6 +1369,16 @@
         }
       }
     },
+    "dismiss_all_mandatory_chores": {
+      "name": "Alle gemiste taken wegstrepen",
+      "description": "Streep alle gemiste verplichte taken (of een selectie) weg zonder puntenaftrek.",
+      "fields": {
+        "miss_ids": {
+          "name": "Misser-ID's",
+          "description": "Kies welke gemiste taken je wegstreept; laat leeg om ze allemaal weg te strepen"
+        }
+      }
+    },
     "clear_handover_note": {
       "name": "Overdrachtsbriefje verwijderen",
       "description": "Verwijder het briefje dat een kind bij een taak heeft achtergelaten voor wie hem hierna heeft. Alleen voor ouders.",

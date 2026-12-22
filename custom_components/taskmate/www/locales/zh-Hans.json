@@ -5702,6 +5702,8 @@
   "approvals.miss_help": "“推迟”会在今天稍后或明天再给一次机会。“忽略”会清除此项。只有“扣分”会扣分。",
   "approvals.misses_show_more": "显示其余 {count} 项",
   "approvals.misses_show_less": "收起",
+  "approvals.dismiss_all": "全部忽略",
+  "approvals.dismiss_all_confirm": "忽略 {count} 项错过的家务？不会扣分。",
   "activity.reason_penalty_missed_choice_set": "扣分：{name}（自选组未完成）",
   "panel.tab_choice_sets": "自选组",
   "panel.choice_set_title": "自选组",

@@ -1369,6 +1369,16 @@
         }
       }
     },
+    "dismiss_all_mandatory_chores": {
+      "name": "Ignorer toutes les tâches obligatoires",
+      "description": "Supprime tous les éléments à vérifier des tâches obligatoires manquées (ou certains) sans pénalité.",
+      "fields": {
+        "miss_ids": {
+          "name": "ID d'oublis",
+          "description": "ID des éléments à ignorer ; laisser vide pour tous les ignorer"
+        }
+      }
+    },
     "clear_handover_note": {
       "name": "Retirer le mot de passage",
       "description": "Retire le mot qu'un enfant a laissé sur une corvée pour celui qui l'aura ensuite. Parents uniquement.",
