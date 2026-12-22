@@ -129,6 +129,9 @@ class TestStart:
             ({"start": "2024-03-22", "end": "2024-03-21"}, "boss_dates_invalid"),
             ({"end": "not a day"}, "boss_dates_invalid"),
             ({"end": "2024-04-30"}, "boss_too_long"),
+            ({"end": "9999-12-31"}, "boss_too_long"),
+            ({"start": "9999-12-31", "end": "9999-12-31"}, "boss_too_far_ahead"),
+            ({"start": "2025-03-22", "end": "2025-03-23"}, "boss_too_far_ahead"),
         ],
     )
     def test_validation(self, fields, key):
@@ -137,6 +140,30 @@ class TestStart:
             run(coord.async_save_boss(_boss(**fields)))
         assert refused.value.translation_key == key
         assert "boss" not in storage._data
+
+    def test_a_boss_can_be_planned_up_to_a_year_ahead(self):
+        coord, _storage, mod, *_ = _setup()
+        with _clock(mod):
+            state = run(coord.async_save_boss(_boss(start="2025-03-21", end="2025-03-27")))
+        assert state["status"] == "upcoming"
+
+    def test_a_stored_boss_at_the_end_of_the_calendar_does_not_break_the_state(self):
+        coord, storage, mod, *_ = _setup()
+        storage._data["boss"] = {
+            "id": "b1",
+            "name": "Broken",
+            "health": 20,
+            "start": "9999-12-31",
+            "end": "9999-12-31",
+        }
+        with _clock(mod):
+            state = coord.boss_state()
+            assert state["status"] == "escaped" and state["ends_at"] == ""
+            run(coord.async_check_boss())
+            assert storage._data["boss"]["result"] == "escaped"
+            # Once settled it can be cleared, and a new boss started.
+            run(coord.async_clear_boss())
+            assert run(coord.async_save_boss(_boss()))["status"] == "active"
 
     def test_a_boss_set_for_later_waits_and_ignores_chores_until_its_first_day(self):
         coord, _storage, mod, kid, chore, _leo = _setup()

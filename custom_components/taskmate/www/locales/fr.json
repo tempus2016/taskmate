@@ -4830,6 +4830,7 @@
   "panel.sim_tag_slow": "lent",
   "panel.sim_tag_shared": "partagée",
   "panel.sim_never": "jamais",
+  "panel.sim_over_two_years": "plus de 2 ans",
   "panel.sim_under_day": "moins d'un jour",
   "panel.sim_days": "{count} jours",
   "panel.sim_days_one": "{count} jour",

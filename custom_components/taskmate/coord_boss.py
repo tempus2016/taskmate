@@ -61,6 +61,8 @@ BOSS_MAX_PRIZE_POINTS = 100_000
 # Completion history is kept for at least 30 days, so a boss never outlives
 # the completions it is counted from.
 BOSS_MAX_DAYS = 28
+# How far ahead a boss can be planned.
+BOSS_MAX_DAYS_AHEAD = 366
 BOSS_DEFAULT_EMOJI = "👾"
 BOSS_HITS_SHOWN = 5
 BOSS_PRIZE_REASON = "Boss beaten: "
@@ -93,7 +95,12 @@ class BossMixin:
         if first is None or last is None or last < first:
             return None
         tzinfo = now.tzinfo
-        return _local_midnight(first, tzinfo), _local_midnight(last + timedelta(days=1), tzinfo)
+        try:
+            return _local_midnight(first, tzinfo), _local_midnight(last + timedelta(days=1), tzinfo)
+        except OverflowError:
+            # A last day at the end of the calendar has no midnight after it;
+            # such a boss can never be fought, so it counts as escaped.
+            return None
 
     # ── counting ─────────────────────────────────────────────────────────
 
@@ -231,6 +238,8 @@ class BossMixin:
             first = began
         elif first is None or first < today:
             raise TaskMateError("boss_dates_invalid")
+        elif (first - today).days > BOSS_MAX_DAYS_AHEAD:
+            raise TaskMateError("boss_too_far_ahead")
         last = _parse_day(data.get("end"))
         if last is None or last < first or last < today:
             raise TaskMateError("boss_dates_invalid")

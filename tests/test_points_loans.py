@@ -354,6 +354,88 @@ def test_reversing_a_chore_after_the_loan_was_forgiven_does_not_bring_the_debt_b
     assert _kid(storage, kid).points == 150
 
 
+def _repaid_then(coord, storage, mod, kid, chore, reward):
+    """Borrow 5, a chore clears it (balance 155), then the balance drops to 100."""
+    _borrow(coord, kid, reward)
+    comp = _do(coord, mod, chore, kid)
+    assert storage.get_loan(kid.id)["status"] == "repaid"
+    k = _kid(storage, kid)
+    k.points = 100
+    storage.update_child(k)
+    return comp
+
+
+def test_reversing_an_old_repayment_while_a_new_loan_is_asked_for_mints_nothing():
+    coord, storage, mod, kid, chore, reward = _setup(points=145, cost=150)
+    comp = _repaid_then(coord, storage, mod, kid, chore, reward)
+    with patch.object(mod.dt_util, "now", return_value=NOW):
+        run(coord.async_request_loan(kid.id, reward.id))  # asks for 50
+    with _clock(mod, NOW):
+        run(coord.async_reject_chore(comp.id))
+    # The old debt has nowhere to go back to, so the repayment stands and
+    # only the chore's own points come off.
+    assert _kid(storage, kid).points == 90
+    loan = storage.get_loan(kid.id)
+    assert (loan["status"], loan["amount"], loan["owed"]) == ("pending", 50, 0)
+    assert _lines(storage, "loan_repayment_returned") == []
+
+
+def test_reversing_an_old_repayment_after_a_declined_request_mints_nothing():
+    coord, storage, mod, kid, chore, reward = _setup(points=145, cost=150)
+    comp = _repaid_then(coord, storage, mod, kid, chore, reward)
+    with patch.object(mod.dt_util, "now", return_value=NOW):
+        run(coord.async_request_loan(kid.id, reward.id))
+        run(coord.async_decline_loan(kid.id))
+    assert storage.get_loan(kid.id) is None
+    with _clock(mod, NOW):
+        run(coord.async_undo_chore_approval(comp.id))
+    assert _kid(storage, kid).points == 90
+    assert storage.get_loan(kid.id) is None
+    # The stamp is cleared, so approving it again repays nothing twice.
+    stored = next(c for c in storage.get_completions() if c.id == comp.id)
+    assert (stored.approved, stored.loan_repaid) == (False, 0)
+
+
+def test_reversing_an_old_repayment_adds_the_debt_to_a_new_open_loan():
+    coord, storage, mod, kid, chore, reward = _setup(points=145, cost=150)
+    comp = _repaid_then(coord, storage, mod, kid, chore, reward)
+    with patch.object(mod.dt_util, "now", return_value=NOW):
+        _borrow(coord, kid, reward)  # 50 more, balance 150
+    with _clock(mod, NOW):
+        run(coord.async_reject_chore(comp.id))
+    loan = storage.get_loan(kid.id)
+    assert (loan["status"], loan["owed"]) == ("open", 55)
+    assert _kid(storage, kid).points == 145
+
+
+def test_reversing_an_old_repayment_reopens_a_new_loan_that_was_paid_off():
+    coord, storage, mod, kid, chore, reward = _setup(points=145, cost=150)
+    first = _repaid_then(coord, storage, mod, kid, chore, reward)
+    k = _kid(storage, kid)
+    k.points = 145
+    storage.update_child(k)
+    with patch.object(mod.dt_util, "now", return_value=NOW):
+        _borrow(coord, kid, reward)  # 5 more, balance 150
+    _do(coord, mod, chore, kid)  # clears the new loan too, balance 155
+    assert storage.get_loan(kid.id)["status"] == "repaid"
+    with _clock(mod, NOW):
+        run(coord.async_reject_chore(first.id))
+    loan = storage.get_loan(kid.id)
+    assert (loan["status"], loan["owed"]) == ("open", 5)
+    assert _kid(storage, kid).points == 150
+
+
+def test_a_childs_undo_of_an_old_repayment_needs_the_whole_award():
+    coord, storage, mod, kid, chore, reward = _setup(points=145, cost=150)
+    storage.set_setting("chore_undo_seconds", 600)
+    comp = _repaid_then(coord, storage, mod, kid, chore, reward)
+    stored = next(c for c in storage.get_completions() if c.id == comp.id)
+    assert coord._undo_points_owed(stored, storage.get_completions()) == 5
+    with patch.object(mod.dt_util, "now", return_value=NOW):
+        run(coord.async_request_loan(kid.id, reward.id))
+    assert coord._undo_points_owed(stored, storage.get_completions()) == 10
+
+
 def test_a_childs_undo_only_needs_the_points_they_kept():
     coord, storage, mod, kid, chore, reward = _setup(points=0, cost=60)
     storage.set_setting("chore_undo_seconds", 600)

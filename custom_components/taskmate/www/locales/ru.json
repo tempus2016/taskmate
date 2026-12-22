@@ -4830,6 +4830,7 @@
   "panel.sim_tag_slow": "долго",
   "panel.sim_tag_shared": "общая",
   "panel.sim_never": "никогда",
+  "panel.sim_over_two_years": "более 2 лет",
   "panel.sim_under_day": "меньше дня",
   "panel.sim_days": "{count} дн.",
   "panel.sim_days_one": "{count} день",

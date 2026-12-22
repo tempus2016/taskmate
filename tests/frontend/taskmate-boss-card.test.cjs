@@ -138,3 +138,17 @@ test("the header is full colour and follows header_color", () => {
   c._applyDesign();
   assert.equal(props["--bs-accent"], undefined);
 });
+
+test("a narrow CARD stacks the prize under the name, not only a narrow screen", () => {
+  const src = readFileSync(path.join(WWW, "taskmate-boss-card.js"), "utf8");
+  assert.match(src, /ha-card \{[^}]*container-type: inline-size/);
+  const rule = /\.bs-hd \{ flex-wrap: wrap; row-gap: 8px; \}\s*\.bs-hd-text \{ flex-basis: calc\(100% - 54px\); \}\s*\.bs-hd-pill \{ max-width: none; margin-inline-start: 54px; \}/;
+  const container = src.split("@container (max-width: 420px)")[1] || "";
+  const media = src.split("@media (max-width: 420px)")[1] || "";
+  assert.match(container, rule, "the container query stacks the header");
+  // iOS 15 has no container queries: the phone media query must stay.
+  assert.match(media, rule, "the media query fallback stacks the header too");
+  // break-word, not anywhere: anywhere lets flexbox shrink the name to one
+  // letter wide and split every word.
+  assert.match(src, /\.bs-hd-title \{[^}]*overflow-wrap: break-word/);
+});
