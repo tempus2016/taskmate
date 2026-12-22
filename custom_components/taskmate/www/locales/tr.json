@@ -5700,6 +5700,8 @@
   "approvals.missed_on_period": "{date} · {period} kaçırıldı",
   "approvals.weekly_target_missed": "Haftalık hedef · {target} içinden {done} yapıldı ({week})",
   "approvals.miss_help": "Ertele bugün daha sonra ya da yarın yeni bir şans verir. Kapat kaydı siler. Puanı yalnızca Ceza uygula düşer.",
+  "approvals.misses_show_more": "{count} tane daha göster",
+  "approvals.misses_show_less": "Daha az göster",
   "activity.reason_penalty_missed_choice_set": "Ceza: {name} (seçmeli set kaçırıldı)",
   "panel.tab_choice_sets": "Seçmeli setler",
   "panel.choice_set_title": "Seçmeli setler",

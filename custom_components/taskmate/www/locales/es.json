@@ -5700,6 +5700,8 @@
   "approvals.missed_on_period": "No hecha el {date} · {period}",
   "approvals.weekly_target_missed": "Objetivo semanal · {done} de {target} hechas ({week})",
   "approvals.miss_help": "Aplazar da otra oportunidad más tarde hoy o mañana. Descartar la quita. Solo Aplicar penalización resta puntos.",
+  "approvals.misses_show_more": "Mostrar {count} más",
+  "approvals.misses_show_less": "Mostrar menos",
   "activity.reason_penalty_missed_choice_set": "Penalización: {name} (grupo a elegir sin completar)",
   "panel.tab_choice_sets": "Grupos a elegir",
   "panel.choice_set_title": "Grupos a elegir",
