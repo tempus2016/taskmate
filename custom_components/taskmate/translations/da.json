@@ -4157,6 +4157,9 @@
     "boss_too_long": {
       "message": "En boss kan højst bekæmpes i {days} dage."
     },
+    "boss_too_far_ahead": {
+      "message": "En boss kan højst starte et år fra i dag."
+    },
     "duels_off": {
       "message": "Dueller er slået fra"
     },

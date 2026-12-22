@@ -4157,6 +4157,9 @@
     "boss_too_long": {
       "message": "ボスと戦えるのは最長{days}日間です。"
     },
+    "boss_too_far_ahead": {
+      "message": "ボスの開始日は今日から1年以内にしてください。"
+    },
     "duels_off": {
       "message": "対決はオフです"
     },
