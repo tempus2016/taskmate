@@ -20834,7 +20834,10 @@ ${this._renderAiCheckSettings(s)}
         this._skillLevelOptions(this._t("panel.kid_drawer_level", { level: this._fmtNum(0) })),
         this._esc(this._t("panel.skills_level_count", { count: this._fmtNum(k.count) })))).join("")}` : "";
     const body = `
-      ${this._field(this._t("panel.badge_name_label"), "name", d.name)}
+      <div class="tm-field">
+        <span class="tm-field-label">${this._esc(this._t("panel.badge_name_label"))}</span>
+        <input class="tm-input" type="text" data-field="name" maxlength="30" value="${this._esc(d.name || "")}">
+      </div>
       ${this._iconPickerField(this._t("panel.badge_icon_label"), "icon", d.icon)}
       ${levels}`;
     return this._dialogShell(this._t(d.skill_id ? "panel.skills_edit" : "panel.skills_add"), body,
