@@ -40,6 +40,7 @@ from .const import (
     SERVICE_WITHDRAW_WISH,
     WISH_MAX_TARGET,
 )
+from .family_services import whole_number
 from .models import (
     MATCH_PCT_MAX,
     PLEDGE_MESSAGE_MAX,
@@ -209,8 +210,8 @@ def async_register_wishlist_services(
             {
                 vol.Required(ATTR_WISH_ID): cv.string,
                 # Two zeros take the promise away again.
-                vol.Required("match_percent"): vol.All(vol.Coerce(int), vol.Range(min=0, max=MATCH_PCT_MAX)),
-                vol.Required("match_points"): vol.All(vol.Coerce(int), vol.Range(min=0, max=WISH_MAX_TARGET)),
+                vol.Required("match_percent"): vol.All(whole_number, vol.Range(min=0, max=MATCH_PCT_MAX)),
+                vol.Required("match_points"): vol.All(whole_number, vol.Range(min=0, max=WISH_MAX_TARGET)),
             },
         ),
         (SERVICE_REMOVE_WISH, _as_parent(remove_wish), {vol.Required(ATTR_WISH_ID): cv.string}),
