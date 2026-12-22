@@ -4157,6 +4157,9 @@
     "boss_too_long": {
       "message": "보스와는 최대 {days}일 동안 싸울 수 있습니다."
     },
+    "boss_too_far_ahead": {
+      "message": "보스는 오늘부터 최대 1년 안에 시작해야 합니다."
+    },
     "duels_off": {
       "message": "대결이 꺼져 있어요"
     },

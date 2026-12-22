@@ -4157,6 +4157,9 @@
     "boss_too_long": {
       "message": "Bir boss'la en fazla {days} gün savaşılabilir."
     },
+    "boss_too_far_ahead": {
+      "message": "Boss en fazla bugünden bir yıl sonra başlayabilir."
+    },
     "duels_off": {
       "message": "Düellolar kapalı"
     },
