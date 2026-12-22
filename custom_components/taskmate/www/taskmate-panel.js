@@ -18532,7 +18532,7 @@ ${this._renderAiCheckSettings(s)}
                 <tr>
                   <td>${this._esc(this._fmtIsoDate(e.date, { day: "numeric", month: "short" }))}</td>
                   <td>${this._esc(names[e.child_id] || e.child_name || "")}</td>
-                  <td>${this._esc(this._moneyWhat(e))}${e.note ? `<div class="tm-meta">${this._esc(e.note)}</div>` : ""}</td>
+                  <td class="tm-cell-wrap tm-cell-note">${this._esc(this._moneyWhat(e))}${e.note ? `<div class="tm-meta">${this._esc(e.note)}</div>` : ""}</td>
                   <td style="text-align:end">${this._esc(this._fmtMinor(e.amount, e.currency || cur, true))}</td>
                   <td style="text-align:end">${this._esc(this._fmtMinor(e.balance, e.currency || cur))}</td>
                 </tr>
@@ -22396,6 +22396,12 @@ ${this._renderAiCheckSettings(s)}
          #951): the name wraps and the actions drop under it, so the pinned
          cell shrinks on a narrow panel instead of pushing them off the edge. */
       .tm-table td.tm-cell-wrap { white-space: normal; }
+      /* Allowance ledger "What" cell: a long note wraps at about 40
+         characters instead of pushing Amount and Owed off the card. Phones
+         and tablets show the table as cards, which already wrap. */
+      @media (min-width: 901px) {
+        .tm-table td.tm-cell-note { min-width: 14ch; max-width: 40ch; overflow-wrap: anywhere; }
+      }
       .tm-name-cell-wrap { flex-wrap: wrap; row-gap: 8px; }
       .tm-name-cell-wrap .tm-name-main { flex: 1 1 auto; min-width: 150px; }
       /* Icon-only actions (Pledges, Wish history; #962) stay beside the name,
