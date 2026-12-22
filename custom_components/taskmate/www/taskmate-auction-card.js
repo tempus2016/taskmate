@@ -208,7 +208,7 @@ class TaskMateAuctionCard extends LitElement {
     // The child's photo when they have one (the shared face helper), else their initial.
     const child = children.find(c => String(c.id) === String(childId));
     const face = child && window.__taskmate_child_visual ? window.__taskmate_child_visual(child) : null;
-    const inner = face && face.kind === "image" ? html`<img src="${face.url}" alt="">` : name.charAt(0).toUpperCase();
+    const inner = face && face.kind === "image" ? html`<img src="${face.url}" alt="">` : (window.__taskmate_initials ? window.__taskmate_initials(name) : Array.from(String(name || "?"))[0].toUpperCase());
     return html`<span class="ac-av" style="--ac-ac:${colour};--ac-s:${size}px" title="${name}">${inner}</span>`;
   }
 

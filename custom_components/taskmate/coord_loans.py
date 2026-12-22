@@ -21,7 +21,9 @@ Rules:
   and a penalty comes off the balance without touching what is owed;
 * reversing a chore (undo, reject, undo approval) hands its repayment back
   and puts that much back on the loan, reopening one it had just cleared.
-  If the loan has since been forgiven the debt stays forgiven;
+  If the loan has since been forgiven the debt stays forgiven. If a repaid
+  loan has since made way for a new request (or a declined one), the
+  repayment stands: the debt it paid has nowhere to go back to;
 * a parent can forgive an open loan: what is still owed is written off;
 * switching the feature off freezes loans where they are: nothing is repaid
   and nothing is shown until it is switched on again.
@@ -345,17 +347,33 @@ class LoansMixin:
             _LOGGER.info("%s has paid back a loan of %d", child.name, _as_int(loan.get("amount")))
         return repay
 
+    def _loan_repayment_returnable(self, child_id: str) -> bool:
+        """Whether a reversed chore's repayment can go back on a loan.
+
+        Only while the child's loan record is one that carries a debt: open,
+        repaid (it opens again) or forgiven (it stays forgiven). Once a repaid
+        loan has made way for a new request, or the record is gone, there is
+        nowhere to put the debt back, so the repayment stands: handing it back
+        then would give the child points they never owed back.
+        """
+        loan = self.storage.get_loan(child_id)
+        return bool(loan and loan.get("status") in (LOAN_OPEN, LOAN_REPAID, LOAN_FORGIVEN))
+
     def _loan_reverse_repayment(self, completion, child) -> None:
         """Hand back what the approved ``completion`` paid towards a loan.
 
         Runs before the completion's own points come off the balance, so the
         child is left exactly where they were before the chore. The debt goes
-        back on the loan, unless it has been forgiven since. The caller saves.
+        back on the loan, unless it has been forgiven since. When the debt has
+        nowhere to go (see ``_loan_repayment_returnable``) the repayment stands
+        and only the stamp is cleared. The caller saves.
         """
         repaid = int(getattr(completion, "loan_repaid", 0) or 0)
         if repaid <= 0 or not completion.approved or child is None:
             return
         completion.loan_repaid = 0
+        if not self._loan_repayment_returnable(child.id):
+            return
         child.points += repaid
         loan = self.storage.get_loan(child.id)
         if loan and loan.get("status") == LOAN_OPEN:

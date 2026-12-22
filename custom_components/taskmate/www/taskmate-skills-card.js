@@ -181,6 +181,16 @@ class TaskMateSkillsCard extends LitElement {
   }
 
   /**
+   * The rows to draw. A card for one child lists every skill; the family
+   * view lists only the skills each child has started, or 12 children with
+   * 12 skills each made a card thousands of pixels tall.
+   */
+  _visibleRows(child, skills, family) {
+    const rows = this._skillRows(child, skills);
+    return family ? rows.filter(r => r.count > 0) : rows;
+  }
+
+  /**
    * The child's chores still locked behind a skill level:
    * [{ id, name, skill, level }], lowest level first.
    */
@@ -268,11 +278,12 @@ class TaskMateSkillsCard extends LitElement {
   }
 
   _renderChild(child, skills, chores, named) {
-    const rows = this._skillRows(child, skills);
+    const rows = this._visibleRows(child, skills, named);
     const locked = this._lockedChores(child, skills, chores);
     return html`
       <div class="sk-child">
         ${named ? html`<div class="sk-child-name">${child.name}</div>` : ""}
+        ${named && !rows.length ? html`<div class="sk-l2 sk-none-started">${this._t("skills.none_started")}</div>` : ""}
         <div class="sk-rows">
           ${rows.map((r) => html`
             <div class="sk-row">
@@ -331,11 +342,12 @@ class TaskMateSkillsCard extends LitElement {
   }
 
   _designChild(child, i, skills, chores, named) {
-    const rows = this._skillRows(child, skills);
+    const rows = this._visibleRows(child, skills, named);
     const locked = this._lockedChores(child, skills, chores);
     return html`
       <div class="sk-d-child" style="--ac:var(--tmd-c${(i % 6) + 1})">
         ${named ? html`<div class="sk-d-name">${child.name}</div>` : ""}
+        ${named && !rows.length ? html`<div class="sk-d-l2 sk-none-started">${this._t("skills.none_started")}</div>` : ""}
         <div class="sk-d-rows">
           ${rows.map((r) => html`
             <div class="sk-d-row">

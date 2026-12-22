@@ -174,7 +174,7 @@ class TaskMateBossCard extends LitElement {
       ? child.color
       : `var(--tmd-c${(idx % 6) + 1}, ${CHILD_COLOURS[idx % CHILD_COLOURS.length]})`;
     const face = child && window.__taskmate_child_visual ? window.__taskmate_child_visual(child) : null;
-    const inner = face && face.kind === "image" ? html`<img src="${face.url}" alt="">` : name.charAt(0).toUpperCase();
+    const inner = face && face.kind === "image" ? html`<img src="${face.url}" alt="">` : (window.__taskmate_initials ? window.__taskmate_initials(name) : Array.from(String(name || "?"))[0].toUpperCase());
     return html`<span class="bs-av" style="--bs-ac:${colour};--bs-s:${size}px" aria-hidden="true">${inner}</span>`;
   }
 
@@ -245,18 +245,29 @@ class TaskMateBossCard extends LitElement {
         color: var(--tmd-text, var(--primary-text-color));
         border-radius: var(--tmd-radius, var(--ha-card-border-radius, 12px));
         font-family: var(--tmd-font-body, inherit);
+        /* The narrow header below follows the card's own width, so a card in
+           a one-third desktop column gets it too, not only a phone. */
+        container-type: inline-size;
       }
       .bs-hd { display: flex; align-items: center; gap: 12px; padding: 14px 18px; background: var(--bs-accent); color: var(--tmd-hd-text, #fff); }
       :host([data-tm-design="playroom"]) .bs-hd { background: linear-gradient(135deg, var(--bs-accent), color-mix(in srgb, var(--bs-accent) 72%, #fff)); }
       .bs-chip { width: 42px; height: 42px; flex: none; border-radius: 12px; display: grid; place-items: center; font-size: 24px; line-height: 1;
         background: rgba(var(--tmd-hd-ink, 255,255,255), .2); }
       .bs-hd-text { flex: 1; min-width: 0; }
-      .bs-hd-title { font-family: var(--tmd-font-display, inherit); font-size: 1.25rem; font-weight: 600; overflow-wrap: anywhere; }
+      .bs-hd-title { font-family: var(--tmd-font-display, inherit); font-size: 1.25rem; font-weight: 600; overflow-wrap: break-word; }
       .bs-hd-sub { font-size: .85rem; opacity: .9; }
       .bs-hd-pill { flex: 0 1 auto; max-width: 45%; background: rgba(var(--tmd-hd-ink, 255,255,255), .2); padding: 4px 12px; border-radius: 16px;
         font-size: .85rem; font-weight: 600; text-align: center; overflow-wrap: anywhere; }
-      /* Phones: the prize pill moves under the name, so the boss's name keeps
-         the full width instead of breaking one word per line. */
+      /* Narrow cards: the prize pill moves under the name, so the boss's name
+         keeps the full width instead of breaking one word per line. The
+         container query covers a narrow card on a wide screen; the media
+         query is the same rule for browsers without container queries
+         (iOS 15), which keeps their phone layout as it was. */
+      @container (max-width: 420px) {
+        .bs-hd { flex-wrap: wrap; row-gap: 8px; }
+        .bs-hd-text { flex-basis: calc(100% - 54px); }
+        .bs-hd-pill { max-width: none; margin-inline-start: 54px; }
+      }
       @media (max-width: 420px) {
         .bs-hd { flex-wrap: wrap; row-gap: 8px; }
         .bs-hd-text { flex-basis: calc(100% - 54px); }
