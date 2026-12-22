@@ -4830,6 +4830,7 @@
   "panel.sim_tag_slow": "慢",
   "panel.sim_tag_shared": "共享",
   "panel.sim_never": "永远无法",
+  "panel.sim_over_two_years": "超过 2 年",
   "panel.sim_under_day": "不到一天",
   "panel.sim_days": "{count} 天",
   "panel.sim_days_one": "{count} 天",

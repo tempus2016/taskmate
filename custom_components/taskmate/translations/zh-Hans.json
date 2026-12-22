@@ -4157,6 +4157,9 @@
     "boss_too_long": {
       "message": "与首领的战斗最多持续 {days} 天。"
     },
+    "boss_too_far_ahead": {
+      "message": "首领最晚只能在一年后开始。"
+    },
     "duels_off": {
       "message": "对决已关闭"
     },

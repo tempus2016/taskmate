@@ -19,6 +19,25 @@ const vm = require("node:vm");
 
 const WWW = path.join(__dirname, "../../custom_components/taskmate/www");
 
+// The real avatar-initials helper from taskmate-design.js, so card tests
+// draw the same initials a browser does.
+const realInitials = (() => {
+  let cached = null;
+  return () => {
+    if (cached) return cached;
+    const win = { matchMedia: () => ({ matches: false }) };
+    const el = () => ({ style: {}, setAttribute() {}, appendChild() {} });
+    vm.runInNewContext(readFileSync(path.join(WWW, "taskmate-design.js"), "utf8"), {
+      window: win,
+      document: { documentElement: { getAttribute: () => "" }, getElementById: () => ({}), createElement: el, head: { appendChild() {} }, body: { appendChild() {} }, addEventListener() {} },
+      customElements: { get: () => undefined },
+      Intl,
+    });
+    cached = win.__taskmate_initials;
+    return cached;
+  };
+})();
+
 const localeMessages = (() => {
   let cached = null;
   return () => (cached ??= JSON.parse(readFileSync(path.join(WWW, "locales/en.json"), "utf8")));
@@ -178,6 +197,7 @@ function loadCard(filename, overrides = {}) {
       if (av.startsWith("mdi:")) return { kind: "icon", icon: av };
       return av ? { kind: "image", url: av } : { kind: "none" };
     },
+    __taskmate_initials: realInitials(),
     matchMedia: () => ({ matches: false, addEventListener() {}, removeEventListener() {} }),
     addEventListener() {},
     removeEventListener() {},

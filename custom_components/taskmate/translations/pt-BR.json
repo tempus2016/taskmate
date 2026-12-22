@@ -4157,6 +4157,9 @@
     "boss_too_long": {
       "message": "Um chefão pode ser enfrentado por no máximo {days} dias."
     },
+    "boss_too_far_ahead": {
+      "message": "Um chefão pode começar no máximo daqui a um ano."
+    },
     "duels_off": {
       "message": "Os duelos estão desativados"
     },
