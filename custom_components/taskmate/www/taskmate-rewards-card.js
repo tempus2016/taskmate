@@ -498,6 +498,28 @@ class TaskMateRewardsCard extends LitElement {
         font-weight: 500;
       }
 
+      /* Only children who have put something in get a chip. A long name is
+         cut with "…" and the amount stays on the same line (full text in the
+         tooltip), so twelve children no longer stack chips six lines tall. */
+      .jackpot-child-contribution { max-width: 100%; min-width: 0; box-sizing: border-box; }
+      .jackpot-child-contribution .jackpot-name {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .jackpot-child-contribution .jackpot-val {
+        flex: none;
+        white-space: nowrap;
+      }
+      /* In a very narrow column (a one-third desktop column) the percentage
+         goes, so a short name like "Malia" is not cut to "M…". The bar
+         already shows each share. */
+      .jackpot-breakdown { container-type: inline-size; }
+      @container (max-width: 200px) {
+        .jackpot-child-contribution .jackpot-pct { display: none; }
+      }
+
       .jackpot-child-contribution .color-dot {
         width: 8px;
         height: 8px;
@@ -2174,19 +2196,21 @@ class TaskMateRewardsCard extends LitElement {
           </div>
           <span class="progress-text">${__tmNum(this.hass, this._progressNow(totalStars, cost))}/${__tmNum(this.hass, cost)} <ha-icon icon="${pointsIcon}" style="--mdc-icon-size: 14px;"></ha-icon></span>
         </div>
-        <div class="jackpot-breakdown">
-          ${segments.map((contrib) => html`
-            <span class="jackpot-child-contribution">
+        ${segments.some((contrib) => contrib.points > 0) ? html`<div class="jackpot-breakdown">
+          ${segments.filter((contrib) => contrib.points > 0).map((contrib) => html`
+            <span class="jackpot-child-contribution" title="${contrib.name}: ${__tmNum(this.hass, contrib.points)}">
               <span class="color-dot color-${contrib.colorIndex}"></span>
-              <strong>${contrib.name}</strong>:
-              ${__tmNum(this.hass, contrib.points)}
-              <ha-icon icon="${pointsIcon}" style="--mdc-icon-size: 12px;"></ha-icon>
-              ${cost > 0 ? html`
-                <span class="jackpot-pct">(${__tmPct(this.hass, Math.round(contrib.sharePct))})</span>
-              ` : ''}
+              <strong class="jackpot-name">${contrib.name}</strong>
+              <span class="jackpot-val">:
+                ${__tmNum(this.hass, contrib.points)}
+                <ha-icon icon="${pointsIcon}" style="--mdc-icon-size: 12px;"></ha-icon>
+                ${cost > 0 ? html`
+                  <span class="jackpot-pct">(${__tmPct(this.hass, Math.round(contrib.sharePct))})</span>
+                ` : ''}
+              </span>
             </span>
           `)}
-        </div>
+        </div>` : ''}
       </div>
     `;
   }
@@ -2488,10 +2512,10 @@ class TaskMateRewardsCard extends LitElement {
         ${this._renderMystery(reward, d.childId, pointsIcon)}
         ${bar}
         ${d.enablePoolMode && !d.isUnavailable ? this._renderMatchNote(reward, d.childId, d.currentStars, 'rw-match') : ''}
-        ${d.isJackpot ? html`
+        ${d.isJackpot && d.childContributions.some((c) => c.points > 0) ? html`
           <div class="row rw-pool-foot">
-            ${d.childContributions.map((c) => html`
-              <span class="chip rw-contrib">${this._av(c.child, c.tone, 16)} ${__tmNum(this.hass, c.points)}</span>`)}
+            ${d.childContributions.filter((c) => c.points > 0).map((c) => html`
+              <span class="chip rw-contrib" title="${c.name}: ${__tmNum(this.hass, c.points)}">${this._av(c.child, c.tone, 16)} ${__tmNum(this.hass, c.points)}</span>`)}
           </div>` : ''}
         <div class="row rw-foot">
           ${statusLine}

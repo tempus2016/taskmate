@@ -127,7 +127,7 @@ for (const design of ["classic", DESIGNED]) {
     assert.equal(d.currentStars, 55);
     const markup = rewardsMarkup(card, design);
     if (design === "classic") {
-      assert.ok(markup.includes("<strong>Mum</strong>"));
+      assert.ok(markup.includes(`<strong class="jackpot-name">Mum</strong>`));
       assert.ok(markup.includes("55/100"));
     } else {
       assert.equal(markup.split('class="chip rw-contrib"').length - 1, 3);
