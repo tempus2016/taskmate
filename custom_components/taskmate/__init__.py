@@ -145,7 +145,14 @@ from .const import (
 from .coordinator import TaskMateCoordinator
 from .errors import TaskMateError
 from .frontend import async_register_cards, async_register_frontend
-from .models import PRAISE_NOTE_MAX, REJECT_REASON_MAX, Badge, BadgeCriterion, validate_chore_times
+from .models import (
+    CHORE_ROOM_MAX_LENGTH,
+    PRAISE_NOTE_MAX,
+    REJECT_REASON_MAX,
+    Badge,
+    BadgeCriterion,
+    validate_chore_times,
+)
 from .panel import async_register_panel, panel_requires_admin
 from .websocket import async_register_websocket_commands
 
@@ -1378,6 +1385,7 @@ async def _async_register_services(hass: HomeAssistant) -> None:
             team_size=call.data.get("team_size", 0),
             team_points_mode=call.data.get("team_points_mode", "each"),
             team_bonus=call.data.get("team_bonus", 0),
+            room=call.data.get("room", ""),
             **schedule,
         )
         rotation = {key: call.data[key] for key in CHORE_ROTATION_FIELDS if key in call.data}
@@ -2127,6 +2135,7 @@ async def _async_register_services(hass: HomeAssistant) -> None:
                 # {name, start "HH:MM", end "HH:MM", points}.
                 vol.Optional("times"): vol.All(cv.ensure_list, [dict]),
                 vol.Optional("times_bonus", default=0): vol.All(vol.Coerce(int), vol.Range(min=0, max=1000)),
+                vol.Optional("room", default=""): vol.All(cv.string, vol.Strip, vol.Length(max=CHORE_ROOM_MAX_LENGTH)),
                 # Scheduling and assignment (#1156), shared with update_chore.
                 **CHORE_SCHEDULE_FIELDS,
             }

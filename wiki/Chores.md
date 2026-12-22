@@ -20,6 +20,7 @@ You can add chores one at a time or in bulk (multiple chores with the same setti
 | **Points** | `10` | Stars earned when the chore is completed and approved. A parent can override this per approval — see [Open-Ended Chores](Open-Ended-Chores.md). |
 | **Difficulty** | `medium` | `easy` / `medium` / `hard` — scales the awarded points by the tier multiplier. See [Difficulty Tiers](Difficulty-Tiers.md). |
 | **Time of Day** | `anytime` | Groups the chore into a time slot — controls which child card instance shows it |
+| **Room** | none | Optional. The room the chore belongs to, such as `Kitchen`. Cards can be set to show only the rooms you choose. See [Room](#room). |
 | **Scheduling Mode** | `specific_days` | `specific_days` — appear on selected days. `recurring` — rolling recurrence window (every 2 days to every 6 months, or a custom every N days from v6.2.0). `one_shot` — single-use task, valid for one day only. See [Chore Scheduling](Chore-Scheduling.md). |
 | **Due Days** | none | Days of the week this chore is scheduled — see below |
 | **Assigned To** | all children | Which children this chore belongs to — leave empty for all |
@@ -93,6 +94,23 @@ Upload a **JPEG, PNG or WebP**, up to **2 MB** per file and **64 MB** across all
 | `anytime` | No time restriction — always shown |
 
 The child card can be configured to show only chores matching a specific time category. You can have multiple child cards on the same dashboard for different times of day.
+
+---
+
+## Room
+
+Give a chore a **Room** (`room`) and a dashboard can show just that room's chores, such as a tablet in the bathroom that lists only bathroom chores. It's free text, up to 40 characters. The box suggests rooms you've already used, and there is no separate list to keep: a room exists as long as a chore uses it. These are TaskMate's own names, not Home Assistant areas.
+
+To show chosen rooms, set `rooms` on the [Child](Dashboard-Cards.md#child-card), [Kiosk](Dashboard-Cards.md#kiosk-card) or [Chore Board](Dashboard-Cards.md#chore-board-card) card:
+
+```yaml
+rooms:
+  - Bathroom
+```
+
+Capitals and spaces around the name don't matter, so `kitchen` matches `Kitchen`. While `rooms` is set, chores with no room are hidden on that card. Leave it out, or empty, to show everything.
+
+A room is only a label. It doesn't change who does the chore, when it's due or what it's worth. In the admin panel the chore list shows each chore's room and can be filtered by it.
 
 ---
 
@@ -312,6 +330,8 @@ From the [Admin Panel](Admin-Panel.md) Chores tab, use **Select** mode to tick m
 | **Disable** | Soft-disables them (kept in storage) |
 | **Reassign to…** | Sets the **Assigned To** list of all selected chores to the chosen children |
 
+To change settings on all of them, choose **Edit selected** and switch on what you want to change: points, children, schedule, time of day, room or approval. Switching on **Change room** and leaving the box empty clears the room.
+
 Bulk actions are admin-only. Deleting asks for confirmation first.
 
 ---
@@ -433,7 +453,7 @@ Tidy Bedroom
 Put Shoes Away
 ```
 
-All created chores will share the same points, time of day, assignment, and other settings. You can edit them individually afterwards.
+All created chores will share the same points, time of day, [room](#room), assignment, and other settings. You can edit them individually afterwards.
 
 > **Note:** Bulk add does not support **Assignment Mode**, **Rotation Anchor**, **Require Availability**, or **Calendar Entities**. These must be configured individually after creation by editing each chore.
 

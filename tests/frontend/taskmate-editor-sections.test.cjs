@@ -74,7 +74,7 @@ test("child editor summaries describe the current settings", () => {
   const data = formData(el.render(), "time_category");
   const s = el._summaries(data, el._sections());
   assert.equal(s.appearance, "Global design · Compact · Custom header colour · Seasonal on");
-  assert.equal(s.which, "Available first · Not due: hide · Missed: dim · 4 more");
+  assert.equal(s.which, "Available first · Not due: hide · Missed: dim · 5 more");
   // Pre-Reader Mode hides the help button by default, so 7 of the 9 are on.
   assert.match(s.kid, /^\d+ of 11 on · Picture mode on$/);
   assert.equal(s.advanced, "Parent actions on · Appeals on · Debug on");
@@ -85,7 +85,7 @@ test("kiosk editor summaries describe the current settings", () => {
   const data = formData(el.render(), "timeout");
   const s = el._summaries(data, el._sections());
   assert.equal(s.appearance, "Global design · Default header colour · Seasonal on");
-  assert.equal(s.which, "Done: hide · Missed: show · 1 more");
+  assert.equal(s.which, "Done: hide · Missed: show · 2 more");
   assert.equal(s.kid, "12 of 15 on");
   assert.equal(s.advanced, `Back to the picker after 90 s · ${localize("kiosk.editor.ambient_photos")}`);
 });

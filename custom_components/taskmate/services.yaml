@@ -977,6 +977,12 @@ add_chore:
           min: 0
           max: 1000
           mode: box
+    room:
+      name: Room
+      description: The room this chore belongs to, such as Kitchen. Cards can be set to show only the rooms you choose
+      required: false
+      selector:
+        text:
     assignment_mode:
       name: Assignment mode
       description: >-
@@ -1261,6 +1267,12 @@ update_chore:
           min: 0
           max: 1000
           mode: box
+    room:
+      name: Room
+      description: New room for the chore. Send an empty value to clear it
+      required: false
+      selector:
+        text:
     assignment_mode:
       name: Assignment mode
       description: >-

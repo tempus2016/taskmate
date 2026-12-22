@@ -223,6 +223,8 @@ class TaskMateChildCardEditor extends LitElement {
           },
         },
       },
+      window.__taskmate_rooms_field?.(this.hass, this.config)
+        ?? { name: 'rooms', selector: { select: { multiple: true, custom_value: true, mode: 'dropdown', options: [] } } },
       { name: 'sort_available_first', selector: { boolean: {} } },
       { name: 'include_anytime_chores', selector: { boolean: {} } },
       { name: 'show_countdown', selector: { boolean: {} } },
@@ -257,7 +259,7 @@ class TaskMateChildCardEditor extends LitElement {
       top: pick('entity', 'child_id', 'time_category'),
       appearance: pick('card_design', 'density'),
       appearanceMore: pick('seasonal', 'show_description', 'set_times_layout', 'quest_layout'),
-      which: pick('sort_available_first', 'include_anytime_chores', 'due_days_mode', 'recurrence_done_mode',
+      which: pick('rooms', 'sort_available_first', 'include_anytime_chores', 'due_days_mode', 'recurrence_done_mode',
         'first_come_claimed_mode', 'dependency_mode', 'elapsed_time_mode'),
       kid: pick('show_countdown', 'show_minutes_left', 'show_help_button', 'show_mood', 'show_weekly_goal', 'show_quests',
         'show_personal_bests', 'show_savings_forecast', 'show_boost_alert', 'show_screen_time', 'show_tour', 'pre_reader'),
@@ -320,6 +322,7 @@ class TaskMateChildCardEditor extends LitElement {
       dependency_mode: this._t('child.editor.dependency_mode'),
       elapsed_time_mode: this._t('child.editor.missed_time_chores'),
       set_times_layout: this._t('common.set_times.layout_label'),
+      rooms: this._t('common.editor.rooms'),
       sort_available_first: this._t('child.editor.sort_available_first'),
       include_anytime_chores: this._t('child.editor.include_anytime_chores'),
       show_countdown: this._t('child.editor.show_countdown'),
@@ -362,6 +365,7 @@ class TaskMateChildCardEditor extends LitElement {
       set_times_layout: this._t('common.set_times.layout_helper'),
       show_quests: this._t('child.editor.show_quests_helper'),
       quest_layout: this._t('child.editor.quest_layout_helper'),
+      rooms: this._t('common.editor.rooms_helper'),
       sort_available_first: this._t('child.editor.sort_available_first_helper'),
       include_anytime_chores: this._t('child.editor.include_anytime_chores_helper'),
       show_parent_actions: this._t('common.editor.show_parent_actions_helper'),
@@ -385,6 +389,7 @@ class TaskMateChildCardEditor extends LitElement {
       dependency_mode: this.config.dependency_mode || 'hide',
       elapsed_time_mode: this.config.elapsed_time_mode || 'dim',
       set_times_layout: this.config.set_times_layout || 'family',
+      rooms: Array.isArray(this.config.rooms) ? this.config.rooms : [],
       sort_available_first: this.config.sort_available_first !== false,
       include_anytime_chores: this.config.include_anytime_chores !== false,
       show_countdown: this.config.show_countdown !== false,
@@ -474,7 +479,7 @@ class TaskMateChildCardEditor extends LitElement {
       // until the parent actually sets them, so the stage keeps working.
       const stageKey = ['pre_reader', 'show_description', 'show_roulette', 'show_confetti'].includes(key);
       if (stageKey && !(key in this.config) && value === false) continue;
-      if (value === '' || value === null || value === undefined) {
+      if (value === '' || value === null || value === undefined || (key === 'rooms' && !value.length)) {
         delete newConfig[key];
       } else if (key === 'card_design' && value === 'global') {
         delete newConfig[key];

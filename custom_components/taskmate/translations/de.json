@@ -709,6 +709,10 @@
           "name": "Bonus für alle Zeiten",
           "description": "Extrapunkte einmal am Tag, wenn alle festen Zeiten erledigt sind."
         },
+        "room": {
+          "name": "Raum",
+          "description": "Der Raum, zu dem diese Aufgabe gehört, z. B. Küche. Karten lassen sich auf ausgewählte Räume beschränken"
+        },
         "assignment_mode": {
           "name": "Zuweisungsmodus",
           "description": "Wer die Aufgabe jeden Tag macht: everyone (alle), alternating (abwechselnd), random (zufällig), balanced (wer sie am wenigsten gemacht hat), first_come (das erste Kind, das sie übernimmt) oder unassigned (niemand)."
@@ -834,6 +838,10 @@
         "times_bonus": {
           "name": "Bonus für alle Zeiten",
           "description": "Extrapunkte einmal am Tag, wenn alle festen Zeiten erledigt sind."
+        },
+        "room": {
+          "name": "Raum",
+          "description": "Neuer Raum für die Aufgabe. Einen leeren Wert senden, um ihn zu entfernen"
         },
         "assignment_mode": {
           "name": "Zuweisungsmodus",

@@ -709,6 +709,10 @@
           "name": "Bonus tutti gli orari",
           "description": "Punti extra pagati una volta al giorno quando tutti gli orari fissi sono fatti."
         },
+        "room": {
+          "name": "Stanza",
+          "description": "La stanza a cui appartiene questa faccenda, ad esempio Cucina. Le schede possono mostrare solo le stanze scelte"
+        },
         "assignment_mode": {
           "name": "Modalità di assegnazione",
           "description": "Chi fa la faccenda ogni giorno: everyone (tutti), alternating (a turno), random (casuale), balanced (chi l'ha fatta meno), first_come (il primo bambino che la prende) o unassigned (non assegnata)."
@@ -834,6 +838,10 @@
         "times_bonus": {
           "name": "Bonus tutti gli orari",
           "description": "Punti extra pagati una volta al giorno quando tutti gli orari fissi sono fatti."
+        },
+        "room": {
+          "name": "Stanza",
+          "description": "Nuova stanza della faccenda. Invia un valore vuoto per toglierla"
         },
         "assignment_mode": {
           "name": "Modalità di assegnazione",

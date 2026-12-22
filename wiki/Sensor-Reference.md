@@ -220,6 +220,7 @@ Each entry in the `chores` array (from `sensor.taskmate_chores`):
 | `auction_wins` | dict | (v6.0.0) Days this week won at [auction](Chore-Auctions.md), `{ISO date: child_id}` |
 | `auction_prices` | dict | (v6.0.0) What each won day pays, `{ISO date: points}` |
 | `auction` | object | (v6.0.0) Today's auction result, `{child_id, points}`. Only the winner does the chore today, and `effective_points` is the winning price |
+| `room` | string | The [room](Chores.md#room) the chore belongs to. Only emitted when set |
 | `estimated_minutes` | int | (v7.0.0) Roughly how long the chore takes, in minutes. See [Estimated Minutes](Estimated-Minutes.md). Only emitted when set |
 | `training` | object | [Training mode](Training-Mode.md): `{times, done, reference_image_url}`. `times` is how many approved goes training lasts, `done` is `{child_id: approved goes so far}` for the children still learning, `reference_image_url` (signed) is there when the chore has a reference photo. Only emitted while at least one child is still learning the chore |
 | `skill_id` | string | [Skill tracks](Skill-Tracks.md): the skill the chore counts towards. Only emitted on a chore that is on a skill |

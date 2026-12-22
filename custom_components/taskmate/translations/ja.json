@@ -709,6 +709,10 @@
           "name": "全時刻達成ボーナス",
           "description": "すべての決まった時刻を終えたとき、1日1回支払われる追加ポイント。"
         },
+        "room": {
+          "name": "部屋",
+          "description": "このお手伝いの部屋（例: キッチン）。カードには選んだ部屋だけを表示できます"
+        },
         "assignment_mode": {
           "name": "割り当て方法",
           "description": "毎日誰がお手伝いをするか: everyone、alternating（交代）、random、balanced（いちばん少ない人）、first_come（最初に引き受けた子ども）、unassigned。"
@@ -834,6 +838,10 @@
         "times_bonus": {
           "name": "全時刻達成ボーナス",
           "description": "すべての決まった時刻を終えたとき、1日1回支払われる追加ポイント。"
+        },
+        "room": {
+          "name": "部屋",
+          "description": "お手伝いの新しい部屋。空の値を送ると消えます"
         },
         "assignment_mode": {
           "name": "割り当て方法",

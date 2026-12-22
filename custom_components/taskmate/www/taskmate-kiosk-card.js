@@ -538,7 +538,8 @@ class TaskMateKioskCard extends LitElement {
       if (!prev || new Date(c.completed_at || 0) > new Date(prev.completed_at || 0)) takenBy.set(String(c.chore_id), c);
     }
     const order = (child.chore_order || []).map(String);
-    const chores = (attrs.chores || []).slice().sort((a, b) => {
+    const inRooms = window.__taskmate_chore_in_rooms || (() => true);
+    const chores = (attrs.chores || []).filter(c => inRooms(c, this.config)).sort((a, b) => {
       const ai = order.indexOf(String(a.id));
       const bi = order.indexOf(String(b.id));
       if (ai !== -1 && bi !== -1) return ai - bi;

@@ -74,6 +74,8 @@ class TaskMateKioskCardEditor extends LitElement {
       { name: "show_bounties", selector: { boolean: {} } },
       { name: "show_rewards", selector: { boolean: {} } },
       { name: "show_picker_progress", selector: { boolean: {} } },
+      window.__taskmate_rooms_field?.(this.hass, this.config)
+        ?? { name: "rooms", selector: { select: { multiple: true, custom_value: true, mode: "dropdown", options: [] } } },
       {
         name: "completed_mode",
         selector: { select: { mode: "dropdown", options: [
@@ -136,7 +138,7 @@ class TaskMateKioskCardEditor extends LitElement {
       top: pick("entity", "title"),
       appearance: pick("card_design"),
       appearanceMore: pick("seasonal", "show_description", "set_times_layout"),
-      which: pick("completed_mode", "elapsed_time_mode", "grabs_first"),
+      which: pick("rooms", "completed_mode", "elapsed_time_mode", "grabs_first"),
       kid: pick("show_points", "show_streak", "show_reward_progress", "show_picker_progress", "show_bounties",
         "show_rewards", "play_sounds", "show_confetti", "show_completion_popup", "show_raffle_draws",
         "show_boost_alert", "show_pet", "show_badges", "allow_avatar_change", "show_tour"),
@@ -188,6 +190,7 @@ class TaskMateKioskCardEditor extends LitElement {
     show_bounties: this._t("kiosk.editor.show_bounties"),
     show_rewards: this._t("kiosk.editor.show_rewards"),
     show_picker_progress: this._t("kiosk.editor.show_picker_progress"),
+    rooms: this._t("common.editor.rooms"),
     completed_mode: this._t("kiosk.editor.completed_mode"),
     grabs_first: this._t("kiosk.editor.grabs_first"),
     elapsed_time_mode: this._t("kiosk.editor.missed_mode"),
@@ -214,6 +217,7 @@ class TaskMateKioskCardEditor extends LitElement {
     show_bounties: this._t("kiosk.editor.show_bounties_helper"),
     show_rewards: this._t("kiosk.editor.show_rewards_helper"),
     show_picker_progress: this._t("kiosk.editor.show_picker_progress_helper"),
+    rooms: this._t("common.editor.rooms_helper"),
     completed_mode: this._t("kiosk.editor.completed_mode_helper"),
     grabs_first: this._t("kiosk.editor.grabs_first_helper"),
     elapsed_time_mode: this._t("kiosk.editor.missed_mode_helper"),
@@ -283,6 +287,7 @@ class TaskMateKioskCardEditor extends LitElement {
       show_bounties: this.config.show_bounties === true,
       show_rewards: this.config.show_rewards === true,
       show_picker_progress: this.config.show_picker_progress !== false,
+      rooms: Array.isArray(this.config.rooms) ? this.config.rooms : [],
       completed_mode: this.config.completed_mode || "show",
       grabs_first: this.config.grabs_first === true,
       elapsed_time_mode: this.config.elapsed_time_mode || "show",
@@ -376,7 +381,7 @@ class TaskMateKioskCardEditor extends LitElement {
     const values = e.detail.value || {};
     const next = { ...this.config };
     for (const [key, value] of Object.entries(values)) {
-      if (value === "" || value === null || value === undefined) delete next[key];
+      if (value === "" || value === null || value === undefined || (key === "rooms" && !value.length)) delete next[key];
       else if (key === "card_design" && value === "global") delete next[key];
       else if (key === "ambient_mode" && value === "off") delete next[key];
       else if (key === "ambient_after" && Number(value) === DEFAULT_AMBIENT_AFTER) delete next[key];

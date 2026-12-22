@@ -846,6 +846,9 @@ class Chore:
     # evidence photo and advises the parent. Only with require_photo, and only
     # while a parent has picked an AI entity in Settings.
     ai_photo_check: bool = False
+    # The room the chore belongs to, as free text ("" = none). Only a label
+    # that cards can filter on; the known rooms are the names on the chores.
+    room: str = ""
     id: str = field(default_factory=generate_id)
 
     @classmethod
@@ -949,6 +952,7 @@ class Chore:
             skill_id=str(data.get("skill_id", "") or ""),
             skill_level=_clamp_int(data.get("skill_level"), 0, len(SKILL_LEVEL_STEPS)),
             ai_photo_check=data.get("ai_photo_check") is True,
+            room=clean_chore_room(data.get("room")),
             id=data.get("id") or generate_id(),
         )
 
@@ -1048,6 +1052,8 @@ class Chore:
         # never use it are saved exactly as before.
         if self.term_mode:
             data["term_mode"] = self.term_mode
+        if self.room:
+            data["room"] = self.room
         return data
 
 
@@ -1065,6 +1071,14 @@ SKILL_NAME_MAX = 30
 SKILL_ICON_MAX = 60
 MAX_QUANTITY = 10000
 QUANTITY_UNIT_MAX_LENGTH = 30
+CHORE_ROOM_MAX_LENGTH = 40
+
+
+def clean_chore_room(value: Any) -> str:
+    """A chore's room as stored: trimmed text, cut to the maximum length."""
+    return str(value or "").strip()[:CHORE_ROOM_MAX_LENGTH].rstrip()
+
+
 # The most an early-bird bonus can be worth.
 MAX_EARLY_BIRD_POINTS = 1000
 # The largest points loan a family can allow.

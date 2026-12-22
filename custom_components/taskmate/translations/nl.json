@@ -709,6 +709,10 @@
           "name": "Bonus voor alle tijden",
           "description": "Extra punten, één keer per dag, als alle vaste tijden klaar zijn."
         },
+        "room": {
+          "name": "Kamer",
+          "description": "De kamer waar deze taak bij hoort, bijvoorbeeld Keuken. Je kunt kaarten alleen de gekozen kamers laten tonen"
+        },
         "assignment_mode": {
           "name": "Toewijzing",
           "description": "Wie de taak elke dag doet: everyone (iedereen), alternating (om de beurt), random (willekeurig), balanced (wie hem het minst heeft gedaan), first_come (het eerste kind dat hem pakt) of unassigned (niemand)."
@@ -834,6 +838,10 @@
         "times_bonus": {
           "name": "Bonus voor alle tijden",
           "description": "Extra punten, één keer per dag, als alle vaste tijden klaar zijn."
+        },
+        "room": {
+          "name": "Kamer",
+          "description": "Nieuwe kamer voor de taak. Stuur een lege waarde om die te wissen"
         },
         "assignment_mode": {
           "name": "Toewijzing",

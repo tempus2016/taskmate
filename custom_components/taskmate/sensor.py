@@ -651,6 +651,10 @@ def _build_chores_list(coordinator: TaskMateCoordinator, common: dict) -> list[d
         term_mode = chore_term_mode(c)
         if term_mode:
             record["term_mode"] = term_mode
+        # Only a chore in a room carries it, for the cards' room filter.
+        room = getattr(c, "room", "")
+        if isinstance(room, str) and room:
+            record["room"] = room
         weather_entity = getattr(c, "weather_entity", "")
         if weather_entity:
             record["weather_entity"] = weather_entity

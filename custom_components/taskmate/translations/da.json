@@ -709,6 +709,10 @@
           "name": "Bonus for alle tidspunkter",
           "description": "Ekstra point én gang om dagen, når alle faste tidspunkter er klaret."
         },
+        "room": {
+          "name": "Rum",
+          "description": "Det rum, pligten hører til, f.eks. Køkken. Kort kan indstilles til kun at vise de rum, du vælger"
+        },
         "assignment_mode": {
           "name": "Tildelingsmåde",
           "description": "Hvem der laver pligten hver dag: everyone (alle), alternating (på skift), random (tilfældigt), balanced (den, der har lavet den mindst), first_come (det første barn, der tager den) eller unassigned (ingen)."
@@ -834,6 +838,10 @@
         "times_bonus": {
           "name": "Bonus for alle tidspunkter",
           "description": "Ekstra point én gang om dagen, når alle faste tidspunkter er klaret."
+        },
+        "room": {
+          "name": "Rum",
+          "description": "Nyt rum til pligten. Send en tom værdi for at fjerne det"
         },
         "assignment_mode": {
           "name": "Tildelingsmåde",

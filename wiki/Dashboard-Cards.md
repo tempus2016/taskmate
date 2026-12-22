@@ -125,6 +125,8 @@ entity: sensor.taskmate_overview
 child_id: a8c8376a            # required
 time_category: anytime        # current | morning | afternoon | evening | night | anytime | all
 include_anytime_chores: true  # false hides Anytime chores from every time_category
+rooms:                        # optional — only chores in these rooms; leave out for all
+  - Bathroom
 due_days_mode: hide           # hide | dim | show — for specific-day chores not due today
 recurrence_done_mode: dim     # dim | hide | show — for recurring chores already completed
 dependency_mode: hide         # hide | dim | show — chores waiting on another to be approved
@@ -183,6 +185,7 @@ header_color: "#9b59b6"       # leave unset to use the child's own colour
 - **`time_category: current` (v5.5.0+)** shows only the chores for whichever period is active at that moment, and re-titles the card to match ("Afternoon Chores"). Unlike a fixed period, **future chores are not shown at all** — no dimmed previews — which is what makes it suitable for a wall dashboard or kiosk where upcoming work would confuse a child. It follows your own [custom time periods](Settings.md#custom-time-of-day-periods-v400), not just the built-in four, so a `School run` period works the same way. Chores still inside their post-period claim grace stay tappable, and past periods are governed by `elapsed_time_mode` as usual
 - **`sort_available_first` (v7.8.0+)** puts the chores a child can do right now at the top of the list. Below them come chores for later today (and ones waiting on another chore), then missed ones, then finished ones. The order inside each group follows [Chore order on cards](Settings.md#chore-order-on-cards-v780). A finished chore stays where it is while the child can still undo it, and for a few seconds after the tap, so the row doesn't jump away under their finger. On by default; set `false` to keep the plain order. The visual editor calls it **Available chores first**. Works in every card design
 - **`include_anytime_chores` (v5.5.0+)** — Anytime chores normally appear under *every* `time_category`. Set this to `false` to hide them, leaving only the chores belonging to the selected period. Defaults to `true`, so existing cards are unaffected. Pairs well with `time_category: current` for a strict "what's due right now" view
+- **`rooms`** shows only the chores in the [rooms](Chores.md#room) you list, in the main list, the Tomorrow tab and **Take over a chore**. Chores with no room are hidden while it is set. Points totals, quests and the advent door are not filtered. The visual editor calls it **Rooms**
 - **Difficulty badge** — each chore shows a small badge for its difficulty tier (easy / medium / hard). See [Difficulty Tiers](Difficulty-Tiers.md)
 - **Mandatory badge** — chores marked mandatory show a **⚠ Mandatory** badge
 - **Combo strip** — while the child has a [combo chain](Combo-Chain.md) running, a strip above the chores shows **Combo: 2 of 3 🔥** and how long is left for the next chore. It goes when the time runs out. Only when the combo chain is switched on in Settings
@@ -819,6 +822,8 @@ show_completion_popup: true       # (v6.2.0) "AWESOME! You did it!" popup with t
 show_description: false           # chore description under its name, as on the child card
 show_bounties: false              # (v6.3.0) Bounty Board section: claim, finish and give back bounties
 completed_mode: show              # (v7.0.0) show | hide — done and waiting-for-approval chores
+rooms:                            # optional — only chores in these rooms; leave out for all
+  - Kitchen
 elapsed_time_mode: show           # (v7.0.0) show | dim | hide — time-of-day chores whose part of the day has passed
 ambient_mode: "off"               # (v7.0.0) off | progress | photos — what the picker turns into when nobody's using it
 ambient_after: 120                # (v7.0.0) seconds untouched before ambient mode starts (30–1800)
@@ -841,6 +846,7 @@ header_color: "#9b59b6"
 - **Bounties (v6.3.0)** — with `show_bounties: true` a child can claim, finish (with a photo from the tablet if one is needed) and give back bounties. Off by default. See [Kiosk Mode](Kiosk-Mode.md#bounties)
 - **Hide completed (v7.0.0)** — `completed_mode: hide` drops done and waiting chores from the list. They still count towards the "3 of 6 done" total, but can't be undone from the kiosk
 - **Missed chores (v7.0.0)** — `elapsed_time_mode: dim` greys out a morning/afternoon/evening/night chore once its part of the day has passed, and `hide` removes it. Either way it can't be ticked off and leaves the day's total. `show` (default) keeps it tappable
+- **Rooms** — with `rooms` set, only chores in those [rooms](Chores.md#room) are listed and counted, so "all done" means done in those rooms. Chores with no room are hidden
 - **Ambient mode (v7.0.0)** — with `ambient_mode: progress` the picker turns into a clock with every child's progress and any open raffles after `ambient_after` seconds untouched; `photos` shows a slideshow of chore photos instead. The first tap only wakes it. See [Kiosk Mode](Kiosk-Mode.md#ambient-mode)
 - **Offline taps (v7.0.0)** — a **Done** tapped while Home Assistant can't be reached is kept as "Waiting to send" and sent when the connection is back. See [Kiosk Mode](Kiosk-Mode.md#offline-taps)
 - **Raffle draws (v7.0.0)** — when a [raffle](Raffles.md) is drawn the tablet spins the names and lands on the winner, once per draw. Turn off with `show_raffle_draws: false`
@@ -963,6 +969,8 @@ type: custom:taskmate-chore-board-card
 entity: sensor.taskmate_overview
 children:                     # optional — child IDs to show (default: all)
   - a8c8376a
+rooms:                        # optional — only chores in these rooms; leave out for all
+  - Bathroom
 default_view: today           # optional — today | week
 show_week: true               # optional — show the "This week" tab
 tap_to_complete: true         # optional — false gives a view-only board
@@ -981,6 +989,7 @@ header_color: "#3f51b5"
 - A to-do chore with a [green bonus](Green-Bonus.md) shows a small **🌱 +4** after its name while it is green
 - Photo, timed, open-ended, teamwork and (v7.0.0) quantity chores carry a small icon and can't be finished from the board. Tapping one says to finish it on the child's card
 - **This week** shows each child's done/total for the last 7 days. Days before TaskMate started recording show as grey
+- With `rooms` set, only chores in those [rooms](Chores.md#room) are shown and counted, and chores with no room are hidden. **This week** only has daily totals, which can't be split by room, so it is hidden and the card always shows today, whatever `show_week` and `default_view` say
 - With a single child in `children`, the card becomes a simple list grouped by time of day with a progress bar
 - Reads `sensor.taskmate_chore_board`, so it works on a non-admin login such as a wall tablet
 

@@ -709,6 +709,10 @@
           "name": "Bónus de todas as horas",
           "description": "Pontos extra uma vez por dia, quando todas as horas definidas estão feitas."
         },
+        "room": {
+          "name": "Divisão",
+          "description": "A divisão a que pertence esta tarefa, por exemplo Cozinha. Os cartões podem mostrar só as divisões escolhidas"
+        },
         "assignment_mode": {
           "name": "Modo de atribuição",
           "description": "Quem faz a tarefa cada dia: everyone (todos), alternating (à vez), random (ao acaso), balanced (quem a fez menos vezes), first_come (a primeira criança a pegar nela) ou unassigned (ninguém)."
@@ -834,6 +838,10 @@
         "times_bonus": {
           "name": "Bónus de todas as horas",
           "description": "Pontos extra uma vez por dia, quando todas as horas definidas estão feitas."
+        },
+        "room": {
+          "name": "Divisão",
+          "description": "Nova divisão da tarefa. Envie um valor vazio para a retirar"
         },
         "assignment_mode": {
           "name": "Modo de atribuição",

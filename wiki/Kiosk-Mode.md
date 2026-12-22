@@ -64,6 +64,7 @@ The card works best in a **Panel** view, so it fills the screen. The full-screen
 | `show_bounties` | boolean | `false` | *(v6.3.0)* A **Bounty Board** section in the child's view, where they can claim and finish bounties. See [Bounties](#bounties) |
 | `show_rewards` | boolean | `false` | A **Spend your points** section in the child's view, where they can claim rewards. Every claim still goes to a grown-up for approval. See [Rewards](#rewards) |
 | `completed_mode` | string | `show` | *(v7.0.0)* `show` keeps done and waiting chores in the list with their Undo button; `hide` drops them. See [Less clutter](#less-clutter) |
+| `rooms` | list | all | Show and count only the chores in these [rooms](Chores.md#room). Chores with no room are hidden while it is set |
 | `grabs_first` | boolean | `false` | Move up-for-grabs [first-come chores](Chore-Scheduling.md#first-come-first-served) to the top of a child's list. A child with their own chore order keeps it. See [Up for grabs first](#up-for-grabs-first) |
 | `elapsed_time_mode` | string | `show` | *(v7.0.0)* What happens to a time-of-day chore once its part of the day has passed: `show`, `dim` or `hide`. See [Less clutter](#less-clutter) |
 | `ambient_mode` | string | `off` | *(v7.0.0)* What the picker turns into when nobody's using it: `off`, `progress` (the family's day) or `photos` (a slideshow of chore photos). See [Ambient mode](#ambient-mode) |

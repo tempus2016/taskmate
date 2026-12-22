@@ -709,6 +709,10 @@
           "name": "全部完成奖励",
           "description": "所有固定时间都完成时每天额外发放一次的积分。"
         },
+        "room": {
+          "name": "房间",
+          "description": "这项家务所属的房间，例如“厨房”。卡片可以只显示所选房间"
+        },
         "assignment_mode": {
           "name": "分配方式",
           "description": "每天由谁做这项家务：everyone（所有人）、alternating（轮流）、random（随机）、balanced（做得最少的人）、first_come（第一个领取的孩子）或 unassigned（未分配）。"
@@ -834,6 +838,10 @@
         "times_bonus": {
           "name": "全部完成奖励",
           "description": "所有固定时间都完成时每天额外发放一次的积分。"
+        },
+        "room": {
+          "name": "房间",
+          "description": "家务的新房间。发送空值可清除"
         },
         "assignment_mode": {
           "name": "分配方式",

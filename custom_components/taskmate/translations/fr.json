@@ -709,6 +709,10 @@
           "name": "Bonus tous horaires",
           "description": "Points en plus, une fois par jour, quand tous les horaires fixes sont faits."
         },
+        "room": {
+          "name": "Pièce",
+          "description": "La pièce à laquelle appartient cette corvée, par exemple Cuisine. Les cartes peuvent n'afficher que les pièces choisies"
+        },
         "assignment_mode": {
           "name": "Mode d'attribution",
           "description": "Qui fait la corvée chaque jour : everyone (tout le monde), alternating (à tour de rôle), random (au hasard), balanced (celui qui l'a le moins faite), first_come (le premier enfant qui la prend) ou unassigned (personne)."
@@ -834,6 +838,10 @@
         "times_bonus": {
           "name": "Bonus tous horaires",
           "description": "Points en plus, une fois par jour, quand tous les horaires fixes sont faits."
+        },
+        "room": {
+          "name": "Pièce",
+          "description": "Nouvelle pièce de la corvée. Envoyez une valeur vide pour la retirer"
         },
         "assignment_mode": {
           "name": "Mode d'attribution",
