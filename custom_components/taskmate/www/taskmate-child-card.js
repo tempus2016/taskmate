@@ -3441,7 +3441,7 @@ class TaskMateChildCard extends LitElement {
       .tmd-birthday .bday-title { font-weight: 800; font-size: 14px; }
       .tmd-birthday .bday-sub { font-size: 12px; font-weight: 600; color: var(--tmd-dim); }
       .tmd-swaps { margin-top: 12px; }
-      .tmd .bar > i { background: var(--tm-child, var(--tmd-accent)); }
+      .tmd .bar > i { background: var(--tm-child, var(--tmd-bar, var(--tmd-accent))); }
       .avatar-container, .tmd-av-wrap { position: relative; }
 
       /* ── Care strips in dark mode ──
