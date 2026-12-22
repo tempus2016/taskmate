@@ -2087,7 +2087,7 @@ class TaskMatePanel extends HTMLElement {
 
   _onKeyDown(e) {
     // The wizard's tick rows are role="checkbox" divs (#980).
-    if ((e.key === "Enter" || e.key === " ") && e.target.matches && e.target.matches('[role="checkbox"][data-act^="wz-"], [role="checkbox"][data-act^="lib-"]')) {
+    if ((e.key === "Enter" || e.key === " ") && e.target.matches && e.target.matches('[role="checkbox"][data-act^="wz-"], [role="checkbox"][data-act^="lib-"], [role="button"][data-act^="tpl-"]')) {
       e.preventDefault();
       e.target.click();
       return;
@@ -4174,7 +4174,7 @@ class TaskMatePanel extends HTMLElement {
               ${cs.active ? "" : `<span class="tm-pill tm-pill-muted">${this._t("panel.quest_badge_inactive")}</span>`}
             </h3>
             ${this._idBadge(cs.id)}
-            <div class="tm-meta">${this._esc(cs.description || "")}</div>
+            <div class="tm-meta tm-desc">${this._esc(cs.description || "")}</div>
           </div>
         </div>
         <div class="tm-stats-row" style="grid-template-columns: 1fr 1fr;">
@@ -7167,7 +7167,7 @@ class TaskMatePanel extends HTMLElement {
       <div class="tm-search-wrap">
         <ha-icon icon="mdi:magnify" class="tm-search-icon"></ha-icon>
         <input class="tm-search" placeholder="${this._esc(placeholder)}" data-filter="true" value="${this._esc(this._filter)}">
-        ${this._filter ? `<button type="button" class="tm-search-clear" data-act="clear-filter" title="${this._t("panel.tooltip_clear")}">✕</button>` : ""}
+        ${this._filter ? `<button type="button" class="tm-search-clear" data-act="clear-filter" title="${this._t("panel.tooltip_clear")}" aria-label="${this._t("panel.tooltip_clear")}">✕</button>` : ""}
       </div>
     `;
   }
@@ -7907,7 +7907,7 @@ class TaskMatePanel extends HTMLElement {
     return items.map(e => {
       const name = this._entityName(e) || e;
       return `<span class="tm-allow-chip" title="${this._esc(e)}">${this._esc(name)}
-        <button type="button" data-act="st-list-remove" data-field="${this._esc(field)}" data-id="${this._esc(e)}" title="${this._t("panel.tooltip_remove")}">✕</button></span>`;
+        <button type="button" data-act="st-list-remove" data-field="${this._esc(field)}" data-id="${this._esc(e)}" title="${this._t("panel.tooltip_remove")}" aria-label="${this._t("panel.tooltip_remove")}">✕</button></span>`;
     }).join("") || `<span class="tm-field-hint">${this._t(emptyKey)}</span>`;
   }
 
@@ -10627,7 +10627,7 @@ class TaskMatePanel extends HTMLElement {
         <div class="tm-dialog tm-preset-stacked" role="dialog" aria-modal="true" aria-label="${this._esc(title)}">
           <header class="tm-dialog-head">
             <h2>${this._esc(title)}</h2>
-            <button type="button" class="tm-icon-btn" data-act="${cancelAct}" title="${this._t("panel.tooltip_close")}">&times;</button>
+            <button type="button" class="tm-icon-btn" data-act="${cancelAct}" title="${this._t("panel.tooltip_close")}" aria-label="${this._t("panel.tooltip_close")}">&times;</button>
           </header>
           <div class="tm-dialog-body">${body}</div>
           <footer class="tm-dialog-foot">${foot}</footer>
@@ -11341,7 +11341,7 @@ class TaskMatePanel extends HTMLElement {
             <div class="tm-lib-kinds" role="tablist">
               ${(this._choresOnly() ? ["chores"] : ["chores", "rewards"]).map(k => `<button type="button" role="tab" class="${lib.kind === k ? "tm-lib-kind-on" : ""}" aria-selected="${lib.kind === k}" data-act="lib-kind" data-v="${k}">${this._t(`library.tab_${k}`)}</button>`).join("")}
             </div>
-            <button type="button" class="tm-icon-btn" data-act="close-dialog" title="${this._t("panel.tooltip_close")}">&times;</button>
+            <button type="button" class="tm-icon-btn" data-act="close-dialog" title="${this._t("panel.tooltip_close")}" aria-label="${this._t("panel.tooltip_close")}">&times;</button>
           </header>
           <div class="tm-lib-filters">
             ${kids.length ? `<span class="tm-lib-for">${this._t("library.suits")}</span>
@@ -11607,7 +11607,7 @@ class TaskMatePanel extends HTMLElement {
 
   _libStyles() {
     return `<style>
-      .tm-dialog.tm-lib { max-width: 1080px; height: calc(100vh - 120px); position: relative; }
+      .tm-dialog.tm-lib { max-width: 1080px; height: calc(100dvh - 120px); position: relative; }
       .tm-lib-head { gap: 14px; flex-wrap: wrap; }
       .tm-lib-head h2 { display: inline-flex; align-items: center; gap: 8px; flex: none; }
       .tm-lib-head h2 ha-icon { --mdc-icon-size: 20px; color: var(--tm-accent); }
@@ -11628,14 +11628,14 @@ class TaskMatePanel extends HTMLElement {
       .tm-lib-cat { display: flex; width: 100%; align-items: center; gap: 8px; border: 0; background: none; border-radius: var(--tm-radius-sm); padding: 8px 10px; font: inherit; font-size: 14px; cursor: pointer; color: var(--tm-text); text-align: start; }
       .tm-lib-cat ha-icon { --mdc-icon-size: 18px; color: var(--tm-text-muted); flex: none; }
       .tm-lib-cat span:not(.tm-lib-n) { flex: 1; }
-      .tm-lib-cat:hover { background: var(--tm-surface-hover); }
+      @media (hover: hover) and (pointer: fine) { .tm-lib-cat:hover { background: var(--tm-surface-hover); } }
       .tm-lib-cat.tm-lib-cat-on { background: var(--tm-accent-soft); color: var(--tm-accent-text); font-weight: 600; }
       .tm-lib-cat.tm-lib-cat-on ha-icon { color: var(--tm-accent-text); }
       .tm-lib-n { font-size: 12px; color: var(--tm-text-muted); background: var(--tm-surface-2); border-radius: 999px; padding: 1px 8px; }
       .tm-lib-grid { flex: 1; display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; align-content: start; padding: 14px 16px; }
       .tm-lib-gh { grid-column: 1 / -1; font-size: 13px; font-weight: 600; color: var(--tm-text-muted); margin: 2px 0 0; }
       .tm-lib-tpl { position: relative; display: flex; gap: 10px; align-items: flex-start; border: 1.5px solid var(--tm-border); border-radius: 12px; padding: 10px 12px 12px; background: var(--tm-surface-0); cursor: pointer; transition: border-color .12s var(--tm-easing), background .12s var(--tm-easing); }
-      .tm-lib-tpl:hover { border-color: var(--tm-border-strong); }
+      @media (hover: hover) and (pointer: fine) { .tm-lib-tpl:hover { border-color: var(--tm-border-strong); } }
       .tm-lib-tpl:focus-visible { outline: 0; box-shadow: var(--tm-shadow-focus); }
       .tm-lib-tpl.tm-lib-on { border-color: var(--tm-accent); background: var(--tm-accent-soft); padding-bottom: 30px; }
       .tm-lib-tpl.tm-lib-have { cursor: default; opacity: .62; background: var(--tm-surface-2); }
@@ -11712,10 +11712,10 @@ class TaskMatePanel extends HTMLElement {
       .tm-wz-foot .tm-btn ha-icon { --mdc-icon-size: 18px; }
       .tm-wz-sp { flex: 1; }
       .tm-wz-text-btn { border-color: transparent; background: none; color: var(--tm-text-muted); }
-      .tm-wz-text-btn:hover { color: var(--tm-text); background: none; border-color: transparent; }
+      @media (hover: hover) and (pointer: fine) { .tm-wz-text-btn:hover { color: var(--tm-text); background: none; border-color: transparent; } }
       .tm-wz-foot-hint { font-size: 13px; color: var(--tm-text-faint); }
       .tm-wz-create { background: var(--tm-positive); border-color: var(--tm-positive); }
-      .tm-wz-create:hover { background: color-mix(in srgb, var(--tm-positive), #000 12%); border-color: color-mix(in srgb, var(--tm-positive), #000 12%); }
+      @media (hover: hover) and (pointer: fine) { .tm-wz-create:hover { background: color-mix(in srgb, var(--tm-positive), #000 12%); border-color: color-mix(in srgb, var(--tm-positive), #000 12%); } }
       .tm-wz-h { font-size: 22px; font-weight: 600; margin: 0 0 6px; }
       .tm-wz-h-big { font-size: 26px; }
       .tm-wz-p { color: var(--tm-text-muted); margin: 0 0 20px; max-width: 680px; }
@@ -12145,8 +12145,8 @@ class TaskMatePanel extends HTMLElement {
       ? `<span class="tm-pill tm-pill-${this._esc(c.assignment_mode)}">${this._t(`panel.assign_${c.assignment_mode}_short`)}</span>` : "";
     const nameCell = renaming
       ? `<input class="tm-inline-input" type="text" data-field="_inlineRename" value="${this._esc(this._inlineRename.value)}" autofocus>
-         <button type="button" class="tm-icon-btn" data-act="rename-chore-commit" title="${this._t("panel.tooltip_save")}">✓</button>
-         <button type="button" class="tm-icon-btn" data-act="rename-chore-cancel" title="${this._t("panel.tooltip_cancel")}">✕</button>`
+         <button type="button" class="tm-icon-btn" data-act="rename-chore-commit" title="${this._t("panel.tooltip_save")}" aria-label="${this._t("panel.tooltip_save")}">✓</button>
+         <button type="button" class="tm-icon-btn" data-act="rename-chore-cancel" title="${this._t("panel.tooltip_cancel")}" aria-label="${this._t("panel.tooltip_cancel")}">✕</button>`
       : `<strong data-rename="chore" data-id="${this._esc(c.id)}" title="${this._t("panel.tooltip_rename")}">${this._esc(c.name)}</strong>${this._idBadge(c.id)}${trainingPill}`;
     return `
       <tr class="tm-row ${c.enabled === false ? "tm-row-disabled" : ""}">
@@ -12154,7 +12154,7 @@ class TaskMatePanel extends HTMLElement {
         <td class="${this._bulkMode ? "" : "tm-col-sticky"}"><div class="tm-name-cell">
           <span class="tm-name-main">${nameCell}</span>
           ${renaming ? "" : `<span class="tm-name-actions">
-            <button type="button" class="tm-icon-btn" data-act="edit-chore" data-id="${this._esc(c.id)}" title="${this._t("panel.btn_edit")}">✏</button>
+            <button type="button" class="tm-icon-btn" data-act="edit-chore" data-id="${this._esc(c.id)}" title="${this._t("panel.btn_edit")}" aria-label="${this._t("panel.btn_edit")}">✏</button>
             <button type="button" class="tm-icon-btn" data-act="toggle-row-menu" data-id="${this._esc(c.id)}" title="${this._t("panel.row_menu_more")}" aria-haspopup="menu" aria-label="${this._t("panel.row_menu_more")}">⋮</button>
           </span>`}
         </div></td>
@@ -13324,7 +13324,8 @@ class TaskMatePanel extends HTMLElement {
       .tm-pl-pts { font-size: 11px; color: var(--tm-text-muted); white-space: nowrap; }
       /* Over the points until hovered or tabbed to, so it costs the name no room. */
       .tm-pl-more { position: absolute; inset-inline-end: 2px; top: 50%; transform: translateY(-50%); display: inline-flex; align-items: center; justify-content: center; flex: none; opacity: 0; border: 0; background: var(--tm-surface-0); color: var(--tm-text-muted); padding: 1px; cursor: pointer; --mdc-icon-size: 18px; border-radius: 6px; }
-      .tm-pl-card:hover .tm-pl-more, .tm-pl-more:focus-visible { opacity: 1; }
+      .tm-pl-more:focus-visible { opacity: 1; }
+      @media (hover: hover) and (pointer: fine) { .tm-pl-card:hover .tm-pl-more { opacity: 1; } }
       .tm-pl-more:focus-visible { outline: 2px solid var(--tm-accent); }
       .tm-pl-origin { opacity: .35; border: 1px dashed var(--tm-text-muted); border-inline-start: 4px solid var(--kc); }
       .tm-pl-ghost { /* rtl-ok: follows the pointer in viewport coordinates */ position: fixed; left: 0; top: 0; z-index: 1000; pointer-events: none; background: var(--tm-surface-0); box-shadow: 0 8px 20px rgba(0,0,0,.25); opacity: .95; cursor: grabbing; }
@@ -13345,7 +13346,7 @@ class TaskMatePanel extends HTMLElement {
       .tm-pl-menu-kid { gap: 6px; }
       .tm-pl-choice { display: grid; gap: 8px; margin-top: 10px; }
       .tm-pl-opt { display: grid; gap: 2px; text-align: start; border: 1.5px solid var(--tm-border); background: var(--tm-surface-0); color: var(--tm-text); border-radius: 10px; padding: 10px 12px; font: inherit; cursor: pointer; }
-      .tm-pl-opt:hover:not([disabled]) { border-color: var(--tm-accent); background: var(--tm-accent-soft); }
+      @media (hover: hover) and (pointer: fine) { .tm-pl-opt:hover:not([disabled]) { border-color: var(--tm-accent); background: var(--tm-accent-soft); } }
       .tm-pl-opt[disabled] { opacity: .55; cursor: default; }
       .tm-pl-opt span { font-size: 13px; color: var(--tm-text-muted); }
       /* A narrow day column (a tablet's seven days): the name gets the whole
@@ -13488,7 +13489,7 @@ class TaskMatePanel extends HTMLElement {
           <div class="tm-child-name">
             <h3>${this._esc(r.name)} ${r.is_jackpot ? `<span class="tm-pill tm-pill-jackpot">${this._mdi("mdi:trophy-outline")} ${this._t("panel.reward_badge_jackpot")}</span>` : ""} ${r.pool_enabled ? `<span class="tm-pill tm-pill-pool">${this._t("panel.reward_badge_pool")}</span>` : ""} ${r.streak_freeze ? `<span class="tm-pill tm-pill-pool">❄️ ${this._t("panel.reward_badge_streak_freeze")}</span>` : ""} ${r.mystery_box ? `<span class="tm-pill tm-pill-pool">📦 ${this._t("panel.reward_mystery_section")}</span>` : ""} ${this._rewardTimeLockPill(r)} ${Number(r.limit_count) > 0 ? `<span class="tm-pill tm-pill-timelock">${this._esc(this._t(`panel.reward_limit_pill_${["day", "month"].includes(r.limit_period) ? r.limit_period : "week"}`, { count: Number(r.limit_count) }))}</span>` : ""}</h3>
             ${this._idBadge(r.id)}
-            <div class="tm-meta">${this._esc(r.description || "")}</div>
+            <div class="tm-meta tm-desc">${this._esc(r.description || "")}</div>
           </div>
         </div>
         <div class="tm-stats-row" style="grid-template-columns: 1fr 1fr ${r.expires_at ? "1fr" : ""};">
@@ -13904,7 +13905,7 @@ class TaskMatePanel extends HTMLElement {
               ${q.active ? "" : `<span class="tm-pill tm-pill-muted">${this._t("panel.quest_badge_inactive")}</span>`}
             </h3>
             ${this._idBadge(q.id)}
-            <div class="tm-meta">${this._esc(q.description || "")}</div>
+            <div class="tm-meta tm-desc">${this._esc(q.description || "")}</div>
           </div>
         </div>
         <div class="tm-stats-row" style="grid-template-columns: 1fr 1fr;">
@@ -13962,7 +13963,7 @@ class TaskMatePanel extends HTMLElement {
               ${c.active ? "" : `<span class="tm-pill tm-pill-muted">${this._t("panel.quest_badge_inactive")}</span>`}
             </h3>
             ${this._idBadge(c.id)}
-            <div class="tm-meta">${this._esc(c.description || "")}</div>
+            <div class="tm-meta tm-desc">${this._esc(c.description || "")}</div>
           </div>
         </div>
         <div class="tm-stats-row" style="grid-template-columns: 1fr 1fr;">
@@ -14365,9 +14366,9 @@ class TaskMatePanel extends HTMLElement {
         <button type="button" class="tm-btn tm-btn-raised tm-btn-sm" data-act="approve-chore" data-id="${cid}">${this._t("panel.activity_approve")}</button>`;
     } else if (b.status === "claimed") {
       actions = `<button type="button" class="tm-btn tm-btn-sm" data-act="release-bounty" data-id="${id}">${this._t("panel.bounty_release")}</button>
-        <button type="button" class="tm-icon-btn" data-act="edit-bounty" data-id="${id}" title="${this._t("panel.btn_edit")}">✏</button>`;
+        <button type="button" class="tm-icon-btn" data-act="edit-bounty" data-id="${id}" title="${this._t("panel.btn_edit")}" aria-label="${this._t("panel.btn_edit")}">✏</button>`;
     } else if (b.status === "open") {
-      actions = `<button type="button" class="tm-icon-btn" data-act="edit-bounty" data-id="${id}" title="${this._t("panel.btn_edit")}">✏</button>
+      actions = `<button type="button" class="tm-icon-btn" data-act="edit-bounty" data-id="${id}" title="${this._t("panel.btn_edit")}" aria-label="${this._t("panel.btn_edit")}">✏</button>
         <button type="button" class="tm-icon-btn" data-act="delete-bounty" data-id="${id}" title="${this._t("panel.bounty_cancel")}"><ha-icon icon="mdi:trash-can-outline"></ha-icon></button>`;
     } else {
       actions = `<button type="button" class="tm-icon-btn" data-act="delete-bounty" data-id="${id}" title="${this._t("panel.btn_delete")}"><ha-icon icon="mdi:trash-can-outline"></ha-icon></button>`;
@@ -15034,7 +15035,7 @@ class TaskMatePanel extends HTMLElement {
                   </button>
                 </td>
                 <td class="tm-row-actions"><div>
-                  <button type="button" class="tm-icon-btn" data-act="edit-badge" data-id="${this._esc(b.id)}" title="${this._t("panel.badge_edit_btn")}">✏</button>
+                  <button type="button" class="tm-icon-btn" data-act="edit-badge" data-id="${this._esc(b.id)}" title="${this._t("panel.badge_edit_btn")}" aria-label="${this._t("panel.badge_edit_btn")}">✏</button>
                 </div></td>
               </tr>
             `).join("")}
@@ -15063,7 +15064,7 @@ class TaskMatePanel extends HTMLElement {
                 <td>
                   <div class="tm-badge-icon-sm">${this._mdi(b.icon || "mdi:medal")}</div>
                   <span style="margin-inline-start:8px"><strong>${this._esc(b.name)}</strong></span>
-                  ${b.description ? `<div class="tm-meta">${this._esc(b.description)}</div>` : ""}
+                  ${b.description ? `<div class="tm-meta tm-desc">${this._esc(b.description)}</div>` : ""}
                 </td>
                 <td><span class="tm-badge-tier-label">${this._t("badge.tier_" + (b.tier || "bronze"))}</span></td>
                 <td><code class="tm-badge-criteria">${this._esc(this._criteriaLabel(b.criteria, b.combinator))}</code></td>
@@ -15076,8 +15077,8 @@ class TaskMatePanel extends HTMLElement {
                 </td>
                 <td class="tm-row-actions"><div>
                   <button type="button" class="tm-btn tm-btn-sm" data-act="award-badge" data-id="${this._esc(b.id)}">${this._t("panel.badge_award_btn")}</button>
-                  <button type="button" class="tm-icon-btn" data-act="edit-badge" data-id="${this._esc(b.id)}" title="${this._t("panel.badge_edit_btn")}">✏</button>
-                  <button type="button" class="tm-icon-btn" data-act="delete-badge" data-id="${this._esc(b.id)}" title="${this._t("panel.badge_delete_btn")}">🗑</button>
+                  <button type="button" class="tm-icon-btn" data-act="edit-badge" data-id="${this._esc(b.id)}" title="${this._t("panel.badge_edit_btn")}" aria-label="${this._t("panel.badge_edit_btn")}">✏</button>
+                  <button type="button" class="tm-icon-btn" data-act="delete-badge" data-id="${this._esc(b.id)}" title="${this._t("panel.badge_delete_btn")}" aria-label="${this._t("panel.badge_delete_btn")}">🗑</button>
                 </div></td>
               </tr>
             `).join("")}
@@ -15294,7 +15295,7 @@ class TaskMatePanel extends HTMLElement {
                       ${BADGE_OPERATORS.map(sym => { const v = BADGE_OP_VALUES[sym]; return `<option value="${v}"${(c.operator || ">=") === v ? " selected" : ""}>${sym}</option>`; }).join("")}
                     </select>`}
                     ${isBool ? `<span class="tm-field-hint" style="flex:1">${this._t("panel.common_yes")}</span>` : `<input class="tm-input" type="number" min="0" value="${this._num(c.value, 1)}" data-badge-criterion-field="value" data-badge-criterion-idx="${idx}">`}
-                    <button type="button" class="tm-icon-btn" data-act="badge-remove-criterion" data-idx="${idx}" title="${this._t("panel.badge_remove_criterion_btn")}">✕</button>
+                    <button type="button" class="tm-icon-btn" data-act="badge-remove-criterion" data-idx="${idx}" title="${this._t("panel.badge_remove_criterion_btn")}" aria-label="${this._t("panel.badge_remove_criterion_btn")}">✕</button>
                   </div>
                 `;
               }).join("")}
@@ -15357,13 +15358,13 @@ class TaskMatePanel extends HTMLElement {
                   : this._esc((item.assigned_to || []).map(id => (childById[id] && childById[id].name) || "?").join(", "));
                 return `
                   <tr class="tm-row">
-                    <td><span class="tm-row-icon">${this._mdi(item.icon)}</span><strong>${this._esc(item.name)}</strong>${this._idBadge(item.id)}${item.description ? `<div class="tm-meta">${this._esc(item.description)}</div>` : ""}</td>
+                    <td><span class="tm-row-icon">${this._mdi(item.icon)}</span><strong>${this._esc(item.name)}</strong>${this._idBadge(item.id)}${item.description ? `<div class="tm-meta tm-desc">${this._esc(item.description)}</div>` : ""}</td>
                     <td><strong class="tm-numeric ${kind === "penalty" ? "tm-neg" : "tm-pos"}">${kind === "penalty" ? "−" : "+"}${this._fmtNum(this._num(item.points))}</strong></td>
                     <td>${assignedNames}</td>
                     <td class="tm-row-actions"><div>
                       <button type="button" class="tm-btn tm-btn-sm" data-act="apply-${kind}" data-id="${this._esc(item.id)}">${this._t("panel.btn_apply")}</button>
-                      <button type="button" class="tm-icon-btn" data-act="edit-${kind}" data-id="${this._esc(item.id)}" title="${this._t("panel.btn_edit")}">✏</button>
-                      <button type="button" class="tm-icon-btn" data-act="delete-${kind}" data-id="${this._esc(item.id)}" title="${this._t("panel.btn_delete")}">🗑</button>
+                      <button type="button" class="tm-icon-btn" data-act="edit-${kind}" data-id="${this._esc(item.id)}" title="${this._t("panel.btn_edit")}" aria-label="${this._t("panel.btn_edit")}">✏</button>
+                      <button type="button" class="tm-icon-btn" data-act="delete-${kind}" data-id="${this._esc(item.id)}" title="${this._t("panel.btn_delete")}" aria-label="${this._t("panel.btn_delete")}">🗑</button>
                     </div></td>
                   </tr>
                 `;
@@ -15444,7 +15445,7 @@ class TaskMatePanel extends HTMLElement {
     const count = (tpl.chores || []).length;
     const pts = (tpl.chores || []).reduce((s, c) => s + (c.points || 0), 0);
     return `
-      <div class="tm-manage-tpl ${locked ? "tm-manage-tpl-locked" : ""}" data-act="tpl-select" data-id="${this._esc(tpl.id)}" style="cursor:pointer">
+      <div class="tm-manage-tpl ${locked ? "tm-manage-tpl-locked" : ""}" data-act="tpl-select" data-id="${this._esc(tpl.id)}" role="button" tabindex="0" style="cursor:pointer">
         <div class="tm-tpl-icon"><ha-icon icon="${this._esc(tpl.icon || "mdi:clipboard-list")}"></ha-icon></div>
         <div class="tm-manage-tpl-info">
           <div class="tm-manage-tpl-name">${this._esc(locked ? this._wizardPackName(tpl) : tpl.name)}${locked ? ' <span class="tm-text-vfaint" style="font-size:12px">🔒</span>' : ""}</div>
@@ -15485,7 +15486,7 @@ class TaskMatePanel extends HTMLElement {
     const count = (tpl.chores || []).length;
     const pts = (tpl.chores || []).reduce((s, c) => s + (c.points || 0), 0);
     return `
-      <div class="tm-card tm-tpl-picker-card" data-act="tpl-select" data-id="${this._esc(tpl.id)}" style="margin-bottom:0">
+      <div class="tm-card tm-tpl-picker-card" data-act="tpl-select" data-id="${this._esc(tpl.id)}" role="button" tabindex="0" style="margin-bottom:0">
         <div class="tm-tpl-picker-head">
           <div class="tm-tpl-icon"><ha-icon icon="${this._esc(tpl.icon || "mdi:clipboard-list")}"></ha-icon></div>
           <div style="flex:1">
@@ -15545,7 +15546,7 @@ class TaskMatePanel extends HTMLElement {
     const assigned = chore.assignment_mode === "unassigned" ? [] : children.filter(c => (chore.assigned_to || []).includes(c.id));
     return `
       <div class="tm-tpl-preview-card">
-        <div class="tm-tpl-preview-header" data-act="tpl-toggle-expand" data-idx="${idx}">
+        <div class="tm-tpl-preview-header" data-act="tpl-toggle-expand" data-idx="${idx}" role="button" tabindex="0" aria-expanded="${expanded ? "true" : "false"}">
           <span class="tm-tpl-expand ${expanded ? "open" : ""}">▶</span>
           <span class="tm-tpl-preview-name">${this._esc(chore.name)}</span>
           <span class="tm-tpl-preview-summary">
@@ -15554,7 +15555,7 @@ class TaskMatePanel extends HTMLElement {
             <span>${this._esc(this._timeCategoryLabel(chore.time_category))}</span>
             ${assigned.length > 0 ? `<span>${assigned.map(c => this._esc(c.name)).join(", ")}</span>` : ""}
           </span>
-          <button type="button" class="tm-tpl-remove" data-act="tpl-remove-chore" data-idx="${idx}" title="${this._t("panel.tooltip_remove_batch")}">✕</button>
+          <button type="button" class="tm-tpl-remove" data-act="tpl-remove-chore" data-idx="${idx}" title="${this._t("panel.tooltip_remove_batch")}" aria-label="${this._t("panel.tooltip_remove_batch")}">✕</button>
         </div>
         ${expanded ? `
           <div class="tm-tpl-preview-body">
@@ -15588,7 +15589,7 @@ class TaskMatePanel extends HTMLElement {
             ` : ""}
             <div class="tm-field" style="margin-bottom:12px"><span class="tm-field-label">${this._t("panel.template_schedule_days_label")}</span>
               <div class="tm-day-pills">
-                ${DAYS.map(d => `<span class="tm-day-pill ${(chore.due_days || []).includes(d.v) ? "active" : ""}" data-act="tpl-toggle-day" data-idx="${idx}" data-day="${d.v}">${this._t(d.lk)}</span>`).join("")}
+                ${DAYS.map(d => `<span class="tm-day-pill ${(chore.due_days || []).includes(d.v) ? "active" : ""}" data-act="tpl-toggle-day" data-idx="${idx}" data-day="${d.v}" role="button" tabindex="0" aria-pressed="${(chore.due_days || []).includes(d.v) ? "true" : "false"}">${this._t(d.lk)}</span>`).join("")}
               </div>
             </div>
             <div class="tm-field-row">
@@ -15616,7 +15617,7 @@ class TaskMatePanel extends HTMLElement {
         <div class="tm-dialog">
           <div class="tm-dialog-head">
             <h2>${this._t("panel.template_save_title")}</h2>
-            <button type="button" class="tm-icon-btn" data-act="tpl-save-cancel">✕</button>
+            <button type="button" class="tm-icon-btn" data-act="tpl-save-cancel" title="${this._t("panel.tooltip_close")}" aria-label="${this._t("panel.tooltip_close")}">✕</button>
           </div>
           <div class="tm-dialog-body">
             <div class="tm-field" style="margin-bottom:14px"><span class="tm-field-label">${this._t("panel.template_save_name_label")}</span><input class="tm-input" type="text" data-field="tpl_save_name" placeholder="${this._t("panel.template_save_name_placeholder")}"></div>
@@ -17651,7 +17652,7 @@ ${this._renderAiCheckSettings(s)}
                 ${(s.unlock_allowlist || []).map(e => `
                   <span class="tm-allow-chip">
                     ${this._esc(e)}
-                    <button type="button" data-act="remove-allowlist" data-id="${this._esc(e)}" title="${this._t("panel.tooltip_remove")}">✕</button>
+                    <button type="button" data-act="remove-allowlist" data-id="${this._esc(e)}" title="${this._t("panel.tooltip_remove")}" aria-label="${this._t("panel.tooltip_remove")}">✕</button>
                   </span>
                 `).join("") || `<span class="tm-field-hint">${this._t("panel.settings_unlock_allowlist_empty")}</span>`}
               </div>
@@ -18089,7 +18090,7 @@ ${this._renderAiCheckSettings(s)}
                 <select class="tm-notif-select" data-act="notif-set-parent-notify" data-parent-id="${this._esc(p.id)}">
                   ${optTags(p.notify_service)}
                 </select>
-                <button type="button" class="tm-icon-btn" data-act="notif-delete-parent" data-parent-id="${this._esc(p.id)}" title="${this._t("panel.notif_remove_parent")}">×</button>
+                <button type="button" class="tm-icon-btn" data-act="notif-delete-parent" data-parent-id="${this._esc(p.id)}" title="${this._t("panel.notif_remove_parent")}" aria-label="${this._t("panel.notif_remove_parent")}">×</button>
               </div>
             `).join("")}
             <button type="button" class="tm-btn" data-act="notif-add-parent" style="margin-top:10px;width:100%">+ ${this._t("panel.notif_add_parent")}</button>
@@ -18977,7 +18978,7 @@ ${this._renderAiCheckSettings(s)}
         <div class="tm-dialog" style="max-width:680px">
           <div class="tm-dialog-head">
             <h2>${isEdit ? this._t("panel.template_edit_title") : this._t("panel.template_create_title")}</h2>
-            <button type="button" class="tm-icon-btn" data-act="close-dialog">✕</button>
+            <button type="button" class="tm-icon-btn" data-act="close-dialog" title="${this._t("panel.tooltip_close")}" aria-label="${this._t("panel.tooltip_close")}">✕</button>
           </div>
           <div class="tm-dialog-body">
             <div class="tm-field-row" style="margin-bottom:16px">
@@ -18990,7 +18991,7 @@ ${this._renderAiCheckSettings(s)}
                 <div style="display:flex;align-items:center;gap:10px;padding:10px 14px">
                   <span style="font-weight:600;flex:1">${this._esc(c.name || this._t("panel.template_unnamed"))}</span>
                   <span class="tm-meta">${this._t("panel.pts_display", {count: c.points || 0, points_name: this._esc(this._pointsName())})}</span>
-                  <button type="button" class="tm-tpl-remove" data-act="tpl-dialog-remove-chore" data-idx="${i}">✕</button>
+                  <button type="button" class="tm-tpl-remove" data-act="tpl-dialog-remove-chore" data-idx="${i}" title="${this._t("panel.tooltip_remove")}" aria-label="${this._t("panel.tooltip_remove")}">✕</button>
                 </div>
                 <div style="padding:0 14px 12px;border-top:1px solid var(--tm-border-soft)">
                   <div class="tm-field-row" style="margin-top:10px">
@@ -19779,7 +19780,7 @@ ${this._renderAiCheckSettings(s)}
                 <div class="tm-field-row" style="align-items:flex-end;gap:6px;margin-bottom:6px">
                   <div class="tm-field" style="flex:2;margin:0"><input class="tm-input" placeholder="${this._t("panel.chore_subtask_name_placeholder")}" value="${this._esc(b.name)}" data-field="bonus_subtasks[${idx}].name"></div>
                   <div class="tm-field" style="flex:0 0 70px;margin:0"><input class="tm-input" type="number" min="0" placeholder="${this._t("panel.chore_subtask_points_placeholder")}" value="${this._num(b.points)}" data-field="bonus_subtasks[${idx}].points"></div>
-                  <button type="button" class="tm-btn tm-btn-icon" data-act="remove-bonus-subtask" data-idx="${idx}" title="${this._t("panel.tooltip_remove")}" style="padding:6px 10px">✕</button>
+                  <button type="button" class="tm-btn tm-btn-icon" data-act="remove-bonus-subtask" data-idx="${idx}" title="${this._t("panel.tooltip_remove")}" aria-label="${this._t("panel.tooltip_remove")}" style="padding:6px 10px">✕</button>
                 </div>
               `).join("")}
               <button type="button" class="tm-btn" data-act="add-bonus-subtask" style="margin-top:4px">${this._t("panel.btn_add_bonus_subtask")}</button>
@@ -19930,7 +19931,7 @@ ${this._renderAiCheckSettings(s)}
                 <div class="tm-sched-when">${this._esc(c.apply_on)}</div>
                 <div class="tm-sched-what">${describe(c.changes)}${c.note ? `<div class="tm-sched-note">${this._esc(c.note)}</div>` : ""}</div>
                 <button type="button" class="tm-btn tm-btn-icon" data-act="remove-scheduled" data-id="${this._esc(c.id)}"
-                        title="${this._t("panel.tooltip_remove")}">✕</button>
+                        title="${this._t("panel.tooltip_remove")}" aria-label="${this._t("panel.tooltip_remove")}">✕</button>
               </div>
             `).join("")}
           </div>
@@ -20344,7 +20345,7 @@ ${this._renderAiCheckSettings(s)}
           </select>
           <input class="tm-input" type="number" min="0" data-field="catalog[${i}].unlock_value" value="${Number(a.unlock_value) || 0}" ${(a.unlock_type || "free") === "free" ? "disabled" : ""}>
         </div>
-        <button type="button" class="tm-btn tm-btn-sm tm-btn-danger" data-act="avatar-del-row" data-idx="${i}">✕</button>
+        <button type="button" class="tm-btn tm-btn-sm tm-btn-danger" data-act="avatar-del-row" data-idx="${i}" title="${this._t("panel.tooltip_remove")}" aria-label="${this._t("panel.tooltip_remove")}">✕</button>
       </div>
     `).join("");
     return this._dialogShell(this._t("panel.avatar_dialog_title"),
@@ -20375,7 +20376,7 @@ ${this._renderAiCheckSettings(s)}
         <span class="tm-quest-step-name">${this._esc(choreById[sid] ? choreById[sid].name : this._t("panel.quest_missing_chore"))}</span>
         <button type="button" class="tm-btn tm-btn-sm" data-act="quest-step-move" data-idx="${i}" data-dir="up" ${i === 0 ? "disabled" : ""}>▲</button>
         <button type="button" class="tm-btn tm-btn-sm" data-act="quest-step-move" data-idx="${i}" data-dir="down" ${i === steps.length - 1 ? "disabled" : ""}>▼</button>
-        <button type="button" class="tm-btn tm-btn-sm tm-btn-danger" data-act="toggle-quest-step" data-id="${this._esc(sid)}">✕</button>
+        <button type="button" class="tm-btn tm-btn-sm tm-btn-danger" data-act="toggle-quest-step" data-id="${this._esc(sid)}" title="${this._t("panel.tooltip_remove")}" aria-label="${this._t("panel.tooltip_remove")}">✕</button>
       </div>
     `).join("");
     return this._dialogShell(this._dialog.mode === "add" ? this._t("panel.dialog_add_quest") : this._t("panel.dialog_edit_quest"),
@@ -20634,7 +20635,7 @@ ${this._renderAiCheckSettings(s)}
         <div class="${["tm-dialog", drawer && "tm-drawer", wide && "tm-dialog-wide"].filter(Boolean).join(" ")}" role="dialog" aria-modal="${drawer ? "false" : "true"}" aria-label="${this._esc(title)}">
           <header class="tm-dialog-head">
             <h2>${this._esc(title)}</h2>
-            <button type="button" class="tm-icon-btn" data-act="close-dialog" title="${this._t("panel.tooltip_close")}">&times;</button>
+            <button type="button" class="tm-icon-btn" data-act="close-dialog" title="${this._t("panel.tooltip_close")}" aria-label="${this._t("panel.tooltip_close")}">&times;</button>
           </header>
           <div class="tm-dialog-body">${body}</div>
           <footer class="tm-dialog-foot">${footer}</footer>
@@ -21111,7 +21112,7 @@ ${this._renderAiCheckSettings(s)}
             ? `<div class="tm-ep-selected">
                 <ha-icon icon="${this._esc(icon)}" class="tm-ep-selected-icon"></ha-icon>
                 <span class="tm-ep-selected-text">${this._esc(friendly || value)}</span>
-                <button type="button" class="tm-entity-clear" data-act="clear-field" data-field="${name}" title="${this._t("panel.tooltip_clear")}">✕</button>
+                <button type="button" class="tm-entity-clear" data-act="clear-field" data-field="${name}" title="${this._t("panel.tooltip_clear")}" aria-label="${this._t("panel.tooltip_clear")}">✕</button>
               </div>`
             : `<div class="tm-ep-search-wrap">
                 <ha-icon icon="mdi:magnify" class="tm-ep-search-icon"></ha-icon>
@@ -21861,10 +21862,10 @@ ${this._renderAiCheckSettings(s)}
         display: grid; place-items: center;
       }
       .tm-hub-ic ha-icon { --mdc-icon-size: 21px; }
-      .tm-hub:hover { background: var(--tm-surface-2); color: var(--tm-text); }
+      @media (hover: hover) and (pointer: fine) { .tm-hub:hover { background: var(--tm-surface-2); color: var(--tm-text); } }
       .tm-hub:focus-visible { outline: 2px solid var(--tm-accent); outline-offset: 2px; }
       .tm-hub-on { color: var(--tm-text); font-weight: 600; background: var(--tm-surface-2); }
-      .tm-hub-on .tm-hub-ic, .tm-hub-on:hover .tm-hub-ic { color: var(--tm-accent-text); }
+      .tm-hub-on .tm-hub-ic { color: var(--tm-accent-text); }
       .tm-hub-label { max-width: 68px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
       .tm-hub-dot, .tm-bnav-item-dot {
         position: absolute; top: 4px; inset-inline-start: calc(50% + 4px);
@@ -21893,7 +21894,7 @@ ${this._renderAiCheckSettings(s)}
         white-space: nowrap; cursor: pointer;
       }
       .tm-subtab ha-icon { display: none; }
-      .tm-subtab:hover { color: var(--tm-text); }
+      @media (hover: hover) and (pointer: fine) { .tm-subtab:hover { color: var(--tm-text); } }
       .tm-subtab:focus-visible { outline: 2px solid var(--tm-accent); outline-offset: -2px; border-radius: 6px; }
       .tm-subtab-on { color: var(--tm-text); font-weight: 600; border-bottom-color: var(--tm-accent); }
       .tm-subtab-on ha-icon { color: var(--tm-accent); }
@@ -21926,7 +21927,7 @@ ${this._renderAiCheckSettings(s)}
         cursor: pointer;
         align-items: center; justify-content: center;
       }
-      .tm-menu-btn:hover { background: var(--tm-surface-2); }
+      @media (hover: hover) and (pointer: fine) { .tm-menu-btn:hover { background: var(--tm-surface-2); } }
       .tm-menu-btn ha-icon { --mdc-icon-size: 22px; }
       .tm-crumbs {
         display: flex; align-items: center; gap: 8px;
@@ -21953,9 +21954,9 @@ ${this._renderAiCheckSettings(s)}
         cursor: pointer;
         font-family: inherit;
         display: inline-flex; align-items: center; gap: 6px;
-        transition: background-color 0.1s var(--tm-easing), border-color 0.1s var(--tm-easing), color 0.1s var(--tm-easing), box-shadow 0.1s var(--tm-easing), opacity 0.1s var(--tm-easing);
+        transition: background-color 0.1s var(--tm-easing), border-color 0.1s var(--tm-easing), color 0.1s var(--tm-easing), box-shadow 0.1s var(--tm-easing), opacity 0.1s var(--tm-easing), transform 0.1s var(--tm-easing), filter 0.1s var(--tm-easing);
       }
-      .tm-approval-pill:hover { filter: brightness(0.97); }
+      @media (hover: hover) and (pointer: fine) { .tm-approval-pill:hover { filter: brightness(0.97); } }
       .tm-approval-dot {
         width: 6px; height: 6px; border-radius: 50%;
         background: var(--tm-warning);
@@ -22017,9 +22018,9 @@ ${this._renderAiCheckSettings(s)}
         font-size: 13px;
         font-family: inherit;
         box-shadow: var(--tm-shadow-xs);
-        transition: background-color 0.1s var(--tm-easing), border-color 0.1s var(--tm-easing), color 0.1s var(--tm-easing), box-shadow 0.1s var(--tm-easing), opacity 0.1s var(--tm-easing);
+        transition: background-color 0.1s var(--tm-easing), border-color 0.1s var(--tm-easing), color 0.1s var(--tm-easing), box-shadow 0.1s var(--tm-easing), opacity 0.1s var(--tm-easing), transform 0.1s var(--tm-easing), filter 0.1s var(--tm-easing);
       }
-      .tm-search:hover { border-color: var(--tm-border-strong); }
+      @media (hover: hover) and (pointer: fine) { .tm-search:hover { border-color: var(--tm-border-strong); } }
       .tm-search:focus {
         outline: 0;
         border-color: var(--tm-accent);
@@ -22035,7 +22036,7 @@ ${this._renderAiCheckSettings(s)}
         border-radius: 50%; cursor: pointer; font-size: 11px;
         display: grid; place-items: center;
       }
-      .tm-search-clear:hover { background: var(--tm-surface-3); color: var(--tm-text); }
+      @media (hover: hover) and (pointer: fine) { .tm-search-clear:hover { background: var(--tm-surface-3); color: var(--tm-text); } }
 
       /* Buttons */
       .tm-btn {
@@ -22048,15 +22049,15 @@ ${this._renderAiCheckSettings(s)}
         font-size: 13px; font-weight: 500;
         font-family: inherit;
         cursor: pointer;
-        transition: background-color 0.12s var(--tm-easing), border-color 0.12s var(--tm-easing), color 0.12s var(--tm-easing), box-shadow 0.12s var(--tm-easing), opacity 0.12s var(--tm-easing);
+        transition: background-color 0.12s var(--tm-easing), border-color 0.12s var(--tm-easing), color 0.12s var(--tm-easing), box-shadow 0.12s var(--tm-easing), opacity 0.12s var(--tm-easing), transform 0.12s var(--tm-easing), filter 0.12s var(--tm-easing);
         white-space: nowrap;
         text-decoration: none;
         line-height: 1.3;
       }
-      .tm-btn:hover {
+      @media (hover: hover) and (pointer: fine) { .tm-btn:hover {
         background: var(--tm-surface-2);
         border-color: var(--tm-border-strong);
-      }
+      } }
       .tm-btn:disabled {
         opacity: 0.6;
         cursor: default;
@@ -22081,22 +22082,22 @@ ${this._renderAiCheckSettings(s)}
         border-color: var(--tm-accent);
         box-shadow: var(--tm-shadow-xs);
       }
-      .tm-btn-raised:hover {
+      @media (hover: hover) and (pointer: fine) { .tm-btn-raised:hover {
         background: var(--tm-accent-hover);
         border-color: var(--tm-accent-hover);
         color: var(--text-primary-color, #fff);
         box-shadow: var(--tm-shadow-sm);
-      }
+      } }
       .tm-btn-sm {
         padding: 6px 12px; font-size: 13px;
       }
       .tm-btn-danger {
         color: var(--tm-danger);
       }
-      .tm-btn-danger:hover {
+      @media (hover: hover) and (pointer: fine) { .tm-btn-danger:hover {
         background: var(--tm-danger-soft);
         border-color: var(--tm-danger);
-      }
+      } }
       .tm-icon-btn {
         width: 28px; height: 28px;
         border: 0; background: transparent;
@@ -22105,10 +22106,10 @@ ${this._renderAiCheckSettings(s)}
         color: var(--tm-text-faint);
         cursor: pointer;
         font-family: inherit;
-        transition: background-color 0.1s var(--tm-easing), border-color 0.1s var(--tm-easing), color 0.1s var(--tm-easing), box-shadow 0.1s var(--tm-easing), opacity 0.1s var(--tm-easing);
+        transition: background-color 0.1s var(--tm-easing), border-color 0.1s var(--tm-easing), color 0.1s var(--tm-easing), box-shadow 0.1s var(--tm-easing), opacity 0.1s var(--tm-easing), transform 0.1s var(--tm-easing), filter 0.1s var(--tm-easing);
       }
       .tm-icon-btn ha-icon { --mdc-icon-size: 16px; }
-      .tm-icon-btn:hover { background: var(--tm-surface-2); color: var(--tm-text); }
+      @media (hover: hover) and (pointer: fine) { .tm-icon-btn:hover { background: var(--tm-surface-2); color: var(--tm-text); } }
 
       /* Cards */
       .tm-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr)); gap: 16px; }
@@ -22286,23 +22287,23 @@ ${this._renderAiCheckSettings(s)}
         cursor: pointer;
         font-family: inherit;
         display: grid; place-items: center; gap: 8px;
-        transition: background-color 0.12s var(--tm-easing), border-color 0.12s var(--tm-easing), color 0.12s var(--tm-easing), box-shadow 0.12s var(--tm-easing), opacity 0.12s var(--tm-easing);
+        transition: background-color 0.12s var(--tm-easing), border-color 0.12s var(--tm-easing), color 0.12s var(--tm-easing), box-shadow 0.12s var(--tm-easing), opacity 0.12s var(--tm-easing), transform 0.12s var(--tm-easing), filter 0.12s var(--tm-easing);
         min-height: 200px;
       }
-      .tm-add-tile:hover {
+      @media (hover: hover) and (pointer: fine) { .tm-add-tile:hover {
         border-color: var(--tm-accent);
         color: var(--tm-accent-text);
         background: var(--tm-accent-soft);
-      }
+      } }
       .tm-add-plus {
         width: 32px; height: 32px;
         border-radius: 50%;
         background: var(--tm-surface-2);
         display: grid; place-items: center;
         font-size: 18px;
-        transition: background-color 0.15s var(--tm-easing), border-color 0.15s var(--tm-easing), color 0.15s var(--tm-easing), box-shadow 0.15s var(--tm-easing), opacity 0.15s var(--tm-easing);
+        transition: background-color 0.15s var(--tm-easing), border-color 0.15s var(--tm-easing), color 0.15s var(--tm-easing), box-shadow 0.15s var(--tm-easing), opacity 0.15s var(--tm-easing), transform 0.15s var(--tm-easing), filter 0.15s var(--tm-easing);
       }
-      .tm-add-tile:hover .tm-add-plus { background: var(--tm-accent); color: var(--text-primary-color, #fff); }
+      @media (hover: hover) and (pointer: fine) { .tm-add-tile:hover .tm-add-plus { background: var(--tm-accent); color: var(--text-primary-color, #fff); } }
 
       /* Tables */
       .tm-table-wrap {
@@ -22335,7 +22336,8 @@ ${this._renderAiCheckSettings(s)}
       }
       /* Earn table: click-to-sort headings + filter row (#1173) */
       .tm-th-sort { all: unset; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; min-height: 32px; text-transform: inherit; letter-spacing: inherit; font: inherit; color: inherit; border-radius: 6px; }
-      .tm-th-sort:hover, .tm-th-sort.tm-th-on { color: var(--tm-text); }
+      .tm-th-sort.tm-th-on { color: var(--tm-text); }
+      @media (hover: hover) and (pointer: fine) { .tm-th-sort:hover { color: var(--tm-text); } }
       .tm-th-sort:focus-visible { outline: 2px solid var(--tm-accent); outline-offset: 2px; }
       .tm-th-arrow { font-size: 9px; min-width: 9px; }
       .tm-filt-bar { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: flex-end; margin: 0 0 12px; }
@@ -22351,7 +22353,7 @@ ${this._renderAiCheckSettings(s)}
       .tm-bulk-edit-body { padding: 4px 0 10px; }
       .tm-table tr:last-child td { border-bottom: 0; }
       .tm-row { transition: background 0.1s var(--tm-easing); }
-      .tm-row:hover { background: var(--tm-surface-hover); }
+      @media (hover: hover) and (pointer: fine) { .tm-row:hover { background: var(--tm-surface-hover); } }
       .tm-row-disabled { opacity: 0.5; }
       .tm-row-icon { display: inline-flex; vertical-align: middle; margin-inline-end: 10px; opacity: 0.7; --mdc-icon-size: 18px; color: var(--tm-text-muted); }
       .tm-row-actions { text-align: end; white-space: nowrap; }
@@ -22365,7 +22367,7 @@ ${this._renderAiCheckSettings(s)}
       }
       .tm-table td.tm-col-sticky { background: var(--tm-surface-0); }
       .tm-table th.tm-col-sticky { z-index: 3; }
-      .tm-row:hover td.tm-col-sticky { background: var(--tm-surface-hover); }
+      @media (hover: hover) and (pointer: fine) { .tm-row:hover td.tm-col-sticky { background: var(--tm-surface-hover); } }
 
       /* Row actions (✏ / ⋮) ride inside the pinned name cell so they stay
          reachable without scrolling the wide table right (issue #568).
@@ -22422,10 +22424,10 @@ ${this._renderAiCheckSettings(s)}
         text-align: start; cursor: pointer; white-space: nowrap;
         transition: background 0.08s var(--tm-easing);
       }
-      .tm-row-menu-item:hover { background: var(--tm-surface-hover); }
+      @media (hover: hover) and (pointer: fine) { .tm-row-menu-item:hover { background: var(--tm-surface-hover); } }
       .tm-row-menu-icon { width: 18px; text-align: center; flex-shrink: 0; font-size: 13px; }
       .tm-row-menu-danger { color: var(--tm-danger); }
-      .tm-row-menu-danger:hover { background: var(--tm-danger-soft); }
+      @media (hover: hover) and (pointer: fine) { .tm-row-menu-danger:hover { background: var(--tm-danger-soft); } }
       .tm-numeric { font-feature-settings: "tnum"; }
       .tm-yes { color: var(--tm-positive); font-weight: 500; }
       .tm-no  { color: var(--tm-text-faint); }
@@ -22546,7 +22548,7 @@ ${this._renderAiCheckSettings(s)}
         color: var(--tm-text-faint); display: inline-flex; align-items: center;
         transition: color 0.15s;
       }
-      .tm-id-copy:hover { color: var(--tm-accent); }
+      @media (hover: hover) and (pointer: fine) { .tm-id-copy:hover { color: var(--tm-accent); } }
       .tm-id-copy ha-icon { --mdc-icon-size: 14px; }
 
       /* Reward extras */
@@ -22635,7 +22637,7 @@ ${this._renderAiCheckSettings(s)}
         font-size: 20px; line-height: 1; color: var(--tm-text-muted, #888);
         border-radius: 6px;
       }
-      .tm-star:hover { color: #f5b301; }
+      @media (hover: hover) and (pointer: fine) { .tm-star:hover { color: #f5b301; } }
       .tm-star.tm-star-on { color: #f5b301; }
       .tm-star:focus-visible { outline: 2px solid var(--tm-accent); outline-offset: 1px; }
       .tm-q-stars { color: #f5b301; letter-spacing: 1px; margin-inline-end: 6px; }
@@ -22838,7 +22840,7 @@ ${this._renderAiCheckSettings(s)}
       .tm-audit-head { font-weight: 600; color: var(--tm-text-faint); }
       .tm-audit-when, .tm-audit-user { color: var(--tm-text-faint); }
       .tm-audit-action { font-family: var(--code-font-family, monospace); }
-      .tm-audit-action, .tm-audit-target { min-width: 0; overflow-wrap: anywhere; }
+      .tm-audit-action, .tm-audit-target, .tm-audit-user { min-width: 0; overflow-wrap: anywhere; }
       @media (max-width: 700px) {
         .tm-audit-row { grid-template-columns: 1fr 1fr; }
         .tm-audit-head { display: none; }
@@ -22846,7 +22848,7 @@ ${this._renderAiCheckSettings(s)}
       .tm-period-del {
         color: var(--tm-text-faint);
       }
-      .tm-period-del:not([disabled]):hover { color: var(--error-color, #d9434f); }
+      @media (hover: hover) and (pointer: fine) { .tm-period-del:not([disabled]):hover { color: var(--error-color, #d9434f); } }
       .tm-period-del[disabled] { opacity: .5; cursor: not-allowed; }
       .tm-period-inuse {
         grid-column: 1 / -1;
@@ -22896,7 +22898,7 @@ ${this._renderAiCheckSettings(s)}
         width: 100%; max-width: 560px;
         box-shadow: var(--tm-shadow-lg);
         display: flex; flex-direction: column;
-        max-height: calc(100vh - 120px);
+        max-height: calc(100dvh - 120px);
         overflow: hidden;
       }
       .tm-scrim.tm-enter > .tm-dialog { animation: tm-dialog-in 0.2s var(--tm-easing); }
@@ -22972,7 +22974,7 @@ ${this._renderAiCheckSettings(s)}
         margin: 0; font-size: 16px; font-weight: 600;
         flex: 1;
       }
-      .tm-dialog-body { padding: 16px 20px; overflow-y: auto; }
+      .tm-dialog-body { padding: 16px 20px; overflow-y: auto; overscroll-behavior: contain; }
       .tm-dialog-foot {
         padding: 12px 20px;
         border-top: 1px solid var(--tm-border-soft);
@@ -22998,9 +23000,9 @@ ${this._renderAiCheckSettings(s)}
         color: var(--tm-text);
         font-size: 13px; font-family: inherit;
         box-shadow: var(--tm-shadow-xs);
-        transition: background-color 0.1s var(--tm-easing), border-color 0.1s var(--tm-easing), color 0.1s var(--tm-easing), box-shadow 0.1s var(--tm-easing), opacity 0.1s var(--tm-easing);
+        transition: background-color 0.1s var(--tm-easing), border-color 0.1s var(--tm-easing), color 0.1s var(--tm-easing), box-shadow 0.1s var(--tm-easing), opacity 0.1s var(--tm-easing), transform 0.1s var(--tm-easing), filter 0.1s var(--tm-easing);
       }
-      .tm-input:hover, .tm-select:hover { border-color: var(--tm-border-strong); }
+      @media (hover: hover) and (pointer: fine) { .tm-input:hover, .tm-select:hover { border-color: var(--tm-border-strong); } }
       .tm-input:focus, .tm-select:focus { outline: 0; border-color: var(--tm-accent); box-shadow: var(--tm-shadow-focus); }
       .tm-input::placeholder { color: var(--tm-text-vfaint); }
       .tm-select {
@@ -23024,7 +23026,7 @@ ${this._renderAiCheckSettings(s)}
         font-family: inherit;
         box-sizing: border-box;
         box-shadow: var(--tm-shadow-xs);
-        transition: background-color 0.1s var(--tm-easing), border-color 0.1s var(--tm-easing), color 0.1s var(--tm-easing), box-shadow 0.1s var(--tm-easing), opacity 0.1s var(--tm-easing);
+        transition: background-color 0.1s var(--tm-easing), border-color 0.1s var(--tm-easing), color 0.1s var(--tm-easing), box-shadow 0.1s var(--tm-easing), opacity 0.1s var(--tm-easing), transform 0.1s var(--tm-easing), filter 0.1s var(--tm-easing);
       }
       .tm-textarea:focus {
         outline: 0;
@@ -23036,7 +23038,7 @@ ${this._renderAiCheckSettings(s)}
         display: flex; align-items: center;
         background: var(--tm-surface-0); border: 1px solid var(--tm-border);
         border-radius: var(--tm-radius-sm); padding: 0 10px;
-        box-shadow: var(--tm-shadow-xs); transition: background-color 0.1s var(--tm-easing), border-color 0.1s var(--tm-easing), color 0.1s var(--tm-easing), box-shadow 0.1s var(--tm-easing), opacity 0.1s var(--tm-easing);
+        box-shadow: var(--tm-shadow-xs); transition: background-color 0.1s var(--tm-easing), border-color 0.1s var(--tm-easing), color 0.1s var(--tm-easing), box-shadow 0.1s var(--tm-easing), opacity 0.1s var(--tm-easing), transform 0.1s var(--tm-easing), filter 0.1s var(--tm-easing);
       }
       .tm-ep-search-wrap:focus-within {
         border-color: var(--tm-accent);
@@ -23056,10 +23058,10 @@ ${this._renderAiCheckSettings(s)}
         display: flex; align-items: center; gap: 8px;
         background: var(--tm-surface-0); border: 1px solid var(--tm-border);
         border-radius: var(--tm-radius-sm); padding: 6px 10px;
-        cursor: pointer; transition: background-color 0.1s var(--tm-easing), border-color 0.1s var(--tm-easing), color 0.1s var(--tm-easing), box-shadow 0.1s var(--tm-easing), opacity 0.1s var(--tm-easing);
+        cursor: pointer; transition: background-color 0.1s var(--tm-easing), border-color 0.1s var(--tm-easing), color 0.1s var(--tm-easing), box-shadow 0.1s var(--tm-easing), opacity 0.1s var(--tm-easing), transform 0.1s var(--tm-easing), filter 0.1s var(--tm-easing);
         box-shadow: var(--tm-shadow-xs);
       }
-      .tm-ep-selected:hover { border-color: var(--tm-accent); }
+      @media (hover: hover) and (pointer: fine) { .tm-ep-selected:hover { border-color: var(--tm-accent); } }
       .tm-ep-selected-icon { --mdc-icon-size: 20px; color: var(--tm-text-muted); flex-shrink: 0; }
       .tm-ep-selected-text {
         flex: 1; font-size: 13px; color: var(--tm-text);
@@ -23073,7 +23075,7 @@ ${this._renderAiCheckSettings(s)}
         display: grid; place-items: center;
         font-family: inherit; flex-shrink: 0;
       }
-      .tm-entity-clear:hover { background: var(--tm-danger-soft); color: var(--tm-danger); }
+      @media (hover: hover) and (pointer: fine) { .tm-entity-clear:hover { background: var(--tm-danger-soft); color: var(--tm-danger); } }
       .tm-ep-dropdown {
         position: absolute; top: 100%; inset-inline-start: 0; inset-inline-end: 0;
         max-height: 260px; overflow-y: auto;
@@ -23087,7 +23089,7 @@ ${this._renderAiCheckSettings(s)}
         padding: 8px 12px; cursor: pointer;
         transition: background 0.08s;
       }
-      .tm-ep-option:hover { background: var(--tm-surface-hover); }
+      @media (hover: hover) and (pointer: fine) { .tm-ep-option:hover { background: var(--tm-surface-hover); } }
       .tm-ep-option-icon { --mdc-icon-size: 20px; color: var(--tm-text-muted); flex-shrink: 0; }
       .tm-ep-option-text { flex: 1; min-width: 0; }
       .tm-ep-id { font-size: 13px; color: var(--tm-text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -23127,9 +23129,9 @@ ${this._renderAiCheckSettings(s)}
         border-radius: var(--tm-radius-sm);
         box-shadow: var(--tm-shadow-xs);
         overflow: hidden;
-        transition: background-color 0.1s var(--tm-easing), border-color 0.1s var(--tm-easing), color 0.1s var(--tm-easing), box-shadow 0.1s var(--tm-easing), opacity 0.1s var(--tm-easing);
+        transition: background-color 0.1s var(--tm-easing), border-color 0.1s var(--tm-easing), color 0.1s var(--tm-easing), box-shadow 0.1s var(--tm-easing), opacity 0.1s var(--tm-easing), transform 0.1s var(--tm-easing), filter 0.1s var(--tm-easing);
       }
-      .tm-icon-well:hover { border-color: var(--tm-border-strong); }
+      @media (hover: hover) and (pointer: fine) { .tm-icon-well:hover { border-color: var(--tm-border-strong); } }
       .tm-icon-well:focus-within { border-color: var(--tm-accent); box-shadow: var(--tm-shadow-focus); }
       .tm-icon-well ha-icon-picker {
         display: block; width: 100%;
@@ -23411,9 +23413,9 @@ ${this._renderAiCheckSettings(s)}
         font-size: 13px; font-weight: 500;
         font-family: inherit;
         cursor: pointer;
-        transition: background-color 0.1s var(--tm-easing), border-color 0.1s var(--tm-easing), color 0.1s var(--tm-easing), box-shadow 0.1s var(--tm-easing), opacity 0.1s var(--tm-easing);
+        transition: background-color 0.1s var(--tm-easing), border-color 0.1s var(--tm-easing), color 0.1s var(--tm-easing), box-shadow 0.1s var(--tm-easing), opacity 0.1s var(--tm-easing), transform 0.1s var(--tm-easing), filter 0.1s var(--tm-easing);
       }
-      .tm-chip-btn:hover { color: var(--tm-text); border-color: var(--tm-border-strong); }
+      @media (hover: hover) and (pointer: fine) { .tm-chip-btn:hover { color: var(--tm-text); border-color: var(--tm-border-strong); } }
       .tm-chip-on {
         background: var(--tm-accent-soft);
         color: var(--tm-accent-text);
@@ -23429,9 +23431,9 @@ ${this._renderAiCheckSettings(s)}
         padding: 8px 0;
         font-size: 12px; font-weight: 600;
         font-family: inherit; cursor: pointer;
-        transition: background-color 0.1s var(--tm-easing), border-color 0.1s var(--tm-easing), color 0.1s var(--tm-easing), box-shadow 0.1s var(--tm-easing), opacity 0.1s var(--tm-easing);
+        transition: background-color 0.1s var(--tm-easing), border-color 0.1s var(--tm-easing), color 0.1s var(--tm-easing), box-shadow 0.1s var(--tm-easing), opacity 0.1s var(--tm-easing), transform 0.1s var(--tm-easing), filter 0.1s var(--tm-easing);
       }
-      .tm-day-btn:hover { color: var(--tm-text); border-color: var(--tm-border-strong); }
+      @media (hover: hover) and (pointer: fine) { .tm-day-btn:hover { color: var(--tm-text); border-color: var(--tm-border-strong); } }
       .tm-day-on {
         background: var(--tm-accent); color: var(--text-primary-color, #fff);
         border-color: var(--tm-accent);
@@ -23459,7 +23461,7 @@ ${this._renderAiCheckSettings(s)}
       .tm-step-row .tm-step-name { flex: 1 1 auto; min-width: 0; width: auto; max-width: none; }
       .tm-step-row .tm-icon-btn { flex: 0 0 28px; }
       .tm-step-row .tm-icon-btn[disabled] { opacity: 0.35; cursor: default; }
-      .tm-step-rm:hover { color: var(--tm-danger, #c4282e); }
+      @media (hover: hover) and (pointer: fine) { .tm-step-rm:hover { color: var(--tm-danger, #c4282e); } }
       /* Phones and touch screens: 40px tap targets, still on one row. */
       @media (max-width: 600px), (pointer: coarse) {
         .tm-step-row .tm-icon-btn { flex: 0 0 40px; width: 40px; height: 40px; }
@@ -23587,9 +23589,9 @@ ${this._renderAiCheckSettings(s)}
         border: 1px solid var(--tm-border);
         border-radius: var(--tm-radius-sm);
         cursor: grab;
-        transition: background-color 0.12s var(--tm-easing), border-color 0.12s var(--tm-easing), color 0.12s var(--tm-easing), box-shadow 0.12s var(--tm-easing), opacity 0.12s var(--tm-easing);
+        transition: background-color 0.12s var(--tm-easing), border-color 0.12s var(--tm-easing), color 0.12s var(--tm-easing), box-shadow 0.12s var(--tm-easing), opacity 0.12s var(--tm-easing), transform 0.12s var(--tm-easing), filter 0.12s var(--tm-easing);
       }
-      .tm-reorder-item:hover { border-color: var(--tm-accent); background: var(--tm-surface-2); }
+      @media (hover: hover) and (pointer: fine) { .tm-reorder-item:hover { border-color: var(--tm-accent); background: var(--tm-surface-2); } }
       .tm-reorder-item.tm-dragging { opacity: 0.4; }
       .tm-reorder-handle { color: var(--tm-text-faint); cursor: grab; font-size: 18px; user-select: none; }
       .tm-reorder-name { flex: 1; font-size: 13px; font-weight: 500; }
@@ -23604,9 +23606,9 @@ ${this._renderAiCheckSettings(s)}
         color: var(--tm-text);
         font-size: 10px; line-height: 1;
         cursor: pointer;
-        transition: background-color 0.12s var(--tm-easing), border-color 0.12s var(--tm-easing), color 0.12s var(--tm-easing), box-shadow 0.12s var(--tm-easing), opacity 0.12s var(--tm-easing);
+        transition: background-color 0.12s var(--tm-easing), border-color 0.12s var(--tm-easing), color 0.12s var(--tm-easing), box-shadow 0.12s var(--tm-easing), opacity 0.12s var(--tm-easing), transform 0.12s var(--tm-easing), filter 0.12s var(--tm-easing);
       }
-      .tm-reorder-move:hover:not(:disabled) { border-color: var(--tm-accent); color: var(--tm-accent); }
+      @media (hover: hover) and (pointer: fine) { .tm-reorder-move:hover:not(:disabled) { border-color: var(--tm-accent); color: var(--tm-accent); } }
       .tm-reorder-move:disabled { opacity: 0.3; cursor: default; }
 
       /* Toast */
@@ -23717,7 +23719,7 @@ ${this._renderAiCheckSettings(s)}
         color: var(--tm-accent); --mdc-icon-size: 20px;
       }
       .tm-tpl-picker-card { cursor: pointer; display: flex; flex-direction: column; gap: 10px; }
-      .tm-tpl-picker-card:hover { border-color: var(--tm-accent); background: var(--tm-accent-soft); }
+      @media (hover: hover) and (pointer: fine) { .tm-tpl-picker-card:hover { border-color: var(--tm-accent); background: var(--tm-accent-soft); } }
       .tm-tpl-picker-head { display: flex; align-items: center; gap: 12px; }
       .tm-tpl-picker-name { font-size: 15px; font-weight: 600; }
       .tm-tpl-chore-pills { display: flex; flex-wrap: wrap; gap: 5px; }
@@ -23730,23 +23732,23 @@ ${this._renderAiCheckSettings(s)}
         display: flex; align-items: center; gap: 14px;
         padding: 14px 18px; background: var(--tm-surface-0);
         border: 1px solid var(--tm-border); border-radius: var(--tm-radius-lg);
-        margin-bottom: 10px; transition: background-color 0.15s, border-color 0.15s, color 0.15s, box-shadow 0.15s, opacity 0.15s;
+        margin-bottom: 10px; transition: background-color 0.15s, border-color 0.15s, color 0.15s, box-shadow 0.15s, opacity 0.15s, transform 0.15s, filter 0.15s;
       }
-      .tm-manage-tpl:hover { border-color: var(--tm-border-strong); box-shadow: var(--tm-shadow-sm); }
+      @media (hover: hover) and (pointer: fine) { .tm-manage-tpl:hover { border-color: var(--tm-border-strong); box-shadow: var(--tm-shadow-sm); } }
       .tm-manage-tpl-locked { opacity: 0.65; }
-      .tm-manage-tpl-locked:hover { border-color: var(--tm-border); box-shadow: none; }
+      @media (hover: hover) and (pointer: fine) { .tm-manage-tpl-locked:hover { border-color: var(--tm-border); box-shadow: none; } }
       .tm-manage-tpl-info { flex: 1; }
       .tm-manage-tpl-name { font-size: 14px; font-weight: 600; }
       .tm-tpl-preview-card {
         background: var(--tm-surface-0); border: 1px solid var(--tm-border);
         border-radius: var(--tm-radius-lg); overflow: hidden; margin-bottom: 10px;
       }
-      .tm-tpl-preview-card:hover { border-color: var(--tm-border-strong); }
+      @media (hover: hover) and (pointer: fine) { .tm-tpl-preview-card:hover { border-color: var(--tm-border-strong); } }
       .tm-tpl-preview-header {
         display: flex; align-items: center; gap: 12px;
         padding: 12px 16px; cursor: pointer;
       }
-      .tm-tpl-preview-header:hover { background: var(--tm-surface-hover); }
+      @media (hover: hover) and (pointer: fine) { .tm-tpl-preview-header:hover { background: var(--tm-surface-hover); } }
       .tm-tpl-expand { font-size: 11px; color: var(--tm-text-faint); transition: transform 0.2s; }
       .tm-tpl-expand.open { transform: rotate(90deg); }
       [dir="rtl"] .tm-tpl-expand { display: inline-block; }
@@ -23765,7 +23767,7 @@ ${this._renderAiCheckSettings(s)}
         border-radius: var(--tm-radius-sm); color: var(--tm-text-faint);
         cursor: pointer; display: grid; place-items: center; font-size: 14px;
       }
-      .tm-tpl-remove:hover { background: var(--tm-danger-soft); color: var(--tm-danger); }
+      @media (hover: hover) and (pointer: fine) { .tm-tpl-remove:hover { background: var(--tm-danger-soft); color: var(--tm-danger); } }
       .tm-tpl-preview-body { padding: 14px 16px; border-top: 1px solid var(--tm-border-soft); }
       .tm-tpl-confirm-bar {
         display: flex; align-items: center; justify-content: space-between; gap: 12px;
@@ -23787,7 +23789,7 @@ ${this._renderAiCheckSettings(s)}
       .tm-day-pill {
         padding: 5px 12px; border: 1px solid var(--tm-border); border-radius: 999px;
         font-size: 12px; font-weight: 500; cursor: pointer;
-        background: var(--tm-surface-0); color: var(--tm-text-muted); transition: background-color 0.1s, border-color 0.1s, color 0.1s, box-shadow 0.1s, opacity 0.1s;
+        background: var(--tm-surface-0); color: var(--tm-text-muted); transition: background-color 0.1s, border-color 0.1s, color 0.1s, box-shadow 0.1s, opacity 0.1s, transform 0.1s, filter 0.1s;
         user-select: none;
       }
       .tm-day-pill.active { background: var(--tm-accent); color: var(--text-primary-color, #fff); border-color: var(--tm-accent); }
@@ -23803,7 +23805,7 @@ ${this._renderAiCheckSettings(s)}
         border-bottom: 2px solid transparent; margin-bottom: -1px;
         cursor: pointer; font-family: inherit; transition: color 0.1s;
       }
-      .tm-badge-subtab:hover { color: var(--tm-text); }
+      @media (hover: hover) and (pointer: fine) { .tm-badge-subtab:hover { color: var(--tm-text); } }
       .tm-badge-subtab-active { color: var(--tm-accent); border-bottom-color: var(--tm-accent); }
 
       .tm-badge-row td { vertical-align: middle; }
@@ -23906,11 +23908,11 @@ ${this._renderAiCheckSettings(s)}
         transition: background 0.12s var(--tm-easing), color 0.12s var(--tm-easing), border-color 0.12s var(--tm-easing);
         user-select: none;
       }
-      .tm-notif-toggle:hover {
+      @media (hover: hover) and (pointer: fine) { .tm-notif-toggle:hover {
         background: var(--tm-accent-soft);
         border-color: var(--tm-accent);
         color: var(--tm-accent-text);
-      }
+      } }
       .tm-notif-toggle input[type="checkbox"] { display: none; }
       .tm-notif-toggle-day { border-radius: var(--tm-radius-sm); min-width: 46px; }
       .tm-notif-toggle-pill { border-radius: 999px; }
@@ -23919,11 +23921,11 @@ ${this._renderAiCheckSettings(s)}
         color: var(--text-primary-color, #fff);
         border-color: var(--tm-accent);
       }
-      .tm-notif-toggle-on:hover {
+      @media (hover: hover) and (pointer: fine) { .tm-notif-toggle-on:hover {
         background: var(--tm-accent-hover);
         color: var(--text-primary-color, #fff);
         border-color: var(--tm-accent-hover);
-      }
+      } }
 
       /* Notification toggle switches (CSS-only on native checkbox) */
       /* A 46x36 checkbox for the finger; ::before draws the 38x22 track and
@@ -23978,7 +23980,7 @@ ${this._renderAiCheckSettings(s)}
         color: var(--tm-text); font-size: 13px; font-family: inherit;
         cursor: pointer; min-width: 0; max-width: 240px; transition: border-color 0.1s;
       }
-      .tm-notif-select:hover { border-color: var(--tm-border-strong); }
+      @media (hover: hover) and (pointer: fine) { .tm-notif-select:hover { border-color: var(--tm-border-strong); } }
       .tm-notif-select:focus { outline: 0; border-color: var(--tm-accent); box-shadow: var(--tm-shadow-focus); }
 
       /* Notification delete button */
@@ -23989,12 +23991,12 @@ ${this._renderAiCheckSettings(s)}
         display: grid; place-items: center;
         color: var(--tm-text-faint); cursor: pointer;
         font-size: 16px; font-family: inherit;
-        transition: background-color 0.1s, border-color 0.1s, color 0.1s, box-shadow 0.1s, opacity 0.1s;
+        transition: background-color 0.1s, border-color 0.1s, color 0.1s, box-shadow 0.1s, opacity 0.1s, transform 0.1s, filter 0.1s;
       }
-      .tm-notif-delete:hover {
+      @media (hover: hover) and (pointer: fine) { .tm-notif-delete:hover {
         background: var(--tm-danger-soft); color: var(--tm-danger);
         border-color: var(--tm-danger-soft);
-      }
+      } }
 
       /* Power user info box */
       .tm-notif-info-box {
@@ -24019,7 +24021,7 @@ ${this._renderAiCheckSettings(s)}
       .tm-man-contents-btn { display: none; }
       .tm-man-nav {
         width: 264px; flex: none; position: sticky; top: 0;
-        max-height: calc(100vh - 120px); display: flex; flex-direction: column;
+        max-height: calc(100dvh - 120px); display: flex; flex-direction: column;
         background: var(--tm-surface-0); border: 1px solid var(--tm-border); border-radius: var(--tm-radius-lg);
         overflow: hidden;
       }
@@ -24049,11 +24051,12 @@ ${this._renderAiCheckSettings(s)}
         color: var(--tm-text); text-decoration: none; font-size: 14px; line-height: 1.35;
       }
       .tm-man-item-top { padding-inline-start: 10px; margin-top: 8px; font-weight: 500; }
-      .tm-man-item:hover { background: var(--tm-surface-2); }
-      .tm-man-item-on, .tm-man-item-on:hover { background: var(--tm-accent-soft); color: var(--tm-accent-text); font-weight: 600; }
+      @media (hover: hover) and (pointer: fine) { .tm-man-item:hover { background: var(--tm-surface-2); } }
+      .tm-man-item-on { background: var(--tm-accent-soft); color: var(--tm-accent-text); font-weight: 600; }
+      @media (hover: hover) and (pointer: fine) { .tm-man-item-on:hover { background: var(--tm-accent-soft); color: var(--tm-accent-text); font-weight: 600; } }
       .tm-man-count, .tm-man-empty { padding: 10px 10px 6px; font-size: 13px; color: var(--tm-text-muted); }
       .tm-man-hit { display: block; padding: 9px 10px; border-radius: 8px; color: var(--tm-text); text-decoration: none; }
-      .tm-man-hit:hover { background: var(--tm-surface-2); }
+      @media (hover: hover) and (pointer: fine) { .tm-man-hit:hover { background: var(--tm-surface-2); } }
       .tm-man-hit strong { display: block; font-size: 14px; font-weight: 600; }
       .tm-man-hit strong span { color: var(--tm-text-muted); font-weight: 400; }
       .tm-man-hit small { display: block; margin-top: 2px; font-size: 13px; line-height: 1.4; color: var(--tm-text-muted); }
@@ -24062,20 +24065,20 @@ ${this._renderAiCheckSettings(s)}
       .tm-man-doc { flex: 1; min-width: 0; max-width: 820px; }
       .tm-man-crumbs { display: flex; flex-wrap: wrap; gap: 6px; font-size: 13px; color: var(--tm-text-muted); margin-bottom: 4px; }
       .tm-man-crumbs a { color: inherit; }
-      .tm-man-otp { width: 210px; flex: none; position: sticky; top: 0; max-height: calc(100vh - 120px); overflow-y: auto; font-size: 13px; }
+      .tm-man-otp { width: 210px; flex: none; position: sticky; top: 0; max-height: calc(100dvh - 120px); overflow-y: auto; font-size: 13px; }
       .tm-man-otp h4 { margin: 4px 0 8px; font-size: 12px; font-weight: 600; color: var(--tm-text-muted); }
       .tm-man-otp a {
         display: block; padding-block: 4px; padding-inline: 10px 0; border-inline-start: 2px solid var(--tm-border);
         color: var(--tm-text-muted); text-decoration: none; line-height: 1.35;
       }
-      .tm-man-otp a:hover { color: var(--tm-accent-text); border-inline-start-color: var(--tm-accent); }
+      @media (hover: hover) and (pointer: fine) { .tm-man-otp a:hover { color: var(--tm-accent-text); border-inline-start-color: var(--tm-accent); } }
       .tm-man-pn { display: flex; gap: 12px; margin-top: 40px; padding-top: 18px; border-top: 1px solid var(--tm-border); }
       .tm-man-pn > * { flex: 1; }
       .tm-man-pn-link {
         border: 1px solid var(--tm-border); border-radius: 10px; padding: 10px 14px;
         color: var(--tm-text); text-decoration: none; background: var(--tm-surface-0);
       }
-      .tm-man-pn-link:hover { border-color: var(--tm-accent); }
+      @media (hover: hover) and (pointer: fine) { .tm-man-pn-link:hover { border-color: var(--tm-accent); } }
       .tm-man-pn-link small { display: block; font-size: 12px; color: var(--tm-text-muted); }
       .tm-man-pn-next { text-align: end; }
       .tm-man-status { display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; padding: 32px 20px; }
@@ -24289,7 +24292,7 @@ ${this._renderAiCheckSettings(s)}
         background: var(--tm-bg); color: var(--tm-text-faint);
         font-family: inherit; font-size: 13px; cursor: text; text-align: start;
       }
-      .tm-search-btn:hover { border-color: var(--tm-accent-border); }
+      @media (hover: hover) and (pointer: fine) { .tm-search-btn:hover { border-color: var(--tm-accent-border); } }
       .tm-search-btn ha-icon { --mdc-icon-size: 18px; flex-shrink: 0; }
       .tm-search-btn-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
       .tm-topbar kbd, .tm-pal kbd {
@@ -24309,7 +24312,7 @@ ${this._renderAiCheckSettings(s)}
         font-family: inherit; font-size: 13px; color: var(--tm-text-muted);
       }
       .tm-scope-all { padding: 0 12px; }
-      .tm-scope-btn:hover { color: var(--tm-text); }
+      @media (hover: hover) and (pointer: fine) { .tm-scope-btn:hover { color: var(--tm-text); } }
       .tm-scope-on { background: var(--tm-surface-0); color: var(--tm-text); font-weight: 600; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12); }
       .tm-av {
         width: 24px; height: 24px; border-radius: 50%; flex-shrink: 0;
@@ -24339,7 +24342,8 @@ ${this._renderAiCheckSettings(s)}
         font-family: inherit; font-size: 14px; color: var(--tm-text);
         cursor: pointer; text-align: start;
       }
-      .tm-new-item:hover, .tm-new-item:focus-visible { background: var(--tm-surface-2); }
+      .tm-new-item:focus-visible { background: var(--tm-surface-2); }
+      @media (hover: hover) and (pointer: fine) { .tm-new-item:hover { background: var(--tm-surface-2); } }
       .tm-new-item ha-icon { --mdc-icon-size: 18px; color: var(--tm-text-muted); }
       .tm-scope-banner {
         display: flex; align-items: center; gap: 10px; flex-shrink: 0;
@@ -24381,6 +24385,9 @@ ${this._renderAiCheckSettings(s)}
         font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums;
       }
       .tm-kid-text { display: flex; flex-direction: column; min-width: 0; }
+      /* A description has no length limit; a list card shows the start of it
+         and the edit dialog has the rest. */
+      .tm-desc { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; line-clamp: 4; overflow: hidden; overflow-wrap: anywhere; }
       .tm-kid-sick-on { color: var(--info-color, #039be5); background: color-mix(in srgb, var(--info-color, #039be5) 14%, transparent); }
       .tm-pill-info { background: color-mix(in srgb, var(--info-color, #039be5) 14%, transparent); color: var(--info-color, #039be5); }
       /* Home and away (Children page). Here and away differ by icon and word, never by colour alone. */
@@ -24478,7 +24485,7 @@ ${this._renderAiCheckSettings(s)}
       .tm-help-row:first-child { border-top: 0; }
       .tm-help-text { min-width: 0; }
       .tm-kid-name { font-weight: 600; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-      .tm-kid-pts { font-size: 13px; color: var(--tm-text-muted); }
+      .tm-kid-pts { font-size: 13px; color: var(--tm-text-muted); overflow-wrap: anywhere; }
       .tm-kid-pts strong { font-size: 20px; line-height: 28px; font-weight: 600; color: var(--tm-text); margin-inline-end: 2px; }
       .tm-kid-adj { align-self: start; }
       .tm-kid-btns { display: flex; flex-direction: column; align-self: start; margin-block: -8px 0; margin-inline: 0 -8px; }
@@ -24522,7 +24529,7 @@ ${this._renderAiCheckSettings(s)}
         padding: 12px 14px; border-radius: 12px; border: 1px solid var(--tm-border, var(--divider-color));
         background: var(--tm-surface-0); color: var(--tm-text); min-width: 0;
       }
-      .tm-style-opt:hover { border-color: var(--tm-accent-border); }
+      @media (hover: hover) and (pointer: fine) { .tm-style-opt:hover { border-color: var(--tm-accent-border); } }
       .tm-style-opt-on { border: 2px solid var(--tm-accent); background: var(--tm-accent-soft); padding: 11px 13px; }
       .tm-style-opt-h { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 14px; flex-wrap: wrap; }
       .tm-style-opt-h ha-icon { --mdc-icon-size: 18px; color: var(--tm-accent-text); }
@@ -24568,7 +24575,7 @@ ${this._renderAiCheckSettings(s)}
         border-radius: 6px; cursor: pointer;
         font-family: inherit; font-size: 13px; color: var(--tm-text); text-align: start;
       }
-      button.tm-bchip:hover { background: var(--tm-surface-2); }
+      @media (hover: hover) and (pointer: fine) { button.tm-bchip:hover { background: var(--tm-surface-2); } }
       .tm-bchip > span:not(.tm-sr) { min-width: 0; overflow-wrap: anywhere; }
       .tm-bchip small { color: var(--tm-text-faint); }
       .tm-bdot {
@@ -24643,7 +24650,8 @@ ${this._renderAiCheckSettings(s)}
       }
       .tm-pal-item ha-icon { --mdc-icon-size: 18px; color: var(--tm-text-muted); flex-shrink: 0; }
       .tm-pal-item span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-      .tm-pal-item:hover, .tm-pal-hi { background: var(--tm-accent-soft); }
+      .tm-pal-hi { background: var(--tm-accent-soft); }
+      @media (hover: hover) and (pointer: fine) { .tm-pal-item:hover { background: var(--tm-accent-soft); } }
       .tm-pal-hi ha-icon { color: var(--tm-accent-text); }
       .tm-pal-empty { padding: 20px 16px; color: var(--tm-text-muted); }
       .tm-pal-foot {
@@ -24705,7 +24713,7 @@ ${this._renderAiCheckSettings(s)}
         border: 2px solid var(--tm-border); border-radius: var(--tm-radius);
         padding: 14px 16px; cursor: pointer; font: inherit;
       }
-      .tm-fb-type:hover { border-color: var(--tm-border-strong); background: var(--tm-surface-hover); }
+      @media (hover: hover) and (pointer: fine) { .tm-fb-type:hover { border-color: var(--tm-border-strong); background: var(--tm-surface-hover); } }
       .tm-fb-type:focus-visible { outline: none; box-shadow: var(--tm-shadow-focus); }
       .tm-fb-type strong { display: block; font-size: 15px; margin-bottom: 2px; }
       .tm-fb-type small { color: var(--tm-text-muted); font-size: 13px; }
@@ -24729,7 +24737,7 @@ ${this._renderAiCheckSettings(s)}
       .tm-fb-dupes-head { display: flex; align-items: center; gap: 6px; font-weight: 600; font-size: 13px; margin-bottom: 6px; }
       .tm-fb-dupes-head ha-icon { --mdc-icon-size: 18px; }
       .tm-fb-dupe { display: flex; align-items: center; gap: 8px; padding: 4px 0; color: var(--tm-text); text-decoration: none; font-size: 13px; }
-      .tm-fb-dupe:hover .tm-fb-dupe-title { text-decoration: underline; }
+      @media (hover: hover) and (pointer: fine) { .tm-fb-dupe:hover .tm-fb-dupe-title { text-decoration: underline; } }
       .tm-fb-dupe-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
       .tm-fb-diag { display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; margin: 12px 0 14px; font-size: 13px; }
       .tm-fb-diag dt { color: var(--tm-text-muted); }
@@ -24783,7 +24791,7 @@ ${this._renderAiCheckSettings(s)}
         background: var(--tm-surface-2); border-radius: var(--tm-radius-sm);
         color: var(--tm-text); text-decoration: none; font-size: 13px;
       }
-      .tm-fb-links a:hover { background: var(--tm-surface-3); }
+      @media (hover: hover) and (pointer: fine) { .tm-fb-links a:hover { background: var(--tm-surface-3); } }
       @media (max-width: 760px) {
         .tm-fb-types, .tm-fb-env, .tm-fb-links, .tm-fb .tm-field-row { grid-template-columns: 1fr; }
         .tm-fb-diagfile { flex-direction: column; align-items: stretch; }
@@ -24867,7 +24875,9 @@ ${this._renderAiCheckSettings(s)}
         .tm-shell input:not([type=checkbox]):not([type=radio]):not([type=range]), .tm-shell select, .tm-shell textarea { font-size: 16px; }
 
         /* Audit: when and who on one line, the action and its target below. */
-        .tm-audit-row { grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; padding: 10px 16px; }
+        /* The time keeps its width; a long name wraps beside it, not over it. */
+        .tm-audit-row { grid-template-columns: auto minmax(0, 1fr); gap: 2px 12px; padding: 10px 16px; }
+        .tm-audit-user { text-align: end; }
         .tm-audit-action, .tm-audit-target { grid-column: 1 / -1; }
         .tm-audit-action { overflow-wrap: normal; word-break: normal; }
       }
@@ -24916,6 +24926,36 @@ ${this._renderAiCheckSettings(s)}
         .tm-notif-quiet { flex-wrap: wrap; }
         .tm-notif-quiet > span:first-of-type { flex: 1 1 calc(100% - 30px); }
         .tm-notif-quiet > .tm-notif-time-input { flex: 1 1 0; min-width: 0; }
+      }
+      /* Phone feel. Browsers paint their own grey flash over anything tapped;
+         the panel gives its own pressed state instead. Controls answer on
+         press, never wait out a double-tap, and a long press doesn't select
+         their label. Text that is content stays selectable. */
+      taskmate-panel { -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+      taskmate-panel button, taskmate-panel [role="button"], taskmate-panel summary, taskmate-panel label {
+        touch-action: manipulation;
+      }
+      taskmate-panel button, taskmate-panel [role="button"], taskmate-panel summary {
+        -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+      }
+      .tm-btn:active, .tm-icon-btn:active, .tm-chip-btn:active, .tm-day-btn:active, .tm-subtab:active,
+      .tm-badge-subtab:active, .tm-row-menu-item:active, .tm-add-tile:active, .tm-menu-btn:active,
+      .tm-scope-btn:active, .tm-search-btn:active, .tm-approval-pill:active, .tm-hub:active .tm-hub-ic,
+      .tm-pal-item:active, .tm-new-item:active, .tm-man-item:active, .tm-style-opt:active, .tm-fb-type:active {
+        filter: brightness(0.92);
+      }
+      /* iOS zooms the page into any field under 16px when it's tapped, on a
+         tablet as much as on a phone. */
+      @media (pointer: coarse) {
+        .tm-shell input:not([type=checkbox]):not([type=radio]):not([type=range]), .tm-shell select, .tm-shell textarea { font-size: 16px; }
+      }
+      [role="button"][data-act^="tpl-"]:focus-visible { outline: 2px solid var(--tm-accent); outline-offset: 2px; }
+      /* Reduced motion: nothing slides, fades in or pulses; state changes are instant. */
+      @media (prefers-reduced-motion: reduce) {
+        taskmate-panel *, taskmate-panel *::before, taskmate-panel *::after {
+          animation-duration: 0.01ms !important; animation-iteration-count: 1 !important;
+          transition-duration: 0.01ms !important; scroll-behavior: auto !important;
+        }
       }
     </style>`;
   }
