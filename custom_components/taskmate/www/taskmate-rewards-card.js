@@ -1116,8 +1116,8 @@ class TaskMateRewardsCard extends LitElement {
                       color: var(--tmd-good); border-color: transparent; }
       .rw-tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 2px; }
       .rw-sel { background: var(--tmd-surface-2); border: 1px solid var(--tmd-border);
-                border-radius: var(--tmd-radius-sm); padding: 9px 12px; }
-      .rw-sel-name { flex: 1; min-width: 0; font-weight: 800; }
+                border-radius: var(--tmd-radius-sm); padding: 9px 12px; flex-wrap: wrap; }
+      .rw-sel-name { flex: 1 1 7em; min-width: 0; font-weight: 800; overflow-wrap: anywhere; }
       .rw-card { background: var(--tmd-surface-2); border: 1px solid var(--tmd-border);
                  border-radius: var(--tmd-radius-sm); padding: 13px; display: flex;
                  flex-direction: column; gap: 9px; }
