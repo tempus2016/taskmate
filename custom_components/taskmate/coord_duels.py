@@ -129,14 +129,22 @@ class DuelsMixin:
         other = self.get_child(other_id)
         return other.name if other else "?"
 
-    def _duel_move_points(self, duel: dict[str, Any], child_id: str, points: int, label: str, key: str) -> None:
-        """Move ``points`` on or off a child with one line in their history."""
+    def _duel_move_points(
+        self, duel: dict[str, Any], child_id: str, points: int, label: str, key: str, season: int = 0
+    ) -> None:
+        """Move ``points`` on or off a child with one line in their history.
+
+        Stakes are the child's own points going out and coming back, so the
+        line never counts towards the leaderboard season by itself; ``season``
+        is the part that is a real gain (the other child's stake on a win).
+        """
         child = self.get_child(child_id)
         if child is None or not points:
             return
         name = self._duel_other_name(duel, child_id)
         child.points += points
         self.storage.update_child(child)
+        now = dt_util.now()
         self.storage.add_points_transaction(
             PointsTransaction(
                 child_id=child_id,
@@ -144,9 +152,12 @@ class DuelsMixin:
                 reason=f"{label}: vs {name}",
                 reason_key=key,
                 reason_params={"name": name},
-                created_at=dt_util.now(),
-            )
+                created_at=now,
+            ),
+            count_for_season=False,
         )
+        if season > 0:
+            self.storage.record_season_points(child_id, season, now)
 
     def _duel_hold_stake(self, duel: dict[str, Any], child) -> None:
         stake = int(duel.get("stake", 0) or 0)
@@ -319,7 +330,11 @@ class DuelsMixin:
         winner = "" if scores.get(a, 0) == scores.get(b, 0) else (a if scores.get(a, 0) > scores.get(b, 0) else b)
         if winner:
             # The pot is paid once, as one line; nothing held is left over.
-            self._duel_move_points(duel, winner, stake * len(duel.get("held") or []), "Duel won", "duel_won")
+            # Only the other child's stake is a gain for the season: the
+            # winner's own stake is just coming back.
+            held = duel.get("held") or []
+            gain = stake * sum(1 for cid in held if cid != winner)
+            self._duel_move_points(duel, winner, stake * len(held), "Duel won", "duel_won", season=gain)
             duel["held"] = []
         else:
             self._duel_return_stakes(duel)

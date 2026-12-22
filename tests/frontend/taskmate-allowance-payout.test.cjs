@@ -91,3 +91,22 @@ test("panel: money shows two decimals only when it has pence", () => {
   assert.match(p._fmtMoney(76.9, "£"), /76\.90/);
   assert.match(p._fmtMoney(5, "£"), /"amount":"5"/);
 });
+
+test("panel: Recent payouts shows dates the way the money ledger does, not raw ISO", () => {
+  const { p } = panel();
+  p._hass = { locale: { language: "en" }, language: "en" };
+  p._state.allowance_payouts = [
+    { date: "2026-12-21T18:30:00+00:00", child_name: "Mia", points: 50, amount: 5, currency: "£" },
+    { date: "2026-12-03", child_name: "Ola", points: 10, amount: 1, currency: "£" },
+  ];
+  // A dry render, as the Settings search does: no fetches start.
+  p._recapScheduleLoading = true;
+  p._outgoingLoading = true;
+  p.querySelector = () => null;
+  const html = p._renderSettingsTab();
+  const table = html.slice(html.indexOf("panel.allowance_ledger"));
+  assert.doesNotMatch(table.slice(0, 1500), /2026-12-21|2026-12-03/);
+  assert.ok(table.includes(p._fmtIsoDate("2026-12-21", { day: "numeric", month: "short" })));
+  assert.ok(table.includes(p._fmtIsoDate("2026-12-03", { day: "numeric", month: "short" })));
+  assert.equal(p._fmtIsoDate("2026-12-21", { day: "numeric", month: "short" }), "Dec 21");
+});

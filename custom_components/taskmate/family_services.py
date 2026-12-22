@@ -38,6 +38,32 @@ from .models import PRAISE_NOTE_MAX
 
 _LOGGER = logging.getLogger(__name__)
 
+
+def whole_number(value) -> int:
+    """A whole number of points: ``5``, ``5.0`` or ``"5"``; never ``1.5`` or ``true``.
+
+    ``vol.Coerce(int)`` would quietly turn ``1.5`` into 1 and ``true`` into 1,
+    so an automation with a typo would move points it never meant to.
+    """
+    if isinstance(value, bool):
+        raise vol.Invalid("expected a whole number")
+    if isinstance(value, int):
+        return value
+    if isinstance(value, str):
+        value = value.strip()
+        try:
+            return int(value)
+        except ValueError:
+            pass
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        raise vol.Invalid("expected a whole number") from None
+    if not number.is_integer():
+        raise vol.Invalid("expected a whole number")
+    return int(number)
+
+
 SERVICE_REQUEST_HELP = "request_help"
 SERVICE_ANSWER_HELP = "answer_help"
 SERVICE_LOG_MOOD = "log_mood"
@@ -350,7 +376,7 @@ def async_register_family_services(
                 vol.Required("child_id"): cv.string,
                 vol.Required("opponent_id"): cv.string,
                 vol.Optional("length", default="today"): vol.In(DUEL_LENGTHS),
-                vol.Optional("stake", default=0): vol.All(vol.Coerce(int), vol.Range(min=0, max=DUEL_STAKE_MAX)),
+                vol.Optional("stake", default=0): vol.All(whole_number, vol.Range(min=0, max=DUEL_STAKE_MAX)),
             },
         ),
         (
@@ -375,7 +401,7 @@ def async_register_family_services(
             {
                 vol.Required("child_id"): cv.string,
                 vol.Required("cause_id"): cv.string,
-                vol.Required("points"): vol.All(vol.Coerce(int), vol.Range(min=1, max=GIVE_POINTS_MAX)),
+                vol.Required("points"): vol.All(whole_number, vol.Range(min=1, max=GIVE_POINTS_MAX)),
             },
         ),
         # Starting the family goal again (#1282) is a parent action from the card.

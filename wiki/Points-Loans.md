@@ -66,6 +66,7 @@ If a chore that paid part of a loan stops counting (the child [undoes](Child-Und
 
 - If that chore's repayment had just cleared the loan, the loan opens again for that amount.
 - If you have forgiven the loan since, it stays forgiven.
+- If that loan was paid off and the child has asked for a new one since, the repayment stays paid: only the chore's own points come off. If the new loan is already open, the repayment is handed back and the amount goes on the new loan instead.
 - A child can undo a chore as long as they still have the part of its points they kept.
 
 The history shows **Loan repayment returned: Tidy room**.
