@@ -16868,7 +16868,9 @@ class TaskMatePanel extends HTMLElement {
       const n = parseInt(part, 10);
       const head = part.match(/<h3[^>]*>([\s\S]*?)<\/h3>/) || part.match(/class="tm-wz-settings-t">([\s\S]*?)<\/span>/);
       if (!head) continue;
-      const title = text(head[1]);
+      // Only the heading's own words: a status pill or button inside the
+      // heading (School terms' "Today: school holiday") is not its name.
+      const title = text(head[1].replace(/<span class="tm-pill[^"]*"[^>]*>[\s\S]*?<\/span>|<button[\s\S]*?<\/button>/g, " "));
       if (!title) continue;
       const hint = part.match(/<h3[^>]*>[\s\S]*?<\/h3>\s*<p class="tm-meta">([\s\S]*?)<\/p>/);
       sections.push({ i: n, title, hint: hint ? text(hint[1]) : "" });
@@ -20834,7 +20836,10 @@ ${this._renderAiCheckSettings(s)}
         this._skillLevelOptions(this._t("panel.kid_drawer_level", { level: this._fmtNum(0) })),
         this._esc(this._t("panel.skills_level_count", { count: this._fmtNum(k.count) })))).join("")}` : "";
     const body = `
-      ${this._field(this._t("panel.badge_name_label"), "name", d.name)}
+      <div class="tm-field">
+        <span class="tm-field-label">${this._esc(this._t("panel.badge_name_label"))}</span>
+        <input class="tm-input" type="text" data-field="name" maxlength="30" value="${this._esc(d.name || "")}">
+      </div>
       ${this._iconPickerField(this._t("panel.badge_icon_label"), "icon", d.icon)}
       ${levels}`;
     return this._dialogShell(this._t(d.skill_id ? "panel.skills_edit" : "panel.skills_add"), body,
