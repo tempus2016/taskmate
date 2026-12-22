@@ -16868,7 +16868,9 @@ class TaskMatePanel extends HTMLElement {
       const n = parseInt(part, 10);
       const head = part.match(/<h3[^>]*>([\s\S]*?)<\/h3>/) || part.match(/class="tm-wz-settings-t">([\s\S]*?)<\/span>/);
       if (!head) continue;
-      const title = text(head[1]);
+      // Only the heading's own words: a status pill or button inside the
+      // heading (School terms' "Today: school holiday") is not its name.
+      const title = text(head[1].replace(/<span class="tm-pill[^"]*"[^>]*>[\s\S]*?<\/span>|<button[\s\S]*?<\/button>/g, " "));
       if (!title) continue;
       const hint = part.match(/<h3[^>]*>[\s\S]*?<\/h3>\s*<p class="tm-meta">([\s\S]*?)<\/p>/);
       sections.push({ i: n, title, hint: hint ? text(hint[1]) : "" });
