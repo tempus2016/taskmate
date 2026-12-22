@@ -208,6 +208,47 @@ async def test_swaps_are_limited_in_range_and_number(hass):
         await coord.async_set_home_away("malia", enabled=True, start=MON, away=[[]], swaps={TUE.isoformat(): "off"})
 
 
+async def test_saving_a_schedule_keeps_swaps_inside_the_same_window(hass):
+    coord = await _coord(hass)
+    for bad in (TUE - dt.timedelta(days=8), TUE + dt.timedelta(days=367), dt.date(9999, 12, 31)):
+        with pytest.raises(ValueError) as refused:
+            await _away_tue_wed(coord, swaps={bad.isoformat(): "away"})
+        assert refused.value.translation_key == "home_away_swap_range"
+    assert coord.home_away_state() == {}
+    edges = {(TUE - dt.timedelta(days=7)).isoformat(): "away", (TUE + dt.timedelta(days=366)).isoformat(): "away"}
+    record = await _away_tue_wed(coord, swaps=edges)
+    assert record["swaps"] == edges
+
+
+async def test_a_swap_already_saved_more_than_a_week_ago_still_saves(hass):
+    coord = await _coord(hass)
+    old = (TUE - dt.timedelta(days=30)).isoformat()
+    coord.storage.get_section(HOME_AWAY_SECTION, dict)["malia"] = {
+        "enabled": True,
+        "start": MON.isoformat(),
+        "away": [[1, 2], [0]],
+        "swaps": {old: "here"},
+    }
+    record = await _away_tue_wed(coord, swaps={old: "here", THU.isoformat(): "away"})
+    assert record["swaps"] == {old: "here", THU.isoformat(): "away"}
+    # Changing it is a new swap that far back, which is refused.
+    with pytest.raises(ValueError) as refused:
+        await _away_tue_wed(coord, swaps={old: "away"})
+    assert refused.value.translation_key == "home_away_swap_range"
+
+
+async def test_a_far_future_swap_saved_before_the_check_is_dropped(hass):
+    coord = await _coord(hass)
+    coord.storage.get_section(HOME_AWAY_SECTION, dict)["malia"] = {
+        "enabled": True,
+        "start": MON.isoformat(),
+        "away": [[]],
+        "swaps": {"9999-12-31": "away"},
+    }
+    assert await coord.async_set_away_day("malia", THU, True) is True
+    assert coord.home_away_state()["malia"]["swaps"] == {THU.isoformat(): "away"}
+
+
 async def test_old_swaps_are_dropped_on_save(hass):
     coord = await _coord(hass)
     old = (TUE - dt.timedelta(days=200)).isoformat()
