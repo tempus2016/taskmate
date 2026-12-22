@@ -18,7 +18,8 @@ dead receiver can neither pile up work nor hold up the event loop. The body
 can be signed with HMAC-SHA256. The signing secret and the address are never
 logged, the secret is never sent back to the browser, and the whole config
 lives outside ``settings`` so it stays out of get_state, the diagnostics
-download and backups.
+download and TaskMate's own backup file. It is still in TaskMate's storage
+file, so Home Assistant's backups include it like the rest of TaskMate's data.
 
 What is sent is built from an allowlist: ids, names and numbers. Notes,
 photos, moods, reasons and anything else a child typed never leave.
@@ -553,7 +554,8 @@ class OutgoingEvents:
             sent = await self.async_post(
                 cfg["webhook_url"], cfg["webhook_secret"], TEST_EVENT, body.encode("utf-8"), tries=1
             )
-            result["webhook"] = {"ok": sent["ok"], "status": sent["status"]}
+            # Whether it was accepted, and whether anything answered at all.
+            result["webhook"] = {"ok": sent["ok"], "answered": bool(sent["status"])}
         return result
 
 
