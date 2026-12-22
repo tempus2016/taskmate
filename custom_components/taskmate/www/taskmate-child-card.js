@@ -4005,7 +4005,7 @@ class TaskMateChildCard extends LitElement {
       ? html`<ha-icon icon="${face.icon}"></ha-icon>`
       : face.kind === "image"
         ? html`<img src="${face.url}" alt="${child.name}">`
-        : (child.name || "?").split(" ").map(w => w[0]).slice(0, 2).join("").toUpperCase();
+        : window.__taskmate_initials(child.name, 2);
     return html`<div class="av" style="--av:${size}px;--ac:${tone}">${inner}</div>`;
   }
 
@@ -4038,7 +4038,7 @@ class TaskMateChildCard extends LitElement {
         const tone = `var(--tmd-c${((i < 0 ? 0 : i) % 6) + 1}, ${fallback[(i < 0 ? 0 : i) % 6]})`;
         return html`<span class="tm-team-av" style="--ac:${tone}" title="${kid.name || ""}">${face.kind === "icon"
           ? html`<ha-icon icon="${face.icon}"></ha-icon>`
-          : face.kind === "image" ? html`<img src="${face.url}" alt="">` : (kid.name || "?").slice(0, 1).toUpperCase()}</span>`;
+          : face.kind === "image" ? html`<img src="${face.url}" alt="">` : (window.__taskmate_initials ? window.__taskmate_initials(kid.name) : Array.from(String(kid.name || "?"))[0].toUpperCase())}</span>`;
       })}</span>
       <span class="tm-team-txt">👥 ${label}${team.mine ? html` · ${this._t("child.team_you_joined")}` : ""}</span>
     </span>`;
