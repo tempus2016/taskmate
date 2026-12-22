@@ -101,6 +101,7 @@ from .const import (
     SERVICE_COMPLETE_BOUNTY,
     SERVICE_COMPLETE_CHORE,
     SERVICE_COMPLETE_NEXT_CHORE,
+    SERVICE_DISMISS_ALL_MANDATORY_CHORES,
     SERVICE_DISMISS_MANDATORY_CHORE,
     SERVICE_GIFT_POINTS,
     SERVICE_GIVE_BACK_BOUNTY,
@@ -906,6 +907,14 @@ async def _async_register_services(hass: HomeAssistant) -> None:
             _LOGGER.error("No TaskMate coordinator available")
             return
         await coordinator.async_dismiss_mandatory_chore(call.data["miss_id"])
+
+    async def handle_dismiss_all_mandatory_chores(call: ServiceCall) -> None:
+        """Handle dismiss_all_mandatory_chores (clear many misses at once, no penalty)."""
+        coordinator = _get_coordinator(hass)
+        if not coordinator:
+            _LOGGER.error("No TaskMate coordinator available")
+            return
+        await coordinator.async_dismiss_all_mandatory_chores(call.data.get("miss_ids"))
 
     async def handle_clear_handover_note(call: ServiceCall) -> None:
         """Handle clear_handover_note (a parent removes the note left on a chore)."""
@@ -1730,6 +1739,12 @@ async def _async_register_services(hass: HomeAssistant) -> None:
         _parent(handle_dismiss_mandatory_chore),
         schema=_miss_schema,
     )
+    hass.services.async_register(
+        DOMAIN,
+        SERVICE_DISMISS_ALL_MANDATORY_CHORES,
+        _parent(handle_dismiss_all_mandatory_chores),
+        schema=vol.Schema({vol.Optional("miss_ids"): [cv.string]}),
+    )
 
     hass.services.async_register(
         DOMAIN,
@@ -2359,6 +2374,7 @@ def _async_unregister_services(hass: HomeAssistant) -> None:
         SERVICE_STOP_TIMED_TASK,
         SERVICE_APPLY_MANDATORY_PENALTY,
         SERVICE_POSTPONE_MANDATORY_CHORE,
+        SERVICE_DISMISS_ALL_MANDATORY_CHORES,
         SERVICE_DISMISS_MANDATORY_CHORE,
         SERVICE_CLEAR_HANDOVER_NOTE,
         SERVICE_ADJUST_STREAK_FREEZES,

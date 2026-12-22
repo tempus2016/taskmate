@@ -5702,6 +5702,8 @@
   "approvals.miss_help": "Uitstellen geeft later vandaag of morgen een nieuwe kans. Wegklikken haalt hem weg. Alleen Puntenaftrek geven kost punten.",
   "approvals.misses_show_more": "Nog {count} tonen",
   "approvals.misses_show_less": "Minder tonen",
+  "approvals.dismiss_all": "Alles wegklikken",
+  "approvals.dismiss_all_confirm": "{count} gemiste taken wegklikken? Er gaan geen punten af.",
   "activity.reason_penalty_missed_choice_set": "Puntenaftrek: {name} (keuzeset gemist)",
   "panel.tab_choice_sets": "Keuzesets",
   "panel.choice_set_title": "Keuzesets",

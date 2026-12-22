@@ -39,7 +39,9 @@ If any mandatory chores were missed, they appear at the very top of the content 
 - **Postpone** — calls `taskmate.postpone_mandatory_chore`, giving the chore the next period today (rolling to tomorrow after the last period). Repeatable, no penalty.
 - **Dismiss** — calls `taskmate.dismiss_mandatory_chore`, clearing the review item with no penalty.
 
-Each service takes a single `miss_id` parameter. See [Mandatory Chores](Mandatory-Chores.md) for the full feature.
+With two or more misses, **Dismiss all** sits under the list. After you confirm, it calls `taskmate.dismiss_all_mandatory_chores` and clears every miss on the card, including the ones behind **Show more**, with no penalty. A card filtered to one child clears only that child's.
+
+Each of the three row services takes a single `miss_id` parameter. See [Mandatory Chores](Mandatory-Chores.md) for the full feature.
 
 ![Mandatory review section on the Approvals card](images/approvals-mandatory.png)
 

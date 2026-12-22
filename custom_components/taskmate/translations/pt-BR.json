@@ -1369,6 +1369,16 @@
         }
       }
     },
+    "dismiss_all_mandatory_chores": {
+      "name": "Dispensar todas as tarefas obrigatórias",
+      "description": "Remove todos os itens de revisão de tarefas obrigatórias perdidas (ou alguns específicos) sem penalidade.",
+      "fields": {
+        "miss_ids": {
+          "name": "IDs das falhas",
+          "description": "IDs específicos de itens de revisão para dispensar; omita para dispensar todos"
+        }
+      }
+    },
     "clear_handover_note": {
       "name": "Remover recado de passagem",
       "description": "Remove o recado que uma criança deixou em uma tarefa para quem ficar com ela depois. Somente pais.",

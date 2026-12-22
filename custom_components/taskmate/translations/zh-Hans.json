@@ -1369,6 +1369,16 @@
         }
       }
     },
+    "dismiss_all_mandatory_chores": {
+      "name": "忽略所有必做家务",
+      "description": "清除所有（或指定的）错过的必做家务审核项，不扣分。",
+      "fields": {
+        "miss_ids": {
+          "name": "错过记录 ID 列表",
+          "description": "要忽略的特定审核项 ID；省略则全部忽略"
+        }
+      }
+    },
     "clear_handover_note": {
       "name": "移除交接便条",
       "description": "移除孩子在家务上留给下一个人的便条。仅限家长。",

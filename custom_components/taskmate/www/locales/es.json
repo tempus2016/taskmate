@@ -5702,6 +5702,8 @@
   "approvals.miss_help": "Aplazar da otra oportunidad más tarde hoy o mañana. Descartar la quita. Solo Aplicar penalización resta puntos.",
   "approvals.misses_show_more": "Mostrar {count} más",
   "approvals.misses_show_less": "Mostrar menos",
+  "approvals.dismiss_all": "Descartar todo",
+  "approvals.dismiss_all_confirm": "¿Descartar {count} tareas no hechas? No se quitan puntos.",
   "activity.reason_penalty_missed_choice_set": "Penalización: {name} (grupo a elegir sin completar)",
   "panel.tab_choice_sets": "Grupos a elegir",
   "panel.choice_set_title": "Grupos a elegir",

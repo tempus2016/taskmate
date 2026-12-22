@@ -5702,6 +5702,8 @@
   "approvals.miss_help": "Ertele bugün daha sonra ya da yarın yeni bir şans verir. Kapat kaydı siler. Puanı yalnızca Ceza uygula düşer.",
   "approvals.misses_show_more": "{count} tane daha göster",
   "approvals.misses_show_less": "Daha az göster",
+  "approvals.dismiss_all": "Tümünü kapat",
+  "approvals.dismiss_all_confirm": "Kaçırılan {count} görev kapatılsın mı? Puan düşülmez.",
   "activity.reason_penalty_missed_choice_set": "Ceza: {name} (seçmeli set kaçırıldı)",
   "panel.tab_choice_sets": "Seçmeli setler",
   "panel.choice_set_title": "Seçmeli setler",

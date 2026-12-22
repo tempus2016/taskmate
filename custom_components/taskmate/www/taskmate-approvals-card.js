@@ -608,11 +608,15 @@ class TaskMateApprovalsCard extends LitElement {
         flex: 1 1 100%;
       }
 
-      .miss-more {
-        display: block;
-        width: 100%;
-        min-height: 44px;
+      .miss-footer {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
         margin: 4px 0 12px;
+      }
+      .miss-more, .miss-dismiss-all {
+        flex: 1 1 130px;
+        min-height: 44px;
         padding: 8px 12px;
         border: 1px dashed var(--divider-color, #ccc);
         border-radius: 10px;
@@ -1042,8 +1046,8 @@ class TaskMateApprovalsCard extends LitElement {
     shownMisses.forEach((miss, i) => {
       const penalty = miss.penalty_points ?? 0;
       items.push({
-        // The last miss shown carries the "Show N more" toggle.
-        missToggle: i === shownMisses.length - 1 ? misses.length : 0,
+        // The last miss shown carries "Show N more" and "Dismiss all".
+        missFooter: i === shownMisses.length - 1 ? misses : null,
         kind: "miss",
         id: miss.id,
         title: miss.chore_name || "",
@@ -1171,7 +1175,7 @@ class TaskMateApprovalsCard extends LitElement {
       let idx = 0;
       body = html`<div class="ap-d-scroll">${sections.map((sec) => html`
         <div class="ap-group-label muted">${sec.label}</div>
-        ${sec.items.map((it) => html`${rowFn(it, idx++)}${it.missToggle ? this._missToggle(it.missToggle, true) : ''}`)}
+        ${sec.items.map((it) => html`${rowFn(it, idx++)}${it.missFooter ? this._missFooter(it.missFooter, true) : ''}`)}
       `)}</div>`;
     }
 
@@ -1858,7 +1862,7 @@ class TaskMateApprovalsCard extends LitElement {
         </div>
         <div class="miss-help">${this._t('approvals.miss_help')}</div>
         ${this._shownMisses(misses).map((miss) => this._renderMissItem(miss))}
-        ${this._missToggle(misses.length, false)}
+        ${this._missFooter(misses, false)}
       </div>
     `;
   }
@@ -1866,6 +1870,18 @@ class TaskMateApprovalsCard extends LitElement {
   // The first MISS_PREVIEW misses, or all of them once "Show more" is open.
   _shownMisses(misses) {
     return this._missesOpen ? misses : misses.slice(0, MISS_PREVIEW);
+  }
+
+  _missFooter(misses, designed) {
+    if (misses.length < 2) return '';
+    return html`<div class="miss-footer">${this._missToggle(misses.length, designed)}${this._dismissAllButton(misses, designed)}</div>`;
+  }
+
+  // One tap for a pile of misses. A single miss has its own Dismiss.
+  _dismissAllButton(misses, designed) {
+    const busy = !!this._loading['__misses__'];
+    return html`<button class="miss-dismiss-all ${designed ? 'btn ghost sm' : ''}" ?disabled="${busy}"
+      @click="${() => this._handleDismissAll(misses)}">${busy ? html`<span class="btn-spinner"></span>` : ''}${this._t('approvals.dismiss_all')}</button>`;
   }
 
   // "Show N more" under the misses, "Show fewer" once open. Nothing when
@@ -1946,6 +1962,31 @@ class TaskMateApprovalsCard extends LitElement {
 
   async _handleDismiss(missId) {
     await this._callMissService('dismiss_mandatory_chore', missId);
+  }
+
+  // Sends the ids on this card, so a card filtered to one child leaves the
+  // others alone, and so does a miss that arrives while the parent confirms.
+  async _handleDismissAll(misses) {
+    if (this._loading['__misses__']) return;
+    const ids = misses.map((m) => m.id).filter(Boolean);
+    if (ids.length === 0) return;
+    if (!window.confirm(this._t('approvals.dismiss_all_confirm', { count: __tmNum(this.hass, ids.length) }))) return;
+    this._loading = { ...this._loading, '__misses__': true };
+    this.requestUpdate();
+    try {
+      await this.hass.callService('taskmate', 'dismiss_all_mandatory_chores', { miss_ids: ids });
+      this._missesOpen = false;
+    } catch (error) {
+      console.error('Failed to dismiss all:', error);
+      this.hass.callService('persistent_notification', 'create', {
+        title: this._t('approvals.error_title'),
+        message: this._t('approvals.error_failed', { message: this._errText(error) }),
+        notification_id: 'taskmate_error_dismiss_all',
+      });
+    } finally {
+      this._loading = { ...this._loading, '__misses__': false };
+      this.requestUpdate();
+    }
   }
 
   async _callMissService(service, missId) {

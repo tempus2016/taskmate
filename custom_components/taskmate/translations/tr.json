@@ -1369,6 +1369,16 @@
         }
       }
     },
+    "dismiss_all_mandatory_chores": {
+      "name": "Tüm Zorunlu Görevleri Kapat",
+      "description": "Kaçırılan tüm zorunlu görev inceleme öğelerini (veya belirli olanları) cezasız temizle.",
+      "fields": {
+        "miss_ids": {
+          "name": "Kaçırma kimlikleri",
+          "description": "Kapatılacak belirli inceleme öğesi kimlikleri; hepsini kapatmak için boş bırak"
+        }
+      }
+    },
     "clear_handover_note": {
       "name": "Devir notunu kaldır",
       "description": "Bir çocuğun, görevi bir sonraki yapacak kişi için bıraktığı notu kaldırır. Yalnızca ebeveynler.",

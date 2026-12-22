@@ -1369,6 +1369,16 @@
         }
       }
     },
+    "dismiss_all_mandatory_chores": {
+      "name": "필수 집안일 모두 넘기기",
+      "description": "놓친 필수 집안일 확인 항목을 모두(또는 지정한 것만) 벌점 없이 정리해요.",
+      "fields": {
+        "miss_ids": {
+          "name": "놓침 ID 목록",
+          "description": "넘길 특정 확인 항목 ID예요. 비우면 모두 넘겨요"
+        }
+      }
+    },
     "clear_handover_note": {
       "name": "인계 메모 삭제",
       "description": "아이가 다음 사람을 위해 집안일에 남긴 메모를 삭제해요. 부모만 가능해요.",

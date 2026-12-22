@@ -160,3 +160,53 @@ def test_no_period_miss_while_the_child_is_away():
     storage.update_child(kid)
     _away_entity(coord, "off")
     assert _detect_period(coord, mod) == 0
+
+
+# ── dismissing them all at once ──────────────────────────────────────────────
+
+
+def _pile(storage, n):
+    from custom_components.taskmate.models import MandatoryMiss
+
+    for i in range(n):
+        storage.add_mandatory_miss(
+            MandatoryMiss(
+                chore_id="c",
+                child_id=f"k{i % 2}",
+                due_date=DAY.isoformat(),
+                period_id="anytime",
+                penalty_points=5,
+                id=f"m{i}",
+            )
+        )
+
+
+def test_dismiss_all_clears_every_miss_with_one_save_and_one_refresh():
+    from unittest.mock import AsyncMock
+
+    coord, storage, mod, kid, _chore = _setup(mandatory=True)
+    before = storage.get_child(kid.id).points
+    _detect(coord, mod, at(10))
+    _pile(storage, 20)
+    total = len(storage.get_mandatory_misses())
+    coord.async_refresh = AsyncMock()
+    storage.async_save = AsyncMock()
+    with patch.object(mod.dt_util, "now", return_value=at(10)):
+        assert run(coord.async_dismiss_all_mandatory_chores()) == total
+    assert storage.get_mandatory_misses() == []
+    coord.async_refresh.assert_awaited_once()
+    storage.async_save.assert_awaited_once()
+    assert storage.get_child(kid.id).points == before
+    # Handled, so the 5-minute check doesn't raise the real one again.
+    assert _detect(coord, mod, at(10, 5)) == 0
+
+
+def test_dismiss_all_with_ids_leaves_the_rest():
+    coord, storage, mod, _kid, _chore = _setup(mandatory=True)
+    _pile(storage, 4)
+    with patch.object(mod.dt_util, "now", return_value=at(10)):
+        assert run(coord.async_dismiss_all_mandatory_chores(["m0", "m2", "gone"])) == 2
+        assert [m.id for m in storage.get_mandatory_misses()] == ["m1", "m3"]
+        # An empty list means none, not all.
+        assert run(coord.async_dismiss_all_mandatory_chores([])) == 0
+    assert len(storage.get_mandatory_misses()) == 2

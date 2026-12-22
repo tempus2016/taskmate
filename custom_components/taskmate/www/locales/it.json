@@ -5702,6 +5702,8 @@
   "approvals.miss_help": "Rimanda dà un’altra possibilità più tardi oggi o domani. Ignora la elimina. Solo Applica penalità toglie punti.",
   "approvals.misses_show_more": "Mostra altri {count}",
   "approvals.misses_show_less": "Mostra meno",
+  "approvals.dismiss_all": "Ignora tutto",
+  "approvals.dismiss_all_confirm": "Ignorare {count} faccende saltate? Non viene tolto alcun punto.",
   "activity.reason_penalty_missed_choice_set": "Penalità: {name} (gruppo a scelta mancato)",
   "panel.tab_choice_sets": "Gruppi a scelta",
   "panel.choice_set_title": "Gruppi a scelta",
