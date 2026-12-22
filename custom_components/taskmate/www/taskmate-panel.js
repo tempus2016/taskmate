@@ -4174,7 +4174,7 @@ class TaskMatePanel extends HTMLElement {
               ${cs.active ? "" : `<span class="tm-pill tm-pill-muted">${this._t("panel.quest_badge_inactive")}</span>`}
             </h3>
             ${this._idBadge(cs.id)}
-            <div class="tm-meta">${this._esc(cs.description || "")}</div>
+            <div class="tm-meta tm-desc">${this._esc(cs.description || "")}</div>
           </div>
         </div>
         <div class="tm-stats-row" style="grid-template-columns: 1fr 1fr;">
@@ -13490,7 +13490,7 @@ class TaskMatePanel extends HTMLElement {
           <div class="tm-child-name">
             <h3>${this._esc(r.name)} ${r.is_jackpot ? `<span class="tm-pill tm-pill-jackpot">🏆 ${this._t("panel.reward_badge_jackpot")}</span>` : ""} ${r.pool_enabled ? `<span class="tm-pill tm-pill-pool">${this._t("panel.reward_badge_pool")}</span>` : ""} ${r.streak_freeze ? `<span class="tm-pill tm-pill-pool">❄️ ${this._t("panel.reward_badge_streak_freeze")}</span>` : ""} ${r.mystery_box ? `<span class="tm-pill tm-pill-pool">📦 ${this._t("panel.reward_mystery_section")}</span>` : ""} ${this._rewardTimeLockPill(r)} ${Number(r.limit_count) > 0 ? `<span class="tm-pill tm-pill-timelock">${this._esc(this._t(`panel.reward_limit_pill_${["day", "month"].includes(r.limit_period) ? r.limit_period : "week"}`, { count: Number(r.limit_count) }))}</span>` : ""}</h3>
             ${this._idBadge(r.id)}
-            <div class="tm-meta">${this._esc(r.description || "")}</div>
+            <div class="tm-meta tm-desc">${this._esc(r.description || "")}</div>
           </div>
         </div>
         <div class="tm-stats-row" style="grid-template-columns: 1fr 1fr ${r.expires_at ? "1fr" : ""};">
@@ -13906,7 +13906,7 @@ class TaskMatePanel extends HTMLElement {
               ${q.active ? "" : `<span class="tm-pill tm-pill-muted">${this._t("panel.quest_badge_inactive")}</span>`}
             </h3>
             ${this._idBadge(q.id)}
-            <div class="tm-meta">${this._esc(q.description || "")}</div>
+            <div class="tm-meta tm-desc">${this._esc(q.description || "")}</div>
           </div>
         </div>
         <div class="tm-stats-row" style="grid-template-columns: 1fr 1fr;">
@@ -13964,7 +13964,7 @@ class TaskMatePanel extends HTMLElement {
               ${c.active ? "" : `<span class="tm-pill tm-pill-muted">${this._t("panel.quest_badge_inactive")}</span>`}
             </h3>
             ${this._idBadge(c.id)}
-            <div class="tm-meta">${this._esc(c.description || "")}</div>
+            <div class="tm-meta tm-desc">${this._esc(c.description || "")}</div>
           </div>
         </div>
         <div class="tm-stats-row" style="grid-template-columns: 1fr 1fr;">
@@ -15065,7 +15065,7 @@ class TaskMatePanel extends HTMLElement {
                 <td>
                   <div class="tm-badge-icon-sm">${this._mdi(b.icon || "mdi:medal")}</div>
                   <span style="margin-inline-start:8px"><strong>${this._esc(b.name)}</strong></span>
-                  ${b.description ? `<div class="tm-meta">${this._esc(b.description)}</div>` : ""}
+                  ${b.description ? `<div class="tm-meta tm-desc">${this._esc(b.description)}</div>` : ""}
                 </td>
                 <td><span class="tm-badge-tier-label">${this._t("badge.tier_" + (b.tier || "bronze"))}</span></td>
                 <td><code class="tm-badge-criteria">${this._esc(this._criteriaLabel(b.criteria, b.combinator))}</code></td>
@@ -15359,7 +15359,7 @@ class TaskMatePanel extends HTMLElement {
                   : this._esc((item.assigned_to || []).map(id => (childById[id] && childById[id].name) || "?").join(", "));
                 return `
                   <tr class="tm-row">
-                    <td><span class="tm-row-icon">${this._mdi(item.icon)}</span><strong>${this._esc(item.name)}</strong>${this._idBadge(item.id)}${item.description ? `<div class="tm-meta">${this._esc(item.description)}</div>` : ""}</td>
+                    <td><span class="tm-row-icon">${this._mdi(item.icon)}</span><strong>${this._esc(item.name)}</strong>${this._idBadge(item.id)}${item.description ? `<div class="tm-meta tm-desc">${this._esc(item.description)}</div>` : ""}</td>
                     <td><strong class="tm-numeric ${kind === "penalty" ? "tm-neg" : "tm-pos"}">${kind === "penalty" ? "−" : "+"}${this._fmtNum(this._num(item.points))}</strong></td>
                     <td>${assignedNames}</td>
                     <td class="tm-row-actions"><div>
@@ -22860,7 +22860,7 @@ ${this._renderAiCheckSettings(s)}
       .tm-audit-head { font-weight: 600; color: var(--tm-text-faint); }
       .tm-audit-when, .tm-audit-user { color: var(--tm-text-faint); }
       .tm-audit-action { font-family: var(--code-font-family, monospace); }
-      .tm-audit-action, .tm-audit-target { min-width: 0; overflow-wrap: anywhere; }
+      .tm-audit-action, .tm-audit-target, .tm-audit-user { min-width: 0; overflow-wrap: anywhere; }
       @media (max-width: 700px) {
         .tm-audit-row { grid-template-columns: 1fr 1fr; }
         .tm-audit-head { display: none; }
@@ -24398,6 +24398,9 @@ ${this._renderAiCheckSettings(s)}
         font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums;
       }
       .tm-kid-text { display: flex; flex-direction: column; min-width: 0; }
+      /* A description has no length limit; a list card shows the start of it
+         and the edit dialog has the rest. */
+      .tm-desc { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; line-clamp: 4; overflow: hidden; overflow-wrap: anywhere; }
       .tm-kid-sick-on { color: var(--info-color, #039be5); background: color-mix(in srgb, var(--info-color, #039be5) 14%, transparent); }
       .tm-pill-info { background: color-mix(in srgb, var(--info-color, #039be5) 14%, transparent); color: var(--info-color, #039be5); }
       /* Home and away (Children page). Here and away differ by icon and word, never by colour alone. */
@@ -24496,7 +24499,7 @@ ${this._renderAiCheckSettings(s)}
       .tm-help-row:first-child { border-top: 0; }
       .tm-help-text { min-width: 0; }
       .tm-kid-name { font-weight: 600; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-      .tm-kid-pts { font-size: 13px; color: var(--tm-text-muted); }
+      .tm-kid-pts { font-size: 13px; color: var(--tm-text-muted); overflow-wrap: anywhere; }
       .tm-kid-pts strong { font-size: 18px; color: var(--tm-gold); margin-inline-end: 2px; }
       .tm-kid-adj { align-self: start; }
       .tm-kid-btns { display: flex; flex-direction: column; gap: 2px; align-self: start; }
@@ -24882,7 +24885,9 @@ ${this._renderAiCheckSettings(s)}
         .tm-shell input:not([type=checkbox]):not([type=radio]):not([type=range]), .tm-shell select, .tm-shell textarea { font-size: 16px; }
 
         /* Audit: when and who on one line, the action and its target below. */
-        .tm-audit-row { grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; padding: 10px 16px; }
+        /* The time keeps its width; a long name wraps beside it, not over it. */
+        .tm-audit-row { grid-template-columns: auto minmax(0, 1fr); gap: 2px 12px; padding: 10px 16px; }
+        .tm-audit-user { text-align: end; }
         .tm-audit-action, .tm-audit-target { grid-column: 1 / -1; }
         .tm-audit-action { overflow-wrap: normal; word-break: normal; }
       }
