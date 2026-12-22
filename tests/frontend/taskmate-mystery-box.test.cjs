@@ -236,3 +236,9 @@ test("panel: the reward card marks a mystery box", () => {
   assert.match(p._renderRewardCard(STORED, "Stars"), /📦 panel\.reward_mystery_section/);
   assert.doesNotMatch(p._renderRewardCard({ ...STORED, mystery_box: false }, "Stars"), /reward_mystery_section/);
 });
+
+test("rewards card: a prize row wraps before its name is squeezed to single letters", () => {
+  const css = fs.readFileSync(path.join(WWW, "taskmate-rewards-card.js"), "utf8");
+  assert.match(css, /\.tm-myst-list li \{[^}]*flex-wrap: wrap/);
+  assert.match(css, /\.tm-myst-name \{ flex: 1 1 8em;/);
+});
