@@ -14056,7 +14056,10 @@ class TaskMatePanel extends HTMLElement {
     const adults = d.include_adults || (this._state.children || []).some(c => c.is_adult);
     return this._dialogShell(this._dialog.mode === "add" ? this._t("panel.boss_start") : this._t("panel.boss_dialog_edit"), [
       `<div class="tm-field-row">
-        ${this._field(this._t("panel.boss_name"), "name", d.name, "text")}
+        <div class="tm-field">
+          <span class="tm-field-label">${this._esc(this._t("panel.boss_name"))}</span>
+          <input class="tm-input" type="text" maxlength="60" data-field="name" value="${this._esc(d.name || "")}">
+        </div>
         <div class="tm-field">
           <span class="tm-field-label">${this._esc(this._t("panel.petshop_emoji"))}</span>
           <input class="tm-input" type="text" maxlength="8" data-field="emoji" value="${this._esc(d.emoji || "")}" placeholder="👾">
@@ -14076,7 +14079,11 @@ class TaskMatePanel extends HTMLElement {
       </div>`,
       `<div class="tm-field-row">
         ${this._field(this._t("panel.boss_prize_points", { points_name: pointsName }), "prize_points", d.prize_points || 0, "number", this._t("panel.boss_prize_points_hint"))}
-        ${this._field(this._t("panel.boss_prize_treat"), "prize_text", d.prize_text, "text", this._t("panel.boss_prize_treat_hint"))}
+        <div class="tm-field">
+          <span class="tm-field-label">${this._esc(this._t("panel.boss_prize_treat"))}</span>
+          <input class="tm-input" type="text" maxlength="120" data-field="prize_text" value="${this._esc(d.prize_text || "")}">
+          <span class="tm-field-hint">${this._t("panel.boss_prize_treat_hint")}</span>
+        </div>
       </div>`,
       adults ? this._switch(this._t("panel.boss_adults"), "include_adults", !!d.include_adults, this._t("panel.boss_adults_hint")) : "",
     ].join(""),
