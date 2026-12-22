@@ -4157,6 +4157,9 @@
     "boss_too_long": {
       "message": "Un boss si può combattere per {days} giorni al massimo."
     },
+    "boss_too_far_ahead": {
+      "message": "Un boss può iniziare al massimo tra un anno."
+    },
     "duels_off": {
       "message": "I duelli sono disattivati"
     },

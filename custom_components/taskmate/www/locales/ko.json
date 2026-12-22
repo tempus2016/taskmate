@@ -4830,6 +4830,7 @@
   "panel.sim_tag_slow": "느림",
   "panel.sim_tag_shared": "공동",
   "panel.sim_never": "불가능",
+  "panel.sim_over_two_years": "2년 이상",
   "panel.sim_under_day": "하루 미만",
   "panel.sim_days": "{count}일",
   "panel.sim_days_one": "{count}일",

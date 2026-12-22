@@ -2830,6 +2830,10 @@ def _school_calendar(value):
     return text
 
 
+# School holidays are real dates in the years ahead; nothing past this one.
+SCHOOL_HOLIDAY_LAST_DAY = date(2100, 12, 31)
+
+
 def _validate_school_holidays(raw: list) -> tuple[list[dict] | None, TaskMateError | None]:
     """Normalise a school_holidays payload, the same way as vacation periods.
 
@@ -2847,6 +2851,8 @@ def _validate_school_holidays(raw: list) -> tuple[list[dict] | None, TaskMateErr
             start = date.fromisoformat(str(entry.get("start")))
             end = date.fromisoformat(str(entry.get("end")))
         except (TypeError, ValueError):
+            return None, TaskMateError("school_holidays_bad_dates")
+        if max(start, end) > SCHOOL_HOLIDAY_LAST_DAY:
             return None, TaskMateError("school_holidays_bad_dates")
         if end < start:
             start, end = end, start
