@@ -5098,8 +5098,8 @@ class TaskMatePanel extends HTMLElement {
     if (res.webhook) {
       good = good && res.webhook.ok === true;
       const key = res.webhook.ok ? "panel.outgoing_test_webhook_ok"
-        : res.webhook.status ? "panel.outgoing_test_webhook_status" : "panel.outgoing_test_webhook_failed";
-      lines.push(this._t(key, { status: res.webhook.status || 0 }));
+        : res.webhook.answered ? "panel.outgoing_test_webhook_status" : "panel.outgoing_test_webhook_failed";
+      lines.push(this._t(key));
     }
     this._showToast(good ? "ok" : "err", lines.join(" · "));
   }

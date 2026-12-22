@@ -675,13 +675,27 @@ def test_send_test_reports_each_channel(env):
         return await fw.async_send_test()
 
     result = run(go())
-    assert result == {"topic": "taskmate/test", "mqtt": True, "webhook": {"ok": False, "status": 500}}
+    # Only whether it was accepted and whether anything answered, never the status code.
+    assert result == {"topic": "taskmate/test", "mqtt": True, "webhook": {"ok": False, "answered": True}}
     assert len(env.session.calls) == 1 and env.sleeps == []  # one try, so the answer is quick
     (call,) = _mqtt_calls(env)
     body = json.loads(call["payload"])
     assert call["topic"] == "taskmate/test" and body["event"] == "test" and body["test"] is True
     assert env.session.calls[0]["headers"][HEADER_EVENT] == "test"
     assert HEADER_SIGNATURE in env.session.calls[0]["headers"]
+
+
+@pytest.mark.parametrize(("script", "expected"), [([204], (True, True)), ([418], (False, True))])
+def test_send_test_reports_accepted_or_answered(env, script, expected):
+    env.session.script = script
+
+    async def go():
+        fw = _forwarder(env)
+        await _webhook_on(fw)
+        return await fw.async_send_test()
+
+    webhook = run(go())["webhook"]
+    assert (webhook["ok"], webhook["answered"]) == expected and "status" not in webhook
 
 
 def test_send_test_with_nothing_on_says_so(env):

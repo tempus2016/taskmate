@@ -212,8 +212,8 @@ Reject the request if the header is missing or does not match. The signature cov
 **Send test** sends one test message to whatever is switched on **and saved**, and tells you how each one went:
 
 - **MQTT: published** — Home Assistant's MQTT integration took the message.
-- **Webhook: accepted (200)** — the receiver answered with a `2xx`.
-- **Webhook: answered 404, which is not a success** — the address answered, but not with a `2xx`. Check the path.
+- **Webhook: accepted** — the receiver took the message.
+- **Webhook: answered, but did not accept the message** — something answered at the address, but did not take the message. Check the path.
 - **Webhook: no answer** — nothing answered within 5 seconds, or the connection failed. Check the address and that Home Assistant can reach it.
 
 The test tries the webhook once, not three times, so the answer comes back quickly.
