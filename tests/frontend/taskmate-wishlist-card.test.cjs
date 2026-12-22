@@ -211,3 +211,11 @@ test("the visual editor offers the family's children and the design picker", () 
   assert.ok(schema.some((s) => s.name === "card_design"));
   assert.equal(editor._computeLabel({ name: "child_id" }), localize("wishlist.editor.child"));
 });
+
+test("a long shop address ends in an ellipsis inside its own box", () => {
+  const c = new Card();
+  c.setConfig({ entity: ENTITY, child_id: "mia" });
+  c.hass = hassWith();
+  assert.match(render(c.render()).markup, /<span class="wl-host">[^<]*lego\.com<\/span><\/a>/);
+  assert.match(render(Card.styles).markup, /\.wl-host \{ min-width: 0; overflow: hidden; text-overflow: ellipsis; \}/);
+});
