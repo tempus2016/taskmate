@@ -2206,7 +2206,7 @@ class TaskMateRewardsCard extends LitElement {
       ? html`<ha-icon icon="${face.icon}"></ha-icon>`
       : face.kind === "image"
         ? html`<img src="${face.url}" alt="${child.name}">`
-        : ((child && child.name) || "?").split(" ").map(w => w[0]).slice(0, 2).join("").toUpperCase();
+        : window.__taskmate_initials((child && child.name), 2);
     return html`<div class="av" style="--av:${size}px;--ac:${tone}">${inner}</div>`;
   }
 

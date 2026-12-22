@@ -142,12 +142,22 @@ class HomeAwayMixin:
         return weeks
 
     @staticmethod
-    def _clean_swaps(swaps: Any, today: date) -> dict[str, str]:
+    def _clean_swaps(swaps: Any, today: date, known: Any = None) -> dict[str, str]:
+        """Tidy a set of swaps, inside the same window ``set_away_day`` allows.
+
+        A swap may be set from a week ago to a year ahead. Older swaps the
+        child already has (``known``) are kept as they are, so saving a
+        schedule never trips over its own history; past ``HOME_AWAY_KEEP_DAYS``
+        they are dropped.
+        """
         if swaps is None:
             return {}
         if not isinstance(swaps, dict):
             raise TaskMateError("home_away_invalid")
+        known = known if isinstance(known, dict) else {}
         floor = today - timedelta(days=HOME_AWAY_KEEP_DAYS)
+        earliest = today - timedelta(days=HOME_AWAY_SWAP_BACK_DAYS)
+        latest = today + timedelta(days=HOME_AWAY_SWAP_AHEAD_DAYS)
         kept: dict[str, str] = {}
         for key, state in swaps.items():
             try:
@@ -156,8 +166,16 @@ class HomeAwayMixin:
                 raise TaskMateError("home_away_invalid") from err
             if state not in SWAP_STATES:
                 raise TaskMateError("home_away_invalid")
-            if day >= floor:
-                kept[day.isoformat()] = state
+            if day > latest:
+                # One saved before the window was checked is dropped quietly.
+                if key in known:
+                    continue
+                raise TaskMateError("home_away_swap_range")
+            if day < floor:
+                continue
+            if day < earliest and known.get(day.isoformat()) != state:
+                raise TaskMateError("home_away_swap_range")
+            kept[day.isoformat()] = state
         if len(kept) > HOME_AWAY_MAX_SWAPS:
             raise TaskMateError("home_away_too_many_swaps", max=HOME_AWAY_MAX_SWAPS)
         return dict(sorted(kept.items()))
@@ -182,7 +200,9 @@ class HomeAwayMixin:
             raise TaskMateError("child_not_found", child_id=child_id)
         today = self._local_today()
         weeks = self._clean_pattern(away if away is not None else [[]])
-        kept_swaps = self._clean_swaps(swaps, today)
+        existing = self._home_away_records().get(child_id)
+        known = existing.get("swaps") if isinstance(existing, dict) else None
+        kept_swaps = self._clean_swaps(swaps, today, known)
         anchor = start or today
         anchor -= timedelta(days=anchor.weekday())
         section = self.storage.get_section(HOME_AWAY_SECTION, dict)
@@ -222,7 +242,7 @@ class HomeAwayMixin:
                 "away": [[]],
                 "swaps": {},
             }
-        swaps = self._clean_swaps(record.get("swaps"), today)
+        swaps = self._clean_swaps(record.get("swaps"), today, record.get("swaps"))
         key = day.isoformat()
         swaps.pop(key, None)
         if away is not None and bool(away) != self._pattern_says_away(record, day):

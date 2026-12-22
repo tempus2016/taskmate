@@ -168,6 +168,17 @@ test("the command search finds a Settings section by heading or hint", () => {
   assert.ok(!p._paletteResults().some(c => c.data.act === "settings-jump"), "sections only show when searched");
 });
 
+test("a status pill in a section heading stays out of its jump-list name", () => {
+  const html = `<div class="tm-section"><div class="tm-section-head"><div><h3>School terms <span class="tm-pill tm-pill-success">Today: school holiday</span></h3><p class="tm-meta">Term dates</p></div></div></div>`;
+  assert.deepEqual(plain(panel()._settingsSectionsFrom(html).sections), [{ i: 0, title: "School terms", hint: "Term dates" }]);
+  const p = panel({ settings: { points_name: "Stars" } });
+  p._state.school_terms = { configured: true, holiday: true, periods: [] };
+  p._renderSettingsTab = TaskMatePanel.prototype._renderSettingsTab;
+  const titles = p._settingsSections().map(s => s.title);
+  assert.ok(titles.includes("panel.school_title"), titles.join(" | "));
+  assert.ok(!titles.some(t => t.includes("panel.school_status_holiday")));
+});
+
 test("the real Settings page yields named sections, including Recently deleted", () => {
   const p = panel({ settings: { points_name: "Stars" } });
   p._renderSettingsTab = TaskMatePanel.prototype._renderSettingsTab;

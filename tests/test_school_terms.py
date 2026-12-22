@@ -232,6 +232,25 @@ class TestManualHolidays:
 # ── Missed chores, streak days and insights agree ────────────────────────────
 
 
+class TestEndOfTheCalendar:
+    """A holiday saved before dates were capped can run to 9999-12-31."""
+
+    def test_a_span_after_one_that_never_ends_merges_into_it(self):
+        coord, storage, mod, kid = _system(
+            holidays=[
+                {"id": "a", "name": "Forever", "start": "2024-01-01", "end": "9999-12-31"},
+                {"id": "b", "name": "Later", "start": "2024-06-01", "end": "2024-06-10"},
+            ]
+        )
+        _chore(storage, term_mode="term")
+        with _on(mod, TERM_DAY):
+            assert coord.school_holiday_spans() == [["2024-01-01", "9999-12-31"]]
+            assert coord.school_terms_state()["holiday"]["name"] == "Forever"
+            _common(coord, storage)
+            attrs = sensor_mod.TaskMateChoresSensor(coord, MagicMock(entry_id="e1"))._build_attributes()
+        assert attrs["school_holidays"] == [["2024-01-01", "9999-12-31"]]
+
+
 class TestNeverMissedOrDue:
     def _mandatory(self, storage, kid, **fields):
         return _chore(storage, mandatory=True, time_category="afternoon", assigned_to=[kid.id], **fields)
@@ -619,6 +638,18 @@ class TestSettings:
         conn = _update_settings(coord, school_holidays=[{"name": "Soon", "start": "next week", "end": "2024-04-14"}])
         assert conn.send_error.call_args.args[1] == "invalid_school_holidays"
         assert storage.get_setting("school_holidays", None) is None
+
+    @pytest.mark.parametrize("end", ["9999-12-31", "2101-01-01"])
+    def test_a_date_past_2100_is_refused(self, end):
+        coord, storage, mod = self._coord()
+        conn = _update_settings(coord, school_holidays=[{"name": "Forever", "start": "2024-01-01", "end": end}])
+        assert conn.send_error.call_args.args[1] == "invalid_school_holidays"
+        assert storage.get_setting("school_holidays", None) is None
+
+    def test_the_last_day_of_2100_is_still_taken(self):
+        coord, storage, mod = self._coord()
+        _update_settings(coord, school_holidays=[{"name": "Far", "start": "2100-12-30", "end": "2100-12-31"}])
+        assert storage.get_setting("school_holidays")[0]["end"] == "2100-12-31"
 
     def test_too_many_is_refused(self):
         coord, storage, mod = self._coord()
