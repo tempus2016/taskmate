@@ -2330,8 +2330,10 @@ class ChoresMixin:
         affected = affected_completions(completion, completions)
         owed = sum(int(getattr(c, "points_awarded", 0) or 0) for c in affected if c.approved)
         # The part that went to a loan was never the child's to spend; the
-        # reversal hands it back before taking the award off.
-        owed -= sum(int(getattr(c, "loan_repaid", 0) or 0) for c in affected if c.approved)
+        # reversal hands it back before taking the award off (when the loan
+        # can take the debt back, see _loan_repayment_returnable).
+        if not hasattr(self, "_loan_repayment_returnable") or self._loan_repayment_returnable(completion.child_id):
+            owed -= sum(int(getattr(c, "loan_repaid", 0) or 0) for c in affected if c.approved)
         owed = max(0, owed)
         if not completion.approved or completion.bonus_subtask_id:
             return owed
