@@ -6062,6 +6062,7 @@
   "skills.max_level": "最高レベルに到達",
   "skills.unlocks_at": "{skill}がレベル{level}になると解放",
   "skills.none": "スキルはまだありません。保護者がTaskMateの設定で追加できます。",
+  "skills.none_started": "まだ始めたスキルはありません",
   "skills.editor.child_helper": "1人の子どものスキルだけを表示",
   "skills.level_tag": "Lv.{level}",
   "skills.error.entity_required": "エンティティを指定してください",

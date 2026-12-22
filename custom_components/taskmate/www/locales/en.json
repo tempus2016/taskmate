@@ -6062,6 +6062,7 @@
   "skills.max_level": "Top level reached",
   "skills.unlocks_at": "Unlocks at {skill} level {level}",
   "skills.none": "No skills yet. A parent can add them in the TaskMate settings.",
+  "skills.none_started": "No skills started yet",
   "skills.editor.child_helper": "Show one child's skills only",
   "skills.level_tag": "Level {level}",
   "skills.error.entity_required": "Please define an entity",
