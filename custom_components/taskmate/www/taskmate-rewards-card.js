@@ -695,8 +695,10 @@ class TaskMateRewardsCard extends LitElement {
       .tm-myst-count, .tm-myst-empty { font-size: 0.8rem; font-weight: 600; color: var(--secondary-text-color, #727272); overflow-wrap: anywhere; }
       .tm-myst-empty { color: var(--error-color, #d32f2f); }
       .tm-myst-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 3px; }
-      .tm-myst-list li { display: flex; align-items: center; gap: 6px; font-size: 0.8rem; }
-      .tm-myst-name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+      /* In a narrow column the points and the tier move under the name; the
+         name used to be squeezed to one letter per line. */
+      .tm-myst-list li { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; font-size: 0.8rem; }
+      .tm-myst-name { flex: 1 1 8em; min-width: 0; overflow-wrap: anywhere; }
       .tm-myst-pts { font-weight: 700; white-space: nowrap; }
       .tm-myst-pts ha-icon { --mdc-icon-size: 1em; vertical-align: -0.12em; }
       .tm-myst-tier { flex: none; padding: 1px 8px; border-radius: 999px; font-size: 0.7rem; font-weight: 700;
@@ -1114,8 +1116,8 @@ class TaskMateRewardsCard extends LitElement {
                       color: var(--tmd-good); border-color: transparent; }
       .rw-tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 2px; }
       .rw-sel { background: var(--tmd-surface-2); border: 1px solid var(--tmd-border);
-                border-radius: var(--tmd-radius-sm); padding: 9px 12px; }
-      .rw-sel-name { flex: 1; min-width: 0; font-weight: 800; }
+                border-radius: var(--tmd-radius-sm); padding: 9px 12px; flex-wrap: wrap; }
+      .rw-sel-name { flex: 1 1 7em; min-width: 0; font-weight: 800; overflow-wrap: anywhere; }
       .rw-card { background: var(--tmd-surface-2); border: 1px solid var(--tmd-border);
                  border-radius: var(--tmd-radius-sm); padding: 13px; display: flex;
                  flex-direction: column; gap: 9px; }

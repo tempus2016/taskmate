@@ -215,6 +215,10 @@
 :host([data-tm-design="playroom"][data-tm-dark]) .btn:not(.ghost),
 :host([data-tm-design="cleanpro"][data-tm-dark]) .btn:not(.ghost),
 :host([data-tm-design="accessible"][data-tm-dark]) .btn:not(.ghost){color:#0b0f19}
+/* A button that cannot be pressed reads as switched off: flat fill, dim ink,
+   dashed edge. Same look as a locked chore's Done button in the child card.
+   :disabled is doubled to outrank the per-style colours above and below. */
+:host([data-tm-design]) .btn:disabled:disabled{background:var(--tmd-surface);color:var(--tmd-dim);box-shadow:none;outline:1px dashed var(--tmd-dim);outline-offset:-1px;cursor:not-allowed}
 .stat{background:var(--tmd-surface-2);border:1px solid var(--tmd-border);border-radius:var(--tmd-radius-sm);padding:10px 11px}
 .stat .k{font-size:11px;font-weight:700;color:var(--tmd-dim);text-transform:uppercase;letter-spacing:.04em}
 .stat .v{font-family:var(--tmd-font-display);font-weight:800;font-size:20px;margin-top:2px}

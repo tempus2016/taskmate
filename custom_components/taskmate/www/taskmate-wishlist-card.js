@@ -485,7 +485,7 @@ class TaskMateWishlistCard extends LitElement {
               <span class="wl-tag"><ha-icon icon="mdi:flag-checkered"></ha-icon>${this._t("wishlist.target_tag", { points: __tmNum(this.hass, target) })}</span>
               ${showProgress && (match.promised || match.paid) ? html`<span class="wl-tag wl-tag-match"><ha-icon icon="mdi:hand-coin-outline"></ha-icon>${this._t("wishlist.match_tag")}</span>` : ""}
               ${link ? html`<a class="wl-link" href="${link.href}" target="_blank" rel="noopener noreferrer"
-                  title="${this._t("wishlist.open_link")}"><ha-icon icon="mdi:link-variant"></ha-icon>${link.host}</a>` : ""}
+                  title="${this._t("wishlist.open_link")}"><ha-icon icon="mdi:link-variant"></ha-icon><span class="wl-host">${link.host}</span></a>` : ""}
             </div>
           </div>
         </div>
@@ -760,8 +760,11 @@ class TaskMateWishlistCard extends LitElement {
       .wl-link {
         color: var(--wl-link); text-decoration: none;
         background: color-mix(in srgb, var(--wl-link) 14%, transparent);
-        max-width: 100%; overflow: hidden; text-overflow: ellipsis;
+        max-width: 100%; box-sizing: border-box;
       }
+      .wl-link ha-icon { flex: none; }
+      /* The ellipsis needs its own box: a flex container cuts text without one. */
+      .wl-host { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 
       .wl-split {
         margin: 0 12px; height: 16px; border-radius: 8px; overflow: hidden; display: flex;

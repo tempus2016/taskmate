@@ -2356,7 +2356,7 @@ class TaskMatePanel extends HTMLElement {
     const kinds = { looks_done: "ok", not_sure: "warn", not_done: "bad", unavailable: "off" };
     if (typeof c.ai_verdict !== "string" || !Object.prototype.hasOwnProperty.call(kinds, c.ai_verdict)) return "";
     const kind = kinds[c.ai_verdict];
-    const reason = c.ai_verdict === "unavailable" ? "" : String(c.ai_reason || "").slice(0, 140);
+    const reason = c.ai_verdict === "unavailable" ? "" : Array.from(String(c.ai_reason || "")).slice(0, 140).join("");
     return `<div class="tm-meta tm-ai-line"><span class="tm-ai-chip tm-ai-${kind}" title="${this._esc(this._t("approvals.ai_hint"))}">🤖 ${this._esc(this._t("approvals.ai_" + c.ai_verdict))}</span>${reason ? ` “${this._esc(reason)}”` : ""}</div>`;
   }
 
@@ -23167,7 +23167,7 @@ ${this._renderAiCheckSettings(s)}
       .tm-praise-btn.tm-praise-on { background: var(--tm-accent-soft, rgba(3,169,244,.15)); }
       .tm-sibling-note { color: #5b4bb7; }
       .tm-ai-line { margin-top: 4px; overflow-wrap: anywhere; }
-      .tm-ai-chip { display: inline-block; padding: 1px 8px; border-radius: 999px; font-weight: 600; white-space: nowrap; }
+      .tm-ai-chip { display: inline-block; max-width: 100%; box-sizing: border-box; padding: 1px 8px; border-radius: 10px; font-weight: 600; }
       .tm-ai-ok { background: rgba(46, 125, 50, 0.12); color: #2e7d32; }
       .tm-ai-warn { background: rgba(239, 108, 0, 0.14); color: #b85500; }
       .tm-ai-bad { background: rgba(198, 40, 40, 0.12); color: #c62828; }

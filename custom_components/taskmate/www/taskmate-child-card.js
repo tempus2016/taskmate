@@ -181,6 +181,8 @@ const STAGE_CARD_DEFAULTS = {
 
 // Handover notes: the server cuts a note to this length; the box stops there too.
 const HANDOVER_NOTE_MAX = 140;
+// Cut by character, as the server counts them: an emoji is one, and is never halved.
+const cutNote = (text) => Array.from(text).slice(0, HANDOVER_NOTE_MAX).join("");
 
 const _safeColor = (c, d) => (typeof c === "string" && /^#[0-9a-fA-F]{3,8}$/.test(c) ? c : d);
 // Keeps number runs like "3 / 1" reading left to right in RTL text (#995);
@@ -7424,7 +7426,7 @@ class TaskMateChildCard extends LitElement {
     if (!child || String(note.from) === String(child.id)) return null;
     const author = (this._attrsNow().children || []).find(c => String(c.id) === String(note.from));
     if (!author) return null;
-    return { text: note.text.slice(0, HANDOVER_NOTE_MAX), from: author.name || "" };
+    return { text: cutNote(note.text), from: author.name || "" };
   }
 
   _renderHandoverNote(chore, child, cls = "tm-handover-note") {
@@ -7473,7 +7475,7 @@ class TaskMateChildCard extends LitElement {
     if (!cap) return;
     const root = this.renderRoot;
     const typed = (root && root.querySelector("#tm-handover-note")?.value) || "";
-    const text = typed.replace(/\s+/g, " ").trim().slice(0, HANDOVER_NOTE_MAX);
+    const text = cutNote(typed.replace(/\s+/g, " ").trim());
     const { chore, child, photoUrl, extra } = cap;
     this._closeHandoverCapture();
     await this._handleComplete(chore, child, photoUrl, {

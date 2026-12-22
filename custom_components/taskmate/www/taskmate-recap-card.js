@@ -436,12 +436,14 @@ class TaskMateRecapCard extends LitElement {
       return html`<div class="yr">${controls}<div class="rc-empty"><ha-icon icon="mdi:calendar-star"></ha-icon><div>${text}</div></div></div>`;
     }
     const notes = this._yearNotes(v);
+    const stats = this._yearStats(v);
+    const longest = Math.max(...stats.map(([value]) => String(value).length));
     return html`
       <div class="yr">
         ${controls}
         ${notes.length ? html`<div class="yr-note"><ha-icon icon="mdi:information-outline"></ha-icon><span>${notes.join(" · ")}</span></div>` : ""}
-        <div class="yr-three">
-          ${this._yearStats(v).map(([value, label, small]) => html`
+        <div class="yr-three" style="--yr-n:${longest}">
+          ${stats.map(([value, label, small]) => html`
             <div class="yr-stat"><b>${value}</b><span>${label}</span>${small ? html`<small>${small}</small>` : ""}</div>`)}
         </div>
         ${this._yearRows(v).map(([icon, title, detail]) => html`
@@ -1317,7 +1319,13 @@ h1 { font-size: 30pt; margin: 0 0 2pt; }
         color: var(--tmd-dim, var(--secondary-text-color));
       }
       .yr-note ha-icon { --mdc-icon-size: 16px; flex: none; }
-      .yr-three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+      /* The three figures share one size, set by the longest (--yr-n is its
+         character count), so a number is never split over two lines. When even
+         the smallest size does not fit three across, the tiles wrap. */
+      .yr-three {
+        display: grid; gap: 8px; container-type: inline-size;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, calc(var(--yr-n, 5) * 8.6px + 16px)), 1fr));
+      }
       .yr-stat {
         display: flex; flex-direction: column; align-items: center; gap: 2px; text-align: center; min-width: 0;
         padding: 12px 6px; border-radius: var(--tmd-radius-sm, 12px);
@@ -1325,8 +1333,16 @@ h1 { font-size: 30pt; margin: 0 0 2pt; }
         border: 1px solid var(--tmd-border, var(--divider-color, #e0e0e0));
       }
       .yr-stat b {
-        font-family: var(--tmd-font-display, inherit); font-size: clamp(20px, 7vw, 28px); font-weight: 800; line-height: 1.1;
+        font-family: var(--tmd-font-display, inherit); font-size: clamp(13px, calc((100vw - 120px) / 3 / (var(--yr-n, 5) * 0.66)), 28px); font-weight: 800; line-height: 1.1;
         font-variant-numeric: tabular-nums; max-width: 100%; overflow-wrap: anywhere;
+      }
+      /* Sized by the card, not the screen. Browsers without container queries
+         (iOS 15) keep the screen-based size above. */
+      @supports (container-type: inline-size) {
+        .yr-stat b {
+          font-size: clamp(13px, calc(((100cqi - 16px) / 3 - 16px) / (var(--yr-n, 5) * 0.66)), 28px);
+          white-space: nowrap; overflow-wrap: normal;
+        }
       }
       .yr-stat span, .yr-stat small { font-size: 11.5px; line-height: 1.3; color: var(--tmd-dim, var(--secondary-text-color)); overflow-wrap: anywhere; }
       .yr-stat small { font-weight: 600; }
