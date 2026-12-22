@@ -6062,6 +6062,7 @@
   "skills.max_level": "Höchste Stufe erreicht",
   "skills.unlocks_at": "Wird bei {skill} Stufe {level} freigeschaltet",
   "skills.none": "Noch keine Fähigkeiten. Ein Elternteil kann sie in den TaskMate-Einstellungen anlegen.",
+  "skills.none_started": "Noch keine Fähigkeit angefangen",
   "skills.editor.child_helper": "Nur die Fähigkeiten eines Kindes anzeigen",
   "skills.level_tag": "Stufe {level}",
   "skills.error.entity_required": "Bitte eine Entität angeben",

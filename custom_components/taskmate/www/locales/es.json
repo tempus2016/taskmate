@@ -6062,6 +6062,7 @@
   "skills.max_level": "Nivel máximo alcanzado",
   "skills.unlocks_at": "Se desbloquea con {skill} en el nivel {level}",
   "skills.none": "Aún no hay habilidades. Un adulto puede añadirlas en los ajustes de TaskMate.",
+  "skills.none_started": "Aún no ha empezado ninguna habilidad",
   "skills.editor.child_helper": "Mostrar solo las habilidades de un niño",
   "skills.level_tag": "Nv. {level}",
   "skills.error.entity_required": "Define una entidad",

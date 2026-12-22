@@ -6062,6 +6062,7 @@
   "skills.max_level": "Досягнуто найвищого рівня",
   "skills.unlocks_at": "Відкриється на рівні {level} навички «{skill}»",
   "skills.none": "Навичок поки немає. Хтось із батьків може додати їх у налаштуваннях TaskMate.",
+  "skills.none_started": "Ще не розпочато жодної навички",
   "skills.editor.child_helper": "Показувати навички лише однієї дитини",
   "skills.level_tag": "Рів. {level}",
   "skills.error.entity_required": "Вкажи сутність",

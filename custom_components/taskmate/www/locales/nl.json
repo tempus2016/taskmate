@@ -6062,6 +6062,7 @@
   "skills.max_level": "Hoogste niveau bereikt",
   "skills.unlocks_at": "Komt vrij bij {skill} niveau {level}",
   "skills.none": "Nog geen vaardigheden. Een ouder kan ze toevoegen in de TaskMate-instellingen.",
+  "skills.none_started": "Nog geen vaardigheden begonnen",
   "skills.editor.child_helper": "Alleen de vaardigheden van één kind tonen",
   "skills.level_tag": "Niveau {level}",
   "skills.error.entity_required": "Kies eerst een entiteit",

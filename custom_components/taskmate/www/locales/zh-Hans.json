@@ -6062,6 +6062,7 @@
   "skills.max_level": "已达到最高等级",
   "skills.unlocks_at": "{skill}达到 {level} 级后解锁",
   "skills.none": "还没有技能。家长可以在 TaskMate 设置中添加。",
+  "skills.none_started": "还没有开始任何技能",
   "skills.editor.child_helper": "只显示一个孩子的技能",
   "skills.level_tag": "{level} 级",
   "skills.error.entity_required": "请指定一个实体",

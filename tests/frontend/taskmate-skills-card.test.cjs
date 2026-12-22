@@ -112,6 +112,27 @@ for (const design of DESIGNS) {
     assert.ok(withAdults.includes("Mum"));
   });
 
+  test(`${design}: the family view lists only started skills, one line for a child with none`, () => {
+    const children = [
+      { id: "kid1", name: "Mia", skills: { kit: 24 } },
+      { id: "kid2", name: "Leo" },
+    ];
+    const { markup } = render(card({ design, childId: null, children, chores: [] }).render());
+    // Mia has started Kitchen only; Laundry (0 done) is left out of her list.
+    const mia = markup.slice(markup.indexOf("Mia"), markup.indexOf("Leo"));
+    assert.ok(mia.includes("Kitchen"));
+    assert.ok(!mia.includes("Laundry"));
+    // Leo has started nothing: one short line, no rows.
+    const leo = markup.slice(markup.indexOf("Leo"));
+    assert.ok(leo.includes(localize("skills.none_started")));
+    assert.ok(!leo.includes("Kitchen") && !leo.includes("Laundry"));
+    assert.equal(markup.split(localize("skills.none_started")).length - 1, 1);
+    // A card for one child still lists every skill, started or not.
+    const one = render(card({ design, childId: "kid2", children, chores: [] }).render()).markup;
+    assert.ok(one.includes("Kitchen") && one.includes("Laundry"));
+    assert.ok(!one.includes(localize("skills.none_started")));
+  });
+
   test(`${design}: the header keeps its colour`, () => {
     const { markup } = render(card({ design, config: { header_color: "#123456" } }).render());
     assert.ok(markup.includes("#123456"));
