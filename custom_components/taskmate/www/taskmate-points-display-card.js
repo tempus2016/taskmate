@@ -67,12 +67,7 @@ function weeklyPoints(child, tz) {
 
 function childAvatar(child, colour) {
   const face = window.__taskmate_child_visual(child);
-  const initials = (child.name || "?")
-    .split(" ")
-    .map(w => w[0])
-    .slice(0, 2)
-    .join("")
-    .toUpperCase();
+  const initials = window.__taskmate_initials(child.name, 2);
   return html`
     <div class="avatar" style="background:${colour}">
       ${face.kind === "icon"
@@ -984,7 +979,7 @@ class TaskMatePointsDisplayCard extends LitElement {
       ? html`<ha-icon icon="${face.icon}"></ha-icon>`
       : face.kind === "image"
         ? html`<img src="${face.url}" alt="${child.name}">`
-        : (child.name || "?").split(" ").map(w => w[0]).slice(0, 2).join("").toUpperCase();
+        : window.__taskmate_initials(child.name, 2);
     return html`<div class="av" style="--av:${size}px;--ac:${tone}">${inner}</div>`;
   }
 

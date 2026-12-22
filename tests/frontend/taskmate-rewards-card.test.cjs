@@ -318,6 +318,40 @@ test("pool icon: a regular unaffordable reward still uses the grey claim button"
   assert.doesNotMatch(classic.markup, /not-ready/);
 });
 
+// ── Wallet progress uses the spendable balance, capped at the cost ──────────
+// A child with 89,846 points but a big claim waiting drew a full bar and
+// "89,846/1": the bar used gross points and the label was never capped.
+
+test("wallet progress uses spendable_balance, not gross points", () => {
+  const card = makeCard({ config: { child_id: "kid1" } });
+  const reward = { id: "bike", name: "Bike", icon: "mdi:bike", cost: 100, assigned_to: [] };
+  const children = [{ id: "kid1", name: "Kid 1", points: 90, committed_points: 60, spendable_balance: 30 }];
+  const { classic, designed } = renderRow(card, reward, children);
+  assert.match(classic.markup, /width: 30%/);
+  assert.match(classic.markup, /30\/100/);
+  assert.match(designed.markup, /width:30%/);
+});
+
+test("without spendable_balance, progress falls back to points less committed", () => {
+  const card = makeCard({ config: { child_id: "kid1" } });
+  const reward = { id: "bike", name: "Bike", icon: "mdi:bike", cost: 100, assigned_to: [] };
+  const { classic } = renderRow(card, reward, [{ id: "kid1", name: "Kid 1", points: 90, committed_points: 60 }]);
+  assert.match(classic.markup, /30\/100/);
+  const neg = renderRow(card, reward, [{ id: "kid1", name: "Kid 1", points: -20 }]);
+  assert.match(neg.classic.markup, /width: 0%/);
+  assert.match(neg.classic.markup, />0\/100/);
+});
+
+test("the progress label never shows more than the cost", () => {
+  const card = makeCard({ config: { child_id: "kid1" } });
+  const reward = { id: "sweet", name: "Sweet", icon: "mdi:candy", cost: 1, assigned_to: [] };
+  const children = [{ id: "kid1", name: "Kid 1", points: 45, spendable_balance: 45 }];
+  const { classic, designed } = renderRow(card, reward, children);
+  assert.match(classic.markup, />1\/1 /);
+  assert.doesNotMatch(classic.markup, /45\/1/);
+  assert.doesNotMatch(designed.markup, /45/);
+});
+
 // ── Jackpot contributor chips ────────────────────────────────────────────
 // Twelve children drew twelve chips even at 0%, and a long name wrapped over
 // several lines with ": 0" left on its own.

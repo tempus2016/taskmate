@@ -242,3 +242,19 @@ test("Mark as donated asks first, then sends the cause", async () => {
   assert.deepEqual(plain(sent), [{ payload: { type: "taskmate/give_jar/mark_donated", cause_id: "dogs" }, okKey: "panel.givejar_donated_done" }]);
   assert.ok(asked[0].includes("90"));
 });
+
+test("give jar: a long name in the header pill is cut, the balance stays in view", () => {
+  const long = "Aleksandra Wiśniewska-Kowalczyk";
+  const { card } = giveCard({ child_id: "mia" }, JAR, [{ id: "mia", name: long, points: 89846, chore_order: [] }]);
+  const { markup } = render(card.render());
+  const pill = markup.slice(markup.indexOf('class="gj-hd-pill"'));
+  // The name and the number are separate flex items: the name ellipsises,
+  // the number never shrinks. The full text is the tooltip.
+  assert.ok(pill.includes(`title="${long}: 89,846"`), "the full text is the tooltip");
+  assert.match(pill, new RegExp(`<span class="gj-hd-name">${long}:</span>`));
+  assert.match(pill, /<span class="gj-hd-num">89,846<\/span>/);
+  const { readFileSync } = require("node:fs");
+  const src = readFileSync(require("node:path").join(require("./harness.cjs").WWW, "taskmate-give-jar-card.js"), "utf8");
+  assert.match(src, /\.gj-hd-name \{[^}]*min-width: 0;[^}]*text-overflow: ellipsis/);
+  assert.match(src, /\.gj-hd-num \{[^}]*flex: none/);
+});

@@ -734,7 +734,7 @@ h1 { font-size: 30pt; margin: 0 0 2pt; }
       ? html`<ha-icon icon="${face.icon}"></ha-icon>`
       : face.kind === "image" && /^(https?:|\/)/.test(face.url)
         ? html`<img src="${face.url}" alt="">`
-        : (child?.name || "?").slice(0, 1).toUpperCase();
+        : (window.__taskmate_initials ? window.__taskmate_initials(child?.name) : Array.from(String(child?.name || "?"))[0].toUpperCase());
     return html`<span class="who-av">${inner}</span>`;
   }
 

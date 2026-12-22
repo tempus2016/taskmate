@@ -4830,6 +4830,7 @@
   "panel.sim_tag_slow": "traag",
   "panel.sim_tag_shared": "gedeeld",
   "panel.sim_never": "nooit",
+  "panel.sim_over_two_years": "meer dan 2 jaar",
   "panel.sim_under_day": "minder dan een dag",
   "panel.sim_days": "{count} dagen",
   "panel.sim_days_one": "{count} dag",

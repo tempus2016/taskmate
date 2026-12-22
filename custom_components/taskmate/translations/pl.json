@@ -4157,6 +4157,9 @@
     "boss_too_long": {
       "message": "Walka z bossem może trwać najwyżej tyle dni: {days}."
     },
+    "boss_too_far_ahead": {
+      "message": "Boss może zacząć się najpóźniej za rok."
+    },
     "duels_off": {
       "message": "Pojedynki są wyłączone"
     },
