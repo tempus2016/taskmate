@@ -6061,6 +6061,7 @@
   "skills.max_level": "Livello massimo raggiunto",
   "skills.unlocks_at": "Si sblocca con {skill} al livello {level}",
   "skills.none": "Ancora nessuna abilità. Un genitore può aggiungerle nelle impostazioni di TaskMate.",
+  "skills.none_started": "Nessuna abilità ancora iniziata",
   "skills.editor.child_helper": "Mostra solo le abilità di un bambino",
   "skills.level_tag": "Liv. {level}",
   "skills.error.entity_required": "Definisci un'entità",

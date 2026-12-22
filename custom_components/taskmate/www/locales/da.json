@@ -6061,6 +6061,7 @@
   "skills.max_level": "Højeste niveau nået",
   "skills.unlocks_at": "Låses op ved {skill} niveau {level}",
   "skills.none": "Ingen færdigheder endnu. En forælder kan tilføje dem i TaskMate-indstillingerne.",
+  "skills.none_started": "Ingen færdigheder startet endnu",
   "skills.editor.child_helper": "Vis kun ét barns færdigheder",
   "skills.level_tag": "Niveau {level}",
   "skills.error.entity_required": "Angiv en enhed",

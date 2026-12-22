@@ -6061,6 +6061,7 @@
   "skills.max_level": "En yüksek seviyeye ulaşıldı",
   "skills.unlocks_at": "{skill} seviye {level} olunca açılır",
   "skills.none": "Henüz beceri yok. Bir ebeveyn bunları TaskMate ayarlarından ekleyebilir.",
+  "skills.none_started": "Henüz başlanan beceri yok",
   "skills.editor.child_helper": "Yalnızca bir çocuğun becerilerini göster",
   "skills.level_tag": "Sv {level}",
   "skills.error.entity_required": "Lütfen bir varlık tanımla",

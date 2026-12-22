@@ -6061,6 +6061,7 @@
   "skills.max_level": "Достигнут высший уровень",
   "skills.unlocks_at": "Откроется на уровне {level} навыка «{skill}»",
   "skills.none": "Навыков пока нет. Родитель может добавить их в настройках TaskMate.",
+  "skills.none_started": "Пока не начат ни один навык",
   "skills.editor.child_helper": "Показывать навыки только одного ребёнка",
   "skills.level_tag": "Ур. {level}",
   "skills.error.entity_required": "Укажи сущность",

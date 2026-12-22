@@ -6061,6 +6061,7 @@
   "skills.max_level": "최고 레벨 달성",
   "skills.unlocks_at": "{skill} 레벨 {level}에서 열림",
   "skills.none": "아직 스킬이 없습니다. 부모가 TaskMate 설정에서 추가할 수 있습니다.",
+  "skills.none_started": "아직 시작한 스킬이 없습니다",
   "skills.editor.child_helper": "한 아이의 스킬만 표시",
   "skills.level_tag": "Lv {level}",
   "skills.error.entity_required": "엔티티를 지정해 주세요",

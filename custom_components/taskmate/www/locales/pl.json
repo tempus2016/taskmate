@@ -6061,6 +6061,7 @@
   "skills.max_level": "Osiągnięto najwyższy poziom",
   "skills.unlocks_at": "Odblokuje się przy: {skill}, poziom {level}",
   "skills.none": "Nie ma jeszcze umiejętności. Rodzic może je dodać w ustawieniach TaskMate.",
+  "skills.none_started": "Nie rozpoczęto jeszcze żadnej umiejętności",
   "skills.editor.child_helper": "Pokaż umiejętności tylko jednego dziecka",
   "skills.level_tag": "Poziom {level}",
   "skills.error.entity_required": "Podaj encję",
