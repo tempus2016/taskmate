@@ -692,6 +692,25 @@ class TaskMatePointsCard extends LitElement {
         border: 1px solid var(--tmd-border);
         padding: 4px 8px;
       }
+
+      /* Narrow cards (a phone, or a one-third column on a desktop): the name
+         and balance get their own line and the buttons go underneath, so a
+         name is not squeezed to "Aleks…" beside them. A container query, so
+         it follows the card's width rather than the screen's. The container
+         is the list, not ha-card: containment on ha-card would trap the
+         fixed-position dialog inside the card. Browsers without container
+         queries (iOS 15) keep the side-by-side layout. */
+      .card-content, .pc-grid { container-type: inline-size; }
+      @container (max-width: 420px) {
+        .child-row { flex-wrap: wrap; row-gap: 10px; }
+        .child-info { flex-basis: 100%; }
+        .quick-buttons { flex-basis: 100%; }
+        .quick-buttons-row { justify-content: flex-start; flex-wrap: wrap; }
+        .quick-row-label { text-align: start; }
+        .pc-row { flex-wrap: wrap; row-gap: 10px; }
+        .pc-actions { flex-basis: 100%; align-items: stretch; }
+        .pc-qrow { justify-content: flex-start; }
+      }
     `;
     const tokens = window.__taskmate_design && window.__taskmate_design.styles
       ? window.__taskmate_design.styles() : null;
