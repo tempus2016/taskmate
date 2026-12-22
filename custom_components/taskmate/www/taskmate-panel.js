@@ -17960,7 +17960,7 @@ ${this._renderAiCheckSettings(s)}
               <div class="tm-table-wrap"><table class="tm-table"><tbody>
                 ${(this._state.allowance_payouts || []).slice(0, 10).map(p => `
                   <tr>
-                    <td>${this._esc((p.date || "").slice(0, 10))}</td>
+                    <td>${this._esc(this._fmtIsoDate((p.date || "").slice(0, 10), { day: "numeric", month: "short" }))}</td>
                     <td>${this._esc(p.child_name || "")}</td>
                     <td style="text-align:end">${this._fmtNum(this._num(p.points))} ${this.getAttribute?.("dir") === "rtl" ? "←" : "→"} ${this._esc(this._fmtMoney(p.amount, p.currency))}</td>
                   </tr>
