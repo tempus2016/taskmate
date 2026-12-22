@@ -16868,7 +16868,9 @@ class TaskMatePanel extends HTMLElement {
       const n = parseInt(part, 10);
       const head = part.match(/<h3[^>]*>([\s\S]*?)<\/h3>/) || part.match(/class="tm-wz-settings-t">([\s\S]*?)<\/span>/);
       if (!head) continue;
-      const title = text(head[1]);
+      // Only the heading's own words: a status pill or button inside the
+      // heading (School terms' "Today: school holiday") is not its name.
+      const title = text(head[1].replace(/<span class="tm-pill[^"]*"[^>]*>[\s\S]*?<\/span>|<button[\s\S]*?<\/button>/g, " "));
       if (!title) continue;
       const hint = part.match(/<h3[^>]*>[\s\S]*?<\/h3>\s*<p class="tm-meta">([\s\S]*?)<\/p>/);
       sections.push({ i: n, title, hint: hint ? text(hint[1]) : "" });
@@ -17315,15 +17317,27 @@ class TaskMatePanel extends HTMLElement {
     return { kids, rows };
   }
 
-  /** "under a day", "1.6 days", "4 days", "9.4 weeks" or "never". */
+  /** "under a day", "1.6 days", "4 days", "9.4 weeks", "more than 2 years" or "never". */
   _simDuration(days) {
     if (!Number.isFinite(days)) return this._t("panel.sim_never");
     if (days < 1) return this._t("panel.sim_under_day");
+    if (days > 104 * 7) return this._t("panel.sim_over_two_years");
     const one = (n) => __tmNum(this._hass, n, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
     if (days < 2) return this._tn("panel.sim_days", 2, { count: one(days) });
     if (days < 7) { const n = Math.round(days); return this._tn("panel.sim_days", n, { count: this._fmtNum(n) }); }
     const weeks = Math.round(days / 7 * 10) / 10;
     return this._tn("panel.sim_weeks", weeks, { count: one(weeks) });
+  }
+
+  /**
+   * Weekly income as shown above the table. Whole points, except under 1 a
+   * week, where rounding to 0 would contradict a finite time in the table:
+   * one decimal there, and "<0.1" when even that would read as 0.
+   */
+  _simIncomeText(income) {
+    if (!(income > 0) || income >= 1) return this._fmtNum(Math.round(income || 0));
+    const one = (n) => __tmNum(this._hass, n, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+    return income < 0.05 ? `<${one(0.1)}` : one(income);
   }
 
   _simRateText(report) {
@@ -17347,7 +17361,7 @@ class TaskMatePanel extends HTMLElement {
       <div class="tm-stats-row tm-sim-stats">
         ${kids.map(k => `
           <div class="tm-stat">
-            <div class="tm-stat-value tm-numeric">${this._fmtNum(Math.round(k.income))}${this._pointsIconHtml()}</div>
+            <div class="tm-stat-value tm-numeric">${this._esc(this._simIncomeText(k.income))}${this._pointsIconHtml()}</div>
             <div class="tm-stat-label">${this._t("panel.sim_earns_week", { name: this._esc(k.name) })}</div>
           </div>`).join("")}
       </div>
@@ -18520,7 +18534,7 @@ ${this._renderAiCheckSettings(s)}
                 <tr>
                   <td>${this._esc(this._fmtIsoDate(e.date, { day: "numeric", month: "short" }))}</td>
                   <td>${this._esc(names[e.child_id] || e.child_name || "")}</td>
-                  <td>${this._esc(this._moneyWhat(e))}${e.note ? `<div class="tm-meta">${this._esc(e.note)}</div>` : ""}</td>
+                  <td class="tm-cell-wrap tm-cell-note">${this._esc(this._moneyWhat(e))}${e.note ? `<div class="tm-meta">${this._esc(e.note)}</div>` : ""}</td>
                   <td style="text-align:end">${this._esc(this._fmtMinor(e.amount, e.currency || cur, true))}</td>
                   <td style="text-align:end">${this._esc(this._fmtMinor(e.balance, e.currency || cur))}</td>
                 </tr>
@@ -20822,7 +20836,10 @@ ${this._renderAiCheckSettings(s)}
         this._skillLevelOptions(this._t("panel.kid_drawer_level", { level: this._fmtNum(0) })),
         this._esc(this._t("panel.skills_level_count", { count: this._fmtNum(k.count) })))).join("")}` : "";
     const body = `
-      ${this._field(this._t("panel.badge_name_label"), "name", d.name)}
+      <div class="tm-field">
+        <span class="tm-field-label">${this._esc(this._t("panel.badge_name_label"))}</span>
+        <input class="tm-input" type="text" data-field="name" maxlength="30" value="${this._esc(d.name || "")}">
+      </div>
       ${this._iconPickerField(this._t("panel.badge_icon_label"), "icon", d.icon)}
       ${levels}`;
     return this._dialogShell(this._t(d.skill_id ? "panel.skills_edit" : "panel.skills_add"), body,
@@ -22384,6 +22401,12 @@ ${this._renderAiCheckSettings(s)}
          #951): the name wraps and the actions drop under it, so the pinned
          cell shrinks on a narrow panel instead of pushing them off the edge. */
       .tm-table td.tm-cell-wrap { white-space: normal; }
+      /* Allowance ledger "What" cell: a long note wraps at about 40
+         characters instead of pushing Amount and Owed off the card. Phones
+         and tablets show the table as cards, which already wrap. */
+      @media (min-width: 901px) {
+        .tm-table td.tm-cell-note { min-width: 14ch; max-width: 40ch; overflow-wrap: anywhere; }
+      }
       .tm-name-cell-wrap { flex-wrap: wrap; row-gap: 8px; }
       .tm-name-cell-wrap .tm-name-main { flex: 1 1 auto; min-width: 150px; }
       /* Icon-only actions (Pledges, Wish history; #962) stay beside the name,
