@@ -794,6 +794,8 @@ class TaskMateApprovalsCard extends LitElement {
         place-items: center; font-size: 14px; flex: none; }
       .ap-cp-photo img { width: 100%; height: 100%; object-fit: cover; }
       .ap-gold-soft { color: var(--tmd-gold); }
+      .ap-pen { background: var(--tmd-bad); border-color: transparent; color: #3a0d0d; }
+      .chip.soft.ap-pen-soft { background: color-mix(in srgb, var(--tmd-bad) 14%, transparent); color: var(--tmd-bad); }
 
       .ap-d-photo-link { line-height: 0; text-decoration: none; }
       .ap-ref-link + .ap-d-photo-link { margin-inline-start: -4px; }
@@ -1383,6 +1385,15 @@ class TaskMateApprovalsCard extends LitElement {
     </div>`;
   }
 
+  // The points on a designed row, signed by what approving it does: a chore
+  // earns them, a missed chore's penalty takes them. A reward shows its plain
+  // cost. "" when there is nothing to show.
+  _apPoints(it) {
+    if (it.kind === "swap" || (it.kind === "miss" && !(it.points > 0))) return "";
+    const sign = { completion: "+", miss: "−" }[it.kind] || "";
+    return `${sign}${__tmNum(this.hass, it.points)}`;
+  }
+
   _apPlayroom(it, i) {
     const tone = this._designTone(i);
     return html`
@@ -1395,7 +1406,7 @@ class TaskMateApprovalsCard extends LitElement {
           ${this._apContext(it)}
           </div>
           ${this._apPhotoDesigned(it, "ap-pl-photo")}
-          ${it.kind === "swap" ? "" : html`<div class="chip ap-gold">${it.kind === "owed" ? "" : "+"}${__tmNum(this.hass, it.points)} <ha-icon style="--mdc-icon-size:1.1em;vertical-align:-0.15em" icon="${this._pointsIcon()}"></ha-icon></div>`}
+          ${this._apPoints(it) === "" ? "" : html`<div class="chip ${it.kind === "miss" ? "ap-pen" : "ap-gold"}">${this._apPoints(it)} <ha-icon style="--mdc-icon-size:1.1em;vertical-align:-0.15em" icon="${this._pointsIcon()}"></ha-icon></div>`}
         </div>
         <div class="row" style="margin-top:11px;gap:8px;flex-wrap:wrap">
           ${this._designActions(it, "full")}
@@ -1410,7 +1421,7 @@ class TaskMateApprovalsCard extends LitElement {
         ${this._av(it.childName, this._childAvatar(it.childId), tone, 34)}
         <div style="flex:1;min-width:0">
           <div class="ap-cn-title">${it.title}</div>
-          <div class="muted num ap-cn-sub">${(it.childName || '').toUpperCase()}${it.kind === "swap" ? (it.sub ? html` · ${it.sub}` : "") : html` · ${it.kind === "owed" ? this._owedFor(it.daysOwed) : html`+${__tmNum(this.hass, it.points)} ${this._t('common.xp')}`}`}${it.quantity ? html` · ${it.quantity}` : ""}</div>
+          <div class="muted num ap-cn-sub">${(it.childName || '').toUpperCase()}${it.kind === "swap" ? (it.sub ? html` · ${it.sub}` : "") : html` · ${it.kind === "owed" ? this._owedFor(it.daysOwed) : this._apPoints(it) === "" ? this._t('approvals.no_penalty') : html`${this._apPoints(it)} ${this._t('common.xp')}`}`}${it.quantity ? html` · ${it.quantity}` : ""}</div>
           ${this._apContext(it)}
           ${it.kind === "completion" ? this._renderStars(it.completion, "ap-cn-stars") : ""}
         </div>
@@ -1435,7 +1446,7 @@ class TaskMateApprovalsCard extends LitElement {
           ${this._apContext(it)}
         </div>
         ${this._apPhotoDesigned(it, "ap-cp-photo")}
-        ${it.kind === "swap" ? "" : html`<span class="chip soft ap-gold-soft">${it.kind === "owed" ? "" : "+"}${__tmNum(this.hass, it.points)}</span>`}
+        ${this._apPoints(it) === "" ? "" : html`<span class="chip soft ${it.kind === "miss" ? "ap-pen-soft" : "ap-gold-soft"}">${this._apPoints(it)}</span>`}
         <div class="ap-cp-actions">${this._designActions(it, "ghost")}</div>
       </div>`;
   }
