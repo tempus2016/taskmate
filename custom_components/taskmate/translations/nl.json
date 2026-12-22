@@ -4157,6 +4157,9 @@
     "boss_too_long": {
       "message": "Tegen een eindbaas kan hoogstens {days} dagen gevochten worden."
     },
+    "boss_too_far_ahead": {
+      "message": "Een eindbaas kan hooguit een jaar vanaf vandaag beginnen."
+    },
     "duels_off": {
       "message": "Duels staan uit"
     },

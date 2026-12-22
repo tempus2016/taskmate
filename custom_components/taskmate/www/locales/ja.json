@@ -4830,6 +4830,7 @@
   "panel.sim_tag_slow": "遅い",
   "panel.sim_tag_shared": "共有",
   "panel.sim_never": "獲得できません",
+  "panel.sim_over_two_years": "2年以上",
   "panel.sim_under_day": "1日未満",
   "panel.sim_days": "{count}日",
   "panel.sim_days_one": "{count}日",
