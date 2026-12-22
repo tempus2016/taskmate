@@ -5700,6 +5700,8 @@
   "approvals.missed_on_period": "Verpasst am {date} · {period}",
   "approvals.weekly_target_missed": "Wochenziel · {done} von {target} erledigt ({week})",
   "approvals.miss_help": "Verschieben gibt eine neue Chance später heute oder morgen. Verwerfen hakt es ab. Nur Strafe anwenden zieht Punkte ab.",
+  "approvals.misses_show_more": "{count} weitere anzeigen",
+  "approvals.misses_show_less": "Weniger anzeigen",
   "activity.reason_penalty_missed_choice_set": "Strafe: {name} (Auswahlgruppe verpasst)",
   "panel.tab_choice_sets": "Auswahlgruppen",
   "panel.choice_set_title": "Auswahlgruppen",

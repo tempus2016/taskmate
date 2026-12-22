@@ -5700,6 +5700,8 @@
   "approvals.missed_on_period": "{date} · {period}에 놓침",
   "approvals.weekly_target_missed": "주간 목표 · {target}번 중 {done}번 완료 ({week})",
   "approvals.miss_help": "미루기는 오늘 나중이나 내일 다시 기회를 줍니다. 넘기기는 지웁니다. 포인트는 벌점 적용만 차감합니다.",
+  "approvals.misses_show_more": "{count}개 더 보기",
+  "approvals.misses_show_less": "접기",
   "activity.reason_penalty_missed_choice_set": "벌점: {name} (선택 세트 미완료)",
   "panel.tab_choice_sets": "선택 세트",
   "panel.choice_set_title": "선택 세트",

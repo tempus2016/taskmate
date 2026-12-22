@@ -54,6 +54,10 @@ const aiAdvice = (c) => {
 // value from taking the card down again.
 const tmClaimList = (v) => (Array.isArray(v) ? v : []);
 
+// Missed mandatory chores shown before "Show N more". A family that never
+// reviews them can pile up hundreds, and each one is a full row.
+const MISS_PREVIEW = 10;
+
 const _safeColor = (c, d) => (typeof c === "string" && /^#[0-9a-fA-F]{3,8}$/.test(c) ? c : d);
 
 class TaskMateApprovalsCard extends LitElement {
@@ -67,6 +71,7 @@ class TaskMateApprovalsCard extends LitElement {
       _compare: { state: true },
       _ratings: { state: true },
       _rejecting: { state: true },
+      _missesOpen: { state: true },
     };
   }
 
@@ -603,6 +608,21 @@ class TaskMateApprovalsCard extends LitElement {
         flex: 1 1 100%;
       }
 
+      .miss-more {
+        display: block;
+        width: 100%;
+        min-height: 44px;
+        margin: 4px 0 12px;
+        padding: 8px 12px;
+        border: 1px dashed var(--divider-color, #ccc);
+        border-radius: 10px;
+        background: transparent;
+        color: var(--primary-color);
+        font: inherit;
+        font-weight: 600;
+        cursor: pointer;
+      }
+
       .action-buttons.miss-actions {
         flex: 1 1 100%;
         flex-wrap: wrap;
@@ -1018,9 +1038,12 @@ class TaskMateApprovalsCard extends LitElement {
       });
     });
 
-    misses.forEach((miss) => {
+    const shownMisses = this._shownMisses(misses);
+    shownMisses.forEach((miss, i) => {
       const penalty = miss.penalty_points ?? 0;
       items.push({
+        // The last miss shown carries the "Show N more" toggle.
+        missToggle: i === shownMisses.length - 1 ? misses.length : 0,
         kind: "miss",
         id: miss.id,
         title: miss.chore_name || "",
@@ -1080,6 +1103,8 @@ class TaskMateApprovalsCard extends LitElement {
       });
     });
 
+    // Misses folded away by "Show N more" still count in the header badge.
+    items.hiddenMisses = misses.length - shownMisses.length;
     return items;
   }
 
@@ -1146,12 +1171,12 @@ class TaskMateApprovalsCard extends LitElement {
       let idx = 0;
       body = html`<div class="ap-d-scroll">${sections.map((sec) => html`
         <div class="ap-group-label muted">${sec.label}</div>
-        ${sec.items.map((it) => rowFn(it, idx++))}
+        ${sec.items.map((it) => html`${rowFn(it, idx++)}${it.missToggle ? this._missToggle(it.missToggle, true) : ''}`)}
       `)}</div>`;
     }
 
     const completions = items.filter((it) => it.kind === "completion").map((it) => it.completion);
-    const pendingCount = items.filter((it) => it.kind !== "owed").length;
+    const pendingCount = items.filter((it) => it.kind !== "owed").length + (items.hiddenMisses || 0);
     return html`<ha-card class="tmd" style="--hd:${hd}">
       ${this._designHeader(hd, pendingCount, completions)}
       <div class="tmd-bd">${body}</div>
@@ -1832,9 +1857,26 @@ class TaskMateApprovalsCard extends LitElement {
           ${this._t('approvals.mandatory_section')}
         </div>
         <div class="miss-help">${this._t('approvals.miss_help')}</div>
-        ${misses.map((miss) => this._renderMissItem(miss))}
+        ${this._shownMisses(misses).map((miss) => this._renderMissItem(miss))}
+        ${this._missToggle(misses.length, false)}
       </div>
     `;
+  }
+
+  // The first MISS_PREVIEW misses, or all of them once "Show more" is open.
+  _shownMisses(misses) {
+    return this._missesOpen ? misses : misses.slice(0, MISS_PREVIEW);
+  }
+
+  // "Show N more" under the misses, "Show fewer" once open. Nothing when
+  // they all fit.
+  _missToggle(total, designed) {
+    if (total <= MISS_PREVIEW) return '';
+    const label = this._missesOpen
+      ? this._t('approvals.misses_show_less')
+      : this._t('approvals.misses_show_more', { count: __tmNum(this.hass, total - MISS_PREVIEW) });
+    return html`<button class="miss-more ${designed ? 'btn ghost sm' : ''}" aria-expanded="${this._missesOpen ? 'true' : 'false'}"
+      @click="${() => { this._missesOpen = !this._missesOpen; }}">${label}</button>`;
   }
 
   _renderMissItem(miss) {
