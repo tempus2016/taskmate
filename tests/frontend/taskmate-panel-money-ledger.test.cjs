@@ -57,6 +57,14 @@ test("ledger on: an owed tile per child and the entries, newest first", () => {
   assert.ok(html.indexOf("+£7.50") < html.indexOf("\u2212£6.00"));
 });
 
+test("a long note wraps in its own cell instead of widening the table", () => {
+  const { p } = panel({ money_ledger: LEDGER });
+  const html = p._renderMoneyLedger();
+  assert.match(html, /<td class="tm-cell-wrap tm-cell-note">panel\.money_what_paid[^<]*<div class="tm-meta">&lt;b&gt;half term/);
+  const css = require("node:fs").readFileSync(require("node:path").join(__dirname, "../../custom_components/taskmate/www/taskmate-panel.js"), "utf8");
+  assert.match(css, /\.tm-table td\.tm-cell-note \{[^}]*max-width: 40ch/);
+});
+
 test("ledger on with nothing recorded says so", () => {
   const { p } = panel({ money_ledger: { currency: "", balances: {}, entries: [] } });
   const html = p._renderMoneyLedger();
