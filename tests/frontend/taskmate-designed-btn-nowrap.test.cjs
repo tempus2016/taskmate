@@ -28,3 +28,11 @@ test("approvals: rows of designed action buttons wrap instead of running off the
   assert.match(src, /\.ap-cp-actions \{[^}]*flex-wrap: wrap;[^}]*max-width: 100%/);
   assert.match(src, /<div class="row" style="margin-top:11px;gap:8px;flex-wrap:wrap">\s*\$\{this\._designActions\(it, "full"\)\}/);
 });
+
+test("the shared design kit draws a disabled .btn as switched off, in every style", () => {
+  const src = readFileSync(path.join(WWW, "taskmate-design.js"), "utf8");
+  const rule = src.match(/\n:host\(\[data-tm-design\]\) \.btn:disabled:disabled\{[^}]*\}/)[0];
+  assert.match(rule, /background:var\(--tmd-surface\)/);
+  assert.match(rule, /color:var\(--tmd-dim\)/);
+  assert.match(rule, /cursor:not-allowed/);
+});

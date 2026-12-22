@@ -195,7 +195,7 @@
 .num{font-family:var(--tmd-font-mono);font-weight:800;letter-spacing:-.01em}
 .big{font-family:var(--tmd-font-display);font-weight:800;line-height:1}
 .bar{height:10px;border-radius:999px;background:var(--tmd-surface-2);overflow:hidden;border:1px solid var(--tmd-border)}
-.bar>i{display:block;height:100%;border-radius:999px;background:var(--tmd-accent)}
+.bar>i{display:block;height:100%;border-radius:999px;background:var(--tmd-bar,var(--tmd-accent))}
 :host([data-tm-design="console"]) .bar>i{background:linear-gradient(90deg,var(--tmd-accent),var(--tmd-accent2));box-shadow:0 0 12px color-mix(in srgb,var(--tmd-accent) 60%,transparent)}
 .row{display:flex;align-items:center;gap:10px}
 .muted{color:var(--tmd-dim)}
@@ -215,6 +215,10 @@
 :host([data-tm-design="playroom"][data-tm-dark]) .btn:not(.ghost),
 :host([data-tm-design="cleanpro"][data-tm-dark]) .btn:not(.ghost),
 :host([data-tm-design="accessible"][data-tm-dark]) .btn:not(.ghost){color:#0b0f19}
+/* A button that cannot be pressed reads as switched off: flat fill, dim ink,
+   dashed edge. Same look as a locked chore's Done button in the child card.
+   :disabled is doubled to outrank the per-style colours above and below. */
+:host([data-tm-design]) .btn:disabled:disabled{background:var(--tmd-surface);color:var(--tmd-dim);box-shadow:none;outline:1px dashed var(--tmd-dim);outline-offset:-1px;cursor:not-allowed}
 .stat{background:var(--tmd-surface-2);border:1px solid var(--tmd-border);border-radius:var(--tmd-radius-sm);padding:10px 11px}
 .stat .k{font-size:11px;font-weight:700;color:var(--tmd-dim);text-transform:uppercase;letter-spacing:.04em}
 .stat .v{font-family:var(--tmd-font-display);font-weight:800;font-size:20px;margin-top:2px}
@@ -258,6 +262,9 @@
 :host([data-tm-design="graphite"]) .chip.soft{color:var(--tmd-dim)}
 /* 4px track rather than a fat rounded pill. */
 :host([data-tm-design="graphite"]) .bar{height:4px;border:0;border-radius:2px;background:var(--tmd-border)}
+/* Ink, not accent: the dark accent (#3A3A3C) is the track's own grey, so the
+   filled part could not be seen. In light mode the two are the same colour. */
+:host([data-tm-design="graphite"]) .bar{--tmd-bar:var(--tmd-text)}
 :host([data-tm-design="graphite"]) .bar>i{box-shadow:none}
 :host([data-tm-design="graphite"]) .av{box-shadow:none}
 :host([data-tm-design="graphite"]) .divide{background:var(--tmd-border)}
