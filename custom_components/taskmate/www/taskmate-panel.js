@@ -12727,9 +12727,9 @@ class TaskMatePanel extends HTMLElement {
   }
 
   _plInitials(kids) {
-    const first = kids.map(k => String(k.name || "?").trim().charAt(0).toUpperCase() || "?");
+    const first = kids.map(k => (window.__taskmate_initials ? window.__taskmate_initials(k.name) : Array.from(String(k.name || "?").trim())[0] || "?").toUpperCase());
     return Object.fromEntries(kids.map((k, i) => [k.id,
-      first.filter(f => f === first[i]).length > 1 ? String(k.name || "?").trim().slice(0, 2) : first[i]]));
+      first.filter(f => f === first[i]).length > 1 ? Array.from(String(k.name || "?").trim()).slice(0, 2).join("") : first[i]]));
   }
 
   _plPhone() {
