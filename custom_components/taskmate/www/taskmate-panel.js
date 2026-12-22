@@ -17375,7 +17375,7 @@ class TaskMatePanel extends HTMLElement {
       </div>
       ${guessed.length && this._simRate == null ? `<span class="tm-field-hint">${this._t("panel.sim_no_history", { names: guessed.join(", "), days: this._fmtNum(report.history_days), percent: this._fmtNum(report.default_rate) })}</span>` : ""}
       ${!rows.length ? `<div class="tm-empty">${this._t("panel.sim_no_rewards")}</div>` : `
-        <table class="tm-table tm-sim-table">
+        <div class="tm-table-wrap"><table class="tm-table tm-sim-table">
           <thead><tr>
             <th>${this._t("panel.sim_col_reward")}</th>
             <th>${this._t("panel.sim_col_cost")}</th>
@@ -17389,7 +17389,7 @@ class TaskMatePanel extends HTMLElement {
                 ${r.cells.map(c => `<td>${cell(c)}</td>`).join("")}
               </tr>`).join("")}
           </tbody>
-        </table>`}`;
+        </table></div>`}`;
   }
 
   /** A slider moved: repaint the figures in place so the drag isn't interrupted. */
@@ -23717,6 +23717,16 @@ ${this._renderAiCheckSettings(s)}
       .tm-sim-stats { grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); margin-bottom: 12px; }
       .tm-sim-stats .tm-pts-ic { margin-inline-start: 4px; }
       .tm-sim-table td .tm-pill { margin-inline-start: 4px; }
+      /* One column per child: with five or more children the table was wider
+         than the card. On a wide screen the headings and cells wrap (a tag
+         stays whole) so it fits; the wrap scrolls if it still
+         can't. Phones show the table as cards. */
+      @media (min-width: 901px) {
+        .tm-sim-table th, .tm-sim-table td { white-space: normal; padding-inline: 12px; }
+        .tm-sim-table th { overflow-wrap: break-word; }
+        .tm-sim-table td:first-child { min-width: 9em; }
+        .tm-sim-table td .tm-pill { white-space: nowrap; }
+      }
 
       /* Templates */
       .tm-section-divider {
