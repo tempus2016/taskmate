@@ -725,7 +725,7 @@ class TaskMateParentDashboardCard extends LitElement {
       .pd-item-title { font-weight: 700; }
       .pd-item-sub { font-size: 12px; }
       .pd-ai { font-size: 12px; margin-top: 4px; line-height: 1.5; overflow-wrap: anywhere; }
-      .pd-ai-chip { display: inline-block; padding: 1px 8px; border-radius: 999px; font-weight: 700; white-space: nowrap; }
+      .pd-ai-chip { display: inline-block; max-width: 100%; box-sizing: border-box; padding: 1px 8px; border-radius: 10px; font-weight: 700; }
       .pd-ai-ok { background: rgba(46, 125, 50, 0.14); color: #2e7d32; }
       .pd-ai-warn { background: rgba(239, 108, 0, 0.16); color: #b85500; }
       .pd-ai-bad { background: rgba(198, 40, 40, 0.14); color: #c62828; }
