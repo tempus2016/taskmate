@@ -242,8 +242,18 @@ class TaskMateGiveJarCard extends LitElement {
             ? this._t("givejar.family_given", { total: __tmNum(this.hass, given), points_name: this._pointsName() })
             : this._t("givejar.subtitle")}</div>
         </div>
-        ${child ? html`<span class="gj-hd-pill">${child.name}: ${__tmNum(this.hass, this._balance(child))} <ha-icon icon="${this._pointsIcon()}"></ha-icon></span>` : ""}
+        ${child ? this._pill(child) : ""}
       </div>`;
+  }
+
+  // The child's balance in the header. A long name is cut with "…" and the
+  // number always stays in view; the full text is the tooltip.
+  _pill(child) {
+    return html`<span class="gj-hd-pill" title="${child.name}: ${__tmNum(this.hass, this._balance(child))}">
+      <span class="gj-hd-name">${child.name}:</span>
+      <span class="gj-hd-num">${__tmNum(this.hass, this._balance(child))}</span>
+      <ha-icon icon="${this._pointsIcon()}"></ha-icon>
+    </span>`;
   }
 
   _icon(icon) {
@@ -258,7 +268,7 @@ class TaskMateGiveJarCard extends LitElement {
     const name = child ? child.name : "?";
     const colour = `var(--tmd-c${(idx % 6) + 1}, ${CHILD_COLOURS[idx % CHILD_COLOURS.length]})`;
     const face = child && window.__taskmate_child_visual ? window.__taskmate_child_visual(child) : null;
-    const inner = face && face.kind === "image" ? html`<img src="${face.url}" alt="">` : name.charAt(0).toUpperCase();
+    const inner = face && face.kind === "image" ? html`<img src="${face.url}" alt="">` : (window.__taskmate_initials ? window.__taskmate_initials(name) : Array.from(String(name || "?"))[0].toUpperCase());
     return html`<span class="gj-av" style="--gj-ac:${colour};--gj-s:${size}px" title="${name}">${inner}</span>`;
   }
 
@@ -339,7 +349,9 @@ class TaskMateGiveJarCard extends LitElement {
       .gj-hd-text { flex: 1; min-width: 0; }
       .gj-hd-title { font-family: var(--tmd-font-display, inherit); font-size: 1.3rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
       .gj-hd-sub { font-size: .8rem; opacity: .85; }
-      .gj-hd-pill { flex: none; display: inline-flex; align-items: center; gap: 4px; max-width: 46%; background: rgba(var(--tmd-hd-ink, 255,255,255), .2); padding: 4px 12px; border-radius: 16px; font-size: .9rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .gj-hd-pill { flex: none; display: inline-flex; align-items: center; gap: 4px; max-width: 46%; background: rgba(var(--tmd-hd-ink, 255,255,255), .2); padding: 4px 12px; border-radius: 16px; font-size: .9rem; white-space: nowrap; overflow: hidden; }
+      .gj-hd-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+      .gj-hd-num { flex: none; font-variant-numeric: tabular-nums; }
       .gj-hd-pill ha-icon { --mdc-icon-size: 16px; flex: none; }
       .gj-content { padding: 16px; display: flex; flex-direction: column; gap: 12px; }
       .gj-empty { text-align: center; padding: 26px 12px; color: var(--tmd-dim, var(--secondary-text-color)); }

@@ -118,6 +118,22 @@ test("durations read as days under a week and weeks after", () => {
   assert.equal(p._simDuration(103.6), 'panel.sim_weeks:{"count":"14.8"}');
 });
 
+test("past two years the duration stops counting weeks", () => {
+  const p = panel();
+  assert.equal(p._simDuration(104 * 7), 'panel.sim_weeks:{"count":"104.0"}');
+  assert.equal(p._simDuration(104 * 7 + 1), "panel.sim_over_two_years");
+  assert.equal(p._simDuration(204079.6 * 7), "panel.sim_over_two_years");
+});
+
+test("weekly income under 1 keeps a decimal so it never reads as 0 beside a finite time", () => {
+  const p = panel();
+  assert.equal(p._simIncomeText(96.4), "96");
+  assert.equal(p._simIncomeText(0), "0");
+  assert.equal(p._simIncomeText(0.4), "0.4");
+  assert.equal(p._simIncomeText(0.96), "1.0");
+  assert.equal(p._simIncomeText(0.01), "<0.1");
+});
+
 test("the table has a column per child, tags, and a dash where a reward isn't theirs", () => {
   const p = panel();
   p._sim = report();

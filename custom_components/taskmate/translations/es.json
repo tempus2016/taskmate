@@ -4157,6 +4157,9 @@
     "boss_too_long": {
       "message": "Un jefe se puede combatir durante {days} días como máximo."
     },
+    "boss_too_far_ahead": {
+      "message": "Un jefe puede empezar como mucho dentro de un año."
+    },
     "duels_off": {
       "message": "Los duelos están desactivados"
     },

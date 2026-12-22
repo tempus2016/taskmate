@@ -288,7 +288,9 @@ class SchoolTermsMixin:
         for first, last, _record in self._school_ranges():
             if last < floor:
                 continue
-            if merged and first <= merged[-1][1] + timedelta(days=1):
+            # Subtract rather than add a day: a last day at the end of the
+            # calendar has no day after it.
+            if merged and (first - merged[-1][1]).days <= 1:
                 merged[-1][1] = max(merged[-1][1], last)
             else:
                 merged.append([first, last])

@@ -1899,7 +1899,7 @@ class TaskMateKioskCard extends LitElement {
     // one gets their initial instead — easier to tell apart on a picker.
     const icon = avatar.startsWith("mdi:") && avatar !== "mdi:account-circle";
     return html`<div class="km-face ${size}" style="--kc:${tone}">
-      ${icon ? html`<ha-icon icon="${avatar}"></ha-icon>` : html`<span>${(child.name || "?").slice(0, 1).toUpperCase()}</span>`}
+      ${icon ? html`<ha-icon icon="${avatar}"></ha-icon>` : html`<span>${(window.__taskmate_initials ? window.__taskmate_initials(child.name) : Array.from(String(child.name || "?"))[0].toUpperCase())}</span>`}
     </div>`;
   }
 

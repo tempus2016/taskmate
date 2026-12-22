@@ -129,6 +129,13 @@ test("the edit dialog shows where each child is, with a level to set by hand", (
   assert.doesNotMatch(add, /data-act="skill-delete"/);
 });
 
+test("the name box stops at the server's 30 characters instead of cutting the name on save", () => {
+  const p = panel();
+  p._dialogShell = (title, body) => body;
+  p._dialog = { kind: "skill", data: { skill_id: "", name: "", icon: "" } };
+  assert.match(p._renderSkillDialog(), /<input[^>]*data-field="name"[^>]*maxlength="30"/);
+});
+
 test("only a changed level is sent", () => {
   const p = panel();
   assert.deepEqual(plain(p._skillLevelChanges({ skill_id: "kit" })), []);
