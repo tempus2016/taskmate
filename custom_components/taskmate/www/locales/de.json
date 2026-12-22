@@ -4824,6 +4824,7 @@
   "panel.sim_tag_slow": "langsam",
   "panel.sim_tag_shared": "gemeinsam",
   "panel.sim_never": "nie",
+  "panel.sim_over_two_years": "mehr als 2 Jahre",
   "panel.sim_under_day": "unter einem Tag",
   "panel.sim_days": "{count} Tage",
   "panel.sim_days_one": "{count} Tag",
