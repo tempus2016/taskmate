@@ -43,7 +43,7 @@ const aiAdvice = (c) => {
   const kinds = { looks_done: "ok", not_sure: "warn", not_done: "bad", unavailable: "off" };
   const verdict = c && typeof c.ai_verdict === "string" ? c.ai_verdict : "";
   if (!Object.prototype.hasOwnProperty.call(kinds, verdict)) return null;
-  const reason = verdict !== "unavailable" && typeof c.ai_reason === "string" ? c.ai_reason.slice(0, 140) : "";
+  const reason = verdict !== "unavailable" && typeof c.ai_reason === "string" ? Array.from(c.ai_reason).slice(0, 140).join("") : "";
   return { kind: kinds[verdict], label: `approvals.ai_${verdict}`, reason };
 };
 

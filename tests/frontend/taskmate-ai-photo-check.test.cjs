@@ -225,3 +225,14 @@ test("panel queue: the verdict line escapes the model's words", () => {
   const na = p._aiVerdictLine({ ai_verdict: "unavailable", ai_reason: "leftover" });
   assert.ok(na.includes("approvals.ai_unavailable") && !na.includes("leftover"));
 });
+
+test("a reason full of emoji is counted by character, not cut to half", () => {
+  const full = "🐱".repeat(139) + "X";
+  const comp = completion({ ai_verdict: "not_sure", ai_reason: full });
+  for (const markup of [approvals("classic", comp), dashboard("classic", comp), panel(READY)._aiVerdictLine(comp)]) {
+    assert.ok(markup.includes(full));
+  }
+  const over = approvals("classic", completion({ ai_verdict: "not_sure", ai_reason: "z" + "🐱".repeat(200) }));
+  assert.ok(over.includes("z" + "🐱".repeat(139)) && !over.includes("🐱".repeat(140)));
+  assert.ok(over.isWellFormed());
+});

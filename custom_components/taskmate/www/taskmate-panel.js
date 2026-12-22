@@ -2356,7 +2356,7 @@ class TaskMatePanel extends HTMLElement {
     const kinds = { looks_done: "ok", not_sure: "warn", not_done: "bad", unavailable: "off" };
     if (typeof c.ai_verdict !== "string" || !Object.prototype.hasOwnProperty.call(kinds, c.ai_verdict)) return "";
     const kind = kinds[c.ai_verdict];
-    const reason = c.ai_verdict === "unavailable" ? "" : String(c.ai_reason || "").slice(0, 140);
+    const reason = c.ai_verdict === "unavailable" ? "" : Array.from(String(c.ai_reason || "")).slice(0, 140).join("");
     return `<div class="tm-meta tm-ai-line"><span class="tm-ai-chip tm-ai-${kind}" title="${this._esc(this._t("approvals.ai_hint"))}">🤖 ${this._esc(this._t("approvals.ai_" + c.ai_verdict))}</span>${reason ? ` “${this._esc(reason)}”` : ""}</div>`;
   }
 
