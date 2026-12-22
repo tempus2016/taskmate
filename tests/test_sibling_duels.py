@@ -480,6 +480,48 @@ class TestTheEnd:
             assert coord.duels_state() == {"max_stake": 20}
 
 
+class TestSeason:
+    """Stakes are the child's own points: only the other stake on a win is a gain."""
+
+    @staticmethod
+    def _season(storage, child):
+        return storage.get_season_points(_now().strftime("%Y-%m")).get(child.id, 0)
+
+    def test_starting_and_withdrawing_adds_nothing_to_the_season(self):
+        coord, storage, mod, mia, leo, _sam = _system(points=50)
+        for _ in range(5):
+            duel = _start(coord, mod, mia, leo, stake=10)
+            with _at(mod, _now()):
+                run(coord.async_decline_duel(duel["id"], mia.id))
+        assert self._season(storage, mia) == 0
+        assert _points(storage, mia) == 50
+
+    def test_a_declined_or_cancelled_duel_adds_nothing(self):
+        coord, storage, mod, mia, leo, _sam = _system(points=50)
+        duel = _start(coord, mod, mia, leo, stake=10)
+        with _at(mod, _now()):
+            run(coord.async_decline_duel(duel["id"], leo.id))
+        duel = _start(coord, mod, mia, leo, stake=10)
+        _accept(coord, mod, duel, leo)
+        with _at(mod, _now()):
+            run(coord.async_cancel_duel(duel["id"]))
+        assert self._season(storage, mia) == 0 and self._season(storage, leo) == 0
+
+    def test_a_win_counts_only_the_other_childs_stake(self):
+        coord, storage, mod, mia, leo, _sam, _duel = _race(stake=10)
+        _chore(coord, mod, mia, "Bins", _now(hour=13))
+        before = self._season(storage, mia)
+        _tick(coord, mod, MIDNIGHT)
+        assert _reasons(storage, mia)[-1] == ("Duel won: vs Leo", 20)
+        assert self._season(storage, mia) == before + 10
+        assert self._season(storage, leo) == 0
+
+    def test_a_draw_adds_nothing(self):
+        coord, storage, mod, mia, leo, _sam, _duel = _race(stake=10)
+        _tick(coord, mod, MIDNIGHT)
+        assert self._season(storage, mia) == 0 and self._season(storage, leo) == 0
+
+
 class TestCalledOff:
     def test_a_parent_cancels_and_both_stakes_go_back(self):
         coord, storage, mod, mia, leo, _sam, duel = _race(stake=10)
