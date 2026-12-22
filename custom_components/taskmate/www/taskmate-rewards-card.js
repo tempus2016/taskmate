@@ -299,15 +299,18 @@ class TaskMateRewardsCard extends LitElement {
         width: 100%;
       }
 
+      /* In a narrow column the count moves under the bar; beside it, a long
+         count squeezed the bar to a sliver. */
       .progress-bar-container {
         display: flex;
+        flex-wrap: wrap;
         align-items: center;
-        gap: 10px;
+        gap: 4px 10px;
         width: 100%;
       }
 
       .progress-bar {
-        flex: 1;
+        flex: 1 1 80px;
         height: 14px;
         background: var(--divider-color, #e0e0e0);
         border-radius: 7px;
@@ -414,7 +417,7 @@ class TaskMateRewardsCard extends LitElement {
 
       /* Multi-child progress bar for jackpot */
       .jackpot-progress-bar {
-        flex: 1;
+        flex: 1 1 80px;
         height: 18px;
         background: var(--divider-color, #e0e0e0);
         border-radius: 9px;
