@@ -4830,6 +4830,7 @@
   "panel.sim_tag_slow": "långsam",
   "panel.sim_tag_shared": "delad",
   "panel.sim_never": "aldrig",
+  "panel.sim_over_two_years": "mer än 2 år",
   "panel.sim_under_day": "under en dag",
   "panel.sim_days": "{count} dagar",
   "panel.sim_days_one": "{count} dag",

@@ -174,7 +174,7 @@ class TaskMateBossCard extends LitElement {
       ? child.color
       : `var(--tmd-c${(idx % 6) + 1}, ${CHILD_COLOURS[idx % CHILD_COLOURS.length]})`;
     const face = child && window.__taskmate_child_visual ? window.__taskmate_child_visual(child) : null;
-    const inner = face && face.kind === "image" ? html`<img src="${face.url}" alt="">` : name.charAt(0).toUpperCase();
+    const inner = face && face.kind === "image" ? html`<img src="${face.url}" alt="">` : (window.__taskmate_initials ? window.__taskmate_initials(name) : Array.from(String(name || "?"))[0].toUpperCase());
     return html`<span class="bs-av" style="--bs-ac:${colour};--bs-s:${size}px" aria-hidden="true">${inner}</span>`;
   }
 

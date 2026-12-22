@@ -395,7 +395,7 @@ class TaskMateChoreBoardCard extends LitElement {
     const face = window.__taskmate_child_visual ? window.__taskmate_child_visual(kid) : { kind: "none" };
     const inner = face.kind === "icon"
       ? html`<ha-icon icon="${face.icon}"></ha-icon>`
-      : face.kind === "image" ? html`<img src="${face.url}" alt="">` : (kid.name || "?").charAt(0).toUpperCase();
+      : face.kind === "image" ? html`<img src="${face.url}" alt="">` : (window.__taskmate_initials ? window.__taskmate_initials(kid.name) : Array.from(String(kid.name || "?"))[0].toUpperCase());
     return html`<span class="cb-av" style="--cb-kc:${this._kidColour(attrs, kid.id)}">${inner}</span>`;
   }
 

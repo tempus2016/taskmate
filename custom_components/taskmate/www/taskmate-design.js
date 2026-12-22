@@ -910,6 +910,32 @@ button.tmd-tag::after,.photo-badge.tm-help-btn::after,.mode-btn::after{inset:-12
     return { kind: "none" };
   };
 
+  // A child's initials for an avatar with no picture: the first character of
+  // each of the first `max` words (default 1), upper-cased. "Character" is a
+  // grapheme, so "🦄 Mia" gives "🦄" rather than half of the emoji's
+  // surrogate pair (which drew "�"), and a flag or a family emoji stays
+  // whole. Intl.Segmenter is in every browser since Safari 14.1; code points
+  // (Array.from) are the fallback. Empty names give "?".
+  let initialsSegmenter;
+  window.__taskmate_initials = window.__taskmate_initials || function (name, max) {
+    if (initialsSegmenter === undefined) {
+      try {
+        initialsSegmenter = typeof Intl !== "undefined" && Intl.Segmenter ? new Intl.Segmenter() : null;
+      } catch (e) {
+        initialsSegmenter = null;
+      }
+    }
+    const first = (word) => {
+      if (initialsSegmenter) {
+        const step = initialsSegmenter.segment(word)[Symbol.iterator]().next();
+        if (!step.done) return step.value.segment;
+      }
+      return Array.from(word)[0] || "";
+    };
+    const words = String(name == null ? "" : name).trim().split(/\s+/).filter(Boolean).slice(0, Math.max(1, max || 1));
+    return words.map(first).join("").toUpperCase() || "?";
+  };
+
   // ── Card-picker entity suggestions (HA 2026.6+) ────────────────────────────
   // Custom cards may add getEntitySuggestion(hass, entityId) to their
   // window.customCards entry; when a user picks an entity in the card picker,

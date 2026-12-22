@@ -258,7 +258,7 @@ class TaskMateGiveJarCard extends LitElement {
     const name = child ? child.name : "?";
     const colour = `var(--tmd-c${(idx % 6) + 1}, ${CHILD_COLOURS[idx % CHILD_COLOURS.length]})`;
     const face = child && window.__taskmate_child_visual ? window.__taskmate_child_visual(child) : null;
-    const inner = face && face.kind === "image" ? html`<img src="${face.url}" alt="">` : name.charAt(0).toUpperCase();
+    const inner = face && face.kind === "image" ? html`<img src="${face.url}" alt="">` : (window.__taskmate_initials ? window.__taskmate_initials(name) : Array.from(String(name || "?"))[0].toUpperCase());
     return html`<span class="gj-av" style="--gj-ac:${colour};--gj-s:${size}px" title="${name}">${inner}</span>`;
   }
 
