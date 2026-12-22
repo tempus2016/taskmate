@@ -1494,7 +1494,7 @@ class TaskMateRewardsCard extends LitElement {
         currentStars = childId ? (poolAllocations[childId] || 0) : 0;
       } else {
         // The pinned or selected child, so switching tabs moves the bar (#1068)
-        currentStars = relevantChild ? (relevantChild.points || 0) : 0;
+        currentStars = relevantChild ? this._walletBalance(relevantChild) : 0;
       }
     }
 
@@ -2105,10 +2105,29 @@ class TaskMateRewardsCard extends LitElement {
           <div class="progress-bar">
             <div class="progress-fill" style="width: ${percentage}%"></div>
           </div>
-          <span class="progress-text">${__tmNum(this.hass, currentStars)}/${__tmNum(this.hass, cost)} <ha-icon icon="${pointsIcon}" style="--mdc-icon-size: 14px;"></ha-icon></span>
+          <span class="progress-text">${__tmNum(this.hass, this._progressNow(currentStars, cost))}/${__tmNum(this.hass, cost)} <ha-icon icon="${pointsIcon}" style="--mdc-icon-size: 14px;"></ha-icon></span>
         </div>
       </div>
     `;
+  }
+
+  /**
+   * What a child can put towards a reward from their wallet: the spendable
+   * balance (their points less rewards already claimed and waiting for
+   * approval), not the gross points, so the bar matches the Claim button.
+   * Older sensors without spendable_balance fall back to points less
+   * committed claims.
+   */
+  _walletBalance(child) {
+    const value = typeof child.spendable_balance === 'number'
+      ? child.spendable_balance
+      : (child.points || 0) - (child.committed_points || 0);
+    return Math.max(0, value);
+  }
+
+  /** The "have" side of a progress label, never more than the cost ("45/1" read as nonsense). */
+  _progressNow(current, cost) {
+    return cost > 0 ? Math.min(current, cost) : current;
   }
 
   /**
@@ -2153,7 +2172,7 @@ class TaskMateRewardsCard extends LitElement {
                    style="width: ${seg.width}%"></div>
             `)}
           </div>
-          <span class="progress-text">${__tmNum(this.hass, totalStars)}/${__tmNum(this.hass, cost)} <ha-icon icon="${pointsIcon}" style="--mdc-icon-size: 14px;"></ha-icon></span>
+          <span class="progress-text">${__tmNum(this.hass, this._progressNow(totalStars, cost))}/${__tmNum(this.hass, cost)} <ha-icon icon="${pointsIcon}" style="--mdc-icon-size: 14px;"></ha-icon></span>
         </div>
         <div class="jackpot-breakdown">
           ${segments.map((contrib) => html`
@@ -2235,7 +2254,7 @@ class TaskMateRewardsCard extends LitElement {
       currentStars = childId ? (poolAllocations[childId] || 0) : 0;
     } else {
       // The pinned or selected child, so switching tabs moves the bar (#1068)
-      currentStars = relevantChild ? (relevantChild.points || 0) : 0;
+      currentStars = relevantChild ? this._walletBalance(relevantChild) : 0;
     }
 
     const percentage = displayCost > 0 ? Math.min((currentStars / displayCost) * 100, 100) : 0;
@@ -2449,7 +2468,7 @@ class TaskMateRewardsCard extends LitElement {
         ? html`<span class="muted rw-status">📅 ${this._t('rewards.limit_again', { day: this._dayLabel(d.limitNext) })}</span>`
       : d.canAfford && d.showClaim
         ? html`<span class="rw-status rw-status-good">${this._t('reward_progress.ready_to_claim')}</span>`
-        : html`<span class="muted rw-status">${_ltrRatio(__tmNum(this.hass, d.currentStars), __tmNum(this.hass, d.displayCost))}</span>`;
+        : html`<span class="muted rw-status">${_ltrRatio(__tmNum(this.hass, this._progressNow(d.currentStars, d.displayCost)), __tmNum(this.hass, d.displayCost))}</span>`;
 
     return html`
       <div class="rw-card ${d.isJackpot ? 'rw-jackpot' : ''} ${d.isUnavailable || d.isTimeLocked ? 'rw-unavail' : ''}"
