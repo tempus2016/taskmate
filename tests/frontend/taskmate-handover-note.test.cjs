@@ -263,3 +263,11 @@ test("handover: remove calls the parent service for that chore", async () => {
   await p._doRemoveHandoverNote("bins");
   assert.equal(JSON.stringify(calls), JSON.stringify([{ service: "clear_handover_note", data: { chore_id: "bins" } }]));
 });
+
+test("handover: emoji count as one character each and are never halved", () => {
+  const { card, child } = makeCard();
+  const full = "🐱".repeat(139) + "X";
+  assert.equal(card._handoverNote(bins({ handover_note: { text: full, from: "mia" } }), child).text, full);
+  const over = card._handoverNote(bins({ handover_note: { text: "x" + "🐱".repeat(200), from: "mia" } }), child).text;
+  assert.equal(over, "x" + "🐱".repeat(139));
+});

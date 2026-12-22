@@ -2182,7 +2182,7 @@ class TaskMateKioskCard extends LitElement {
     if (!["todo", "elsewhere", "later"].includes(row.state) || String(note.from) === String(child.id)) return "";
     const author = (this._attrs().children || []).find(c => String(c.id) === String(note.from));
     if (!author) return "";
-    return html`<div class="km-row-handover" role="note">📝 ${this._t("child.handover_from", { name: author.name || "", note: note.text.slice(0, 140) })}</div>`;
+    return html`<div class="km-row-handover" role="note">📝 ${this._t("child.handover_from", { name: author.name || "", note: Array.from(note.text).slice(0, 140).join("") })}</div>`;
   }
 
   _renderRow(child, row, icon) {
