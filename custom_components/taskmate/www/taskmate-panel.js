@@ -2087,7 +2087,7 @@ class TaskMatePanel extends HTMLElement {
 
   _onKeyDown(e) {
     // The wizard's tick rows are role="checkbox" divs (#980).
-    if ((e.key === "Enter" || e.key === " ") && e.target.matches && e.target.matches('[role="checkbox"][data-act^="wz-"], [role="checkbox"][data-act^="lib-"]')) {
+    if ((e.key === "Enter" || e.key === " ") && e.target.matches && e.target.matches('[role="checkbox"][data-act^="wz-"], [role="checkbox"][data-act^="lib-"], [role="button"][data-act^="tpl-"]')) {
       e.preventDefault();
       e.target.click();
       return;
@@ -7167,7 +7167,7 @@ class TaskMatePanel extends HTMLElement {
       <div class="tm-search-wrap">
         <ha-icon icon="mdi:magnify" class="tm-search-icon"></ha-icon>
         <input class="tm-search" placeholder="${this._esc(placeholder)}" data-filter="true" value="${this._esc(this._filter)}">
-        ${this._filter ? `<button type="button" class="tm-search-clear" data-act="clear-filter" title="${this._t("panel.tooltip_clear")}">✕</button>` : ""}
+        ${this._filter ? `<button type="button" class="tm-search-clear" data-act="clear-filter" title="${this._t("panel.tooltip_clear")}" aria-label="${this._t("panel.tooltip_clear")}">✕</button>` : ""}
       </div>
     `;
   }
@@ -7907,7 +7907,7 @@ class TaskMatePanel extends HTMLElement {
     return items.map(e => {
       const name = this._entityName(e) || e;
       return `<span class="tm-allow-chip" title="${this._esc(e)}">${this._esc(name)}
-        <button type="button" data-act="st-list-remove" data-field="${this._esc(field)}" data-id="${this._esc(e)}" title="${this._t("panel.tooltip_remove")}">✕</button></span>`;
+        <button type="button" data-act="st-list-remove" data-field="${this._esc(field)}" data-id="${this._esc(e)}" title="${this._t("panel.tooltip_remove")}" aria-label="${this._t("panel.tooltip_remove")}">✕</button></span>`;
     }).join("") || `<span class="tm-field-hint">${this._t(emptyKey)}</span>`;
   }
 
@@ -10627,7 +10627,7 @@ class TaskMatePanel extends HTMLElement {
         <div class="tm-dialog tm-preset-stacked" role="dialog" aria-modal="true" aria-label="${this._esc(title)}">
           <header class="tm-dialog-head">
             <h2>${this._esc(title)}</h2>
-            <button type="button" class="tm-icon-btn" data-act="${cancelAct}" title="${this._t("panel.tooltip_close")}">&times;</button>
+            <button type="button" class="tm-icon-btn" data-act="${cancelAct}" title="${this._t("panel.tooltip_close")}" aria-label="${this._t("panel.tooltip_close")}">&times;</button>
           </header>
           <div class="tm-dialog-body">${body}</div>
           <footer class="tm-dialog-foot">${foot}</footer>
@@ -11341,7 +11341,7 @@ class TaskMatePanel extends HTMLElement {
             <div class="tm-lib-kinds" role="tablist">
               ${(this._choresOnly() ? ["chores"] : ["chores", "rewards"]).map(k => `<button type="button" role="tab" class="${lib.kind === k ? "tm-lib-kind-on" : ""}" aria-selected="${lib.kind === k}" data-act="lib-kind" data-v="${k}">${this._t(`library.tab_${k}`)}</button>`).join("")}
             </div>
-            <button type="button" class="tm-icon-btn" data-act="close-dialog" title="${this._t("panel.tooltip_close")}">&times;</button>
+            <button type="button" class="tm-icon-btn" data-act="close-dialog" title="${this._t("panel.tooltip_close")}" aria-label="${this._t("panel.tooltip_close")}">&times;</button>
           </header>
           <div class="tm-lib-filters">
             ${kids.length ? `<span class="tm-lib-for">${this._t("library.suits")}</span>
@@ -12145,8 +12145,8 @@ class TaskMatePanel extends HTMLElement {
       ? `<span class="tm-pill tm-pill-${this._esc(c.assignment_mode)}">${this._t(`panel.assign_${c.assignment_mode}_short`)}</span>` : "";
     const nameCell = renaming
       ? `<input class="tm-inline-input" type="text" data-field="_inlineRename" value="${this._esc(this._inlineRename.value)}" autofocus>
-         <button type="button" class="tm-icon-btn" data-act="rename-chore-commit" title="${this._t("panel.tooltip_save")}">✓</button>
-         <button type="button" class="tm-icon-btn" data-act="rename-chore-cancel" title="${this._t("panel.tooltip_cancel")}">✕</button>`
+         <button type="button" class="tm-icon-btn" data-act="rename-chore-commit" title="${this._t("panel.tooltip_save")}" aria-label="${this._t("panel.tooltip_save")}">✓</button>
+         <button type="button" class="tm-icon-btn" data-act="rename-chore-cancel" title="${this._t("panel.tooltip_cancel")}" aria-label="${this._t("panel.tooltip_cancel")}">✕</button>`
       : `<strong data-rename="chore" data-id="${this._esc(c.id)}" title="${this._t("panel.tooltip_rename")}">${this._esc(c.name)}</strong>${this._idBadge(c.id)}${trainingPill}`;
     return `
       <tr class="tm-row ${c.enabled === false ? "tm-row-disabled" : ""}">
@@ -12154,7 +12154,7 @@ class TaskMatePanel extends HTMLElement {
         <td class="${this._bulkMode ? "" : "tm-col-sticky"}"><div class="tm-name-cell">
           <span class="tm-name-main">${nameCell}</span>
           ${renaming ? "" : `<span class="tm-name-actions">
-            <button type="button" class="tm-icon-btn" data-act="edit-chore" data-id="${this._esc(c.id)}" title="${this._t("panel.btn_edit")}">✏</button>
+            <button type="button" class="tm-icon-btn" data-act="edit-chore" data-id="${this._esc(c.id)}" title="${this._t("panel.btn_edit")}" aria-label="${this._t("panel.btn_edit")}">✏</button>
             <button type="button" class="tm-icon-btn" data-act="toggle-row-menu" data-id="${this._esc(c.id)}" title="${this._t("panel.row_menu_more")}" aria-haspopup="menu" aria-label="${this._t("panel.row_menu_more")}">⋮</button>
           </span>`}
         </div></td>
@@ -14367,9 +14367,9 @@ class TaskMatePanel extends HTMLElement {
         <button type="button" class="tm-btn tm-btn-raised tm-btn-sm" data-act="approve-chore" data-id="${cid}">${this._t("panel.activity_approve")}</button>`;
     } else if (b.status === "claimed") {
       actions = `<button type="button" class="tm-btn tm-btn-sm" data-act="release-bounty" data-id="${id}">${this._t("panel.bounty_release")}</button>
-        <button type="button" class="tm-icon-btn" data-act="edit-bounty" data-id="${id}" title="${this._t("panel.btn_edit")}">✏</button>`;
+        <button type="button" class="tm-icon-btn" data-act="edit-bounty" data-id="${id}" title="${this._t("panel.btn_edit")}" aria-label="${this._t("panel.btn_edit")}">✏</button>`;
     } else if (b.status === "open") {
-      actions = `<button type="button" class="tm-icon-btn" data-act="edit-bounty" data-id="${id}" title="${this._t("panel.btn_edit")}">✏</button>
+      actions = `<button type="button" class="tm-icon-btn" data-act="edit-bounty" data-id="${id}" title="${this._t("panel.btn_edit")}" aria-label="${this._t("panel.btn_edit")}">✏</button>
         <button type="button" class="tm-icon-btn" data-act="delete-bounty" data-id="${id}" title="${this._t("panel.bounty_cancel")}"><ha-icon icon="mdi:trash-can-outline"></ha-icon></button>`;
     } else {
       actions = `<button type="button" class="tm-icon-btn" data-act="delete-bounty" data-id="${id}" title="${this._t("panel.btn_delete")}"><ha-icon icon="mdi:trash-can-outline"></ha-icon></button>`;
@@ -15036,7 +15036,7 @@ class TaskMatePanel extends HTMLElement {
                   </button>
                 </td>
                 <td class="tm-row-actions"><div>
-                  <button type="button" class="tm-icon-btn" data-act="edit-badge" data-id="${this._esc(b.id)}" title="${this._t("panel.badge_edit_btn")}">✏</button>
+                  <button type="button" class="tm-icon-btn" data-act="edit-badge" data-id="${this._esc(b.id)}" title="${this._t("panel.badge_edit_btn")}" aria-label="${this._t("panel.badge_edit_btn")}">✏</button>
                 </div></td>
               </tr>
             `).join("")}
@@ -15078,8 +15078,8 @@ class TaskMatePanel extends HTMLElement {
                 </td>
                 <td class="tm-row-actions"><div>
                   <button type="button" class="tm-btn tm-btn-sm" data-act="award-badge" data-id="${this._esc(b.id)}">${this._t("panel.badge_award_btn")}</button>
-                  <button type="button" class="tm-icon-btn" data-act="edit-badge" data-id="${this._esc(b.id)}" title="${this._t("panel.badge_edit_btn")}">✏</button>
-                  <button type="button" class="tm-icon-btn" data-act="delete-badge" data-id="${this._esc(b.id)}" title="${this._t("panel.badge_delete_btn")}">🗑</button>
+                  <button type="button" class="tm-icon-btn" data-act="edit-badge" data-id="${this._esc(b.id)}" title="${this._t("panel.badge_edit_btn")}" aria-label="${this._t("panel.badge_edit_btn")}">✏</button>
+                  <button type="button" class="tm-icon-btn" data-act="delete-badge" data-id="${this._esc(b.id)}" title="${this._t("panel.badge_delete_btn")}" aria-label="${this._t("panel.badge_delete_btn")}">🗑</button>
                 </div></td>
               </tr>
             `).join("")}
@@ -15296,7 +15296,7 @@ class TaskMatePanel extends HTMLElement {
                       ${BADGE_OPERATORS.map(sym => { const v = BADGE_OP_VALUES[sym]; return `<option value="${v}"${(c.operator || ">=") === v ? " selected" : ""}>${sym}</option>`; }).join("")}
                     </select>`}
                     ${isBool ? `<span class="tm-field-hint" style="flex:1">${this._t("panel.common_yes")}</span>` : `<input class="tm-input" type="number" min="0" value="${this._num(c.value, 1)}" data-badge-criterion-field="value" data-badge-criterion-idx="${idx}">`}
-                    <button type="button" class="tm-icon-btn" data-act="badge-remove-criterion" data-idx="${idx}" title="${this._t("panel.badge_remove_criterion_btn")}">✕</button>
+                    <button type="button" class="tm-icon-btn" data-act="badge-remove-criterion" data-idx="${idx}" title="${this._t("panel.badge_remove_criterion_btn")}" aria-label="${this._t("panel.badge_remove_criterion_btn")}">✕</button>
                   </div>
                 `;
               }).join("")}
@@ -15364,8 +15364,8 @@ class TaskMatePanel extends HTMLElement {
                     <td>${assignedNames}</td>
                     <td class="tm-row-actions"><div>
                       <button type="button" class="tm-btn tm-btn-sm" data-act="apply-${kind}" data-id="${this._esc(item.id)}">${this._t("panel.btn_apply")}</button>
-                      <button type="button" class="tm-icon-btn" data-act="edit-${kind}" data-id="${this._esc(item.id)}" title="${this._t("panel.btn_edit")}">✏</button>
-                      <button type="button" class="tm-icon-btn" data-act="delete-${kind}" data-id="${this._esc(item.id)}" title="${this._t("panel.btn_delete")}">🗑</button>
+                      <button type="button" class="tm-icon-btn" data-act="edit-${kind}" data-id="${this._esc(item.id)}" title="${this._t("panel.btn_edit")}" aria-label="${this._t("panel.btn_edit")}">✏</button>
+                      <button type="button" class="tm-icon-btn" data-act="delete-${kind}" data-id="${this._esc(item.id)}" title="${this._t("panel.btn_delete")}" aria-label="${this._t("panel.btn_delete")}">🗑</button>
                     </div></td>
                   </tr>
                 `;
@@ -15446,7 +15446,7 @@ class TaskMatePanel extends HTMLElement {
     const count = (tpl.chores || []).length;
     const pts = (tpl.chores || []).reduce((s, c) => s + (c.points || 0), 0);
     return `
-      <div class="tm-manage-tpl ${locked ? "tm-manage-tpl-locked" : ""}" data-act="tpl-select" data-id="${this._esc(tpl.id)}" style="cursor:pointer">
+      <div class="tm-manage-tpl ${locked ? "tm-manage-tpl-locked" : ""}" data-act="tpl-select" data-id="${this._esc(tpl.id)}" role="button" tabindex="0" style="cursor:pointer">
         <div class="tm-tpl-icon"><ha-icon icon="${this._esc(tpl.icon || "mdi:clipboard-list")}"></ha-icon></div>
         <div class="tm-manage-tpl-info">
           <div class="tm-manage-tpl-name">${this._esc(locked ? this._wizardPackName(tpl) : tpl.name)}${locked ? ' <span class="tm-text-vfaint" style="font-size:12px">🔒</span>' : ""}</div>
@@ -15487,7 +15487,7 @@ class TaskMatePanel extends HTMLElement {
     const count = (tpl.chores || []).length;
     const pts = (tpl.chores || []).reduce((s, c) => s + (c.points || 0), 0);
     return `
-      <div class="tm-card tm-tpl-picker-card" data-act="tpl-select" data-id="${this._esc(tpl.id)}" style="margin-bottom:0">
+      <div class="tm-card tm-tpl-picker-card" data-act="tpl-select" data-id="${this._esc(tpl.id)}" role="button" tabindex="0" style="margin-bottom:0">
         <div class="tm-tpl-picker-head">
           <div class="tm-tpl-icon"><ha-icon icon="${this._esc(tpl.icon || "mdi:clipboard-list")}"></ha-icon></div>
           <div style="flex:1">
@@ -15547,7 +15547,7 @@ class TaskMatePanel extends HTMLElement {
     const assigned = chore.assignment_mode === "unassigned" ? [] : children.filter(c => (chore.assigned_to || []).includes(c.id));
     return `
       <div class="tm-tpl-preview-card">
-        <div class="tm-tpl-preview-header" data-act="tpl-toggle-expand" data-idx="${idx}">
+        <div class="tm-tpl-preview-header" data-act="tpl-toggle-expand" data-idx="${idx}" role="button" tabindex="0" aria-expanded="${expanded ? "true" : "false"}">
           <span class="tm-tpl-expand ${expanded ? "open" : ""}">▶</span>
           <span class="tm-tpl-preview-name">${this._esc(chore.name)}</span>
           <span class="tm-tpl-preview-summary">
@@ -15556,7 +15556,7 @@ class TaskMatePanel extends HTMLElement {
             <span>${this._esc(this._timeCategoryLabel(chore.time_category))}</span>
             ${assigned.length > 0 ? `<span>${assigned.map(c => this._esc(c.name)).join(", ")}</span>` : ""}
           </span>
-          <button type="button" class="tm-tpl-remove" data-act="tpl-remove-chore" data-idx="${idx}" title="${this._t("panel.tooltip_remove_batch")}">✕</button>
+          <button type="button" class="tm-tpl-remove" data-act="tpl-remove-chore" data-idx="${idx}" title="${this._t("panel.tooltip_remove_batch")}" aria-label="${this._t("panel.tooltip_remove_batch")}">✕</button>
         </div>
         ${expanded ? `
           <div class="tm-tpl-preview-body">
@@ -15590,7 +15590,7 @@ class TaskMatePanel extends HTMLElement {
             ` : ""}
             <div class="tm-field" style="margin-bottom:12px"><span class="tm-field-label">${this._t("panel.template_schedule_days_label")}</span>
               <div class="tm-day-pills">
-                ${DAYS.map(d => `<span class="tm-day-pill ${(chore.due_days || []).includes(d.v) ? "active" : ""}" data-act="tpl-toggle-day" data-idx="${idx}" data-day="${d.v}">${this._t(d.lk)}</span>`).join("")}
+                ${DAYS.map(d => `<span class="tm-day-pill ${(chore.due_days || []).includes(d.v) ? "active" : ""}" data-act="tpl-toggle-day" data-idx="${idx}" data-day="${d.v}" role="button" tabindex="0" aria-pressed="${(chore.due_days || []).includes(d.v) ? "true" : "false"}">${this._t(d.lk)}</span>`).join("")}
               </div>
             </div>
             <div class="tm-field-row">
@@ -15618,7 +15618,7 @@ class TaskMatePanel extends HTMLElement {
         <div class="tm-dialog">
           <div class="tm-dialog-head">
             <h2>${this._t("panel.template_save_title")}</h2>
-            <button type="button" class="tm-icon-btn" data-act="tpl-save-cancel">✕</button>
+            <button type="button" class="tm-icon-btn" data-act="tpl-save-cancel" title="${this._t("panel.tooltip_close")}" aria-label="${this._t("panel.tooltip_close")}">✕</button>
           </div>
           <div class="tm-dialog-body">
             <div class="tm-field" style="margin-bottom:14px"><span class="tm-field-label">${this._t("panel.template_save_name_label")}</span><input class="tm-input" type="text" data-field="tpl_save_name" placeholder="${this._t("panel.template_save_name_placeholder")}"></div>
@@ -17653,7 +17653,7 @@ ${this._renderAiCheckSettings(s)}
                 ${(s.unlock_allowlist || []).map(e => `
                   <span class="tm-allow-chip">
                     ${this._esc(e)}
-                    <button type="button" data-act="remove-allowlist" data-id="${this._esc(e)}" title="${this._t("panel.tooltip_remove")}">✕</button>
+                    <button type="button" data-act="remove-allowlist" data-id="${this._esc(e)}" title="${this._t("panel.tooltip_remove")}" aria-label="${this._t("panel.tooltip_remove")}">✕</button>
                   </span>
                 `).join("") || `<span class="tm-field-hint">${this._t("panel.settings_unlock_allowlist_empty")}</span>`}
               </div>
@@ -18091,7 +18091,7 @@ ${this._renderAiCheckSettings(s)}
                 <select class="tm-notif-select" data-act="notif-set-parent-notify" data-parent-id="${this._esc(p.id)}">
                   ${optTags(p.notify_service)}
                 </select>
-                <button type="button" class="tm-icon-btn" data-act="notif-delete-parent" data-parent-id="${this._esc(p.id)}" title="${this._t("panel.notif_remove_parent")}">×</button>
+                <button type="button" class="tm-icon-btn" data-act="notif-delete-parent" data-parent-id="${this._esc(p.id)}" title="${this._t("panel.notif_remove_parent")}" aria-label="${this._t("panel.notif_remove_parent")}">×</button>
               </div>
             `).join("")}
             <button type="button" class="tm-btn" data-act="notif-add-parent" style="margin-top:10px;width:100%">+ ${this._t("panel.notif_add_parent")}</button>
@@ -18979,7 +18979,7 @@ ${this._renderAiCheckSettings(s)}
         <div class="tm-dialog" style="max-width:680px">
           <div class="tm-dialog-head">
             <h2>${isEdit ? this._t("panel.template_edit_title") : this._t("panel.template_create_title")}</h2>
-            <button type="button" class="tm-icon-btn" data-act="close-dialog">✕</button>
+            <button type="button" class="tm-icon-btn" data-act="close-dialog" title="${this._t("panel.tooltip_close")}" aria-label="${this._t("panel.tooltip_close")}">✕</button>
           </div>
           <div class="tm-dialog-body">
             <div class="tm-field-row" style="margin-bottom:16px">
@@ -18992,7 +18992,7 @@ ${this._renderAiCheckSettings(s)}
                 <div style="display:flex;align-items:center;gap:10px;padding:10px 14px">
                   <span style="font-weight:600;flex:1">${this._esc(c.name || this._t("panel.template_unnamed"))}</span>
                   <span class="tm-meta">${this._t("panel.pts_display", {count: c.points || 0, points_name: this._esc(this._pointsName())})}</span>
-                  <button type="button" class="tm-tpl-remove" data-act="tpl-dialog-remove-chore" data-idx="${i}">✕</button>
+                  <button type="button" class="tm-tpl-remove" data-act="tpl-dialog-remove-chore" data-idx="${i}" title="${this._t("panel.tooltip_remove")}" aria-label="${this._t("panel.tooltip_remove")}">✕</button>
                 </div>
                 <div style="padding:0 14px 12px;border-top:1px solid var(--tm-border-soft)">
                   <div class="tm-field-row" style="margin-top:10px">
@@ -19781,7 +19781,7 @@ ${this._renderAiCheckSettings(s)}
                 <div class="tm-field-row" style="align-items:flex-end;gap:6px;margin-bottom:6px">
                   <div class="tm-field" style="flex:2;margin:0"><input class="tm-input" placeholder="${this._t("panel.chore_subtask_name_placeholder")}" value="${this._esc(b.name)}" data-field="bonus_subtasks[${idx}].name"></div>
                   <div class="tm-field" style="flex:0 0 70px;margin:0"><input class="tm-input" type="number" min="0" placeholder="${this._t("panel.chore_subtask_points_placeholder")}" value="${this._num(b.points)}" data-field="bonus_subtasks[${idx}].points"></div>
-                  <button type="button" class="tm-btn tm-btn-icon" data-act="remove-bonus-subtask" data-idx="${idx}" title="${this._t("panel.tooltip_remove")}" style="padding:6px 10px">✕</button>
+                  <button type="button" class="tm-btn tm-btn-icon" data-act="remove-bonus-subtask" data-idx="${idx}" title="${this._t("panel.tooltip_remove")}" aria-label="${this._t("panel.tooltip_remove")}" style="padding:6px 10px">✕</button>
                 </div>
               `).join("")}
               <button type="button" class="tm-btn" data-act="add-bonus-subtask" style="margin-top:4px">${this._t("panel.btn_add_bonus_subtask")}</button>
@@ -19932,7 +19932,7 @@ ${this._renderAiCheckSettings(s)}
                 <div class="tm-sched-when">${this._esc(c.apply_on)}</div>
                 <div class="tm-sched-what">${describe(c.changes)}${c.note ? `<div class="tm-sched-note">${this._esc(c.note)}</div>` : ""}</div>
                 <button type="button" class="tm-btn tm-btn-icon" data-act="remove-scheduled" data-id="${this._esc(c.id)}"
-                        title="${this._t("panel.tooltip_remove")}">✕</button>
+                        title="${this._t("panel.tooltip_remove")}" aria-label="${this._t("panel.tooltip_remove")}">✕</button>
               </div>
             `).join("")}
           </div>
@@ -20346,7 +20346,7 @@ ${this._renderAiCheckSettings(s)}
           </select>
           <input class="tm-input" type="number" min="0" data-field="catalog[${i}].unlock_value" value="${Number(a.unlock_value) || 0}" ${(a.unlock_type || "free") === "free" ? "disabled" : ""}>
         </div>
-        <button type="button" class="tm-btn tm-btn-sm tm-btn-danger" data-act="avatar-del-row" data-idx="${i}">✕</button>
+        <button type="button" class="tm-btn tm-btn-sm tm-btn-danger" data-act="avatar-del-row" data-idx="${i}" title="${this._t("panel.tooltip_remove")}" aria-label="${this._t("panel.tooltip_remove")}">✕</button>
       </div>
     `).join("");
     return this._dialogShell(this._t("panel.avatar_dialog_title"),
@@ -20377,7 +20377,7 @@ ${this._renderAiCheckSettings(s)}
         <span class="tm-quest-step-name">${this._esc(choreById[sid] ? choreById[sid].name : this._t("panel.quest_missing_chore"))}</span>
         <button type="button" class="tm-btn tm-btn-sm" data-act="quest-step-move" data-idx="${i}" data-dir="up" ${i === 0 ? "disabled" : ""}>▲</button>
         <button type="button" class="tm-btn tm-btn-sm" data-act="quest-step-move" data-idx="${i}" data-dir="down" ${i === steps.length - 1 ? "disabled" : ""}>▼</button>
-        <button type="button" class="tm-btn tm-btn-sm tm-btn-danger" data-act="toggle-quest-step" data-id="${this._esc(sid)}">✕</button>
+        <button type="button" class="tm-btn tm-btn-sm tm-btn-danger" data-act="toggle-quest-step" data-id="${this._esc(sid)}" title="${this._t("panel.tooltip_remove")}" aria-label="${this._t("panel.tooltip_remove")}">✕</button>
       </div>
     `).join("");
     return this._dialogShell(this._dialog.mode === "add" ? this._t("panel.dialog_add_quest") : this._t("panel.dialog_edit_quest"),
@@ -20636,7 +20636,7 @@ ${this._renderAiCheckSettings(s)}
         <div class="${["tm-dialog", drawer && "tm-drawer", wide && "tm-dialog-wide"].filter(Boolean).join(" ")}" role="dialog" aria-modal="${drawer ? "false" : "true"}" aria-label="${this._esc(title)}">
           <header class="tm-dialog-head">
             <h2>${this._esc(title)}</h2>
-            <button type="button" class="tm-icon-btn" data-act="close-dialog" title="${this._t("panel.tooltip_close")}">&times;</button>
+            <button type="button" class="tm-icon-btn" data-act="close-dialog" title="${this._t("panel.tooltip_close")}" aria-label="${this._t("panel.tooltip_close")}">&times;</button>
           </header>
           <div class="tm-dialog-body">${body}</div>
           <footer class="tm-dialog-foot">${footer}</footer>
@@ -21113,7 +21113,7 @@ ${this._renderAiCheckSettings(s)}
             ? `<div class="tm-ep-selected">
                 <ha-icon icon="${this._esc(icon)}" class="tm-ep-selected-icon"></ha-icon>
                 <span class="tm-ep-selected-text">${this._esc(friendly || value)}</span>
-                <button type="button" class="tm-entity-clear" data-act="clear-field" data-field="${name}" title="${this._t("panel.tooltip_clear")}">✕</button>
+                <button type="button" class="tm-entity-clear" data-act="clear-field" data-field="${name}" title="${this._t("panel.tooltip_clear")}" aria-label="${this._t("panel.tooltip_clear")}">✕</button>
               </div>`
             : `<div class="tm-ep-search-wrap">
                 <ha-icon icon="mdi:magnify" class="tm-ep-search-icon"></ha-icon>
@@ -21966,7 +21966,7 @@ ${this._renderAiCheckSettings(s)}
         cursor: pointer;
         font-family: inherit;
         display: inline-flex; align-items: center; gap: 6px;
-        transition: all 0.1s var(--tm-easing);
+        transition: background-color 0.1s var(--tm-easing), border-color 0.1s var(--tm-easing), color 0.1s var(--tm-easing), box-shadow 0.1s var(--tm-easing), opacity 0.1s var(--tm-easing), transform 0.1s var(--tm-easing), filter 0.1s var(--tm-easing);
       }
       @media (hover: hover) and (pointer: fine) { .tm-approval-pill:hover { filter: brightness(0.97); } }
       .tm-approval-dot {
@@ -22033,7 +22033,7 @@ ${this._renderAiCheckSettings(s)}
         font-size: 13px;
         font-family: inherit;
         box-shadow: var(--tm-shadow-xs);
-        transition: all 0.1s var(--tm-easing);
+        transition: background-color 0.1s var(--tm-easing), border-color 0.1s var(--tm-easing), color 0.1s var(--tm-easing), box-shadow 0.1s var(--tm-easing), opacity 0.1s var(--tm-easing), transform 0.1s var(--tm-easing), filter 0.1s var(--tm-easing);
       }
       @media (hover: hover) and (pointer: fine) { .tm-search:hover { border-color: var(--tm-border-strong); } }
       .tm-search:focus {
@@ -22064,7 +22064,7 @@ ${this._renderAiCheckSettings(s)}
         font-size: 13px; font-weight: 500;
         font-family: inherit;
         cursor: pointer;
-        transition: all 0.12s var(--tm-easing);
+        transition: background-color 0.12s var(--tm-easing), border-color 0.12s var(--tm-easing), color 0.12s var(--tm-easing), box-shadow 0.12s var(--tm-easing), opacity 0.12s var(--tm-easing), transform 0.12s var(--tm-easing), filter 0.12s var(--tm-easing);
         white-space: nowrap;
         text-decoration: none;
         line-height: 1.3;
@@ -22122,7 +22122,7 @@ ${this._renderAiCheckSettings(s)}
         color: var(--tm-text-faint);
         cursor: pointer;
         font-family: inherit;
-        transition: all 0.1s var(--tm-easing);
+        transition: background-color 0.1s var(--tm-easing), border-color 0.1s var(--tm-easing), color 0.1s var(--tm-easing), box-shadow 0.1s var(--tm-easing), opacity 0.1s var(--tm-easing), transform 0.1s var(--tm-easing), filter 0.1s var(--tm-easing);
       }
       .tm-icon-btn ha-icon { --mdc-icon-size: 16px; }
       @media (hover: hover) and (pointer: fine) { .tm-icon-btn:hover { background: var(--tm-surface-2); color: var(--tm-text); } }
@@ -22136,7 +22136,7 @@ ${this._renderAiCheckSettings(s)}
         border-radius: var(--tm-radius-lg);
         padding: 18px;
         box-shadow: var(--tm-shadow-xs);
-        transition: all 0.15s var(--tm-easing);
+        transition: background-color 0.15s var(--tm-easing), border-color 0.15s var(--tm-easing), color 0.15s var(--tm-easing), box-shadow 0.15s var(--tm-easing), opacity 0.15s var(--tm-easing), transform 0.15s var(--tm-easing), filter 0.15s var(--tm-easing);
         margin-bottom: 14px;
       }
       .tm-card:last-child { margin-bottom: 0; }
@@ -22308,7 +22308,7 @@ ${this._renderAiCheckSettings(s)}
         cursor: pointer;
         font-family: inherit;
         display: grid; place-items: center; gap: 8px;
-        transition: all 0.12s var(--tm-easing);
+        transition: background-color 0.12s var(--tm-easing), border-color 0.12s var(--tm-easing), color 0.12s var(--tm-easing), box-shadow 0.12s var(--tm-easing), opacity 0.12s var(--tm-easing), transform 0.12s var(--tm-easing), filter 0.12s var(--tm-easing);
         min-height: 200px;
       }
       @media (hover: hover) and (pointer: fine) { .tm-add-tile:hover {
@@ -22322,7 +22322,7 @@ ${this._renderAiCheckSettings(s)}
         background: var(--tm-surface-2);
         display: grid; place-items: center;
         font-size: 18px;
-        transition: all 0.15s var(--tm-easing);
+        transition: background-color 0.15s var(--tm-easing), border-color 0.15s var(--tm-easing), color 0.15s var(--tm-easing), box-shadow 0.15s var(--tm-easing), opacity 0.15s var(--tm-easing), transform 0.15s var(--tm-easing), filter 0.15s var(--tm-easing);
       }
       @media (hover: hover) and (pointer: fine) { .tm-add-tile:hover .tm-add-plus { background: var(--tm-accent); color: var(--text-primary-color, #fff); } }
 
@@ -22995,7 +22995,7 @@ ${this._renderAiCheckSettings(s)}
         letter-spacing: -0.01em;
         flex: 1;
       }
-      .tm-dialog-body { padding: 16px 20px; overflow-y: auto; }
+      .tm-dialog-body { padding: 16px 20px; overflow-y: auto; overscroll-behavior: contain; }
       .tm-dialog-foot {
         padding: 12px 20px;
         border-top: 1px solid var(--tm-border-soft);
@@ -23021,7 +23021,7 @@ ${this._renderAiCheckSettings(s)}
         color: var(--tm-text);
         font-size: 13px; font-family: inherit;
         box-shadow: var(--tm-shadow-xs);
-        transition: all 0.1s var(--tm-easing);
+        transition: background-color 0.1s var(--tm-easing), border-color 0.1s var(--tm-easing), color 0.1s var(--tm-easing), box-shadow 0.1s var(--tm-easing), opacity 0.1s var(--tm-easing), transform 0.1s var(--tm-easing), filter 0.1s var(--tm-easing);
       }
       @media (hover: hover) and (pointer: fine) { .tm-input:hover, .tm-select:hover { border-color: var(--tm-border-strong); } }
       .tm-input:focus, .tm-select:focus { outline: 0; border-color: var(--tm-accent); box-shadow: var(--tm-shadow-focus); }
@@ -23047,7 +23047,7 @@ ${this._renderAiCheckSettings(s)}
         font-family: inherit;
         box-sizing: border-box;
         box-shadow: var(--tm-shadow-xs);
-        transition: all 0.1s var(--tm-easing);
+        transition: background-color 0.1s var(--tm-easing), border-color 0.1s var(--tm-easing), color 0.1s var(--tm-easing), box-shadow 0.1s var(--tm-easing), opacity 0.1s var(--tm-easing), transform 0.1s var(--tm-easing), filter 0.1s var(--tm-easing);
       }
       .tm-textarea:focus {
         outline: 0;
@@ -23059,7 +23059,7 @@ ${this._renderAiCheckSettings(s)}
         display: flex; align-items: center;
         background: var(--tm-surface-0); border: 1px solid var(--tm-border);
         border-radius: var(--tm-radius-sm); padding: 0 10px;
-        box-shadow: var(--tm-shadow-xs); transition: all 0.1s var(--tm-easing);
+        box-shadow: var(--tm-shadow-xs); transition: background-color 0.1s var(--tm-easing), border-color 0.1s var(--tm-easing), color 0.1s var(--tm-easing), box-shadow 0.1s var(--tm-easing), opacity 0.1s var(--tm-easing), transform 0.1s var(--tm-easing), filter 0.1s var(--tm-easing);
       }
       .tm-ep-search-wrap:focus-within {
         border-color: var(--tm-accent);
@@ -23079,7 +23079,7 @@ ${this._renderAiCheckSettings(s)}
         display: flex; align-items: center; gap: 8px;
         background: var(--tm-surface-0); border: 1px solid var(--tm-border);
         border-radius: var(--tm-radius-sm); padding: 6px 10px;
-        cursor: pointer; transition: all 0.1s var(--tm-easing);
+        cursor: pointer; transition: background-color 0.1s var(--tm-easing), border-color 0.1s var(--tm-easing), color 0.1s var(--tm-easing), box-shadow 0.1s var(--tm-easing), opacity 0.1s var(--tm-easing), transform 0.1s var(--tm-easing), filter 0.1s var(--tm-easing);
         box-shadow: var(--tm-shadow-xs);
       }
       @media (hover: hover) and (pointer: fine) { .tm-ep-selected:hover { border-color: var(--tm-accent); } }
@@ -23150,7 +23150,7 @@ ${this._renderAiCheckSettings(s)}
         border-radius: var(--tm-radius-sm);
         box-shadow: var(--tm-shadow-xs);
         overflow: hidden;
-        transition: all 0.1s var(--tm-easing);
+        transition: background-color 0.1s var(--tm-easing), border-color 0.1s var(--tm-easing), color 0.1s var(--tm-easing), box-shadow 0.1s var(--tm-easing), opacity 0.1s var(--tm-easing), transform 0.1s var(--tm-easing), filter 0.1s var(--tm-easing);
       }
       @media (hover: hover) and (pointer: fine) { .tm-icon-well:hover { border-color: var(--tm-border-strong); } }
       .tm-icon-well:focus-within { border-color: var(--tm-accent); box-shadow: var(--tm-shadow-focus); }
@@ -23434,7 +23434,7 @@ ${this._renderAiCheckSettings(s)}
         font-size: 12.5px; font-weight: 500;
         font-family: inherit;
         cursor: pointer;
-        transition: all 0.1s var(--tm-easing);
+        transition: background-color 0.1s var(--tm-easing), border-color 0.1s var(--tm-easing), color 0.1s var(--tm-easing), box-shadow 0.1s var(--tm-easing), opacity 0.1s var(--tm-easing), transform 0.1s var(--tm-easing), filter 0.1s var(--tm-easing);
       }
       @media (hover: hover) and (pointer: fine) { .tm-chip-btn:hover { color: var(--tm-text); border-color: var(--tm-border-strong); } }
       .tm-chip-on {
@@ -23454,7 +23454,7 @@ ${this._renderAiCheckSettings(s)}
         font-family: inherit; cursor: pointer;
         text-transform: uppercase;
         letter-spacing: 0.04em;
-        transition: all 0.1s var(--tm-easing);
+        transition: background-color 0.1s var(--tm-easing), border-color 0.1s var(--tm-easing), color 0.1s var(--tm-easing), box-shadow 0.1s var(--tm-easing), opacity 0.1s var(--tm-easing), transform 0.1s var(--tm-easing), filter 0.1s var(--tm-easing);
       }
       @media (hover: hover) and (pointer: fine) { .tm-day-btn:hover { color: var(--tm-text); border-color: var(--tm-border-strong); } }
       .tm-day-on {
@@ -23612,7 +23612,7 @@ ${this._renderAiCheckSettings(s)}
         border: 1px solid var(--tm-border);
         border-radius: var(--tm-radius-sm);
         cursor: grab;
-        transition: all 0.12s var(--tm-easing);
+        transition: background-color 0.12s var(--tm-easing), border-color 0.12s var(--tm-easing), color 0.12s var(--tm-easing), box-shadow 0.12s var(--tm-easing), opacity 0.12s var(--tm-easing), transform 0.12s var(--tm-easing), filter 0.12s var(--tm-easing);
       }
       @media (hover: hover) and (pointer: fine) { .tm-reorder-item:hover { border-color: var(--tm-accent); background: var(--tm-surface-2); } }
       .tm-reorder-item.tm-dragging { opacity: 0.4; }
@@ -23629,7 +23629,7 @@ ${this._renderAiCheckSettings(s)}
         color: var(--tm-text);
         font-size: 10px; line-height: 1;
         cursor: pointer;
-        transition: all 0.12s var(--tm-easing);
+        transition: background-color 0.12s var(--tm-easing), border-color 0.12s var(--tm-easing), color 0.12s var(--tm-easing), box-shadow 0.12s var(--tm-easing), opacity 0.12s var(--tm-easing), transform 0.12s var(--tm-easing), filter 0.12s var(--tm-easing);
       }
       @media (hover: hover) and (pointer: fine) { .tm-reorder-move:hover:not(:disabled) { border-color: var(--tm-accent); color: var(--tm-accent); } }
       .tm-reorder-move:disabled { opacity: 0.3; cursor: default; }
@@ -23745,7 +23745,7 @@ ${this._renderAiCheckSettings(s)}
         display: flex; align-items: center; gap: 14px;
         padding: 14px 18px; background: var(--tm-surface-0);
         border: 1px solid var(--tm-border); border-radius: var(--tm-radius-lg);
-        margin-bottom: 10px; transition: all 0.15s;
+        margin-bottom: 10px; transition: background-color 0.15s, border-color 0.15s, color 0.15s, box-shadow 0.15s, opacity 0.15s, transform 0.15s, filter 0.15s;
       }
       @media (hover: hover) and (pointer: fine) { .tm-manage-tpl:hover { border-color: var(--tm-border-strong); box-shadow: var(--tm-shadow-sm); } }
       .tm-manage-tpl-locked { opacity: 0.65; }
@@ -23802,7 +23802,7 @@ ${this._renderAiCheckSettings(s)}
       .tm-day-pill {
         padding: 5px 12px; border: 1px solid var(--tm-border); border-radius: 999px;
         font-size: 12px; font-weight: 500; cursor: pointer;
-        background: var(--tm-surface-0); color: var(--tm-text-muted); transition: all 0.1s;
+        background: var(--tm-surface-0); color: var(--tm-text-muted); transition: background-color 0.1s, border-color 0.1s, color 0.1s, box-shadow 0.1s, opacity 0.1s, transform 0.1s, filter 0.1s;
         user-select: none;
       }
       .tm-day-pill.active { background: var(--tm-accent); color: var(--text-primary-color, #fff); border-color: var(--tm-accent); }
@@ -24004,7 +24004,7 @@ ${this._renderAiCheckSettings(s)}
         display: grid; place-items: center;
         color: var(--tm-text-faint); cursor: pointer;
         font-size: 16px; font-family: inherit;
-        transition: all 0.1s;
+        transition: background-color 0.1s, border-color 0.1s, color 0.1s, box-shadow 0.1s, opacity 0.1s, transform 0.1s, filter 0.1s;
       }
       @media (hover: hover) and (pointer: fine) { .tm-notif-delete:hover {
         background: var(--tm-danger-soft); color: var(--tm-danger);
@@ -24958,6 +24958,14 @@ ${this._renderAiCheckSettings(s)}
          tablet as much as on a phone. */
       @media (pointer: coarse) {
         .tm-shell input:not([type=checkbox]):not([type=radio]):not([type=range]), .tm-shell select, .tm-shell textarea { font-size: 16px; }
+      }
+      [role="button"][data-act^="tpl-"]:focus-visible { outline: 2px solid var(--tm-accent); outline-offset: 2px; }
+      /* Reduced motion: nothing slides, fades in or pulses; state changes are instant. */
+      @media (prefers-reduced-motion: reduce) {
+        taskmate-panel *, taskmate-panel *::before, taskmate-panel *::after {
+          animation-duration: 0.01ms !important; animation-iteration-count: 1 !important;
+          transition-duration: 0.01ms !important; scroll-behavior: auto !important;
+        }
       }
     </style>`;
   }
