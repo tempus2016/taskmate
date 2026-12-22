@@ -3119,14 +3119,19 @@ class TaskMatePanel extends HTMLElement {
       chore_names: names,
       points: Number(d.points) || 10,
       assigned_to: d.assigned_to || [],
-      depends_on: d.depends_on || [],
       requires_approval: !!d.requires_approval,
       time_category: d.time_category || "anytime",
       schedule_mode: d.schedule_mode || "specific_days",
       due_days: d.due_days || [],
       daily_limit: Number(d.daily_limit) || 1,
       completion_sound: d.completion_sound || "coin",
-      icon: d.icon || "",
+      // Only the settings this dialog shows (#1392): an unknown key fails the call.
+      difficulty: d.difficulty || "medium",
+      expires_on: typeof d.expires_on === "string" ? d.expires_on : "",
+      due_time: typeof d.due_time === "string" ? d.due_time : "",
+      early_bonus: Number(d.early_bonus) || 0,
+      late_penalty: Number(d.late_penalty) || 0,
+      require_photo: !!d.require_photo,
     });
     if (!ok) { this._showToast("err", this._t("panel.toast_bulk_add_failed", {error: err})); return; }
     this._closeDialog(true);

@@ -560,7 +560,7 @@ class ChoresMixin:
         self,
         chore_names: list[str],
         points: int = 10,
-        icon: str = "mdi:broom",
+        icon: str = "",
         due_days: list[str] | None = None,
         assigned_to: list[str] | None = None,
         requires_approval: bool = True,
@@ -572,6 +572,13 @@ class ChoresMixin:
         visibility_entity: str = "",
         visibility_state: str = "on",
         visibility_operator: str = "equals",
+        depends_on: list[str] | None = None,
+        difficulty: str = "medium",
+        expires_on: str = "",
+        due_time: str = "",
+        early_bonus: int = 0,
+        late_penalty: int = 0,
+        require_photo: bool = False,
     ) -> list[Chore]:
         """Add multiple chores at once with shared settings."""
         chores = []
@@ -583,8 +590,11 @@ class ChoresMixin:
                 name=name,
                 points=points,
                 description="",
-                due_days=due_days or [],
-                assigned_to=assigned_to or [],
+                icon=icon,
+                # Each chore gets its own copy of every list.
+                due_days=list(due_days or []),
+                assigned_to=list(assigned_to or []),
+                depends_on=list(depends_on or []),
                 requires_approval=requires_approval,
                 time_category=time_category,
                 claim_allowance_minutes=max(0, int(claim_allowance_minutes or 0)),
@@ -594,6 +604,12 @@ class ChoresMixin:
                 visibility_entity=visibility_entity,
                 visibility_state=visibility_state,
                 visibility_operator=visibility_operator,
+                difficulty=difficulty,
+                expires_on=expires_on,
+                due_time=due_time,
+                early_bonus=early_bonus,
+                late_penalty=late_penalty,
+                require_photo=require_photo,
             )
             self.storage.add_chore(chore)
             chores.append(chore)

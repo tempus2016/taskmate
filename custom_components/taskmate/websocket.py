@@ -3505,20 +3505,30 @@ async def _ws_set_global_chore_order(hass, connection, msg, coordinator):
     connection.send_result(msg["id"], {"ok": True})
 
 
-@websocket_api.websocket_command(
-    {
-        vol.Required("type"): WS_ADD_CHORES_BULK,
-        vol.Required("chore_names"): [str],
-        vol.Optional("points"): vol.All(int, vol.Range(min=0)),
-        vol.Optional("assigned_to"): [str],
-        vol.Optional("requires_approval"): bool,
-        vol.Optional("time_category"): str,
-        vol.Optional("schedule_mode"): vol.In(SCHEDULE_MODES),
-        vol.Optional("due_days"): [str],
-        vol.Optional("daily_limit"): vol.All(int, vol.Range(min=1)),
-        vol.Optional("completion_sound"): _completion_sound,
-    }
-)
+_ADD_CHORES_BULK_SCHEMA = {
+    vol.Required("type"): WS_ADD_CHORES_BULK,
+    vol.Required("chore_names"): [str],
+    vol.Optional("points"): vol.All(int, vol.Range(min=0)),
+    vol.Optional("assigned_to"): [str],
+    vol.Optional("requires_approval"): bool,
+    vol.Optional("time_category"): str,
+    vol.Optional("schedule_mode"): vol.In(SCHEDULE_MODES),
+    vol.Optional("due_days"): [str],
+    vol.Optional("daily_limit"): vol.All(int, vol.Range(min=1)),
+    vol.Optional("completion_sound"): _completion_sound,
+    # Same validators as the single-chore editor (_chore_payload_schema).
+    vol.Optional("depends_on"): [str],
+    vol.Optional("icon"): str,
+    vol.Optional("difficulty"): vol.In(DIFFICULTY_TIERS),
+    vol.Optional("expires_on"): str,
+    vol.Optional("due_time"): str,
+    vol.Optional("early_bonus"): vol.All(int, vol.Range(min=0)),
+    vol.Optional("late_penalty"): vol.All(int, vol.Range(min=0)),
+    vol.Optional("require_photo"): bool,
+}
+
+
+@websocket_api.websocket_command(_ADD_CHORES_BULK_SCHEMA)
 @websocket_api.async_response
 @_chore_manager
 async def _ws_add_chores_bulk(hass, connection, msg, coordinator):
@@ -3536,6 +3546,14 @@ async def _ws_add_chores_bulk(hass, connection, msg, coordinator):
         daily_limit=msg.get("daily_limit", 1),
         schedule_mode=msg.get("schedule_mode", "specific_days"),
         completion_sound=msg.get("completion_sound", "coin"),
+        icon=msg.get("icon", ""),
+        depends_on=list(msg.get("depends_on", []) or []),
+        difficulty=msg.get("difficulty", "medium"),
+        expires_on=msg.get("expires_on", ""),
+        due_time=msg.get("due_time", ""),
+        early_bonus=msg.get("early_bonus", 0),
+        late_penalty=msg.get("late_penalty", 0),
+        require_photo=msg.get("require_photo", False),
     )
     connection.send_result(msg["id"], {"created": [c.id for c in chores], "count": len(chores)})
 
