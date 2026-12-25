@@ -167,8 +167,7 @@ class PointsMixin:
         approval lands on Tuesday is paid on Tuesday night. The week's key in
         ``awarded_perfect_weeks`` keeps it to once per week.
         """
-        perfect_week_enabled = self.storage.get_setting("perfect_week_enabled", "true") == "true"
-        if not perfect_week_enabled:
+        if not self._setting_enabled("perfect_week_enabled", "true"):
             return
 
         perfect_week_bonus = self._perfect_week_bonus_points()
@@ -1340,7 +1339,7 @@ class PointsMixin:
 
         # ── Streak milestone bonus ──────────────────────────────────────────
         reached_milestones: list[tuple[int, int]] = []
-        milestones_enabled = self.storage.get_setting("streak_milestones_enabled", "true") == "true"
+        milestones_enabled = self._setting_enabled("streak_milestones_enabled", "true")
         if advance_streak and milestones_enabled and child.current_streak > 0:
             # Parse custom milestone config
             milestone_setting = self.storage.get_setting("streak_milestones", self.DEFAULT_STREAK_MILESTONES)
