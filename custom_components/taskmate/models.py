@@ -1760,6 +1760,10 @@ class ChoreCompletion:
     # to a past day would break a streak they are on today), so undoing it must
     # not take a day off the streak either.
     backdated: bool = False
+    # True when this was approved after the child's streak had already counted a
+    # later day, so the approval left the streak alone and undoing it must too.
+    # Decided afresh on every approval.
+    streak_skipped: bool = False
     # How many units the child did on a quantity chore ("12" pages); 0 on
     # every other completion.
     quantity: int = 0
@@ -1846,6 +1850,7 @@ class ChoreCompletion:
             child_undo_allowed=data.get("child_undo_allowed") is True,
             bounty_id=str(data.get("bounty_id", "") or ""),
             backdated=data.get("backdated") is True,
+            streak_skipped=data.get("streak_skipped") is True,
             quantity=_clamp_int(data.get("quantity"), 0, MAX_QUANTITY),
             auto_approved=data.get("auto_approved") is True,
             training=data.get("training") is True,
@@ -1910,6 +1915,8 @@ class ChoreCompletion:
             data["bounty_id"] = self.bounty_id
         if self.backdated:
             data["backdated"] = True
+        if self.streak_skipped:
+            data["streak_skipped"] = True
         if self.quantity:
             data["quantity"] = self.quantity
         if self.auto_approved:

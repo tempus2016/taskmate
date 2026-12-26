@@ -112,6 +112,7 @@ Children earn a bonus when they complete at least one chore every day Monday–S
 - With **Streak needs all tasks** (`streak_requires_all_chores`) enabled, the day only counts once *every* chore due that day is done
 - Streaks are checked every night at **midnight** by the coordinator scheduler
 - The check compares `last_completion_date` against today's date
+- Approving a chore from a day before the child's latest streak day pays its points but leaves the streak alone. **Approve All** works through the oldest days first, so every day waiting in the queue can still count
 
 ### Streak Reset Mode
 
