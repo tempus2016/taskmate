@@ -23,7 +23,7 @@ import pytest
 
 import custom_components.taskmate.coord_points as coord_points_mod
 from custom_components.taskmate.coordinator import TaskMateCoordinator
-from custom_components.taskmate.models import Child, Reward
+from custom_components.taskmate.models import BonusSubTask, Child, ChoreCompletion, ChoreTime, Reward
 from custom_components.taskmate.sensor import _build_children_summary, _build_rewards_list
 from custom_components.taskmate.storage import TaskMateStorage
 
@@ -270,6 +270,178 @@ def test_feature_off_never_spends_tokens():
         kid = coord.storage.get_child(child.id)
         assert kid.streak_freezes == 2
         assert kid.current_streak == 0
+
+    _run(scenario)
+
+
+# ── a day waiting for a parent's approval is held, not missed (#1419) ─────
+
+WED = dt.datetime(2026, 7, 15, 17, 0, tzinfo=UTC)
+
+
+async def _chore(coord, child, name="Dishes", *, requires_approval=True):
+    return await coord.async_add_chore(name, points=10, assigned_to=[child.id], requires_approval=requires_approval)
+
+
+def _pending(coord, child, chore, when=WED, **extra):
+    completion = ChoreCompletion(chore_id=chore.id, child_id=child.id, completed_at=when, **extra)
+    coord.storage.add_completion(completion)
+    return completion
+
+
+async def _at(now, coro_factory):
+    with patch.object(coord_points_mod.dt_util, "now", return_value=now):
+        return await coro_factory()
+
+
+def _state(coord, child):
+    kid = coord.storage.get_child(child.id)
+    return kid.current_streak, kid.streak_paused, kid.last_completion_date
+
+
+@pytest.mark.parametrize("mode", ["reset", "pause"])
+def test_a_day_awaiting_approval_is_not_missed(mode):
+    async def scenario():
+        coord = await _make_system({"streak_reset_mode": mode, "streak_freeze_max": 0})
+        coord.notifications._has_outstanding_chores_today = lambda _cid: True
+        child = await _kid(coord)
+        late = _pending(coord, child, await _chore(coord, child))
+        await _check(coord)
+        assert _state(coord, child) == (5, False, "2026-07-14")
+
+        await _at(MIDNIGHT.replace(hour=8), lambda: coord.async_approve_chore(late.id))
+        assert _state(coord, child) == (6, False, "2026-07-15")
+
+    _run(scenario)
+
+
+def test_a_day_awaiting_approval_does_not_spend_a_token():
+    async def scenario():
+        coord = await _make_system()
+        child = await _kid(coord, freezes=1)
+        _pending(coord, child, await _chore(coord, child))
+        await _check(coord)
+        kid = coord.storage.get_child(child.id)
+        assert kid.streak_freezes == 1
+        assert not any(r.startswith("Streak freeze used") for r in _reasons(coord, child.id))
+
+    _run(scenario)
+
+
+@pytest.mark.parametrize("extra", [{"backdated": True}, {"bonus_subtask_id": "b"}, {"chore_id": "deleted"}])
+def test_a_submission_that_could_not_count_does_not_hold_the_day(extra):
+    async def scenario():
+        coord = await _make_system()
+        child = await _kid(coord)
+        chore = await _chore(coord, child)
+        chore.bonus_subtasks = [BonusSubTask(id="b", name="Dry", points=5)]
+        coord.storage.update_chore(chore)
+        completion = _pending(coord, child, chore)
+        for key, value in extra.items():
+            setattr(completion, key, value)
+        coord.storage.update_completion(completion)
+        await _check(coord)
+        assert _state(coord, child)[0] == 0
+
+    _run(scenario)
+
+
+@pytest.mark.parametrize(("ticked", "streak"), [(("m", "e"), 5), (("m",), 0)])
+def test_a_set_time_day_is_held_only_when_every_time_is_ticked(ticked, streak):
+    async def scenario():
+        coord = await _make_system()
+        child = await _kid(coord)
+        chore = await _chore(coord, child, "Teeth")
+        chore.times = [
+            ChoreTime(name="Morning", start="07:00", end="08:00", id="m"),
+            ChoreTime(name="Evening", start="19:00", end="20:00", id="e"),
+        ]
+        coord.storage.update_chore(chore)
+        for time_id in ticked:
+            # Only the last ticked time still waits for a parent.
+            _pending(coord, child, chore, time_id=time_id, approved=time_id != ticked[-1])
+        await _check(coord)
+        assert _state(coord, child)[0] == streak
+
+    _run(scenario)
+
+
+def test_only_the_held_day_of_a_gap_is_forgiven():
+    async def scenario():
+        coord = await _make_system()
+        child = await _kid(coord, freezes=2)
+        _pending(coord, child, await _chore(coord, child))
+        await _check(coord, MIDNIGHT + dt.timedelta(days=1))
+        kid = coord.storage.get_child(child.id)
+        assert kid.streak_freeze_dates == ["2026-07-16"]
+        assert (kid.streak_freezes, kid.current_streak) == (1, 5)
+
+        # The held day and the frozen one together still bridge the gap.
+        await _at(MIDNIGHT + dt.timedelta(days=1, hours=12), lambda: coord._award_points(kid, 5))
+        assert kid.current_streak == 6
+
+    _run(scenario)
+
+
+def test_a_held_day_beside_a_truly_missed_one_does_not_save_the_streak():
+    async def scenario():
+        coord = await _make_system()
+        child = await _kid(coord)
+        _pending(coord, child, await _chore(coord, child))
+        await _check(coord, MIDNIGHT + dt.timedelta(days=1))
+        assert _state(coord, child)[0] == 0
+
+    _run(scenario)
+
+
+@pytest.mark.parametrize(("submitted", "streak"), [(True, 6), (False, 1)])
+def test_a_covered_day_bridges_the_gap_only_when_it_is_held(submitted, streak):
+    """A vacation day on its own keeps its old handling; one with work waiting is held."""
+
+    async def scenario():
+        coord = await _make_system()
+        coord.is_vacation_day = lambda day: day.isoformat() == "2026-07-15"
+        child = await _kid(coord)
+        if submitted:
+            _pending(coord, child, await _chore(coord, child))
+        kid = coord.storage.get_child(child.id)
+        await _at(MIDNIGHT.replace(hour=12), lambda: coord._award_points(kid, 5))
+        assert kid.current_streak == streak
+
+    _run(scenario)
+
+
+@pytest.mark.parametrize(("freezes", "streak"), [(0, 0), (1, 5)])
+@pytest.mark.parametrize("event", ["taskmate_chore_rejected", "taskmate_chore_undone"])
+def test_rejecting_the_held_day_makes_it_a_missed_one(freezes, streak, event):
+    async def scenario():
+        coord = await _make_system()
+        child = await _kid(coord, freezes=freezes)
+        other = await coord.async_add_child("Leo")
+        other.current_streak, other.last_completion_date = 3, "2026-07-10"
+        coord.storage.update_child(other)
+        late = _pending(coord, child, await _chore(coord, child))
+
+        await _at(MIDNIGHT.replace(hour=8), lambda: coord.async_reject_chore(late.id, event=event))
+
+        kid = coord.storage.get_child(child.id)
+        assert (kid.current_streak, kid.streak_freezes) == (streak, 0)
+        assert kid.streak_freeze_dates == (["2026-07-15"] if freezes else [])
+        # Only the child whose work was rejected is looked at.
+        assert coord.storage.get_child(other.id).current_streak == 3
+
+    _run(scenario)
+
+
+def test_a_same_day_rejection_leaves_the_streak_alone():
+    async def scenario():
+        coord = await _make_system()
+        # Two days behind, so a streak check would have something to do.
+        child = await _kid(coord, last="2026-07-13", freezes=1)
+        completion = _pending(coord, child, await _chore(coord, child))
+        await _at(WED.replace(hour=20), lambda: coord.async_reject_chore(completion.id))
+        assert _state(coord, child) == (5, False, "2026-07-13")
+        assert coord.storage.get_child(child.id).streak_freezes == 1
 
     _run(scenario)
 

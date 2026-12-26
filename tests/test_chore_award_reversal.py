@@ -237,6 +237,35 @@ def test_late_approval_leaves_a_newer_streak_alone():
     _run(scenario)
 
 
+def test_streak_carries_on_across_a_day_awaiting_approval():
+    """#1419: today counts before yesterday is approved, and yesterday still isn't a gap."""
+
+    async def scenario():
+        coord, storage = await _make_system()
+        storage.set_setting("streak_reset_mode", "reset")
+        child = await coord.async_add_child("Alice")
+        child.current_streak = 5
+        child.last_completion_date = (NOW.date() - timedelta(days=2)).isoformat()
+        storage.update_child(child)
+        auto = await coord.async_add_chore("Bed", points=5, assigned_to=[child.id], requires_approval=False)
+        with _at(1):
+            _, late = await _submit(coord, child, approved=False)
+
+        await coord.async_complete_chore(auto.id, child.id)
+        today = NOW.date().isoformat()
+        assert _streak(storage, child) == (6, today)
+
+        await coord.async_approve_chore(late.id)
+        assert _streak(storage, child) == (6, today)
+        assert storage.get_child(child.id).points == 15
+
+        await coord.async_undo_chore_approval(late.id)
+        await coord.async_reject_chore(late.id)
+        assert _streak(storage, child) == (6, today)
+
+    _run(scenario)
+
+
 async def _late_only_approval(coord, storage):
     """Approve the only job from yesterday when the streak (set by hand to 2) already counts today."""
     child = await coord.async_add_child("Alice")

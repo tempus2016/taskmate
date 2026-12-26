@@ -82,6 +82,7 @@ Some days are already forgiven, so they never cost a token:
 - **[Vacation](Vacation-Mode.md)** days
 - Days a child is **away** (the global vacation calendar, or an unavailability sensor with *pause streak* switched on)
 - A **[birthday day off](Birthday-Mode.md)**
+- A day whose chores are still **waiting for approval**. If they are rejected before a later day has counted, the day becomes a missed one and can use a token then
 - A streak that's already **paused**, or a child with no streak at all
 
 ---
