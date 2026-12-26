@@ -545,12 +545,12 @@ class ChoresMixin:
         ``rating`` (#927) applies the same 1-3 star quality rating to every
         approval in the batch; see ``async_approve_chore``.
         """
-        pending = {c.id for c in self.storage.get_completions() if not c.approved}
-        if completion_ids:
-            # Preserve caller order, drop dupes and anything not currently pending.
-            targets = [cid for cid in dict.fromkeys(completion_ids) if cid in pending]
-        else:
-            targets = [c.id for c in self.storage.get_completions() if not c.approved]
+        # Oldest first, whatever order the caller sent: a streak only moves
+        # forward, so approving the newest day first would leave out the older
+        # ones (#1419). Dupes and anything not currently pending drop out.
+        wanted = set(completion_ids or [])
+        pending = [c for c in self.storage.get_completions() if not c.approved and (not wanted or c.id in wanted)]
+        targets = [c.id for c in sorted(pending, key=lambda c: c.completed_at)]
         rated = {"rating": rating} if rating is not None else {}
         count = 0
         for cid in targets:
@@ -2025,6 +2025,9 @@ class ChoresMixin:
                     # A parent has reviewed it: the child can no longer undo
                     # it, whatever the window says (#918).
                     completion.child_undo_allowed = False
+                    # Noted before the award can move the child's last streak
+                    # day, so an undo knows whether there is a day to take off.
+                    completion.streak_skipped = self._is_before_last_streak_day(child, comp_date)
                     self.storage.update_completion(completion)
 
                     total_awarded = await self._award_points(
@@ -2166,7 +2169,8 @@ class ChoresMixin:
                 # Only reverse streak for parent completions, and only
                 # when this was the child's sole completion that day —
                 # streaks are day-based, not per-completion. A backdated one
-                # never advanced the streak, so it has nothing to give back.
+                # never advanced the streak, so it has nothing to give back; nor
+                # did one approved after a later day had already counted.
                 # A set time that didn't finish the day never moved the streak;
                 # one that did leaves it standing only if other work that day
                 # (not this chore's other times) still earns it.
@@ -2177,7 +2181,12 @@ class ChoresMixin:
                     dt_util.as_local(completion.completed_at).date(),
                     approved_only=True,
                 )
-                if not completion.bonus_subtask_id and not completion.backdated and set_time_moved_streak:
+                if (
+                    not completion.bonus_subtask_id
+                    and not completion.backdated
+                    and not completion.streak_skipped
+                    and set_time_moved_streak
+                ):
                     reject_date = dt_util.as_local(completion.completed_at).date()
                     other_same_day = any(
                         c.id != completion.id

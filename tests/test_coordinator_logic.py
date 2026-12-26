@@ -209,6 +209,42 @@ class TestAwardPointsStreakTracking:
         assert child.current_streak == 11
         assert child.streak_paused is False
 
+    def test_late_award_leaves_the_streak_alone_in_reset_mode(self):
+        # #1419: a parent approves yesterday's chore after today already counted.
+        coord = _make_coord(settings={"streak_reset_mode": "reset"})
+        child = _make_child(current_streak=2, best_streak=2, last_completion_date="2024-03-20")
+        self._run_award(coord, child, 10, _date(2024, 3, 20), completion_date=date(2024, 3, 19))
+        assert child.current_streak == 2
+        assert child.best_streak == 2
+        assert child.last_completion_date == "2024-03-20"
+        assert child.points == 10
+        assert child.total_chores_completed == 1
+        fired = [c.args[0] for c in coord.hass.bus.async_fire.call_args_list]
+        assert "taskmate_streak_updated" not in fired
+
+    def test_late_award_leaves_the_streak_alone_in_pause_mode(self):
+        coord = _make_coord(settings={"streak_reset_mode": "pause"})
+        child = _make_child(current_streak=2, last_completion_date="2024-03-20", streak_paused=True)
+        self._run_award(coord, child, 10, _date(2024, 3, 20), completion_date=date(2024, 3, 19))
+        assert child.current_streak == 2
+        assert child.last_completion_date == "2024-03-20"
+        assert child.streak_paused is True
+
+    def test_late_award_does_not_repay_milestones(self):
+        coord = _make_coord(settings={"streak_milestones_enabled": "true", "streak_milestones": "1:5, 3:5, 7:10"})
+        child = _make_child(current_streak=4, last_completion_date="2024-03-20", streak_milestones_achieved=[1, 3])
+        self._run_award(coord, child, 10, _date(2024, 3, 20), completion_date=date(2024, 3, 19))
+        assert child.streak_milestones_achieved == [1, 3]
+        assert child.points == 10
+        coord.storage.add_points_transaction.assert_not_called()
+
+    def test_approving_yesterday_still_extends_a_streak_from_the_day_before(self):
+        coord = _make_coord()
+        child = _make_child(current_streak=4, last_completion_date="2024-03-18")
+        self._run_award(coord, child, 10, _date(2024, 3, 20), completion_date=date(2024, 3, 19))
+        assert child.current_streak == 5
+        assert child.last_completion_date == "2024-03-19"
+
     def test_best_streak_updates_when_current_exceeds_it(self):
         coord = _make_coord()
         child = _make_child(current_streak=4, best_streak=4, last_completion_date="2024-03-19")

@@ -1198,6 +1198,17 @@ class PointsMixin:
         due, sets_met = self.choice_sets_due_items_met(child_id, day, due, done)
         return sets_met and due <= done
 
+    @staticmethod
+    def _is_before_last_streak_day(child: Child, day: date) -> bool:
+        """Whether ``day`` is earlier than the last day the child's streak counted.
+
+        A missing or malformed ``last_completion_date`` is never later than anything.
+        """
+        try:
+            return day < date.fromisoformat(child.last_completion_date)
+        except (ValueError, TypeError):
+            return False
+
     async def _award_points(
         self,
         child: Child,
@@ -1271,7 +1282,9 @@ class PointsMixin:
 
         # ── Streak tracking ─────────────────────────────────────────────────
         streak_reset_occurred = False
-        advance_streak = not skip_streak
+        # A late approval of an earlier day must not rewind a streak that has
+        # already counted a later one (#1419).
+        advance_streak = not skip_streak and not self._is_before_last_streak_day(child, effective_date)
         # #563: when enabled, the streak only advances once EVERY chore due that
         # day is done. The in-flight completion (chore_id) is counted as done
         # since it may not be persisted yet at this point in the flow.

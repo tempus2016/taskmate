@@ -66,11 +66,11 @@ def _coord(*, settings=None, chores=None, completions=None, children=None):
     return coord
 
 
-def _award(coord, child, *, chore_id, now):
+def _award(coord, child, *, chore_id, now, completion_date=None):
     import custom_components.taskmate.coord_points as _mod
 
     with patch.object(_mod.dt_util, "now", return_value=now):
-        return run(coord._award_points(child, 10, chore_id=chore_id))
+        return run(coord._award_points(child, 10, chore_id=chore_id, completion_date=completion_date))
 
 
 NOW = dt.datetime(2024, 3, 20, 12, 0, tzinfo=UTC)
@@ -106,6 +106,18 @@ def test_all_mode_nothing_due_still_advances():
     child = _child()
     _award(coord, child, chore_id="cX", now=NOW)
     assert child.current_streak == 1
+
+
+def test_all_mode_late_approval_finishing_an_earlier_day_leaves_the_streak_alone():
+    # #1419: yesterday is now fully done, but today was already counted.
+    yesterday = NOW - dt.timedelta(days=1)
+    chores = [Chore(name="A", id="c1", assigned_to=["kid"]), Chore(name="B", id="c2", assigned_to=["kid"])]
+    coord = _coord(settings=ALL, chores=chores, completions=[_comp("c1", yesterday)])
+    child = _child(current_streak=2, last_completion_date="2024-03-20")
+    _award(coord, child, chore_id="c2", now=NOW, completion_date=yesterday.date())
+    assert child.current_streak == 2
+    assert child.last_completion_date == "2024-03-20"
+    assert child.points == 10
 
 
 def test_any_mode_first_completion_advances():

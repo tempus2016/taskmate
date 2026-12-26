@@ -9,7 +9,7 @@ from unittest.mock import AsyncMock, patch
 import pytest
 
 from custom_components.taskmate.coordinator import TaskMateCoordinator
-from custom_components.taskmate.models import BonusSubTask
+from custom_components.taskmate.models import BonusSubTask, ChoreCompletion
 from custom_components.taskmate.storage import TaskMateStorage
 
 NOW = datetime.combine(date.today(), time(12), tzinfo=timezone.utc)
@@ -199,3 +199,132 @@ def test_rejecting_pending_completion_does_not_reverse_other_awards():
         assert storage.get_child(child.id).to_dict() == before
 
     _run(scenario)
+
+
+# ── Late approvals: the day being approved is before the last streak day (#1419) ──
+
+
+def _at(days_ago):
+    """Patch the clock to noon ``days_ago`` days before NOW."""
+    return patch("custom_components.taskmate.coord_chores.dt_util.now", return_value=NOW - timedelta(days=days_ago))
+
+
+def _streak(storage, child):
+    after = storage.get_child(child.id)
+    return after.current_streak, after.last_completion_date
+
+
+def test_late_approval_leaves_a_newer_streak_alone():
+    async def scenario():
+        coord, storage = await _make_system()
+        storage.set_setting("streak_reset_mode", "reset")
+        child = await coord.async_add_child("Alice")
+        auto = await coord.async_add_chore("Bed", points=5, assigned_to=[child.id], requires_approval=False)
+        with _at(1):
+            _, late = await _submit(coord, child, approved=False)
+            await coord.async_complete_chore(auto.id, child.id)
+        await coord.async_complete_chore(auto.id, child.id)
+        today = NOW.date().isoformat()
+        assert _streak(storage, child) == (2, today)
+
+        await coord.async_approve_chore(late.id)
+
+        assert _streak(storage, child) == (2, today)
+        after = storage.get_child(child.id)
+        assert after.points == 20
+        assert after.total_chores_completed == 3
+
+    _run(scenario)
+
+
+async def _late_only_approval(coord, storage):
+    """Approve the only job from yesterday when the streak (set by hand to 2) already counts today."""
+    child = await coord.async_add_child("Alice")
+    with _at(1):
+        _, late = await _submit(coord, child, approved=False)
+    child = storage.get_child(child.id)
+    child.current_streak = 2
+    child.best_streak = 2
+    child.last_completion_date = NOW.date().isoformat()
+    storage.update_child(child)
+    await coord.async_approve_chore(late.id)
+    assert storage.get_child(child.id).points == 10
+    return child, late
+
+
+@pytest.mark.parametrize("action", ["async_undo_chore_approval", "async_reject_chore"])
+def test_reversing_a_late_approval_takes_no_day_off_the_streak(action):
+    async def scenario():
+        coord, storage = await _make_system()
+        child, late = await _late_only_approval(coord, storage)
+
+        await getattr(coord, action)(late.id)
+
+        assert _streak(storage, child) == (2, NOW.date().isoformat())
+        after = storage.get_child(child.id)
+        assert after.points == 0
+        assert after.total_chores_completed == 0
+
+    _run(scenario)
+
+
+def test_late_approval_undone_and_given_again_leaves_the_streak_alone():
+    async def scenario():
+        coord, storage = await _make_system()
+        child, late = await _late_only_approval(coord, storage)
+        await coord.async_undo_chore_approval(late.id)
+
+        await coord.async_approve_chore(late.id)
+
+        assert _streak(storage, child) == (2, NOW.date().isoformat())
+        assert storage.get_child(child.id).points == 10
+
+    _run(scenario)
+
+
+def test_reapproval_that_does_count_is_reversible_again():
+    """Each approval decides afresh whether it moved the streak."""
+
+    async def scenario():
+        coord, storage = await _make_system()
+        child, late = await _late_only_approval(coord, storage)
+        await coord.async_undo_chore_approval(late.id)
+        child = storage.get_child(child.id)
+        child.current_streak = 0
+        child.last_completion_date = None
+        storage.update_child(child)
+
+        await coord.async_approve_chore(late.id)
+        assert _streak(storage, child) == (1, (NOW.date() - timedelta(days=1)).isoformat())
+
+        await coord.async_undo_chore_approval(late.id)
+        assert _streak(storage, child) == (0, None)
+
+    _run(scenario)
+
+
+@pytest.mark.parametrize("explicit_ids", [True, False])
+def test_bulk_approval_counts_the_oldest_day_first(explicit_ids):
+    async def scenario():
+        coord, storage = await _make_system()
+        child = await coord.async_add_child("Alice")
+        with _at(1):
+            _, older = await _submit(coord, child, approved=False)
+        _, newer = await _submit(coord, child, approved=False)
+        if not explicit_ids:
+            storage._data["completions"].reverse()
+
+        count = await coord.async_approve_chores_bulk([newer.id, older.id, newer.id] if explicit_ids else None)
+
+        assert count == 2
+        assert _streak(storage, child) == (2, NOW.date().isoformat())
+
+    _run(scenario)
+
+
+def test_streak_skipped_round_trips_and_is_only_stored_when_set():
+    completion = ChoreCompletion(chore_id="a", child_id="b", completed_at=NOW, streak_skipped=True)
+    assert ChoreCompletion.from_dict(completion.to_dict()).streak_skipped is True
+    plain = ChoreCompletion(chore_id="a", child_id="b", completed_at=NOW).to_dict()
+    assert "streak_skipped" not in plain
+    assert ChoreCompletion.from_dict(plain).streak_skipped is False
