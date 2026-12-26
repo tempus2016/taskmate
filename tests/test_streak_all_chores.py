@@ -120,6 +120,32 @@ def test_all_mode_late_approval_finishing_an_earlier_day_leaves_the_streak_alone
     assert child.points == 10
 
 
+def _midnight_check(completions):
+    import custom_components.taskmate.coord_points as _mod
+
+    chores = [Chore(name="A", id="c1", assigned_to=["kid"]), Chore(name="B", id="c2", assigned_to=["kid"])]
+    child = _child(current_streak=5, last_completion_date="2024-03-18")
+    settings = {**ALL, "streak_freeze_max": 0}
+    coord = _coord(settings=settings, chores=chores, completions=completions, children=[child])
+    with patch.object(_mod.dt_util, "now", return_value=NOW.replace(hour=0)):
+        run(coord._async_check_streaks())
+    return child
+
+
+def test_all_mode_finished_day_awaiting_approval_is_held():
+    # #1419: everything was done yesterday, one job still waits for a parent.
+    yesterday = NOW - dt.timedelta(days=1)
+    waiting = _comp("c2", yesterday)
+    waiting.approved = False
+    assert _midnight_check([_comp("c1", yesterday), waiting]).current_streak == 5
+
+
+def test_all_mode_unfinished_day_awaiting_approval_is_missed():
+    waiting = _comp("c2", NOW - dt.timedelta(days=1))
+    waiting.approved = False
+    assert _midnight_check([waiting]).current_streak == 0
+
+
 def test_any_mode_first_completion_advances():
     # Setting OFF → existing behaviour: first completion of the day advances.
     chores = [Chore(name="A", id="c1", assigned_to=["kid"]), Chore(name="B", id="c2", assigned_to=["kid"])]

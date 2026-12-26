@@ -2489,6 +2489,15 @@ class ChoresMixin:
             # An open inspection of it is void; a redo it was is owed again (#981).
             self._inspection_on_completion_removed(completion_id)
         await self.storage.async_save()
+        if (
+            target_completion
+            and not target_completion.approved
+            and not target_completion.bonus_subtask_id
+            and dt_util.as_local(target_completion.completed_at).date() < dt_util.now().date()
+        ):
+            # Waiting for approval held its day in the streak; without it that
+            # day may be a missed one after all (#1419).
+            await self._async_check_streaks(target_completion.child_id)
         await self.async_refresh()
 
         if target_completion:

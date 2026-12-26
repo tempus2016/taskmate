@@ -308,7 +308,9 @@ class PointsMixin:
 
         A day is covered by a vacation period, a sick or scheduled away day, a
         birthday day off (#924) or by
-        a streak-freeze token the child already spent on it. Anything left is a genuinely missed day.
+        a streak-freeze token the child already spent on it. A day still waiting
+        for a parent's approval is held, not missed (#1419). Anything left is a
+        genuinely missed day.
         """
         try:
             last_date = date.fromisoformat(last_date_str)
@@ -325,34 +327,63 @@ class PointsMixin:
                 and not (child is not None and self.is_child_day_off(child.id, d))
                 and not (child is not None and self.is_sick_day(child.id, d))
                 and not (child is not None and self.is_training_try_day(child.id, d))
+                and not (child is not None and self._is_day_awaiting_approval(child, d))
             ):
                 missed.append(d)
             d += timedelta(days=1)
         return missed
 
+    def _is_day_awaiting_approval(self, child: Child, day: date) -> bool:
+        """True when approving what the child already submitted would make ``day`` count (#1419).
+
+        A slow approval is not the child's miss, so such a day is held until a
+        parent decides. Submissions that could never move the streak (bonus
+        sub-tasks, backdated jobs, a set time that doesn't finish its chore's
+        day) hold nothing, nor does one whose chore or bounty is gone.
+        """
+        for c in self.storage.get_completions():
+            if c.child_id != child.id or c.approved or c.bonus_subtask_id or c.backdated:
+                continue
+            try:
+                if dt_util.as_local(c.completed_at).date() != day:
+                    continue
+            except (ValueError, TypeError, AttributeError):
+                continue
+            chore = self.get_chore(c.chore_id) or self.bounty_completion_chore(c)
+            if chore is None or self.set_time_skips_streak(chore, c, approved_only=False):
+                continue
+            return not self._setting_enabled("streak_requires_all_chores") or self._all_due_chores_done(
+                child.id, day, include_rotation=True
+            )
+        return False
+
     # ── Streak freeze tokens (#925) ──────────────────────────────────────
     def _gap_bridged_by_freeze(self, child: Child, last_date: date, effective_date: date) -> bool:
-        """True when a streak freeze covered the gap before ``effective_date``.
+        """True when a streak freeze or a held day bridges the gap before ``effective_date``.
 
         Every day between the last completion and this one must be covered —
-        by a token, or by a vacation day alongside one — and at least one of
-        them by a token. A gap with no token in it keeps its old handling.
+        by a token, by work still waiting for approval (#1419), or by a
+        vacation day alongside one of those — and at least one of them by a
+        token or waiting work. A gap with neither keeps its old handling.
         """
         frozen = set(getattr(child, "streak_freeze_dates", None) or [])
-        if not frozen or last_date >= effective_date - timedelta(days=1):
-            return False
         used = False
         d = last_date + timedelta(days=1)
         while d < effective_date:
+            covered = (
+                self.is_vacation_day(d)
+                or self.is_birthday_day_off(child, d)
+                or self.is_child_day_off(child.id, d)
+                or self.is_sick_day(child.id, d)
+                or self.is_training_try_day(child.id, d)
+            )
             if d.isoformat() in frozen:
                 used = True
-            elif (
-                not self.is_vacation_day(d)
-                and not self.is_birthday_day_off(child, d)
-                and not self.is_child_day_off(child.id, d)
-                and not self.is_sick_day(child.id, d)
-                and not self.is_training_try_day(child.id, d)
-            ):
+            elif covered and used:
+                pass  # Already bridged: no need to look for waiting work.
+            elif self._is_day_awaiting_approval(child, d):
+                used = True
+            elif not covered:
                 return False
             d += timedelta(days=1)
         return used
@@ -500,8 +531,10 @@ class PointsMixin:
             d += timedelta(days=1)
         return True
 
-    async def _async_check_streaks(self) -> None:
-        """Check all children's streaks and reset/pause if they missed yesterday.
+    async def _async_check_streaks(self, child_id: str | None = None) -> None:
+        """Check children's streaks and reset/pause if they missed yesterday.
+
+        Covers every child, or only ``child_id`` when given.
 
         Behaviour depends on streak_reset_mode setting:
         - "reset" (default): streak goes back to 0 on missed day
@@ -511,7 +544,8 @@ class PointsMixin:
         streak-freeze tokens (#925) while they last — the streak then carries
         on as if the day had been kept. A day already forgiven (vacation, the
         child's own unavailability, a streak already frozen/paused) never
-        costs a token: there is nothing to protect.
+        costs a token: there is nothing to protect. Nor does a day still
+        waiting for a parent's approval (#1419).
         """
         today = dt_util.now().date()
 
@@ -519,6 +553,8 @@ class PointsMixin:
         freezes_on = self.streak_freeze_max() > 0
 
         children = self.storage.get_children()
+        if child_id is not None:
+            children = [c for c in children if c.id == child_id]
         changed = False
 
         for child in children:

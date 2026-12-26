@@ -100,6 +100,7 @@ If the chore does **not** require approval and points still aren't updating:
 
 - Check the **Streak Reset Mode** in Settings — if set to `reset`, any missed day resets the streak
 - Change to `pause` if you want streaks to be preserved across missed days
+- Check whether a chore was **rejected**. A day waiting for approval keeps the streak, but rejecting its chores can turn it into a missed day
 - Streaks are based on the child's `last_completion_date` compared to today's date in the HA timezone — timezone issues can cause false resets
 
 ---
