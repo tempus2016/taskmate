@@ -16941,6 +16941,12 @@ class TaskMatePanel extends HTMLElement {
     if (typeof requestAnimationFrame === "function") requestAnimationFrame(go); else go();
   }
 
+  // A switch that is on until someone turns it off: get_state leaves a setting
+  // out until it is saved, and older data holds "true"/"false" strings.
+  _onByDefault(value) {
+    return value == null || value === true || value === "true";
+  }
+
   // A [data-setting] field's value, read the way _doSaveSettings reads it.
   _settingValue(el) {
     const type = el.getAttribute("type") || el.type;
@@ -17758,11 +17764,11 @@ ${this._renderAiCheckSettings(s)}
           <div class="tm-section-body">
             <div class="tm-setting-row">
               <div class="tm-setting-label">${this._t("panel.settings_streak_milestones_label")}<small>${this._t("panel.settings_streak_milestones_hint")}</small></div>
-              <ha-switch data-setting="streak_milestones_enabled" ${s.streak_milestones_enabled ? "checked" : ""}></ha-switch>
+              <ha-switch data-setting="streak_milestones_enabled" ${this._onByDefault(s.streak_milestones_enabled) ? "checked" : ""}></ha-switch>
             </div>
             <div class="tm-setting-row">
               <div class="tm-setting-label">${this._t("panel.settings_perfect_week_label")}<small>${this._t("panel.settings_perfect_week_hint")}</small></div>
-              <ha-switch data-setting="perfect_week_enabled" ${s.perfect_week_enabled ? "checked" : ""}></ha-switch>
+              <ha-switch data-setting="perfect_week_enabled" ${this._onByDefault(s.perfect_week_enabled) ? "checked" : ""}></ha-switch>
             </div>
             <div class="tm-setting-row">
               <div class="tm-setting-label">${this._t("panel.settings_perfect_week_all_chores_label")}<small>${this._t("panel.settings_perfect_week_all_chores_hint")}</small></div>
