@@ -2150,7 +2150,8 @@ class ChoresMixin:
         child-stat reversal, the bonus-subtask cascade, the recurrence-window
         reset and one-shot re-enable, and **returns the cascaded bonus-subtask
         completions** so the caller can dispose of them as it sees fit. It does
-        NOT remove or modify the completion records themselves.
+        NOT remove or modify those records or the target; the one thing it can
+        change is ``streak_skipped`` on other completions of the same day.
         """
         completion = target_completion
         child = self.get_child(completion.child_id)
@@ -2173,13 +2174,22 @@ class ChoresMixin:
                 # did one approved after a later day had already counted.
                 # A set time that didn't finish the day never moved the streak;
                 # one that did leaves it standing only if other work that day
-                # (not this chore's other times) still earns it.
+                # (not this chore's other times) still earns it. Nor did one whose
+                # last time was approved too late to count.
                 set_time_chore = self.get_chore(completion.chore_id) if getattr(completion, "time_id", "") else None
-                set_time_moved_streak = set_time_chore is None or self.set_times_full_day(
-                    set_time_chore,
-                    completion.child_id,
-                    dt_util.as_local(completion.completed_at).date(),
-                    approved_only=True,
+                reject_date = dt_util.as_local(completion.completed_at).date()
+                same_day = [
+                    c
+                    for c in completions
+                    if c.id != completion.id
+                    and c.child_id == completion.child_id
+                    and c.approved
+                    and not c.bonus_subtask_id
+                    and dt_util.as_local(c.completed_at).date() == reject_date
+                ]
+                set_time_moved_streak = set_time_chore is None or (
+                    self.set_times_full_day(set_time_chore, completion.child_id, reject_date, approved_only=True)
+                    and not any(c.streak_skipped for c in same_day if c.chore_id == completion.chore_id)
                 )
                 if (
                     not completion.bonus_subtask_id
@@ -2187,16 +2197,20 @@ class ChoresMixin:
                     and not completion.streak_skipped
                     and set_time_moved_streak
                 ):
-                    reject_date = dt_util.as_local(completion.completed_at).date()
-                    other_same_day = any(
-                        c.id != completion.id
-                        and c.child_id == completion.child_id
-                        and c.approved
-                        and not c.bonus_subtask_id
-                        and not (set_time_chore is not None and c.chore_id == completion.chore_id)
-                        and dt_util.as_local(c.completed_at).date() == reject_date
-                        for c in completions
-                    )
+                    other_same_day = [
+                        c for c in same_day if set_time_chore is None or c.chore_id != completion.chore_id
+                    ]
+                    # The day stays for as long as other work holds it, so a late
+                    # approval left behind must give it back when it goes in turn.
+                    # With every chore needed, an unfinished day never counted.
+                    if any(c.streak_skipped for c in other_same_day) and (
+                        not self._setting_enabled("streak_requires_all_chores")
+                        or self._all_due_chores_done(child.id, reject_date, include_rotation=True)
+                    ):
+                        for c in other_same_day:
+                            if c.streak_skipped:
+                                c.streak_skipped = False
+                                self.storage.update_completion(c)
                     if not other_same_day:
                         streak_before_undo = child.current_streak or 0
                         child.current_streak = max(0, child.current_streak - 1)

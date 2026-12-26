@@ -9,7 +9,7 @@ from unittest.mock import AsyncMock, patch
 import pytest
 
 from custom_components.taskmate.coordinator import TaskMateCoordinator
-from custom_components.taskmate.models import BonusSubTask, ChoreCompletion
+from custom_components.taskmate.models import BonusSubTask, ChoreCompletion, ChoreTime
 from custom_components.taskmate.storage import TaskMateStorage
 
 NOW = datetime.combine(date.today(), time(12), tzinfo=timezone.utc)
@@ -278,6 +278,117 @@ def test_late_approval_undone_and_given_again_leaves_the_streak_alone():
 
         assert _streak(storage, child) == (2, NOW.date().isoformat())
         assert storage.get_child(child.id).points == 10
+
+    _run(scenario)
+
+
+async def _counted_day_with_a_late_approval(coord, storage):
+    """Yesterday: one chore counted at once, another approved after today counted. Streak 2."""
+    child = await coord.async_add_child("Alice")
+    auto = await coord.async_add_chore("Bed", points=5, assigned_to=[child.id], requires_approval=False)
+    with _at(1):
+        dishes, late = await _submit(coord, child, approved=False)
+        counted = await coord.async_complete_chore(auto.id, child.id)
+    await coord.async_complete_chore(dishes.id, child.id)
+    await coord.async_complete_chore(auto.id, child.id)
+    await coord.async_approve_chore(late.id)
+    assert _streak(storage, child) == (2, NOW.date().isoformat())
+    return child, counted, late
+
+
+@pytest.mark.parametrize("action", ["async_undo_chore_approval", "async_reject_chore"])
+@pytest.mark.parametrize("late_first", [True, False])
+@pytest.mark.parametrize("all_chores", ["true", "false"])
+def test_reversing_the_whole_of_an_earlier_day_takes_its_one_day_off(action, late_first, all_chores):
+    """The day goes with its last approval, whichever order they are reversed in."""
+
+    async def scenario():
+        coord, storage = await _make_system()
+        storage.set_setting("streak_requires_all_chores", all_chores)
+        child, counted, late = await _counted_day_with_a_late_approval(coord, storage)
+        first, last = (late, counted) if late_first else (counted, late)
+
+        await getattr(coord, action)(first.id)
+        assert _streak(storage, child) == (2, NOW.date().isoformat())
+
+        await getattr(coord, action)(last.id)
+        assert _streak(storage, child) == (1, NOW.date().isoformat())
+
+    _run(scenario)
+
+
+def test_the_day_is_taken_off_once_however_often_approvals_are_swapped():
+    async def scenario():
+        coord, storage = await _make_system()
+        child, counted, late = await _counted_day_with_a_late_approval(coord, storage)
+        today = NOW.date().isoformat()
+
+        await coord.async_undo_chore_approval(counted.id)
+        await coord.async_approve_chore(counted.id)
+        await coord.async_undo_chore_approval(late.id)
+        assert _streak(storage, child) == (2, today)
+
+        await coord.async_undo_chore_approval(counted.id)
+        assert _streak(storage, child) == (1, today)
+
+    _run(scenario)
+
+
+def test_a_day_that_never_counted_is_not_taken_off_through_a_late_approval():
+    """With every chore needed, a day left unfinished gave the streak nothing."""
+
+    async def scenario():
+        coord, storage = await _make_system()
+        storage.set_setting("streak_requires_all_chores", "true")
+        child = await coord.async_add_child("Alice")
+        await coord.async_add_chore("Never done", assigned_to=[child.id])
+        auto = await coord.async_add_chore("Bed", points=5, assigned_to=[child.id], requires_approval=False)
+        with _at(1):
+            _, late = await _submit(coord, child, approved=False)
+            early = await coord.async_complete_chore(auto.id, child.id)
+        child = storage.get_child(child.id)
+        child.current_streak = 2
+        child.last_completion_date = NOW.date().isoformat()
+        storage.update_child(child)
+        await coord.async_approve_chore(late.id)
+
+        await coord.async_undo_chore_approval(early.id)
+        await coord.async_undo_chore_approval(late.id)
+
+        assert _streak(storage, child) == (2, NOW.date().isoformat())
+
+    _run(scenario)
+
+
+def test_a_set_time_day_finished_by_a_late_approval_gives_nothing_back():
+    """The day's last set time was approved too late to count, so no time of it takes a day off."""
+
+    async def scenario():
+        coord, storage = await _make_system()
+        child = await coord.async_add_child("Alice")
+        chore = await coord.async_add_chore("Teeth", assigned_to=[child.id], requires_approval=True)
+        chore.times = [
+            ChoreTime(name="Morning", start="07:00", end="08:00", id="m"),
+            ChoreTime(name="Evening", start="19:00", end="20:00", id="e"),
+        ]
+        storage.update_chore(chore)
+        morning, evening = (
+            ChoreCompletion(chore_id=chore.id, child_id=child.id, completed_at=NOW - timedelta(days=1), time_id=t)
+            for t in ("m", "e")
+        )
+        storage.add_completion(morning)
+        storage.add_completion(evening)
+        await coord.async_approve_chore(morning.id)
+        child = storage.get_child(child.id)
+        assert child.current_streak == 0
+        child.current_streak = 2
+        child.last_completion_date = NOW.date().isoformat()
+        storage.update_child(child)
+        await coord.async_approve_chore(evening.id)
+
+        await coord.async_undo_chore_approval(morning.id)
+
+        assert _streak(storage, child) == (2, NOW.date().isoformat())
 
     _run(scenario)
 
