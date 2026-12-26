@@ -166,18 +166,18 @@ test("switches and chips change the draft, not the saved state", () => {
 });
 
 test("Send test reports each channel", async () => {
-  const ok = panel({ reply: { topic: "taskmate/test", mqtt: true, webhook: { ok: true, status: 204 } } });
+  const ok = panel({ reply: { topic: "taskmate/test", mqtt: true, webhook: { ok: true, answered: true } } });
   await ok.p._doTestOutgoing();
   assert.deepEqual(plain(ok.sent), [{ type: "taskmate/outgoing_events/test" }]);
-  assert.deepEqual(ok.toasts, [["ok", 'panel.outgoing_test_mqtt_ok:{"topic":"taskmate/test"} · panel.outgoing_test_webhook_ok:{"status":204}']]);
+  assert.deepEqual(ok.toasts, [["ok", 'panel.outgoing_test_mqtt_ok:{"topic":"taskmate/test"} · panel.outgoing_test_webhook_ok']]);
 
-  const bad = panel({ reply: { topic: "", mqtt: null, webhook: { ok: false, status: 500 } } });
+  const bad = panel({ reply: { topic: "", mqtt: null, webhook: { ok: false, answered: true } } });
   await bad.p._doTestOutgoing();
-  assert.deepEqual(bad.toasts, [["err", 'panel.outgoing_test_webhook_status:{"status":500}']]);
+  assert.deepEqual(bad.toasts, [["err", 'panel.outgoing_test_webhook_status']]);
 
-  const dead = panel({ reply: { topic: "taskmate/test", mqtt: false, webhook: { ok: false, status: 0 } } });
+  const dead = panel({ reply: { topic: "taskmate/test", mqtt: false, webhook: { ok: false, answered: false } } });
   await dead.p._doTestOutgoing();
-  assert.deepEqual(dead.toasts, [["err", 'panel.outgoing_test_mqtt_failed:{"topic":"taskmate/test"} · panel.outgoing_test_webhook_failed:{"status":0}']]);
+  assert.deepEqual(dead.toasts, [["err", 'panel.outgoing_test_mqtt_failed:{"topic":"taskmate/test"} · panel.outgoing_test_webhook_failed']]);
 
   const refused = panel({ fail: "Switch on MQTT or the webhook and save before sending a test." });
   await refused.p._doTestOutgoing();

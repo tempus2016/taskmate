@@ -299,15 +299,18 @@ class TaskMateRewardsCard extends LitElement {
         width: 100%;
       }
 
+      /* In a narrow column the count moves under the bar; beside it, a long
+         count squeezed the bar to a sliver. */
       .progress-bar-container {
         display: flex;
+        flex-wrap: wrap;
         align-items: center;
-        gap: 10px;
+        gap: 4px 10px;
         width: 100%;
       }
 
       .progress-bar {
-        flex: 1;
+        flex: 1 1 80px;
         height: 14px;
         background: var(--divider-color, #e0e0e0);
         border-radius: 7px;
@@ -414,7 +417,7 @@ class TaskMateRewardsCard extends LitElement {
 
       /* Multi-child progress bar for jackpot */
       .jackpot-progress-bar {
-        flex: 1;
+        flex: 1 1 80px;
         height: 18px;
         background: var(--divider-color, #e0e0e0);
         border-radius: 9px;
@@ -496,6 +499,28 @@ class TaskMateRewardsCard extends LitElement {
         background: color-mix(in srgb, var(--primary-text-color, #212121) 8%, transparent);
         border-radius: 10px;
         font-weight: 500;
+      }
+
+      /* Only children who have put something in get a chip. A long name is
+         cut with "…" and the amount stays on the same line (full text in the
+         tooltip), so twelve children no longer stack chips six lines tall. */
+      .jackpot-child-contribution { max-width: 100%; min-width: 0; box-sizing: border-box; }
+      .jackpot-child-contribution .jackpot-name {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .jackpot-child-contribution .jackpot-val {
+        flex: none;
+        white-space: nowrap;
+      }
+      /* In a very narrow column (a one-third desktop column) the percentage
+         goes, so a short name like "Malia" is not cut to "M…". The bar
+         already shows each share. */
+      .jackpot-breakdown { container-type: inline-size; }
+      @container (max-width: 200px) {
+        .jackpot-child-contribution .jackpot-pct { display: none; }
       }
 
       .jackpot-child-contribution .color-dot {
@@ -673,8 +698,10 @@ class TaskMateRewardsCard extends LitElement {
       .tm-myst-count, .tm-myst-empty { font-size: 0.8rem; font-weight: 600; color: var(--secondary-text-color, #727272); overflow-wrap: anywhere; }
       .tm-myst-empty { color: var(--error-color, #d32f2f); }
       .tm-myst-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 3px; }
-      .tm-myst-list li { display: flex; align-items: center; gap: 6px; font-size: 0.8rem; }
-      .tm-myst-name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+      /* In a narrow column the points and the tier move under the name; the
+         name used to be squeezed to one letter per line. */
+      .tm-myst-list li { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; font-size: 0.8rem; }
+      .tm-myst-name { flex: 1 1 8em; min-width: 0; overflow-wrap: anywhere; }
       .tm-myst-pts { font-weight: 700; white-space: nowrap; }
       .tm-myst-pts ha-icon { --mdc-icon-size: 1em; vertical-align: -0.12em; }
       .tm-myst-tier { flex: none; padding: 1px 8px; border-radius: 999px; font-size: 0.7rem; font-weight: 700;
@@ -1092,8 +1119,8 @@ class TaskMateRewardsCard extends LitElement {
                       color: var(--tmd-good); border-color: transparent; }
       .rw-tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 2px; }
       .rw-sel { background: var(--tmd-surface-2); border: 1px solid var(--tmd-border);
-                border-radius: var(--tmd-radius-sm); padding: 9px 12px; }
-      .rw-sel-name { flex: 1; min-width: 0; font-weight: 800; }
+                border-radius: var(--tmd-radius-sm); padding: 9px 12px; flex-wrap: wrap; }
+      .rw-sel-name { flex: 1 1 7em; min-width: 0; font-weight: 800; overflow-wrap: anywhere; }
       .rw-card { background: var(--tmd-surface-2); border: 1px solid var(--tmd-border);
                  border-radius: var(--tmd-radius-sm); padding: 13px; display: flex;
                  flex-direction: column; gap: 9px; }
@@ -1494,7 +1521,7 @@ class TaskMateRewardsCard extends LitElement {
         currentStars = childId ? (poolAllocations[childId] || 0) : 0;
       } else {
         // The pinned or selected child, so switching tabs moves the bar (#1068)
-        currentStars = relevantChild ? (relevantChild.points || 0) : 0;
+        currentStars = relevantChild ? this._walletBalance(relevantChild) : 0;
       }
     }
 
@@ -2105,10 +2132,29 @@ class TaskMateRewardsCard extends LitElement {
           <div class="progress-bar">
             <div class="progress-fill" style="width: ${percentage}%"></div>
           </div>
-          <span class="progress-text">${__tmNum(this.hass, currentStars)}/${__tmNum(this.hass, cost)} <ha-icon icon="${pointsIcon}" style="--mdc-icon-size: 14px;"></ha-icon></span>
+          <span class="progress-text">${__tmNum(this.hass, this._progressNow(currentStars, cost))}/${__tmNum(this.hass, cost)} <ha-icon icon="${pointsIcon}" style="--mdc-icon-size: 14px;"></ha-icon></span>
         </div>
       </div>
     `;
+  }
+
+  /**
+   * What a child can put towards a reward from their wallet: the spendable
+   * balance (their points less rewards already claimed and waiting for
+   * approval), not the gross points, so the bar matches the Claim button.
+   * Older sensors without spendable_balance fall back to points less
+   * committed claims.
+   */
+  _walletBalance(child) {
+    const value = typeof child.spendable_balance === 'number'
+      ? child.spendable_balance
+      : (child.points || 0) - (child.committed_points || 0);
+    return Math.max(0, value);
+  }
+
+  /** The "have" side of a progress label, never more than the cost ("45/1" read as nonsense). */
+  _progressNow(current, cost) {
+    return cost > 0 ? Math.min(current, cost) : current;
   }
 
   /**
@@ -2153,21 +2199,23 @@ class TaskMateRewardsCard extends LitElement {
                    style="width: ${seg.width}%"></div>
             `)}
           </div>
-          <span class="progress-text">${__tmNum(this.hass, totalStars)}/${__tmNum(this.hass, cost)} <ha-icon icon="${pointsIcon}" style="--mdc-icon-size: 14px;"></ha-icon></span>
+          <span class="progress-text">${__tmNum(this.hass, this._progressNow(totalStars, cost))}/${__tmNum(this.hass, cost)} <ha-icon icon="${pointsIcon}" style="--mdc-icon-size: 14px;"></ha-icon></span>
         </div>
-        <div class="jackpot-breakdown">
-          ${segments.map((contrib) => html`
-            <span class="jackpot-child-contribution">
+        ${segments.some((contrib) => contrib.points > 0) ? html`<div class="jackpot-breakdown">
+          ${segments.filter((contrib) => contrib.points > 0).map((contrib) => html`
+            <span class="jackpot-child-contribution" title="${contrib.name}: ${__tmNum(this.hass, contrib.points)}">
               <span class="color-dot color-${contrib.colorIndex}"></span>
-              <strong>${contrib.name}</strong>:
-              ${__tmNum(this.hass, contrib.points)}
-              <ha-icon icon="${pointsIcon}" style="--mdc-icon-size: 12px;"></ha-icon>
-              ${cost > 0 ? html`
-                <span class="jackpot-pct">(${__tmPct(this.hass, Math.round(contrib.sharePct))})</span>
-              ` : ''}
+              <strong class="jackpot-name">${contrib.name}</strong>
+              <span class="jackpot-val">:
+                ${__tmNum(this.hass, contrib.points)}
+                <ha-icon icon="${pointsIcon}" style="--mdc-icon-size: 12px;"></ha-icon>
+                ${cost > 0 ? html`
+                  <span class="jackpot-pct">(${__tmPct(this.hass, Math.round(contrib.sharePct))})</span>
+                ` : ''}
+              </span>
             </span>
           `)}
-        </div>
+        </div>` : ''}
       </div>
     `;
   }
@@ -2235,7 +2283,7 @@ class TaskMateRewardsCard extends LitElement {
       currentStars = childId ? (poolAllocations[childId] || 0) : 0;
     } else {
       // The pinned or selected child, so switching tabs moves the bar (#1068)
-      currentStars = relevantChild ? (relevantChild.points || 0) : 0;
+      currentStars = relevantChild ? this._walletBalance(relevantChild) : 0;
     }
 
     const percentage = displayCost > 0 ? Math.min((currentStars / displayCost) * 100, 100) : 0;
@@ -2449,7 +2497,7 @@ class TaskMateRewardsCard extends LitElement {
         ? html`<span class="muted rw-status">📅 ${this._t('rewards.limit_again', { day: this._dayLabel(d.limitNext) })}</span>`
       : d.canAfford && d.showClaim
         ? html`<span class="rw-status rw-status-good">${this._t('reward_progress.ready_to_claim')}</span>`
-        : html`<span class="muted rw-status">${_ltrRatio(__tmNum(this.hass, d.currentStars), __tmNum(this.hass, d.displayCost))}</span>`;
+        : html`<span class="muted rw-status">${_ltrRatio(__tmNum(this.hass, this._progressNow(d.currentStars, d.displayCost)), __tmNum(this.hass, d.displayCost))}</span>`;
 
     return html`
       <div class="rw-card ${d.isJackpot ? 'rw-jackpot' : ''} ${d.isUnavailable || d.isTimeLocked ? 'rw-unavail' : ''}"
@@ -2469,10 +2517,10 @@ class TaskMateRewardsCard extends LitElement {
         ${this._renderMystery(reward, d.childId, pointsIcon)}
         ${bar}
         ${d.enablePoolMode && !d.isUnavailable ? this._renderMatchNote(reward, d.childId, d.currentStars, 'rw-match') : ''}
-        ${d.isJackpot ? html`
+        ${d.isJackpot && d.childContributions.some((c) => c.points > 0) ? html`
           <div class="row rw-pool-foot">
-            ${d.childContributions.map((c) => html`
-              <span class="chip rw-contrib">${this._av(c.child, c.tone, 16)} ${__tmNum(this.hass, c.points)}</span>`)}
+            ${d.childContributions.filter((c) => c.points > 0).map((c) => html`
+              <span class="chip rw-contrib" title="${c.name}: ${__tmNum(this.hass, c.points)}">${this._av(c.child, c.tone, 16)} ${__tmNum(this.hass, c.points)}</span>`)}
           </div>` : ''}
         <div class="row rw-foot">
           ${statusLine}

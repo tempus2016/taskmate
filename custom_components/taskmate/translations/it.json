@@ -1369,6 +1369,16 @@
         }
       }
     },
+    "dismiss_all_mandatory_chores": {
+      "name": "Ignora tutte le faccende obbligatorie",
+      "description": "Chiude senza penalità tutti gli elementi da verificare delle faccende obbligatorie saltate (o solo alcuni).",
+      "fields": {
+        "miss_ids": {
+          "name": "ID mancanze",
+          "description": "ID specifici degli elementi da ignorare; ometti per ignorarli tutti"
+        }
+      }
+    },
     "clear_handover_note": {
       "name": "Rimuovi biglietto di passaggio",
       "description": "Rimuove il biglietto che un bambino ha lasciato su una faccenda per chi ce l'ha dopo. Solo per i genitori.",

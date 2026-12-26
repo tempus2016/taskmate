@@ -68,7 +68,8 @@ for (const { name, cost, allocations, widths } of [
     assert.deepEqual(segments.map(([color]) => Number(color)), allocations.map((_, i) => i));
 
     const percentages = classic.all(/class="jackpot-pct">\((\d+)%\)/g).map(Number);
-    assert.deepEqual(percentages, cost > 0 ? widths : []);
+    // Only children who put something in get a chip (bar segments stay).
+    assert.deepEqual(percentages, cost > 0 ? widths.filter((_, i) => allocations[i] > 0) : []);
 
     const designedWidths = designed.all(/<i style="width:([\d.]+)%;background:/g).map(Number);
     assert.deepEqual(designedWidths, widths, "every design measures contributions the same way");
@@ -315,4 +316,66 @@ test("pool icon: a regular unaffordable reward still uses the grey claim button"
   const { classic } = renderRow(makeCard({ selectedChildId: "kid1" }), reward, children);
   assert.match(classic.markup, /class="claim-btn cant-afford\s*"/);
   assert.doesNotMatch(classic.markup, /not-ready/);
+});
+
+// ── Wallet progress uses the spendable balance, capped at the cost ──────────
+// A child with 89,846 points but a big claim waiting drew a full bar and
+// "89,846/1": the bar used gross points and the label was never capped.
+
+test("wallet progress uses spendable_balance, not gross points", () => {
+  const card = makeCard({ config: { child_id: "kid1" } });
+  const reward = { id: "bike", name: "Bike", icon: "mdi:bike", cost: 100, assigned_to: [] };
+  const children = [{ id: "kid1", name: "Kid 1", points: 90, committed_points: 60, spendable_balance: 30 }];
+  const { classic, designed } = renderRow(card, reward, children);
+  assert.match(classic.markup, /width: 30%/);
+  assert.match(classic.markup, /30\/100/);
+  assert.match(designed.markup, /width:30%/);
+});
+
+test("without spendable_balance, progress falls back to points less committed", () => {
+  const card = makeCard({ config: { child_id: "kid1" } });
+  const reward = { id: "bike", name: "Bike", icon: "mdi:bike", cost: 100, assigned_to: [] };
+  const { classic } = renderRow(card, reward, [{ id: "kid1", name: "Kid 1", points: 90, committed_points: 60 }]);
+  assert.match(classic.markup, /30\/100/);
+  const neg = renderRow(card, reward, [{ id: "kid1", name: "Kid 1", points: -20 }]);
+  assert.match(neg.classic.markup, /width: 0%/);
+  assert.match(neg.classic.markup, />0\/100/);
+});
+
+test("the progress label never shows more than the cost", () => {
+  const card = makeCard({ config: { child_id: "kid1" } });
+  const reward = { id: "sweet", name: "Sweet", icon: "mdi:candy", cost: 1, assigned_to: [] };
+  const children = [{ id: "kid1", name: "Kid 1", points: 45, spendable_balance: 45 }];
+  const { classic, designed } = renderRow(card, reward, children);
+  assert.match(classic.markup, />1\/1 /);
+  assert.doesNotMatch(classic.markup, /45\/1/);
+  assert.doesNotMatch(designed.markup, /45/);
+});
+
+// ── Jackpot contributor chips ────────────────────────────────────────────
+// Twelve children drew twelve chips even at 0%, and a long name wrapped over
+// several lines with ": 0" left on its own.
+
+test("jackpot chips: only contributors get one; the amount stays on the name line", () => {
+  const long = "Aleksandra Wiśniewska-Kowalczyk";
+  const { reward, children } = jackpot(50, [40, 0, 0]);
+  children[0].name = long;
+  const { classic, designed } = renderRow(makeCard(), reward, children);
+  assert.equal(classic.all(/class="jackpot-child-contribution"/g).length, 1);
+  assert.ok(!classic.markup.includes("Kid 2") && !classic.markup.includes("Kid 3"));
+  assert.match(classic.markup, new RegExp(`title="${long}: 40"`));
+  assert.match(classic.markup, new RegExp(`<strong class="jackpot-name">${long}</strong>\\s*<span class="jackpot-val">:`));
+  assert.equal(designed.all(/class="chip rw-contrib"/g).length, 1);
+  // A very narrow chip row drops the percentage, never the name.
+  const src = require("node:fs").readFileSync(require("node:path").join(require("./harness.cjs").WWW, "taskmate-rewards-card.js"), "utf8");
+  assert.match(src, /\.jackpot-breakdown \{ container-type: inline-size; \}\s*@container \(max-width: 200px\) \{\s*\.jackpot-child-contribution \.jackpot-pct \{ display: none; \}/);
+  // Every segment of the bar is still drawn.
+  assert.equal(classic.all(/class="jackpot-segment /g).length, 3);
+});
+
+test("jackpot chips: an empty pool draws no chip row at all", () => {
+  const { reward, children } = jackpot(50, [0, 0]);
+  const { classic, designed } = renderRow(makeCard(), reward, children);
+  assert.ok(!classic.markup.includes("jackpot-breakdown"));
+  assert.ok(!designed.markup.includes("rw-pool-foot"));
 });

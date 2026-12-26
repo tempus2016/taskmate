@@ -1369,6 +1369,16 @@
         }
       }
     },
+    "dismiss_all_mandatory_chores": {
+      "name": "Odrzuć wszystkie pominięte obowiązki obowiązkowe",
+      "description": "Usuń wszystkie pozycje przeglądu pominiętych obowiązków obowiązkowych (lub wybrane) bez kary.",
+      "fields": {
+        "miss_ids": {
+          "name": "ID pominięć",
+          "description": "Konkretne ID pozycji przeglądu do odrzucenia; pomiń, aby odrzucić wszystkie"
+        }
+      }
+    },
     "clear_handover_note": {
       "name": "Usuń notatkę przy przekazaniu",
       "description": "Usuwa notatkę, którą dziecko zostawiło przy obowiązku dla następnej osoby. Tylko dla rodziców.",

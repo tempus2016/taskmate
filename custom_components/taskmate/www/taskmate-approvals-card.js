@@ -43,7 +43,7 @@ const aiAdvice = (c) => {
   const kinds = { looks_done: "ok", not_sure: "warn", not_done: "bad", unavailable: "off" };
   const verdict = c && typeof c.ai_verdict === "string" ? c.ai_verdict : "";
   if (!Object.prototype.hasOwnProperty.call(kinds, verdict)) return null;
-  const reason = verdict !== "unavailable" && typeof c.ai_reason === "string" ? c.ai_reason.slice(0, 140) : "";
+  const reason = verdict !== "unavailable" && typeof c.ai_reason === "string" ? Array.from(c.ai_reason).slice(0, 140).join("") : "";
   return { kind: kinds[verdict], label: `approvals.ai_${verdict}`, reason };
 };
 
@@ -53,6 +53,10 @@ const aiAdvice = (c) => {
 // (#834). The name collision is fixed in the resolver; this keeps a stray
 // value from taking the card down again.
 const tmClaimList = (v) => (Array.isArray(v) ? v : []);
+
+// Missed mandatory chores shown before "Show N more". A family that never
+// reviews them can pile up hundreds, and each one is a full row.
+const MISS_PREVIEW = 10;
 
 const _safeColor = (c, d) => (typeof c === "string" && /^#[0-9a-fA-F]{3,8}$/.test(c) ? c : d);
 
@@ -67,6 +71,7 @@ class TaskMateApprovalsCard extends LitElement {
       _compare: { state: true },
       _ratings: { state: true },
       _rejecting: { state: true },
+      _missesOpen: { state: true },
     };
   }
 
@@ -603,6 +608,25 @@ class TaskMateApprovalsCard extends LitElement {
         flex: 1 1 100%;
       }
 
+      .miss-footer {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin: 4px 0 12px;
+      }
+      .miss-more, .miss-dismiss-all {
+        flex: 1 1 130px;
+        min-height: 44px;
+        padding: 8px 12px;
+        border: 1px dashed var(--divider-color, #ccc);
+        border-radius: 10px;
+        background: transparent;
+        color: var(--primary-color);
+        font: inherit;
+        font-weight: 600;
+        cursor: pointer;
+      }
+
       .action-buttons.miss-actions {
         flex: 1 1 100%;
         flex-wrap: wrap;
@@ -757,7 +781,7 @@ class TaskMateApprovalsCard extends LitElement {
       }
       .ap-kid-note-lbl { font-weight: 600; }
       .ap-ai { font-size: 12px; margin-top: 4px; line-height: 1.5; overflow-wrap: anywhere; }
-      .ap-ai-chip { display: inline-block; padding: 1px 8px; border-radius: 999px; font-weight: 700; white-space: nowrap; }
+      .ap-ai-chip { display: inline-block; max-width: 100%; box-sizing: border-box; padding: 1px 8px; border-radius: 10px; font-weight: 700; }
       .ap-ai-ok { background: rgba(46, 125, 50, 0.14); color: #2e7d32; }
       .ap-ai-warn { background: rgba(239, 108, 0, 0.16); color: #b85500; }
       .ap-ai-bad { background: rgba(198, 40, 40, 0.14); color: #c62828; }
@@ -770,6 +794,8 @@ class TaskMateApprovalsCard extends LitElement {
         place-items: center; font-size: 14px; flex: none; }
       .ap-cp-photo img { width: 100%; height: 100%; object-fit: cover; }
       .ap-gold-soft { color: var(--tmd-gold); }
+      .ap-pen { background: var(--tmd-bad); border-color: transparent; color: #3a0d0d; }
+      .chip.soft.ap-pen-soft { background: color-mix(in srgb, var(--tmd-bad) 14%, transparent); color: var(--tmd-bad); }
 
       .ap-d-photo-link { line-height: 0; text-decoration: none; }
       .ap-ref-link + .ap-d-photo-link { margin-inline-start: -4px; }
@@ -1018,9 +1044,12 @@ class TaskMateApprovalsCard extends LitElement {
       });
     });
 
-    misses.forEach((miss) => {
+    const shownMisses = this._shownMisses(misses);
+    shownMisses.forEach((miss, i) => {
       const penalty = miss.penalty_points ?? 0;
       items.push({
+        // The last miss shown carries "Show N more" and "Dismiss all".
+        missFooter: i === shownMisses.length - 1 ? misses : null,
         kind: "miss",
         id: miss.id,
         title: miss.chore_name || "",
@@ -1080,6 +1109,8 @@ class TaskMateApprovalsCard extends LitElement {
       });
     });
 
+    // Misses folded away by "Show N more" still count in the header badge.
+    items.hiddenMisses = misses.length - shownMisses.length;
     return items;
   }
 
@@ -1146,12 +1177,12 @@ class TaskMateApprovalsCard extends LitElement {
       let idx = 0;
       body = html`<div class="ap-d-scroll">${sections.map((sec) => html`
         <div class="ap-group-label muted">${sec.label}</div>
-        ${sec.items.map((it) => rowFn(it, idx++))}
+        ${sec.items.map((it) => html`${rowFn(it, idx++)}${it.missFooter ? this._missFooter(it.missFooter, true) : ''}`)}
       `)}</div>`;
     }
 
     const completions = items.filter((it) => it.kind === "completion").map((it) => it.completion);
-    const pendingCount = items.filter((it) => it.kind !== "owed").length;
+    const pendingCount = items.filter((it) => it.kind !== "owed").length + (items.hiddenMisses || 0);
     return html`<ha-card class="tmd" style="--hd:${hd}">
       ${this._designHeader(hd, pendingCount, completions)}
       <div class="tmd-bd">${body}</div>
@@ -1354,6 +1385,15 @@ class TaskMateApprovalsCard extends LitElement {
     </div>`;
   }
 
+  // The points on a designed row, signed by what approving it does: a chore
+  // earns them, a missed chore's penalty takes them. A reward shows its plain
+  // cost. "" when there is nothing to show.
+  _apPoints(it) {
+    if (it.kind === "swap" || (it.kind === "miss" && !(it.points > 0))) return "";
+    const sign = { completion: "+", miss: "−" }[it.kind] || "";
+    return `${sign}${__tmNum(this.hass, it.points)}`;
+  }
+
   _apPlayroom(it, i) {
     const tone = this._designTone(i);
     return html`
@@ -1366,7 +1406,7 @@ class TaskMateApprovalsCard extends LitElement {
           ${this._apContext(it)}
           </div>
           ${this._apPhotoDesigned(it, "ap-pl-photo")}
-          ${it.kind === "swap" ? "" : html`<div class="chip ap-gold">${it.kind === "owed" ? "" : "+"}${__tmNum(this.hass, it.points)} <ha-icon style="--mdc-icon-size:1.1em;vertical-align:-0.15em" icon="${this._pointsIcon()}"></ha-icon></div>`}
+          ${this._apPoints(it) === "" ? "" : html`<div class="chip ${it.kind === "miss" ? "ap-pen" : "ap-gold"}">${this._apPoints(it)} <ha-icon style="--mdc-icon-size:1.1em;vertical-align:-0.15em" icon="${this._pointsIcon()}"></ha-icon></div>`}
         </div>
         <div class="row" style="margin-top:11px;gap:8px;flex-wrap:wrap">
           ${this._designActions(it, "full")}
@@ -1381,7 +1421,7 @@ class TaskMateApprovalsCard extends LitElement {
         ${this._av(it.childName, this._childAvatar(it.childId), tone, 34)}
         <div style="flex:1;min-width:0">
           <div class="ap-cn-title">${it.title}</div>
-          <div class="muted num ap-cn-sub">${(it.childName || '').toUpperCase()}${it.kind === "swap" ? (it.sub ? html` · ${it.sub}` : "") : html` · ${it.kind === "owed" ? this._owedFor(it.daysOwed) : html`+${__tmNum(this.hass, it.points)} ${this._t('common.xp')}`}`}${it.quantity ? html` · ${it.quantity}` : ""}</div>
+          <div class="muted num ap-cn-sub">${(it.childName || '').toUpperCase()}${it.kind === "swap" ? (it.sub ? html` · ${it.sub}` : "") : html` · ${it.kind === "owed" ? this._owedFor(it.daysOwed) : this._apPoints(it) === "" ? this._t('approvals.no_penalty') : html`${this._apPoints(it)} ${this._t('common.xp')}`}`}${it.quantity ? html` · ${it.quantity}` : ""}</div>
           ${this._apContext(it)}
           ${it.kind === "completion" ? this._renderStars(it.completion, "ap-cn-stars") : ""}
         </div>
@@ -1406,7 +1446,7 @@ class TaskMateApprovalsCard extends LitElement {
           ${this._apContext(it)}
         </div>
         ${this._apPhotoDesigned(it, "ap-cp-photo")}
-        ${it.kind === "swap" ? "" : html`<span class="chip soft ap-gold-soft">${it.kind === "owed" ? "" : "+"}${__tmNum(this.hass, it.points)}</span>`}
+        ${this._apPoints(it) === "" ? "" : html`<span class="chip soft ${it.kind === "miss" ? "ap-pen-soft" : "ap-gold-soft"}">${this._apPoints(it)}</span>`}
         <div class="ap-cp-actions">${this._designActions(it, "ghost")}</div>
       </div>`;
   }
@@ -1832,9 +1872,38 @@ class TaskMateApprovalsCard extends LitElement {
           ${this._t('approvals.mandatory_section')}
         </div>
         <div class="miss-help">${this._t('approvals.miss_help')}</div>
-        ${misses.map((miss) => this._renderMissItem(miss))}
+        ${this._shownMisses(misses).map((miss) => this._renderMissItem(miss))}
+        ${this._missFooter(misses, false)}
       </div>
     `;
+  }
+
+  // The first MISS_PREVIEW misses, or all of them once "Show more" is open.
+  _shownMisses(misses) {
+    return this._missesOpen ? misses : misses.slice(0, MISS_PREVIEW);
+  }
+
+  _missFooter(misses, designed) {
+    if (misses.length < 2) return '';
+    return html`<div class="miss-footer">${this._missToggle(misses.length, designed)}${this._dismissAllButton(misses, designed)}</div>`;
+  }
+
+  // One tap for a pile of misses. A single miss has its own Dismiss.
+  _dismissAllButton(misses, designed) {
+    const busy = !!this._loading['__misses__'];
+    return html`<button class="miss-dismiss-all ${designed ? 'btn ghost sm' : ''}" ?disabled="${busy}"
+      @click="${() => this._handleDismissAll(misses)}">${busy ? html`<span class="btn-spinner"></span>` : ''}${this._t('approvals.dismiss_all')}</button>`;
+  }
+
+  // "Show N more" under the misses, "Show fewer" once open. Nothing when
+  // they all fit.
+  _missToggle(total, designed) {
+    if (total <= MISS_PREVIEW) return '';
+    const label = this._missesOpen
+      ? this._t('approvals.misses_show_less')
+      : this._t('approvals.misses_show_more', { count: __tmNum(this.hass, total - MISS_PREVIEW) });
+    return html`<button class="miss-more ${designed ? 'btn ghost sm' : ''}" aria-expanded="${this._missesOpen ? 'true' : 'false'}"
+      @click="${() => { this._missesOpen = !this._missesOpen; }}">${label}</button>`;
   }
 
   _renderMissItem(miss) {
@@ -1904,6 +1973,31 @@ class TaskMateApprovalsCard extends LitElement {
 
   async _handleDismiss(missId) {
     await this._callMissService('dismiss_mandatory_chore', missId);
+  }
+
+  // Sends the ids on this card, so a card filtered to one child leaves the
+  // others alone, and so does a miss that arrives while the parent confirms.
+  async _handleDismissAll(misses) {
+    if (this._loading['__misses__']) return;
+    const ids = misses.map((m) => m.id).filter(Boolean);
+    if (ids.length === 0) return;
+    if (!window.confirm(this._t('approvals.dismiss_all_confirm', { count: __tmNum(this.hass, ids.length) }))) return;
+    this._loading = { ...this._loading, '__misses__': true };
+    this.requestUpdate();
+    try {
+      await this.hass.callService('taskmate', 'dismiss_all_mandatory_chores', { miss_ids: ids });
+      this._missesOpen = false;
+    } catch (error) {
+      console.error('Failed to dismiss all:', error);
+      this.hass.callService('persistent_notification', 'create', {
+        title: this._t('approvals.error_title'),
+        message: this._t('approvals.error_failed', { message: this._errText(error) }),
+        notification_id: 'taskmate_error_dismiss_all',
+      });
+    } finally {
+      this._loading = { ...this._loading, '__misses__': false };
+      this.requestUpdate();
+    }
   }
 
   async _callMissService(service, missId) {

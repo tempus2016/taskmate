@@ -228,3 +228,10 @@ test("year in review — every key the view uses exists in every locale", () => 
     for (const key of used) assert.ok(messages[key], `${file}: ${key}`);
   }
 });
+
+test("year in review — a big number is sized to fit, never split over two lines", () => {
+  const src = readFileSync(path.join(WWW, "taskmate-recap-card.js"), "utf8");
+  assert.match(src, /class="yr-three" style="--yr-n:\$\{longest\}"/);
+  const sized = src.slice(src.indexOf("@supports (container-type: inline-size) {\n        .yr-stat b"));
+  assert.match(sized.slice(0, 300), /var\(--yr-n, 5\)[^}]*white-space: nowrap/);
+});

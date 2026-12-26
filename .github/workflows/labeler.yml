@@ -1,21 +1,23 @@
 name: Label PRs by path
 
+# GitHub blocks pull_request_target on public repositories by default. Under pull_request a fork's
+# token is read-only, so pull requests from forks are skipped and labelled by hand.
+
 on:
-  pull_request_target:
+  pull_request:
     types: [opened, synchronize, reopened]
 
 permissions:
   contents: read
   pull-requests: write
 
-# Keyed on the PR, not github.ref: under pull_request_target the ref is always
-# the default branch, so a ref-keyed group would cancel other PRs' runs.
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
   cancel-in-progress: true
 
 jobs:
   label:
+    if: github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     steps:
       - name: Apply path labels

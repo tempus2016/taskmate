@@ -45,17 +45,18 @@ The review item appears on the [Approvals Card](Approvals-Card.md) under a secti
 
 **Settings → Parents → Review missed chores in** can move the review to the admin panel's **Today** page instead, or show it in both places. Resolving a miss in one place clears it in the other. The same setting covers missed [choice sets](Choice-Sets.md).
 
-Each miss offers three parent actions, each backed by a [service](Services.md):
+Each miss offers three parent actions, and the Approvals card can dismiss them all at once, each backed by a [service](Services.md):
 
 | Action | Service | Effect |
 | --- | --- | --- |
 | **Apply Penalty** | `taskmate.apply_mandatory_penalty` | Deducts the configured penalty points and clears the review item. The Apply-penalty button only appears when the chore's penalty points are greater than 0. |
 | **Postpone** | `taskmate.postpone_mandatory_chore` | Gives the chore the next period today, rolling to tomorrow after the last period. Repeatable, and applies no penalty. A [set time](Set-Times.md) has already closed, so postponing one just clears it with no penalty. |
 | **Dismiss** | `taskmate.dismiss_mandatory_chore` | Clears the review item with no penalty. |
+| **Dismiss all** | `taskmate.dismiss_all_mandatory_chores` | Clears every review item with no penalty. On the [Approvals card](Approvals-Card.md), when there are two or more. |
 
 Once you've applied a penalty to a miss, dismissed it, or postponed a set time, that miss is never raised again — not on the next check, and not after Home Assistant restarts *(v7.6.0)*. Before v7.6.0 a set-time miss came back within five minutes.
 
-Every one of these services takes a single parameter:
+`dismiss_all_mandatory_chores` takes an optional `miss_ids` list; leave it out to dismiss everything. The other services take a single parameter:
 
 | Parameter | Type | Description |
 | --- | --- | --- |
