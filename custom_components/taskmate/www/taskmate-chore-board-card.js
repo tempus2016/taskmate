@@ -350,7 +350,10 @@ class TaskMateChoreBoardCard extends LitElement {
     this._applyDesign();
     const attrs = this._attrs();
     const title = this.config.title || this._t("chore_board.title");
-    const showWeek = this.config.show_week !== false;
+    // This week only has daily totals, with no chores to filter, so it is
+    // not offered while the card shows chosen rooms. (A chore with no room is
+    // left out exactly when there is a filter.)
+    const showWeek = this.config.show_week !== false && this._inRooms({});
     const view = showWeek ? (this._view || (this.config.default_view === "week" ? "week" : "today")) : "today";
     const kids = this._kids(attrs);
     const board = attrs.chore_board;
@@ -399,6 +402,10 @@ class TaskMateChoreBoardCard extends LitElement {
     return html`<span class="cb-av" style="--cb-kc:${this._kidColour(attrs, kid.id)}">${inner}</span>`;
   }
 
+  _inRooms(chore) {
+    return window.__taskmate_chore_in_rooms ? window.__taskmate_chore_in_rooms(chore, this.config) : true;
+  }
+
   /** Each shown child's chores, grouped by time period. */
   _cells(attrs, kids, board, periods) {
     const choreById = Object.fromEntries((attrs.chores || []).map(c => [c.id, c]));
@@ -412,7 +419,7 @@ class TaskMateChoreBoardCard extends LitElement {
       let due = 0;
       for (const item of (entry && entry.chores) || []) {
         const chore = choreById[item.chore_id];
-        if (!chore) continue;
+        if (!chore || !this._inRooms(chore)) continue;
         due += 1;
         if (item.status === "done" || item.status === "pending") done += 1;
         const slot = known.has(chore.time_category) ? chore.time_category : "anytime";

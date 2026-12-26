@@ -709,6 +709,10 @@
           "name": "All-times bonus",
           "description": "Extra points paid once a day when every set time is done."
         },
+        "room": {
+          "name": "Room",
+          "description": "The room this chore belongs to, such as Kitchen. Cards can be set to show only the rooms you choose"
+        },
         "assignment_mode": {
           "name": "Assignment mode",
           "description": "Who does the chore each day: everyone, alternating (take turns), random, balanced (whoever has done it least), first_come (the first child to claim it) or unassigned."
@@ -834,6 +838,10 @@
         "times_bonus": {
           "name": "All-times bonus",
           "description": "Extra points paid once a day when every set time is done."
+        },
+        "room": {
+          "name": "Room",
+          "description": "New room for the chore. Send an empty value to clear it"
         },
         "assignment_mode": {
           "name": "Assignment mode",

@@ -709,6 +709,10 @@
           "name": "Bonus för alla tider",
           "description": "Extrapoäng som betalas en gång om dagen när alla bestämda tider är gjorda."
         },
+        "room": {
+          "name": "Rum",
+          "description": "Rummet som sysslan hör till, till exempel Kök. Kort kan ställas in att bara visa de rum du väljer"
+        },
         "assignment_mode": {
           "name": "Tilldelningsläge",
           "description": "Vem som gör sysslan varje dag: everyone, alternating (turas om), random, balanced (den som gjort den minst), first_come (första barnet som tar den) eller unassigned."
@@ -834,6 +838,10 @@
         "times_bonus": {
           "name": "Bonus för alla tider",
           "description": "Extrapoäng som betalas en gång om dagen när alla bestämda tider är gjorda."
+        },
+        "room": {
+          "name": "Rum",
+          "description": "Nytt rum för sysslan. Skicka ett tomt värde för att ta bort det"
         },
         "assignment_mode": {
           "name": "Tilldelningsläge",

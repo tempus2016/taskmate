@@ -709,6 +709,10 @@
           "name": "Bonificación por todas",
           "description": "Puntos extra que se pagan una vez al día cuando se han hecho todas las horas fijas."
         },
+        "room": {
+          "name": "Habitación",
+          "description": "La habitación a la que pertenece esta tarea, por ejemplo Cocina. Las tarjetas pueden mostrar solo las habitaciones que elijas"
+        },
         "assignment_mode": {
           "name": "Modo de asignación",
           "description": "Quién hace la tarea cada día: everyone, alternating (por turnos), random, balanced (quien menos la haya hecho), first_come (el primer niño que la coja) o unassigned."
@@ -834,6 +838,10 @@
         "times_bonus": {
           "name": "Bonificación por todas",
           "description": "Puntos extra que se pagan una vez al día cuando se han hecho todas las horas fijas."
+        },
+        "room": {
+          "name": "Habitación",
+          "description": "Nueva habitación de la tarea. Envía un valor vacío para quitarla"
         },
         "assignment_mode": {
           "name": "Modo de asignación",

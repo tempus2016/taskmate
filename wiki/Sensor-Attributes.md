@@ -173,6 +173,7 @@ This is the main sensor. Its `extra_state_attributes` contain everything most ca
 | `occ_today` | bool | (v6.0.0) Overrides whether the chore is due today — after a [calendar](Two-Way-Calendar.md) move or skip, or for a one-off dated another day |
 | `moved_occurrences` | `{iso: iso}` | (v6.0.0) Calendar moves, original date → new date (empty = skipped) |
 | `auction_wins` / `auction_prices` / `auction` | dict / dict / object | (v6.0.0) [Auction](Chore-Auctions.md) results this week: winner and price per day, and today's `{child_id, points}` |
+| `room` | string | The chore's [room](Chores.md#room). Only present when set |
 | `estimated_minutes` | int | (v7.0.0) [Estimated minutes](Estimated-Minutes.md). Only present when set |
 | `training` | object | [Training mode](Training-Mode.md): `times`, `done` (`{child_id: approved goes}`, only children still learning) and `reference_image_url` when the chore has a reference photo. Only present while somebody is still learning the chore |
 | `skill_id` / `skill_level` | string / int | [Skill tracks](Skill-Tracks.md): the chore's skill, and the level of it a child needs before the chore appears (1–5). `skill_id` only on a chore with a skill, `skill_level` only when it needs a level |

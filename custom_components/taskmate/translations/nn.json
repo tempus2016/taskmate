@@ -709,6 +709,10 @@
           "name": "Bonus for alle tidspunkt",
           "description": "Ekstra poeng éin gong om dagen når alle faste tider er gjorde."
         },
+        "room": {
+          "name": "Rom",
+          "description": "Rommet oppgåva høyrer til, til dømes Kjøkken. Kort kan setjast til å vise berre romma du vel"
+        },
         "assignment_mode": {
           "name": "Tildelingsmåte",
           "description": "Kven som gjer oppgåva kvar dag: everyone (alle), alternating (på omgang), random (tilfeldig), balanced (den som har gjort ho minst), first_come (det første barnet som tek ho) eller unassigned (ingen)."
@@ -834,6 +838,10 @@
         "times_bonus": {
           "name": "Bonus for alle tidspunkt",
           "description": "Ekstra poeng éin gong om dagen når alle faste tider er gjorde."
+        },
+        "room": {
+          "name": "Rom",
+          "description": "Nytt rom for oppgåva. Send ein tom verdi for å fjerne det"
         },
         "assignment_mode": {
           "name": "Tildelingsmåte",

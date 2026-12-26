@@ -38,6 +38,8 @@ class TaskMateChoreBoardCardEditor extends LitElement {
         name: "children",
         selector: { select: { multiple: true, mode: "list", options: children.map(c => ({ value: c.id, label: c.name })) } },
       },
+      window.__taskmate_rooms_field?.(this.hass, this.config)
+        ?? { name: "rooms", selector: { select: { multiple: true, custom_value: true, mode: "dropdown", options: [] } } },
       {
         name: "default_view",
         selector: {
@@ -73,6 +75,7 @@ class TaskMateChoreBoardCardEditor extends LitElement {
     entity: this._t("common.editor.overview_entity"),
     title: this._t("common.editor.card_title"),
     children: this._t("chore_board.editor.children"),
+    rooms: this._t("common.editor.rooms"),
     default_view: this._t("chore_board.editor.default_view"),
     show_week: this._t("chore_board.editor.show_week"),
     tap_to_complete: this._t("chore_board.editor.tap_to_complete"),
@@ -85,6 +88,7 @@ class TaskMateChoreBoardCardEditor extends LitElement {
   _computeHelper = (entry) => ({
     entity: this._t("common.editor.overview_entity_helper"),
     children: this._t("chore_board.editor.children_helper"),
+    rooms: this._t("chore_board.editor.rooms_helper"),
     tap_to_complete: this._t("chore_board.editor.tap_to_complete_helper"),
     hide_done_periods: this._t("chore_board.editor.hide_done_periods_helper"),
     show_parent_actions: this._t("common.editor.show_parent_actions_helper"),
@@ -96,6 +100,7 @@ class TaskMateChoreBoardCardEditor extends LitElement {
       entity: this.config.entity || "",
       title: this.config.title || "",
       children: Array.isArray(this.config.children) ? this.config.children : [],
+      rooms: Array.isArray(this.config.rooms) ? this.config.rooms : [],
       default_view: this.config.default_view || "today",
       show_week: this.config.show_week !== false,
       tap_to_complete: this.config.tap_to_complete !== false,
@@ -138,7 +143,7 @@ class TaskMateChoreBoardCardEditor extends LitElement {
     if (value === "" || value === null || value === undefined) return true;
     if (key === "card_design") return value === "global";
     if (key === "default_view") return value === "today";
-    if (key === "children") return Array.isArray(value) && value.length === 0;
+    if (key === "children" || key === "rooms") return Array.isArray(value) && value.length === 0;
     if (["show_week", "tap_to_complete", "show_legend", "show_parent_actions"].includes(key)) return value === true;
     if (key === "hide_done_periods") return value === false;
     return false;

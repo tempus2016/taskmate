@@ -33,6 +33,7 @@ from .models import (
     ChoreStep,
     ChoreTime,
     PointsTransaction,
+    clean_chore_room,
     clean_handover_note,
     clean_label,
     parse_datetime,
@@ -108,6 +109,7 @@ class ChoresMixin:
         team_points_mode: str = "each",
         team_bonus: int = 0,
         due_time: str = "",
+        room: str = "",
         refresh: bool = True,
     ) -> Chore:
         """Add a new chore.
@@ -179,6 +181,7 @@ class ChoresMixin:
             team_points_mode=team_points_mode,
             team_bonus=max(0, int(team_bonus or 0)),
             due_time=due_time,
+            room=clean_chore_room(room),
         )
         # Cache today's active child so the card can show it immediately
         active = self._compute_active_children(chore, today)
@@ -474,6 +477,7 @@ class ChoresMixin:
         "due_days",
         "recurrence",
         "recurrence_day",
+        "room",
     )
 
     async def async_bulk_edit_chores(self, chore_ids: list[str], changes: dict) -> dict:
@@ -579,6 +583,7 @@ class ChoresMixin:
         early_bonus: int = 0,
         late_penalty: int = 0,
         require_photo: bool = False,
+        room: str = "",
     ) -> list[Chore]:
         """Add multiple chores at once with shared settings."""
         chores = []
@@ -610,6 +615,7 @@ class ChoresMixin:
                 early_bonus=early_bonus,
                 late_penalty=late_penalty,
                 require_photo=require_photo,
+                room=clean_chore_room(room),
             )
             self.storage.add_chore(chore)
             chores.append(chore)
@@ -667,6 +673,8 @@ class ChoresMixin:
         chore.ai_photo_check = bool(getattr(chore, "ai_photo_check", False)) and bool(
             getattr(chore, "require_photo", False)
         )
+        # Trimmed and cut the same way whichever way the room came in.
+        chore.room = clean_chore_room(getattr(chore, "room", ""))
         today = dt_util.as_local(dt_util.now()).date()
         # Capture pre-update state before storage is mutated below.
         existing = self.storage.get_chore(chore.id)

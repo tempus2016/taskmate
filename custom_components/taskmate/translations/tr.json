@@ -709,6 +709,10 @@
           "name": "Tüm saatler bonusu",
           "description": "Her belirli saat tamamlandığında günde bir kez ödenen ekstra puan."
         },
+        "room": {
+          "name": "Oda",
+          "description": "Bu görevin ait olduğu oda, örneğin Mutfak. Kartlar yalnızca seçilen odaları gösterebilir"
+        },
         "assignment_mode": {
           "name": "Atama modu",
           "description": "Görevi her gün kimin yaptığı: everyone, alternating (sırayla), random, balanced (en az yapan), first_come (ilk üstlenen çocuk) veya unassigned."
@@ -834,6 +838,10 @@
         "times_bonus": {
           "name": "Tüm saatler bonusu",
           "description": "Her belirli saat tamamlandığında günde bir kez ödenen ekstra puan."
+        },
+        "room": {
+          "name": "Oda",
+          "description": "Görevin yeni odası. Kaldırmak için boş değer gönderin"
         },
         "assignment_mode": {
           "name": "Atama modu",

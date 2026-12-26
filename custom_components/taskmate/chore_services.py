@@ -39,6 +39,7 @@ from .const import (
     recurrence_interval_days,
 )
 from .errors import TaskMateError
+from .models import CHORE_ROOM_MAX_LENGTH
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -153,6 +154,7 @@ UPDATE_FIELDS: dict = {
     vol.Optional("team_bonus"): _NON_NEGATIVE,
     vol.Optional("times"): vol.All(lambda v: v if isinstance(v, list) else [v], [dict]),
     vol.Optional("times_bonus"): vol.All(vol.Coerce(int), vol.Range(min=0, max=1000)),
+    vol.Optional("room"): vol.All(str, vol.Strip, vol.Length(max=CHORE_ROOM_MAX_LENGTH)),
     **SCHEDULE_FIELDS,
 }
 

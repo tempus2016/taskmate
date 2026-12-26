@@ -142,6 +142,7 @@ from .errors import TaskMateError, error_translation, send_translated_error
 from .family_goal import include_adults_switched_on, includes_adults, start_family_goal
 from .family_style import FAMILY_STYLE_KEY, STYLE_HIDE_SCOPES, note_manual_change, switch_values
 from .models import (
+    CHORE_ROOM_MAX_LENGTH,
     CHORE_STEP_NAME_MAX_LENGTH,
     CHORE_TIME_NAME_MAX_LENGTH,
     MATCH_PCT_MAX,
@@ -1082,6 +1083,7 @@ _CHORE_EDITABLE_FIELDS = {
     "times_bonus",
     "steps",
     "term_mode",
+    "room",
     "training_times",
     "skill_id",
     "skill_level",
@@ -1164,6 +1166,9 @@ def _validate_hhmm_or_empty(value):
     return f"{hour:02d}:{minute:02d}"
 
 
+_CHORE_ROOM = vol.All(str, vol.Strip, vol.Length(max=CHORE_ROOM_MAX_LENGTH))
+
+
 def _chore_payload_schema(*, require_name: bool):
     """Build a vol.Schema for add/update chore. require_name=True for add."""
     name_field = vol.Required("name") if require_name else vol.Optional("name")
@@ -1199,6 +1204,8 @@ def _chore_payload_schema(*, require_name: bool):
         vol.Optional("weather_entity"): str,
         # School terms: "" = always, "term" = term time only, "holidays" = holidays only.
         vol.Optional("term_mode"): vol.In(TERM_MODES),
+        # "" clears it.
+        vol.Optional("room"): _CHORE_ROOM,
         vol.Optional("weather_block_conditions"): [str],
         # None clears the limit — 0 is a real threshold, so it can't double as "off".
         vol.Optional("weather_temp_min"): vol.Any(None, vol.Coerce(float)),
@@ -3531,6 +3538,7 @@ _ADD_CHORES_BULK_SCHEMA = {
     vol.Optional("early_bonus"): vol.All(int, vol.Range(min=0)),
     vol.Optional("late_penalty"): vol.All(int, vol.Range(min=0)),
     vol.Optional("require_photo"): bool,
+    vol.Optional("room"): _CHORE_ROOM,
 }
 
 
@@ -3560,6 +3568,7 @@ async def _ws_add_chores_bulk(hass, connection, msg, coordinator):
         early_bonus=msg.get("early_bonus", 0),
         late_penalty=msg.get("late_penalty", 0),
         require_photo=msg.get("require_photo", False),
+        room=msg.get("room", ""),
     )
     connection.send_result(msg["id"], {"created": [c.id for c in chores], "count": len(chores)})
 
@@ -4156,6 +4165,7 @@ _BULK_EDIT_CHANGES_SCHEMA = vol.Schema(
         vol.Optional("due_days"): vol.All([vol.In(_WEEKDAY_NAMES)], vol.Length(max=7)),
         vol.Optional("recurrence"): _recurrence,
         vol.Optional("recurrence_day"): vol.All(str, vol.Length(max=20)),
+        vol.Optional("room"): _CHORE_ROOM,
     }
 )
 

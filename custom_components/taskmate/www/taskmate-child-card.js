@@ -3857,7 +3857,7 @@ class TaskMateChildCard extends LitElement {
           ${this._showingTomorrow(child, allChores)
             ? this._renderTomorrow(child, allChores, "classic")
             : childChores.length === 0
-            ? this._renderEmptyState(this._emptyIsAllDone(child, todaysCompletions))
+            ? this._renderEmptyState(this._emptyIsAllDone(child, todaysCompletions, allChores))
             : html`
                 ${allDone.banner ? this._renderAllDone(child, childChores, todaysCompletions, "classic") : ""}
                 ${classicPrac.length ? html`${this._renderPractisingHead("classic")}${classicPrac.map((chore, i) => classicRow(chore, i))}` : ""}
@@ -4212,10 +4212,18 @@ class TaskMateChildCard extends LitElement {
     return inFlight && this._needsApproval(chore, child);
   }
 
+  /** The card's `rooms` option: true when it is unset or lists this chore's room. */
+  _inRooms(chore) {
+    return window.__taskmate_chore_in_rooms ? window.__taskmate_chore_in_rooms(chore, this.config) : true;
+  }
+
   // An empty chore list is "All done" only when the child ticked something
-  // today; with nothing ticked there was simply nothing to do.
-  _emptyIsAllDone(child, todaysCompletions) {
+  // today; with nothing ticked there was simply nothing to do. On a card for
+  // chosen rooms, only something ticked in those rooms counts.
+  _emptyIsAllDone(child, todaysCompletions, allChores) {
+    const byId = new Map((allChores || []).map((c) => [c.id, c]));
     return (todaysCompletions || []).some((c) => !c.bonus_subtask_id
+      && this._inRooms(byId.get(c.base_chore_id || c.chore_id))
       && (c.child_id === child.id || this._parentDidItFor(c, child.id)));
   }
 
@@ -4223,7 +4231,7 @@ class TaskMateChildCard extends LitElement {
     const attrs = (window.__taskmate_attrs && window.__taskmate_attrs(this.hass, this.config.entity))
       || this.hass?.states?.[this.config.entity]?.attributes || {};
     const todays = this._filterCompletionsForToday(attrs.todays_completions || attrs.completions || []);
-    return this._emptyIsAllDone(child, todays)
+    return this._emptyIsAllDone(child, todays, attrs.chores)
       ? html`<div class="tmd-empty">${this._t("child.all_done")}</div>`
       : html`<div class="tmd-empty tmd-empty-none">${this._t("child.nothing_to_do")}</div>`;
   }
@@ -4820,6 +4828,7 @@ class TaskMateChildCard extends LitElement {
     // We only surface ones currently assigned to another child today that this
     // child is in the pool for.
     const swappable = (allChores || []).filter(c =>
+      this._inRooms(c) &&
       !["everyone", "unassigned"].includes(c.assignment_mode || "everyone") &&
       c.enabled !== false &&
       !c.auction &&
@@ -5016,6 +5025,7 @@ class TaskMateChildCard extends LitElement {
 
     // First, filter chores for this child and time category
     const filteredChores = chores.filter(chore => {
+      if (!this._inRooms(chore)) return false;
       // Penalty amends: an open offer to earn a penalty back makes its chore
       // this child's job today, whatever its rota says (the backend agrees).
       const redeemOffer = (child.redemptions || []).some(o => o.chore_id === chore.id);
@@ -8339,7 +8349,7 @@ class TaskMateChildCard extends LitElement {
   _tomorrowChores(child, allChores) {
     if (this.config.show_tomorrow === false || this.config.pre_reader === true) return [];
     const byId = new Map((allChores || []).map(c => [c.id, c]));
-    return (child.tomorrow || []).map(id => byId.get(id)).filter(Boolean);
+    return (child.tomorrow || []).map(id => byId.get(id)).filter(c => c && this._inRooms(c));
   }
 
   _showingTomorrow(child, allChores) {

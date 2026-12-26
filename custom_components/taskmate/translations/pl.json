@@ -709,6 +709,10 @@
           "name": "Premia za wszystkie pory",
           "description": "Dodatkowe punkty raz dziennie, gdy zrobiono wszystkie stałe pory."
         },
+        "room": {
+          "name": "Pomieszczenie",
+          "description": "Pomieszczenie, do którego należy ten obowiązek, na przykład Kuchnia. Karty mogą pokazywać tylko wybrane pomieszczenia"
+        },
         "assignment_mode": {
           "name": "Tryb przypisania",
           "description": "Kto wykonuje obowiązek każdego dnia: everyone (wszyscy), alternating (na zmianę), random (losowo), balanced (kto robił go najrzadziej), first_come (pierwsze dziecko, które go weźmie) lub unassigned (nikt)."
@@ -834,6 +838,10 @@
         "times_bonus": {
           "name": "Premia za wszystkie pory",
           "description": "Dodatkowe punkty raz dziennie, gdy zrobiono wszystkie stałe pory."
+        },
+        "room": {
+          "name": "Pomieszczenie",
+          "description": "Nowe pomieszczenie obowiązku. Wyślij pustą wartość, aby je usunąć"
         },
         "assignment_mode": {
           "name": "Tryb przypisania",

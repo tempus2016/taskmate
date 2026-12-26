@@ -709,6 +709,10 @@
           "name": "Bônus de todos os horários",
           "description": "Pontos extras uma vez por dia, quando todos os horários definidos estão feitos."
         },
+        "room": {
+          "name": "Cômodo",
+          "description": "O cômodo a que esta tarefa pertence, por exemplo Cozinha. Os cartões podem mostrar só os cômodos escolhidos"
+        },
         "assignment_mode": {
           "name": "Modo de atribuição",
           "description": "Quem faz a tarefa a cada dia: everyone (todos), alternating (revezando), random (aleatório), balanced (quem fez menos vezes), first_come (a primeira criança a pegar) ou unassigned (ninguém)."
@@ -834,6 +838,10 @@
         "times_bonus": {
           "name": "Bônus de todos os horários",
           "description": "Pontos extras uma vez por dia, quando todos os horários definidos estão feitos."
+        },
+        "room": {
+          "name": "Cômodo",
+          "description": "Novo cômodo da tarefa. Envie um valor vazio para remover"
         },
         "assignment_mode": {
           "name": "Modo de atribuição",

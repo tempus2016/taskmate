@@ -174,6 +174,46 @@
 
   window.__taskmate_adults_field = adultsEditorField;
 
+  const roomKey = (room) => (typeof room === "string" ? room.trim().toLowerCase() : "");
+
+  /**
+   * Whether a card shows this chore under its `rooms` option. No rooms chosen
+   * (missing, empty, or not a list) shows everything; otherwise the chore's
+   * room must be one of them, ignoring case and outer spaces, and a chore
+   * with no room is left out.
+   */
+  function choreInRooms(chore, config) {
+    const wanted = (Array.isArray(config?.rooms) ? config.rooms : []).map(roomKey).filter(Boolean);
+    return !wanted.length || wanted.includes(roomKey(chore?.room));
+  }
+
+  window.__taskmate_chore_in_rooms = choreInRooms;
+
+  /** The rooms used by a list of chores: one of each, first spelling kept, sorted. */
+  function choreRooms(chores) {
+    const byKey = new Map();
+    for (const c of Array.isArray(chores) ? chores : []) {
+      const key = roomKey(c?.room);
+      if (key && !byKey.has(key)) byKey.set(key, c.room.trim());
+    }
+    return [...byKey.values()].sort((a, b) => a.localeCompare(b));
+  }
+
+  window.__taskmate_chore_rooms = choreRooms;
+
+  /**
+   * The editor's "Rooms" picker, as an ha-form schema entry: the rooms in use
+   * plus any already on the card, and room for a new name to be typed.
+   */
+  function roomsEditorField(hass, config) {
+    const attrs = resolveAttrs(hass, config?.entity) || {};
+    const saved = (Array.isArray(config?.rooms) ? config.rooms : []).map(room => ({ room }));
+    const options = choreRooms([...(attrs.chores || []), ...saved]).map(room => ({ value: room, label: room }));
+    return { name: "rooms", selector: { select: { multiple: true, custom_value: true, mode: "dropdown", options } } };
+  }
+
+  window.__taskmate_rooms_field = roomsEditorField;
+
   /**
    * A child's badges sensor state, by child id, from the overview's entity
    * map (#1018). Null when the map doesn't list one — callers fall back to

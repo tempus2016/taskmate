@@ -709,6 +709,10 @@
           "name": "모든 시간 완료 보너스",
           "description": "모든 정해진 시간을 끝내면 하루에 한 번 주는 추가 포인트."
         },
+        "room": {
+          "name": "방",
+          "description": "이 집안일이 속한 방(예: 주방). 카드에 고른 방만 표시할 수 있습니다"
+        },
         "assignment_mode": {
           "name": "배정 방식",
           "description": "매일 누가 하는지: everyone, alternating(돌아가며), random, balanced(가장 적게 한 아이), first_come(먼저 맡은 아이), unassigned."
@@ -834,6 +838,10 @@
         "times_bonus": {
           "name": "모든 시간 완료 보너스",
           "description": "모든 정해진 시간을 끝내면 하루에 한 번 주는 추가 포인트."
+        },
+        "room": {
+          "name": "방",
+          "description": "집안일의 새 방. 빈 값을 보내면 지워집니다"
         },
         "assignment_mode": {
           "name": "배정 방식",

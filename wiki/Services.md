@@ -147,6 +147,7 @@ Create a chore dynamically (for automations).
 | `team_size` |  | (v6.0.0) Make it a [teamwork chore](Teamwork-Chores.md) that only counts once this many children (2–10) have joined. `0` = a normal chore (default) |
 | `team_points_mode` |  | (v6.0.0) `each` (everyone gets the full points, default) or `split` (the points are divided evenly, rounded down) |
 | `team_bonus` |  | (v6.0.0) Extra points each team member earns when the team completes the chore (default 0) |
+| `room` |  | The [room](Chores.md#room) the chore belongs to, up to 40 characters. Cards can be set to show only the rooms you choose |
 | `assignment_mode` |  | (v7.6.0) Who does it each day: `everyone` (default), `alternating`, `random`, `balanced`, `first_come` or `unassigned`. See [Chore Scheduling](Chore-Scheduling.md) |
 | `schedule_mode` |  | (v7.6.0) `specific_days` (default), `recurring` or `one_shot`. `one_shot: true` or `expires_in_minutes` still make it one-shot whatever this says |
 | `due_days` |  | (v7.6.0) Weekdays for `specific_days`, e.g. `[monday, thursday]` (empty = every day) |
@@ -200,6 +201,7 @@ Change an existing chore by its ID. Only the fields you set change; everything e
 | `enabled` |  | `false` hides the chore everywhere without deleting it; `true` turns it back on |
 | `speed_bonus_points`, `team_size`, `team_points_mode`, `team_bonus` |  | As on `add_chore` |
 | `times`, `times_bonus` |  | Replace the chore's [set times](Set-Times.md); an empty list removes them |
+| `room` |  | As on `add_chore`. An empty value clears it |
 | `assignment_mode`, `schedule_mode`, `due_days`, `recurrence`, `recurrence_day`, `recurrence_start`, `due_time`, `daily_limit` |  | As on `add_chore`. An empty `due_time`, `recurrence_day` or `recurrence_start` clears it |
 | `assignment_rotation_period`, `assignment_rotation_every`, `assignment_rotation_weekday`, `assignment_rotation_month_day` |  | (v7.7.0) As on `add_chore`. `assignment_rotation_period: each_time` goes back to moving on each time it comes up |
 
