@@ -849,6 +849,9 @@ class Chore:
     # The room the chore belongs to, as free text ("" = none). Only a label
     # that cards can filter on; the known rooms are the names on the chores.
     room: str = ""
+    # A one-day copy made by postponing a missed mandatory chore (#1427): the
+    # id of the chore it stands in for. "" on every other chore.
+    postponed_from: str = ""
     id: str = field(default_factory=generate_id)
 
     @classmethod
@@ -953,6 +956,7 @@ class Chore:
             skill_level=_clamp_int(data.get("skill_level"), 0, len(SKILL_LEVEL_STEPS)),
             ai_photo_check=data.get("ai_photo_check") is True,
             room=clean_chore_room(data.get("room")),
+            postponed_from=str(data.get("postponed_from", "") or ""),
             id=data.get("id") or generate_id(),
         )
 
@@ -1054,7 +1058,17 @@ class Chore:
             data["term_mode"] = self.term_mode
         if self.room:
             data["room"] = self.room
+        if self.postponed_from:
+            data["postponed_from"] = self.postponed_from
         return data
+
+
+def is_postponed_copy(chore: Any) -> bool:
+    """True for the one-day copy of a postponed mandatory chore (#1427).
+
+    A copy a parent has since given a regular schedule is an ordinary chore.
+    """
+    return getattr(chore, "schedule_mode", "") == "one_shot" and bool(getattr(chore, "postponed_from", ""))
 
 
 # Bounds for the per-chore estimate and quantity fields.

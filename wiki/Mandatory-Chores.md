@@ -50,9 +50,17 @@ Each miss offers three parent actions, and the Approvals card can dismiss them a
 | Action | Service | Effect |
 | --- | --- | --- |
 | **Apply Penalty** | `taskmate.apply_mandatory_penalty` | Deducts the configured penalty points and clears the review item. The Apply-penalty button only appears when the chore's penalty points are greater than 0. |
-| **Postpone** | `taskmate.postpone_mandatory_chore` | Gives the chore the next period today, rolling to tomorrow after the last period. Repeatable, and applies no penalty. A [set time](Set-Times.md) has already closed, so postponing one just clears it with no penalty. |
+| **Postpone** | `taskmate.postpone_mandatory_chore` | Gives the chore the next period today. With no period left, puts it on the child's list for the next day, even when it isn't normally scheduled then. Repeatable, and applies no penalty. A [set time](Set-Times.md) has already closed, so postponing one just clears it with no penalty. |
 | **Dismiss** | `taskmate.dismiss_mandatory_chore` | Clears the review item with no penalty. |
 | **Dismiss all** | `taskmate.dismiss_all_mandatory_chores` | Clears every review item with no penalty. On the [Approvals card](Approvals-Card.md), when there are two or more. |
+
+When **Postpone** moves a chore to another day, it adds a one-day copy of the chore to that child's list:
+
+- A miss from today goes on tomorrow's list. A miss from an earlier day goes on today's list if the chore's period is still open, and on tomorrow's if it isn't.
+- The copy is mandatory too, with the same points and penalty. If it is missed as well, you can postpone it again.
+- No copy is added when the chore is already due for the child that day, so a daily chore never appears twice.
+- The chore's regular schedule doesn't change.
+- A postponed [first-come](Chore-Scheduling.md#first-come-first-served) chore is still one shared job: the children you postpone it for get one copy between them.
 
 Once you've applied a penalty to a miss, dismissed it, or postponed a set time, that miss is never raised again — not on the next check, and not after Home Assistant restarts *(v7.6.0)*. Before v7.6.0 a set-time miss came back within five minutes.
 

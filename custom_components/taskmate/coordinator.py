@@ -93,7 +93,7 @@ from .coord_unlocks import UnlocksMixin
 from .coord_wellbeing import WellbeingMixin
 from .coord_wishlist import WishlistMixin
 from .errors import TaskMateError
-from .models import Child, Chore
+from .models import Child, Chore, is_postponed_copy
 from .storage import TaskMateStorage
 
 _LOGGER = logging.getLogger(__name__)
@@ -1067,6 +1067,8 @@ class TaskMateCoordinator(
             self._async_refresh_assignments_and_publish,
             # Mandatory 'anytime' chores + postpone-map reset (#532)
             self.async_detect_anytime_mandatory_misses,
+            # Yesterday's postponed copies (#1427), now their misses are raised.
+            self.async_retire_postponed_copies,
             self.async_prune_orphan_misses,
             self._async_sweep_orphan_photos,
             # Finished bounties leave with the completion history (#931).
@@ -1278,6 +1280,11 @@ class TaskMateCoordinator(
             if child_id in chore.assigned_to:
                 chore.assigned_to.remove(child_id)
                 dirty = True
+                # Nobody named means every child, so a postponed copy (#1427)
+                # made for this child alone goes with them.
+                if not chore.assigned_to and is_postponed_copy(chore):
+                    await self.async_remove_chore(chore.id, keep_deleted=False, refresh=False)
+                    continue
             if getattr(chore, "assignment_swap_child_id", "") == child_id:
                 chore.assignment_swap_child_id = ""
                 chore.assignment_swap_date = ""
