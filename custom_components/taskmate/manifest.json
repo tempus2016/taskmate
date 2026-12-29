@@ -1,6 +1,9 @@
 {
   "domain": "taskmate",
   "name": "TaskMate",
+  "categories": [
+    "productivity_information.calendars_todos"
+  ],
   "codeowners": [
     "@tempus2016"
   ],

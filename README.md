@@ -50,6 +50,7 @@ All data stays inside your Home Assistant instance. Nothing is sent to any exter
 
 ---
 
+<!-- ha-marketplace:exclude-start -->
 ## Install
 
 TaskMate is in the default catalogue of the **Home Assistant Marketplace** (formerly HACS) — no custom repository needed.
@@ -75,6 +76,7 @@ Requires **Home Assistant 2024.7+** and a current browser (Chrome, Firefox, Edge
 For manual installation and the first-run walkthrough, see [Installation](https://tempus2016.github.io/taskmate/Installation/) and [Getting Started](https://tempus2016.github.io/taskmate/Getting-Started/).
 
 ---
+<!-- ha-marketplace:exclude-end -->
 
 ## What you get
 
