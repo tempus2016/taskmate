@@ -192,6 +192,22 @@ async def test_this_week_only_uses_the_calendar_move(hass):
     assert not coord._is_chore_scheduled_for_date(stored, WED)
 
 
+async def test_this_week_only_keeps_a_set_weekday(hass):
+    """The panel offers it for set weekdays too (#1429): one day moves, the rest stay."""
+    reset = Chore(name="Bedroom reset", id="reset", due_days=["wednesday"], assigned_to=["vaiha"])
+    coord = await _coord(hass, [reset])
+    result = await coord.async_apply_week_plan(
+        [{"chore_id": "reset", "moves": [{"origin": WED.isoformat(), "date": THU.isoformat()}]}]
+    )
+    assert result["results"][0]["ok"] is True
+    stored = coord.storage.get_chore("reset")
+    assert stored.due_days == ["wednesday"]
+    assert stored.assigned_to == ["vaiha"]
+    week = dt.timedelta(days=7)
+    on = [d for d in (WED, THU, WED + week, THU + week) if coord._is_chore_scheduled_for_date(stored, d)]
+    assert on == [THU, WED + week]
+
+
 async def test_this_week_only_refuses_the_past_and_an_occupied_day(hass):
     daily = Chore(
         name="Bed", id="bed", schedule_mode="recurring", recurrence="every_2_days", recurrence_start=MON.isoformat()
