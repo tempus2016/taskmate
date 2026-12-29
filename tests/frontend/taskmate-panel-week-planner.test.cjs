@@ -244,6 +244,43 @@ test("moving an already-moved occurrence back home sends a move to its origin", 
   same(p._plPatches(base, r.ops), [{ chore_id: "walk", moves: [{ origin: TUE, date: TUE }] }]);
 });
 
+// ── A moved turn keeps its child before it is saved (#1430) ─────────────────
+
+const turns = (extra = {}) => ({ id: "dish", name: "Dishes", points: 3, schedule_mode: "recurring", recurrence: "weekly", recurrence_day: "wednesday", assignment_mode: "alternating", assigned_to: ["malia", "vaiha"], ...extra });
+const TURN_PICKS = { [TUE]: { dish: "vaiha" }, [WED]: { dish: "malia" }, [THU]: { dish: "vaiha" }, [FRI]: { dish: "vaiha" } };
+const once = (origin, to) => ({ kind: "once", id: "dish", origin, to });
+const doersOn = (p, base, ops, iso) => p._plWeekView(p._plWorking(base, ops), MON, TODAY, TURN_PICKS, p._plKids())
+  .days.find(d => d.iso === iso).items.map(it => it.who);
+
+test("an unsaved single move shows the child whose turn it was", () => {
+  const base = [turns()];
+  const p = panel(base);
+  same(doersOn(p, base, [once(WED, THU)], THU), ["malia"]);
+  same(doersOn(p, base, [once(WED, THU)], WED), []);
+});
+
+test("chained moves and a move back keep the same child", () => {
+  const base = [turns()];
+  const p = panel(base);
+  same(doersOn(p, base, [once(WED, THU), once(WED, FRI)], FRI), ["malia"]);
+  same(doersOn(p, base, [once(WED, THU), once(WED, WED)], WED), ["malia"]);
+});
+
+test("an already saved move is read from its saved day, not its origin", () => {
+  // Moved in from a week that isn't loaded: Wednesday's pick is already right.
+  const base = [turns({ recurrence_day: "friday", moved_occurrences: { "2026-10-30": WED } })];
+  const p = panel(base);
+  same(doersOn(p, base, [], WED), ["malia"]);
+  same(doersOn(p, base, [once("2026-10-30", THU)], THU), ["malia"]);
+});
+
+test("the save payload carries only the move", () => {
+  const base = [turns()];
+  const p = panel(base);
+  same(p._plPatches(base, [once(WED, THU), once(WED, FRI)]), [{ chore_id: "dish", moves: [{ origin: WED, date: FRI }] }]);
+  same(Object.keys(base[0]).sort(), Object.keys(turns()).sort(), "the saved chore is untouched");
+});
+
 test("each change reads as words in the save bar", () => {
   const p = panel([walk()]);
   const c = p._state.chores[0];

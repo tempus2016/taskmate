@@ -524,6 +524,10 @@ class AssignmentsMixin:
           split across the pool via a round-robin anchored by the date — so 10
           chores across 2 children always land 5/5 (11 lands 6/5, etc.).
 
+        An occurrence moved to another day (#977) keeps the turn of the day it
+        was moved from (#1430). Skips, swaps, auctions and who is away or
+        unavailable still go by the day it is actually done on.
+
         When `chore.skip_date` matches today, `chore.skip_count` is added to the
         computed rotation index so the pointer advances past any children the
         parent has skipped. Stale skip state (skip_date != today) is ignored at
@@ -616,18 +620,21 @@ class AssignmentsMixin:
         if getattr(chore, "skip_date", "") == today.isoformat():
             skip_offset = int(getattr(chore, "skip_count", 0) or 0)
 
+        # Whose turn it is belongs to the occurrence, wherever it was moved (#1430).
+        turn_day = self.occurrence_origin(chore, today)
+
         if mode == "alternating":
             anchor = rotation_anchor(chore)
-            offset = rotation_period_steps(chore, anchor, today)
+            offset = rotation_period_steps(chore, anchor, turn_day)
             if offset is None:
-                offset = rotation_steps(chore, anchor, today)
+                offset = rotation_steps(chore, anchor, turn_day)
             idx = (offset + skip_offset) % len(pool)
             picked = self._skip_unavailable(pool, idx, require_availability, today)
             return [picked] if picked else []
 
         if mode == "random":
             # random: stable per (chore.id, date) so the frontend and backend agree
-            digest = hashlib.sha256(f"{chore.id}:{today.toordinal()}".encode()).digest()
+            digest = hashlib.sha256(f"{chore.id}:{turn_day.toordinal()}".encode()).digest()
             idx = (int.from_bytes(digest[:8], "big") + skip_offset) % len(pool)
             picked = self._skip_unavailable(pool, idx, require_availability, today)
             return [picked] if picked else []
@@ -647,7 +654,7 @@ class AssignmentsMixin:
             position = group_ids.index(chore.id)
         except ValueError:
             position = 0
-        start_digest = hashlib.sha256(f"balanced:{pool_key}:{today.toordinal()}".encode()).digest()
+        start_digest = hashlib.sha256(f"balanced:{pool_key}:{turn_day.toordinal()}".encode()).digest()
         start = int.from_bytes(start_digest[:4], "big") % len(pool)
         idx = (start + position + skip_offset) % len(pool)
         picked = self._skip_unavailable(pool, idx, require_availability, today)

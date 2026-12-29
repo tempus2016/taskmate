@@ -58,6 +58,8 @@ Chores with a due time show in the calendar as a 30-minute event at that time, s
 
 A moved occurrence is honoured everywhere: the child card, reminders, the Today board, streaks, perfect weeks, [mandatory](Mandatory-Chores.md) misses, the ICS feed and any calendars the chore is published to. Completing a moved chore counts for the day it was originally due, so it doesn't knock the next occurrence out of place.
 
+A chore that takes turns keeps the child whose turn it was on the original day, and everyone else's turns stay as they were.
+
 ### What you can't change from the calendar
 
 These are refused, with a message telling you to edit the chore in the TaskMate panel instead:

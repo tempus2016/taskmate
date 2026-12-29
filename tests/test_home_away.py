@@ -590,3 +590,24 @@ async def test_the_weeks_available_points_leave_out_away_days(hass):
     after = coord.week_progress(children, [chore], [])
     assert after["vaiha"] == before["vaiha"]
     assert after["malia"]["available"] == before["malia"]["available"] - 2 * 5
+
+
+async def test_a_moved_turn_checks_who_is_away_on_the_new_day(hass):
+    # Whose turn it is comes from the original day (#1430); who is away, from the new one.
+    def moved(origin, target):
+        return Chore(
+            name="Dishes",
+            id="dishes",
+            due_days=[["monday", "tuesday", "wednesday", "thursday"][origin.weekday()]],
+            assignment_mode="alternating",
+            assigned_to=["malia", "vaiha"],
+            assignment_rotation_anchor=origin.isoformat(),
+            moved_occurrences={origin.isoformat(): target.isoformat()},
+        )
+
+    coord = await _coord(hass)
+    await _away_tue_wed(coord)
+    # Malia's Monday turn, moved to a day she is away: passed over.
+    assert coord._compute_active_children(moved(MON, TUE), TUE) == ["vaiha"]
+    # Malia's Wednesday turn (away), moved to Thursday when she is back.
+    assert coord._compute_active_children(moved(WED, THU), THU) == ["malia"]

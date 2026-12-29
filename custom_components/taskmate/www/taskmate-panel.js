@@ -12566,6 +12566,11 @@ class TaskMatePanel extends HTMLElement {
     } else if (op.kind === "date") {
       n.created_date = op.to;
     } else if (op.kind === "once") {
+      // A moved turn keeps its child (#1430): remember which saved day's pick
+      // belongs on the new day. Preview only, _plPatch never sends it.
+      const sat = n.moved_occurrences[op.origin] || op.origin;
+      const { [sat]: earlier, ...rest } = c._plPickDay || {};
+      n._plPickDay = { ...rest, [op.to]: earlier || sat };
       if (op.to === op.origin) delete n.moved_occurrences[op.origin];
       else n.moved_occurrences[op.origin] = op.to;
     } else if (op.kind === "series") {
@@ -12638,7 +12643,8 @@ class TaskMatePanel extends HTMLElement {
   // The children an occurrence counts for: the day's pick for a chore that
   // takes turns (or was won at auction), else its pool.
   _plDoers(c, iso, picks, kids) {
-    const pick = ((picks || {})[iso] || {})[c.id];
+    const day = (c._plPickDay || {})[iso] || iso;
+    const pick = ((picks || {})[day] || {})[c.id];
     const mode = c.assignment_mode == null ? "everyone" : c.assignment_mode;
     if (["alternating", "random", "balanced"].includes(mode)) return pick ? [pick] : [];
     if (pick) return [pick];

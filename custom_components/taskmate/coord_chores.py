@@ -699,7 +699,8 @@ class ChoresMixin:
                 or getattr(chore, "assignment_rotation_period", "")
             )
         ):
-            chore.assignment_rotation_anchor = today.isoformat()
+            # An occurrence moved onto today counts from its original day (#1430).
+            chore.assignment_rotation_anchor = self.occurrence_origin(chore, today).isoformat()
         # Persist the incoming chore so _compute_daily_assignments sees the
         # latest pool / mode / etc. when applying group policies.
         self.storage.update_chore(chore)
@@ -898,7 +899,8 @@ class ChoresMixin:
         """Set the chore's rotation to start with the given child today.
 
         - alternating: reorder `assigned_to` so the chosen child is day-0, and
-          reset the rotation anchor to today.
+          reset the rotation anchor to today (or to the original day of an
+          occurrence that was moved onto today).
         - random / balanced: override today's cached assignment only; the
           deterministic hash takes over tomorrow.
         """
@@ -920,7 +922,8 @@ class ChoresMixin:
             # matches storage.get_children() order, which we preserve by
             # materializing assigned_to to the full pool here.
             chore.assigned_to = [child_id] + [c for c in pool if c != child_id]
-            chore.assignment_rotation_anchor = today.isoformat()
+            # An occurrence moved onto today counts from its original day (#1430).
+            chore.assignment_rotation_anchor = self.occurrence_origin(chore, today).isoformat()
 
         # Any previous skip or approved swap is wiped — manual start is an
         # explicit reset, and a lingering swap override would outrank the
