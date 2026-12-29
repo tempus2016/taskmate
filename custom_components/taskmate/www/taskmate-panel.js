@@ -560,10 +560,9 @@ class TaskMatePanel extends HTMLElement {
   }
 
   async _ensureHaComponents() {
-    if (customElements.get("ha-textfield")) return;
+    if (customElements.get("ha-switch") && customElements.get("ha-icon-picker")) return;
     try { await window.loadCardHelpers?.(); } catch (_) {}
     await Promise.all([
-      customElements.whenDefined("ha-textfield").catch(() => {}),
       customElements.whenDefined("ha-switch").catch(() => {}),
       customElements.whenDefined("ha-icon-picker").catch(() => {}),
     ]);
