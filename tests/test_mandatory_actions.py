@@ -9,6 +9,8 @@ from unittest.mock import AsyncMock, MagicMock, patch
 from custom_components.taskmate.coordinator import TaskMateCoordinator
 from custom_components.taskmate.models import MandatoryMiss
 
+from .test_mandatory_postpone_next_day import MON, SUN, System
+
 
 def run(coro):
     loop = asyncio.new_event_loop()
@@ -75,12 +77,14 @@ def test_postpone_sets_next_period_override():
 
 
 def test_postpone_after_last_period_rolls_tomorrow():
-    coord = _coord(_miss(period="evening"))
-    now = dt.datetime(2026, 6, 21, 21, 0)  # nothing later today
-    with patch("homeassistant.util.dt.now", return_value=now):
-        run(coord.async_postpone_mandatory_chore("m1"))
-    assert "c1:k1:2026-06-21" not in coord.mandatory_postpone
-    coord.storage.remove_mandatory_miss.assert_called_once_with("m1")
+    s = System()
+    chore = s.chore(time_category="evening")  # due on Sundays only
+    s.period_end("evening", SUN)
+    s.postpone(chore.id, SUN, hour=21)  # nothing later today
+    assert s.coord.mandatory_postpone == {}
+    assert s.storage.get_mandatory_misses() == []
+    [due] = s.due(s.mia, MON)
+    assert s.storage.get_chore(due).postponed_from == chore.id
 
 
 def test_dismiss_removes_no_points():

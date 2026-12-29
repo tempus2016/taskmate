@@ -760,7 +760,7 @@ data:
   miss_id: 4d3c2b1a0f9e8d7c
 ```
 
-Re-opens the chore in the next remaining time period today; if no window is left today, normal scheduling resurfaces it tomorrow. No points are deducted. See [Mandatory Chores](Mandatory-Chores.md).
+Re-opens the chore in the next remaining time period today; if no period is left, the chore goes on the child's list for the next day as a one-day copy, even when it isn't normally scheduled then. A miss from an earlier day goes on today's list if the chore's period is still open. No copy is added when the chore is already due, and its regular schedule doesn't change. No points are deducted. See [Mandatory Chores](Mandatory-Chores.md).
 
 ### `taskmate.dismiss_mandatory_chore`
 Clear a missed mandatory chore review item with no penalty.

@@ -36,6 +36,7 @@ from .models import (
     clean_chore_room,
     clean_handover_note,
     clean_label,
+    is_postponed_copy,
     parse_datetime,
     validate_chore_steps,
     validate_chore_times,
@@ -410,6 +411,7 @@ class ChoresMixin:
         data["moved_occurrences"] = {}
         data["disabled_for"] = []
         data["enabled"] = True
+        data["postponed_from"] = ""
 
         today = dt_util.as_local(dt_util.now()).date()
         if data.get("schedule_mode") == "one_shot":
@@ -3405,13 +3407,17 @@ class ChoresMixin:
             await self.async_refresh()
 
     async def _async_expire_one_shot_chores(self) -> None:
-        """Soft-disable one-shot chores whose created_date is before today."""
+        """Soft-disable one-shot chores whose created_date is before today.
+
+        A postponed copy (#1427) is left for async_retire_postponed_copies,
+        which runs once the night's missed mandatory chores have been found.
+        """
 
         today = dt_util.as_local(dt_util.now()).date()
         changed = False
 
         for chore in self.storage.get_chores():
-            if getattr(chore, "schedule_mode", "specific_days") != "one_shot":
+            if getattr(chore, "schedule_mode", "specific_days") != "one_shot" or is_postponed_copy(chore):
                 continue
             if not getattr(chore, "enabled", True):
                 continue
