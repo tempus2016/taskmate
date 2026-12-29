@@ -269,6 +269,32 @@ async def test_week_plan_gives_seven_days_from_monday_with_rotation_picks(hass):
     assert all("bed" not in d["picks"] for d in plan["days"])
 
 
+async def test_a_saved_move_keeps_the_original_days_child(hass):
+    turn = Chore(
+        name="Dishes",
+        id="turn",
+        schedule_mode="recurring",
+        recurrence="weekly",
+        recurrence_day="wednesday",
+        assignment_mode="alternating",
+        assigned_to=["malia", "vaiha"],
+        # Weekly steps from a Thursday: Wednesday and Thursday fall in different turns.
+        assignment_rotation_anchor="2026-06-11",
+    )
+    coord = await _coord(hass, [turn])
+
+    def pick(day):
+        return coord.week_plan(day)["days"][day.weekday()]["picks"]["turn"]
+
+    before = pick(WED)
+    assert pick(THU) != before
+    result = await coord.async_apply_week_plan(
+        [{"chore_id": "turn", "moves": [{"origin": WED.isoformat(), "date": THU.isoformat()}]}]
+    )
+    assert result["applied"] == 1
+    assert pick(THU) == before
+
+
 # ── WebSocket commands ───────────────────────────────────────────────────────
 
 

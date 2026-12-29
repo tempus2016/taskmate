@@ -128,3 +128,104 @@ def test_switching_to_alternating_stamps_today_but_edits_keep_the_anchor():
     edited.points = 20
     run_async(coord.async_update_chore(edited))
     assert edited.assignment_rotation_anchor == ""
+
+
+# ── A moved occurrence keeps the turn of its original day (#1430) ────────────
+
+SUNDAY = date(2026, 4, 26)
+MOVED_TO = date(2026, 4, 27)
+MOVE = {SUNDAY.isoformat(): MOVED_TO.isoformat()}
+
+
+def _clock(day):
+    dt_util_mock._now = dt.datetime.combine(day, dt.time(12, 0), tzinfo=timezone.utc)
+
+
+def test_moved_sunday_keeps_its_child_and_the_rest_of_the_turns():
+    kids = _kids(2)
+    chore = _alt(kids, due_days=["sunday"], moved_occurrences={"2027-01-03": "2027-01-04"})
+    chore.assignment_rotation_anchor = "2027-01-03"
+    days = [date(2027, 1, 4), date(2027, 1, 10), date(2027, 1, 17)]
+    assert _picks(_coord(kids), chore, days) == [0, 1, 0]
+
+
+def test_moved_weekly_occurrence_keeps_its_child():
+    kids = _kids(2)
+    chore = _alt(
+        kids, schedule_mode="recurring", recurrence="weekly", recurrence_day="sunday", moved_occurrences=dict(MOVE)
+    )
+    assert _picks(_coord(kids), chore, [MOVED_TO]) == [0]
+
+
+def test_occurrence_moved_past_a_handover_stays_in_its_period():
+    kids = _kids(2)
+    chore = _alt(
+        kids,
+        due_days=["sunday"],
+        assignment_rotation_period="week",
+        assignment_rotation_weekday="monday",
+        moved_occurrences=dict(MOVE),
+    )
+    assert _picks(_coord(kids), chore, [MOVED_TO]) == [0]
+
+
+def test_occurrence_moved_earlier_keeps_its_child():
+    kids = _kids(2)
+    # Due Mondays and Thursdays: Monday the 27th (A) is done on Wednesday the
+    # 22nd, ahead of Thursday the 23rd (B).
+    chore = _alt(kids, due_days=["monday", "thursday"], moved_occurrences={"2026-04-27": "2026-04-22"})
+    assert _picks(_coord(kids), chore, [date(2026, 4, 22), date(2026, 4, 23)]) == [0, 1]
+
+
+@pytest.mark.parametrize("mode", ["random", "balanced"])
+def test_hashed_picks_follow_the_original_day(mode):
+    kids = _kids(3)
+    coord = _coord(kids)
+    chore = Chore(name="Job", assigned_to=[k.id for k in kids], assignment_mode=mode)
+    coord.storage.add_chore(chore)
+    origins = [MONDAY + dt.timedelta(days=i) for i in range(60)]
+    before = _picks(coord, chore, origins)
+    after = []
+    for origin in origins:
+        target = origin + dt.timedelta(days=1)
+        chore.moved_occurrences = {origin.isoformat(): target.isoformat()}
+        after += _picks(coord, chore, [target])
+    assert after == before
+
+
+def test_skip_and_swap_on_the_moved_day_still_count():
+    kids = _kids(3)
+    coord = _coord(kids)
+    chore = _alt(kids, due_days=["sunday"], moved_occurrences=dict(MOVE))
+    chore.skip_date, chore.skip_count = MOVED_TO.isoformat(), 1
+    assert _picks(coord, chore, [MOVED_TO]) == [1]
+    # A skip belongs to the day it was made on, not to the original day.
+    chore.skip_date = SUNDAY.isoformat()
+    assert _picks(coord, chore, [MOVED_TO]) == [0]
+    chore.assignment_swap_date, chore.assignment_swap_child_id = MOVED_TO.isoformat(), kids[2].id
+    assert _picks(coord, chore, [MOVED_TO]) == [2]
+
+
+def test_starting_child_on_a_moved_day_has_it_that_day():
+    kids = _kids(3)
+    coord = _coord(kids)
+    chore = _alt(kids, due_days=["sunday"], moved_occurrences=dict(MOVE))
+    coord.storage.add_chore(chore)
+    _clock(MOVED_TO)
+    started = run_async(coord.async_set_chore_manual_start(chore.id, kids[1].id))
+    assert started.assignment_rotation_anchor == SUNDAY.isoformat()
+    active = [coord._compute_active_children(started, d) for d in (MOVED_TO, SUNDAY + dt.timedelta(weeks=1))]
+    assert active == [[kids[1].id], [kids[0].id]]
+
+
+def test_switching_to_alternating_on_a_moved_day_starts_with_the_first_child():
+    kids = _kids(2)
+    coord = _coord(kids)
+    _clock(MOVED_TO)
+    stored = Chore(name="Dog", assigned_to=[k.id for k in kids], due_days=["sunday"], moved_occurrences=dict(MOVE))
+    coord.storage.add_chore(stored)
+    chore = Chore.from_dict(stored.to_dict())
+    chore.assignment_mode = "alternating"
+    run_async(coord.async_update_chore(chore))
+    assert chore.assignment_current_child_id == kids[0].id
+    assert _picks(coord, chore, [MOVED_TO, SUNDAY + dt.timedelta(weeks=1)]) == [0, 1]
