@@ -1518,6 +1518,15 @@ class TaskMateOverallStatsSensor(_CachedAttrsSensor):
         )
 
     @callback
+    def async_entity_id_changed(self, old_entity_id: str) -> None:
+        """Let Home Assistant change the entity id in place (2026.11+).
+
+        Nothing here is keyed on it. Without this the sensor is removed and
+        added again on a rename, which Home Assistant stops doing in 2027.11.
+        """
+        super().async_entity_id_changed(old_entity_id)
+
+    @callback
     def _async_entity_registry_updated(self, _event: Event) -> None:
         """Republish when a companion sensor is created, removed or renamed."""
         if self._entity_map() != self._published_entity_map:
@@ -2313,6 +2322,15 @@ class ChildWatchSensor(TaskMateBaseSensor):
         """Load the state phrases in the server's language."""
         await super().async_added_to_hass()
         self._state_strings = await _async_watch_state_strings(self.hass)
+
+    @callback
+    def async_entity_id_changed(self, old_entity_id: str) -> None:
+        """Let Home Assistant change the entity id in place (2026.11+).
+
+        Nothing here is keyed on it. Without this the sensor is removed and
+        added again on a rename, which Home Assistant stops doing in 2027.11.
+        """
+        super().async_entity_id_changed(old_entity_id)
 
     @property
     def native_value(self) -> str | None:
