@@ -134,7 +134,7 @@ Press **Select**, tick the chores you want, and choose **Edit selected**. Each s
 
 #### Week planner
 
-**Earn → Planner** lays the week out in seven day columns. Drag a chore to another day to move it, hold **Alt** to copy it, drop it on a child's initial to give it to them, and press **Save week** to save every change at once. A repeating chore asks whether to move just this week's one or the whole series. On a phone it shows one day at a time with a **Move to…** menu on each chore. See [Week Planner](Week-Planner.md).
+**Earn → Planner** lays the week out in seven day columns. Drag a chore to another day to move it, hold **Alt** to copy it, drop it on a child's initial to give it to them, and press **Save week** to save every change at once. Moving a chore on set weekdays or a repeating one asks whether it's this week only or every time. On a phone it shows one day at a time with a **Move to…** menu on each chore. See [Week Planner](Week-Planner.md).
 
 #### The chore editor (v6.0.0+)
 

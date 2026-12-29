@@ -28,7 +28,7 @@ Drag a card with the mouse. On a tablet, press and hold a card for a moment unti
 
 | You drag | onto | What it plans |
 |---|---|---|
-| A chore on set weekdays | another day | That weekday moves: *Walk dog: Tuesday → Wednesday, every week* |
+| A chore on set weekdays | another day | You're asked: **This week only** or **Every week** (below) |
 | A chore on set weekdays, holding **Alt** (**⌥ Option** on a Mac) | another day | The day is added and the original stays: *also on Wednesday* |
 | A chore from **Not on this week** | a day | That weekday is added to it |
 | A one-off chore | a day | Its date changes to that day |
@@ -37,11 +37,20 @@ Drag a card with the mouse. On a tablet, press and hold a card for a moment unti
 
 With a child picked at the top, dropping a chore also gives it to that child, where the chore allows it.
 
-### Repeating chores: this week only, or the whole series?
+### This week only, or every time?
 
-- **This week only** moves just that one occurrence, exactly like dragging it on the [two-way calendar](Two-Way-Calendar.md). Next time it's back on its usual rhythm. Only an occurrence from today onwards can move on its own.
+For a chore on **set weekdays**:
+
+- **This week only** moves just that one day: Sunday's bedroom reset can go on Monday for a long weekend, and it's back on Sunday next week.
+- **Every week** changes the weekday itself: *Walk dog: Tuesday → Wednesday, every week*.
+
+For a **repeating** chore:
+
+- **This week only** moves just that one occurrence, exactly like dragging it on the [two-way calendar](Two-Way-Calendar.md). Next time it's back on its usual rhythm.
 - **The whole series** moves the rhythm with it. A weekly chore pinned to a day changes day; an every-few-days or monthly chore shifts its start date by the same number of days, so it lands where you dropped it and repeats from there.
 - Dragging a repeating chore from **Not on this week** offers **Start the series here**: it starts again on that day.
+
+Only a day from today onwards can move on its own, and only to today or later. **This week only** never changes who the chore is assigned to, even with a child picked or when you drop it on a child's initial, because giving a chore to a child is permanent. Use **Give to** if you want that too.
 
 ### What the planner won't do
 

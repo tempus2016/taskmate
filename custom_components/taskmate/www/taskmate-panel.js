@@ -12690,7 +12690,8 @@ class TaskMatePanel extends HTMLElement {
   }
 
   // What dropping chore ``c`` (as planned so far) onto ``to`` means.
-  // Returns {ops}, {ask: "series", …} for a repeating chore, or {error}.
+  // Returns {ops}, {ask, …} for a chore that repeats ("days" for one on set
+  // weekdays, "series" for its own rhythm), or {error}.
   _plDropOps({ c, from, to, copy, toChild, today }) {
     const mode = c.schedule_mode || "specific_days";
     let assign = null;
@@ -12717,8 +12718,11 @@ class TaskMatePanel extends HTMLElement {
       if (copy) return { error: "copy_series" };
       if (to < today || from < today) return { error: "past" };
       ops = [{ kind: "once", id: c.id, origin: this._plOrigin(c, from), to }];
+      // As with "This week only": the assignment, which is for good, stays.
+      if (tail.length) { tail.length = 0; note = "once_assign"; }
     } else if (mode === "specific_days" && (c.due_days || []).length) {
-      ops = [{ kind: "days", id: c.id, from: from ? this._plDayName(from) : null, to: this._plDayName(to), copy: !!copy || !from }];
+      if (from && !copy) return { ask: "days", id: c.id, from, to, tail, note, onceOk: to >= today && from >= today };
+      ops = [{ kind: "days", id: c.id, from: from ? this._plDayName(from) : null, to: this._plDayName(to), copy: true }];
     } else if (mode === "specific_days") {
       return { error: "daily" };
     } else if (mode === "recurring") {
@@ -12734,9 +12738,10 @@ class TaskMatePanel extends HTMLElement {
   }
 
   _plSeriesOps(c, choice, from, to, today) {
-    const op = choice === "once"
-      ? { kind: "once", id: c.id, origin: this._plOrigin(c, from), to }
-      : { kind: "series", id: c.id, from: from || null, to };
+    let op;
+    if (choice === "once") op = { kind: "once", id: c.id, origin: this._plOrigin(c, from), to };
+    else if (choice === "days") op = { kind: "days", id: c.id, from: this._plDayName(from), to: this._plDayName(to), copy: false };
+    else op = { kind: "series", id: c.id, from: from || null, to };
     const after = this._plApplyOp(c, op);
     return this._plOccurs(after, to, today) ? [op] : null;
   }
@@ -12966,9 +12971,13 @@ class TaskMatePanel extends HTMLElement {
       this._dialog = null;
       this._dialogInitialHash = null;
       const c = this._plCurrent(d.id);
+      const once = t.dataset.choice === "once";
       const ops = c && this._plSeriesOps(c, t.dataset.choice, d.from, d.to, today);
+      // Giving a chore to a child is for good, so a one-off move leaves that alone.
+      const tail = once ? [] : (d.tail || []);
+      const note = once && (d.tail || []).length ? "once_assign" : d.note;
       if (!ops) this._showToast("err", this._t("planner.err_no_land", { chore: c ? c.name : d.id, day: this._plShort(d.to) }));
-      else this._plPush([...ops, ...(d.tail || [])], d.note, c);
+      else this._plPush([...ops, ...tail], note, c);
       this._render();
     }
   }
@@ -13000,8 +13009,8 @@ class TaskMatePanel extends HTMLElement {
       this._showToast("err", this._t(`planner.err_${r.error}`, { chore: c.name, day: this._plShort(to) }));
       return;
     }
-    if (r.ask === "series") {
-      this._openDialog({ kind: "planner-series", data: { id, from: r.from, to: r.to, tail: r.tail, note: r.note, onceOk: r.onceOk } });
+    if (r.ask) {
+      this._openDialog({ kind: "planner-series", data: { id, ask: r.ask, from: r.from, to: r.to, tail: r.tail, note: r.note, onceOk: r.onceOk } });
       return;
     }
     this._plPush(r.ops, r.note, c);
@@ -13039,16 +13048,19 @@ class TaskMatePanel extends HTMLElement {
     if (!c) return "";
     const rhythm = this._recurrenceLabel(c.recurrence || "weekly");
     const to = this._plShort(d.to);
+    const days = d.ask === "days";
     const body = d.from ? `
-      <p>${this._esc(this._t("planner.series_body", { chore: c.name, rhythm }))}</p>
+      <p>${this._esc(days ? this._t("planner.days_body", { chore: c.name }) : this._t("planner.series_body", { chore: c.name, rhythm }))}</p>
       <div class="tm-pl-choice">
         <button type="button" class="tm-pl-opt" data-act="pl-series" data-choice="once" ${d.onceOk ? "" : "disabled"}>
           <strong>${this._t("planner.series_once")}</strong>
           <span>${this._esc(d.onceOk ? this._t("planner.series_once_desc", { from: this._plShort(d.from), to }) : this._t("planner.series_once_past"))}</span>
         </button>
-        <button type="button" class="tm-pl-opt" data-act="pl-series" data-choice="series">
-          <strong>${this._t("planner.series_all")}</strong>
-          <span>${this._esc(this._t("planner.series_all_desc", { to }))}</span>
+        <button type="button" class="tm-pl-opt" data-act="pl-series" data-choice="${days ? "days" : "series"}">
+          <strong>${this._t(days ? "planner.days_all" : "planner.series_all")}</strong>
+          <span>${this._esc(days
+            ? this._t("planner.days_all_desc", { from: this._plWeekdayName(this._plDayName(d.from)), to: this._plWeekdayName(this._plDayName(d.to)) })
+            : this._t("planner.series_all_desc", { to }))}</span>
         </button>
       </div>` : `
       <p>${this._esc(this._t("planner.series_body_rail", { chore: c.name, rhythm }))}</p>
