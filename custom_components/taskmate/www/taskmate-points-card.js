@@ -341,8 +341,8 @@ class TaskMatePointsCard extends LitElement {
         background: var(--card-background-color, white);
         border-radius: 16px;
         padding: 24px;
-        min-width: 0;
-        max-width: min(400px, calc(100vw - 24px));
+        box-sizing: border-box;
+        width: min(400px, calc(100vw - 24px));
         box-shadow: var(--ha-card-box-shadow, 0 8px 32px rgba(0, 0, 0, 0.2));
         animation: slide-up 0.3s ease;
       }
@@ -423,6 +423,9 @@ class TaskMatePointsCard extends LitElement {
 
       .form-group input,
       .form-group textarea {
+        width: 100%;
+        box-sizing: border-box;
+        font-family: inherit;
         padding: 12px;
         border: 1px solid var(--divider-color, #e0e0e0);
         border-radius: 8px;
@@ -619,7 +622,6 @@ class TaskMatePointsCard extends LitElement {
         }
 
         .dialog-content {
-          min-width: 280px;
           padding: 20px;
         }
       }
@@ -1066,29 +1068,29 @@ class TaskMatePointsCard extends LitElement {
 
           <div class="dialog-form">
             <div class="form-group">
-              <ha-textfield
+              <label for="points-input">${this._t('points_card.dialog_points_label', { pointsName })}</label>
+              <input
                 id="points-input"
-                label="${this._t('points_card.dialog_points_label', { pointsName })}"
                 type="number"
+                inputmode="numeric"
                 min="1"
                 max="100"
                 value="1"
-                style="width:100%;"
-                helper="${this._t('points_card.dialog_points_helper')}"
-                helperPersistent
+                aria-describedby="points-helper"
                 @keydown="${(e) => this._handleKeyDown(e, child, action)}"
-              ></ha-textfield>
+              >
+              <div class="points-label" id="points-helper">${this._t('points_card.dialog_points_helper')}</div>
             </div>
 
             <div class="form-group">
-              <ha-textfield
+              <label for="reason-input">${this._t('points_card.dialog_reason_label')}</label>
+              <input
                 id="reason-input"
-                label="${this._t('points_card.dialog_reason_label')}"
+                type="text"
                 placeholder="${this._t('points_card.dialog_reason_placeholder')}"
                 maxlength="200"
-                style="width:100%;"
                 @keydown="${(e) => this._handleKeyDown(e, child, action)}"
-              ></ha-textfield>
+              >
             </div>
 
             <div class="dialog-actions">
@@ -1256,11 +1258,11 @@ class TaskMatePointsCard extends LitElement {
     const pointsInput = this.shadowRoot.querySelector("#points-input");
     const reasonInput = this.shadowRoot.querySelector("#reason-input");
 
-    const points = parseInt(pointsInput?.value) || 1;
+    const points = Number(pointsInput?.value);
     const reason = reasonInput?.value?.trim() || undefined;
 
     // Validate points
-    if (points < 1 || points > 100) {
+    if (!Number.isInteger(points) || points < 1 || points > 100) {
       this._showNotification(this._t('points_card.validation_range'), "error");
       return;
     }
