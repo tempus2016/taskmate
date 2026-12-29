@@ -416,6 +416,160 @@ def test_a_shared_copy_stays_while_a_sibling_still_has_a_miss(s):
     assert s.copies() == []
 
 
+def _shared_copy_missed_again(s, **fields):
+    chore = _missed_sunday(s, assigned_to=[s.mia, s.leo], assignment_mode="first_come", **fields)
+    s.postpone(chore.id, MON, child_id=s.mia)
+    s.postpone(chore.id, MON, child_id=s.leo)
+    [copy] = s.copies()
+    s.midnight(TUE)
+    return copy
+
+
+def _resolve(s, action, miss_id):
+    if action == "dismiss":
+        run(s.coord.async_dismiss_mandatory_chore(miss_id))
+    elif action == "dismiss_all":
+        run(s.coord.async_dismiss_all_mandatory_chores())
+    else:
+        run(s.coord.async_apply_mandatory_penalty(miss_id))
+
+
+@pytest.mark.parametrize("action", ["dismiss", "dismiss_all", "penalty"])
+def test_resolving_a_siblings_miss_keeps_the_copy_just_postponed(s, action):
+    copy = _shared_copy_missed_again(s)
+    s.postpone(copy.id, TUE, child_id=s.mia)
+    with s.at(TUE):
+        _resolve(s, action, s.miss(copy.id, s.leo).id)
+    assert s.due(s.mia, TUE) == [copy.id]
+    assert s.due(s.leo, TUE) == []
+
+
+def test_a_sibling_already_penalised_does_not_get_the_copy_back(s):
+    copy = _shared_copy_missed_again(s)
+    with s.at(TUE):
+        _resolve(s, "penalty", s.miss(copy.id, s.leo).id)
+    s.postpone(copy.id, TUE, child_id=s.mia)
+    assert s.due(s.mia, TUE) == [copy.id]
+    assert s.due(s.leo, TUE) == []
+    s.midnight(WED)
+    assert [m.child_id for m in s.storage.get_mandatory_misses()] == [s.mia]
+
+
+def test_both_siblings_postponed_again_still_share_one_copy(s):
+    copy = _shared_copy_missed_again(s)
+    s.postpone(copy.id, TUE, child_id=s.mia)
+    s.postpone(copy.id, TUE, child_id=s.leo)
+    assert [c.id for c in s.copies()] == [copy.id]
+    assert s.due(s.mia, TUE) == s.due(s.leo, TUE) == [copy.id]
+
+
+def test_a_copy_postponed_to_later_today_survives_a_siblings_dismissal(s):
+    chore = s.chore(time_category="morning", assigned_to=[s.mia, s.leo], assignment_mode="first_come")
+    s.period_end("morning", SUN)
+    s.midnight(MON)
+    s.postpone(chore.id, MON, hour=8, child_id=s.mia)
+    s.postpone(chore.id, MON, hour=8, child_id=s.leo)
+    [copy] = s.copies()
+    s.period_end("morning", MON)
+    s.postpone(copy.id, MON, child_id=s.mia)  # to this afternoon
+    with s.at(MON, 13):
+        _resolve(s, "dismiss", s.miss(copy.id, s.leo).id)
+    assert [c.id for c in s.copies()] == [copy.id]
+
+
+@pytest.mark.parametrize("approval", [False, True])
+def test_a_shared_job_already_done_is_not_copied_again_for_a_sibling(s, approval):
+    chore = _missed_sunday(s, assigned_to=[s.mia, s.leo], assignment_mode="first_come", requires_approval=approval)
+    s.postpone(chore.id, MON, child_id=s.mia)
+    [copy] = s.copies()
+    with s.at(MON, 15):
+        run(s.coord.async_complete_chore(copy.id, s.mia))
+    s.postpone(chore.id, MON, hour=16, child_id=s.leo)
+    assert [c.id for c in s.copies()] == [copy.id]
+    assert s.due(s.leo, MON, hour=17) == []
+
+
+def test_a_shared_copy_missed_on_two_days_goes_once_both_are_dismissed(s):
+    copy = _shared_copy_missed_again(s)
+    s.postpone(copy.id, TUE, child_id=s.mia)
+    s.midnight(WED)
+    with s.at(WED):
+        _resolve(s, "dismiss", s.miss(copy.id, s.mia).id)
+        _resolve(s, "dismiss", s.miss(copy.id, s.leo).id)
+    assert s.copies() == []
+
+
+@pytest.mark.parametrize("action", ["dismiss", "postpone"])
+def test_a_shared_copy_missed_again_later_today_does_not_linger(s, action):
+    chore = s.chore(time_category="morning", assigned_to=[s.mia, s.leo], assignment_mode="first_come")
+    s.period_end("morning", SUN)
+    s.midnight(MON)
+    s.postpone(chore.id, MON, hour=8, child_id=s.mia)
+    s.postpone(chore.id, MON, hour=8, child_id=s.leo)
+    [copy] = s.copies()
+    s.period_end("morning", MON)
+    for child in (s.mia, s.leo):  # both to this afternoon
+        s.postpone(copy.id, MON, child_id=child)
+    s.period_end("afternoon", MON)
+    for child in (s.mia, s.leo):
+        if action == "dismiss":
+            with s.at(MON, 22):
+                _resolve(s, "dismiss", s.miss(copy.id, child).id)
+        else:
+            s.postpone(copy.id, MON, hour=22, child_id=child)
+    assert s.due(s.mia, MON, hour=22) == s.due(s.leo, MON, hour=22) == []
+    if action == "dismiss":
+        assert s.copies() == []
+    else:
+        [tomorrow] = s.copies()
+        assert s.due(s.mia, TUE) == s.due(s.leo, TUE) == [tomorrow.id]
+    # Settled misses are not raised again.
+    with s.at(MON, 23):
+        run(s.coord.async_catchup_mandatory_misses())
+    assert s.storage.get_mandatory_misses() == []
+
+
+def test_two_misses_postponed_to_one_day_make_one_entry(s):
+    chore = s.chore(due_days=["saturday", "sunday"])
+    for day in (SUN - dt.timedelta(days=1), SUN):
+        s.storage.add_mandatory_miss(
+            MandatoryMiss(chore_id=chore.id, child_id=s.mia, due_date=day.isoformat(), period_id="anytime")
+        )
+    s.postpone(chore.id, MON)
+    s.postpone(chore.id, MON)
+    assert s.storage.get_mandatory_misses() == []
+    assert len(s.due(s.mia, MON)) == 1
+
+
+def test_a_missed_copy_gives_way_to_a_newer_copy_on_the_same_day(s):
+    chore, old = _copy_missed_again(s)
+    s.storage.add_mandatory_miss(
+        MandatoryMiss(chore_id=chore.id, child_id=s.mia, due_date=MON.isoformat(), period_id="anytime")
+    )
+    s.postpone(chore.id, TUE)
+    [newer] = [c for c in s.copies() if c.id != old.id]
+    s.postpone(old.id, TUE)
+    assert s.due(s.mia, TUE) == [newer.id]
+    assert [c.id for c in s.copies()] == [newer.id]
+
+
+def test_a_term_time_chore_postponed_into_the_holidays_shows(s):
+    chore = _missed_sunday(s, term_mode="term")
+    target = "custom_components.taskmate.coord_{}.term_hidden"
+
+    def hidden(_coord, chore, *_a):
+        return chore.term_mode == "term"
+
+    with (
+        patch(target.format("mandatory"), hidden),
+        patch(target.format("chores"), hidden),
+        patch(target.format("calendar"), hidden),
+    ):
+        s.postpone(chore.id, MON)
+        [copy] = s.copies()
+        assert s.due(s.mia, MON) == [copy.id]
+
+
 def test_a_completed_copy_is_kept(s):
     chore = _missed_sunday(s, requires_approval=False)
     s.postpone(chore.id, MON)

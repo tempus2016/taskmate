@@ -74,6 +74,8 @@ _NOT_COPIED = (
     "team_bonus",
     "enabled",
     "disabled_for",
+    # A one-off has its own date, so it is never held back by the school terms.
+    "term_mode",
 )
 
 
@@ -112,6 +114,8 @@ class MandatoryMixin:
                 choice_set_miss_key(miss.set_id, miss.child_id, miss.due_date), miss.due_date
             )
             return
+        # Settled for the whole day, so a move to a later period is over too.
+        getattr(self, "mandatory_postpone", {}).pop(f"{miss.chore_id}:{miss.child_id}:{miss.due_date}", None)
         self.storage.add_handled_mandatory(
             mandatory_miss_key(miss.chore_id, miss.child_id, miss.due_date, getattr(miss, "time_id", "")),
             miss.due_date,
@@ -428,7 +432,7 @@ class MandatoryMixin:
         self._mark_miss_handled(miss)
         self.storage.remove_mandatory_miss(miss_id)
         await self.storage.async_save()
-        await self._async_remove_spent_copy(miss.chore_id)
+        await self._async_remove_spent_copy(miss)
         self.hass.bus.async_fire(
             "taskmate_mandatory_penalty_applied",
             {
@@ -458,21 +462,32 @@ class MandatoryMixin:
             return override is not False and self._recurrence_open_on(chore, child_id, day, override)
         return self._is_chore_scheduled_for_date(chore, day)
 
-    def _add_postponed_copy(self, chore, child_id: str, day: date) -> None:
+    def _join_postponed_copy(self, origin_id: str, child_id: str, day: date) -> bool:
+        """Use a copy that is already on ``day`` for this child, if there is one.
+
+        A first-come copy is one shared job, so another child joins it, even
+        once it is done. Any
+        other copy is one child's own; once they have done it, a further miss
+        gets a new one.
+        """
+        for copy in self.storage.get_chores():
+            if not is_postponed_copy(copy) or copy.postponed_from != origin_id or copy.created_date != day.isoformat():
+                continue
+            if copy.assignment_mode == "first_come":
+                if child_id not in copy.assigned_to:
+                    copy.assigned_to.append(child_id)
+                    self.storage.update_chore(copy)
+                return True
+            if copy.enabled and child_id in copy.assigned_to and not self._copy_has_completion(copy.id):
+                return True
+        return False
+
+    def _copy_has_completion(self, chore_id: str) -> bool:
+        return any(c.chore_id == chore_id for c in self.storage.get_completions())
+
+    def _add_postponed_copy(self, chore, child_id: str, day: date, origin_id: str) -> None:
         """Put a one-day copy of ``chore`` on the child's list for ``day`` (#1427)."""
         first_come = chore.assignment_mode == "first_come"
-        if first_come:
-            # One shared job: every postponed child of the group joins one copy.
-            for other in self.storage.get_chores():
-                if (
-                    is_postponed_copy(other)
-                    and other.postponed_from == chore.id
-                    and other.created_date == day.isoformat()
-                ):
-                    if child_id not in other.assigned_to:
-                        other.assigned_to.append(child_id)
-                        self.storage.update_chore(other)
-                    return
         data = {key: value for key, value in chore.to_dict().items() if key not in _NOT_COPIED}
         for sub in data["bonus_subtasks"]:
             sub.pop("id", None)
@@ -487,7 +502,7 @@ class MandatoryMixin:
         data.update(
             schedule_mode="one_shot",
             created_date=day.isoformat(),
-            postponed_from=chore.id,
+            postponed_from=origin_id,
             assigned_to=[child_id],
             assignment_mode="first_come" if first_come else "everyone",
         )
@@ -506,32 +521,53 @@ class MandatoryMixin:
         if miss.due_date >= day.isoformat() or self._period_has_ended(chore.time_category or "anytime", day, now):
             day += timedelta(days=1)
         is_copy = is_postponed_copy(chore)
-        if is_copy and any(c.chore_id == chore.id for c in self.storage.get_completions()):
+        if is_copy and self._copy_has_completion(chore.id):
             return None, False  # done late, so there is nothing to bring back
-        original = self.storage.get_chore(chore.postponed_from) if is_copy else chore
-        if original is not None and self._on_childs_list_on(original, miss.child_id, day):
-            return day, await self._async_remove_spent_copy(chore.id)
-        if is_copy:
+        origin_id = chore.postponed_from if is_copy else chore.id
+        original = self.storage.get_chore(origin_id)
+        if (original is not None and self._on_childs_list_on(original, miss.child_id, day)) or (
+            self._join_postponed_copy(origin_id, miss.child_id, day)
+        ):
+            return day, await self._async_remove_spent_copy(miss)
+        if is_copy and not self._copy_still_wanted(chore, miss):
+            # Only this child's: a sibling's own miss decides whether they join.
             chore.created_date = day.isoformat()
+            chore.assigned_to = [miss.child_id]
             chore.enabled = True
             chore.disabled_for = []
             self.storage.update_chore(chore)
         else:
-            self._add_postponed_copy(chore, miss.child_id, day)
+            self._add_postponed_copy(chore, miss.child_id, day, origin_id)
         return day, False
 
-    async def _async_remove_spent_copy(self, chore_id: str) -> bool:
-        """Remove a postponed copy that was never done and has no miss left to review.
+    def _copy_still_wanted(self, copy, miss: MandatoryMiss) -> bool:
+        """Whether a copy missed as ``miss`` has since been postponed for a sibling.
 
-        Saves when it removes something; the caller refreshes.
+        Either to another day, or to a later period of the same day.
         """
-        if not is_postponed_copy(self.storage.get_chore(chore_id)):
+        if copy.enabled and copy.created_date > miss.due_date:
+            return True
+        return any(
+            f"{copy.id}:{child_id}:{miss.due_date}" in getattr(self, "mandatory_postpone", {})
+            for child_id in copy.assigned_to
+            if child_id != miss.child_id
+        )
+
+    async def _async_remove_spent_copy(self, miss: MandatoryMiss) -> bool:
+        """Remove the postponed copy behind a resolved miss, unless it is still needed.
+
+        It is kept while it has a completion, another miss to review, or a
+        sibling it was postponed for. Saves when it removes something; the
+        caller refreshes.
+        """
+        copy = self.storage.get_chore(miss.chore_id)
+        if not is_postponed_copy(copy) or self._copy_still_wanted(copy, miss):
             return False
-        if any(m.chore_id == chore_id for m in self.storage.get_mandatory_misses()):
+        if any(m.chore_id == copy.id for m in self.storage.get_mandatory_misses()):
             return False
-        if any(c.chore_id == chore_id for c in self.storage.get_completions()):
+        if self._copy_has_completion(copy.id):
             return False
-        await self.async_remove_chore(chore_id, keep_deleted=False, refresh=False)
+        await self.async_remove_chore(copy.id, keep_deleted=False, refresh=False)
         return True
 
     async def async_retire_postponed_copies(self) -> None:
@@ -599,7 +635,7 @@ class MandatoryMixin:
         self._mark_miss_handled(miss)
         self.storage.remove_mandatory_miss(miss_id)
         await self.storage.async_save()
-        await self._async_remove_spent_copy(miss.chore_id)
+        await self._async_remove_spent_copy(miss)
         self.hass.bus.async_fire(
             "taskmate_mandatory_dismissed",
             {
@@ -626,8 +662,8 @@ class MandatoryMixin:
             self._mark_miss_handled(miss)
         self.storage.replace_mandatory_misses(kept)
         await self.storage.async_save()
-        for chore_id in {m.chore_id for m in dismissed}:
-            await self._async_remove_spent_copy(chore_id)
+        for miss in dismissed:
+            await self._async_remove_spent_copy(miss)
         timestamp = dt_util.now().isoformat()
         for miss in dismissed:
             self.hass.bus.async_fire(

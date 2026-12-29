@@ -58,7 +58,8 @@ When **Postpone** moves a chore to another day, it adds a one-day copy of the ch
 
 - A miss from today goes on tomorrow's list. A miss from an earlier day goes on today's list if the chore's period is still open, and on tomorrow's if it isn't.
 - The copy is mandatory too, with the same points and penalty. If it is missed as well, you can postpone it again.
-- No copy is added when the chore is already due for the child that day, so a daily chore never appears twice.
+- No copy is added when the chore is already on the child's list that day, so a daily chore never appears twice. Two misses of the same chore postponed to the same day share one copy.
+- A term-time or holidays-only chore still goes on the list, whether or not that day is in term.
 - The chore's regular schedule doesn't change.
 - A postponed [first-come](Chore-Scheduling.md#first-come-first-served) chore is still one shared job: the children you postpone it for get one copy between them.
 
