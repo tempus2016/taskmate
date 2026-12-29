@@ -238,6 +238,6 @@ All data is stored locally in Home Assistant. Nothing is sent to external servic
 ---
 
 ## Version
-Current: **8.1.2**  
+Current: **8.1.3**  
 Requires: Home Assistant 2024.7+  
 License: MIT
