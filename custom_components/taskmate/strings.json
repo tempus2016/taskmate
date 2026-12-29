@@ -1429,6 +1429,28 @@
         }
       }
     },
+    "give_chore_again": {
+      "name": "Give Chore Again",
+      "description": "Give one child an extra go at a chore on a chosen day, without changing the chore's schedule or whose turn it is.",
+      "fields": {
+        "chore_id": {
+          "name": "Chore ID",
+          "description": "The ID of the chore to give again"
+        },
+        "child_id": {
+          "name": "Child ID",
+          "description": "The ID of the child who gets it"
+        },
+        "date": {
+          "name": "Date",
+          "description": "The day it goes on the child's list. Today when left out."
+        },
+        "mandatory": {
+          "name": "Mandatory",
+          "description": "Whether the extra of a mandatory chore is mandatory too. Does nothing for other chores."
+        }
+      }
+    },
     "postpone_mandatory_chore": {
       "name": "Postpone Mandatory Chore",
       "description": "Give a missed mandatory chore another period (or tomorrow) without a penalty, and clear the review item.",

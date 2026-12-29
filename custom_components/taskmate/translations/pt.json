@@ -1429,6 +1429,28 @@
         }
       }
     },
+    "give_chore_again": {
+      "name": "Dar tarefa outra vez",
+      "description": "Dá a uma criança uma tarefa mais uma vez no dia escolhido, sem alterar o horário da tarefa nem de quem é a vez.",
+      "fields": {
+        "chore_id": {
+          "name": "ID da tarefa",
+          "description": "O ID da tarefa a dar outra vez"
+        },
+        "child_id": {
+          "name": "ID da criança",
+          "description": "O ID da criança que a recebe"
+        },
+        "date": {
+          "name": "Data",
+          "description": "O dia em que entra na lista da criança. Hoje, se não for indicado."
+        },
+        "mandatory": {
+          "name": "Obrigatória",
+          "description": "Se o extra de uma tarefa obrigatória também é obrigatório. Não afeta outras tarefas."
+        }
+      }
+    },
     "postpone_mandatory_chore": {
       "name": "Adiar tarefa obrigatória",
       "description": "Dá a uma tarefa obrigatória falhada outro período (ou amanhã) sem penalização e remove o item de revisão.",

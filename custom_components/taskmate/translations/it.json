@@ -1429,6 +1429,28 @@
         }
       }
     },
+    "give_chore_again": {
+      "name": "Assegna di nuovo una faccenda",
+      "description": "Dà a un bambino una faccenda una volta in più nel giorno scelto, senza cambiare il programma della faccenda né i turni.",
+      "fields": {
+        "chore_id": {
+          "name": "ID faccenda",
+          "description": "L'ID della faccenda da assegnare di nuovo"
+        },
+        "child_id": {
+          "name": "ID bambino",
+          "description": "L'ID del bambino che la riceve"
+        },
+        "date": {
+          "name": "Data",
+          "description": "Il giorno in cui compare nella lista del bambino. Oggi se non indicato."
+        },
+        "mandatory": {
+          "name": "Obbligatoria",
+          "description": "Se l'extra di una faccenda obbligatoria è anch'esso obbligatorio. Nessun effetto per le altre faccende."
+        }
+      }
+    },
     "postpone_mandatory_chore": {
       "name": "Rimanda faccenda obbligatoria",
       "description": "Dà a una faccenda obbligatoria saltata un'altra fascia (o domani) senza penalità e chiude l'elemento da verificare.",

@@ -153,6 +153,7 @@ The **Chores** table collapses each row's per-row actions into a **⋮ kebab men
 - *Deactivate / Activate chore*
 - *Skip* (rotation modes)
 - *Swap* (rotation / first-come)
+- *Give again…*: give one child an extra go at the chore on a day you choose, without changing its schedule. See [Week Planner](Week-Planner.md#give-again-one-extra-go).
 - *Duplicate*
 - *Delete*
 

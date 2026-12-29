@@ -1429,6 +1429,28 @@
         }
       }
     },
+    "give_chore_again": {
+      "name": "お手伝いをもう一度割り当てる",
+      "description": "お手伝いの予定や順番を変えずに、選んだ日に1人の子どもへもう1回割り当てます。",
+      "fields": {
+        "chore_id": {
+          "name": "お手伝いID",
+          "description": "もう一度割り当てるお手伝いのID"
+        },
+        "child_id": {
+          "name": "子どもID",
+          "description": "割り当てる子どものID"
+        },
+        "date": {
+          "name": "日付",
+          "description": "子どものリストに載せる日。省略すると今日になります。"
+        },
+        "mandatory": {
+          "name": "必須",
+          "description": "必須のお手伝いの追加分も必須にするかどうか。ほかのお手伝いには影響しません。"
+        }
+      }
+    },
     "postpone_mandatory_chore": {
       "name": "必須のお手伝いを延期",
       "description": "できなかった必須のお手伝いを、ペナルティなしで次の時間帯（または明日）に回し、確認項目を消します。",

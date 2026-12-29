@@ -1429,6 +1429,28 @@
         }
       }
     },
+    "give_chore_again": {
+      "name": "Aufgabe nochmal geben",
+      "description": "Gibt einem Kind eine Aufgabe an einem gewählten Tag ein zusätzliches Mal, ohne den Zeitplan der Aufgabe oder die Reihenfolge zu ändern.",
+      "fields": {
+        "chore_id": {
+          "name": "Aufgaben-ID",
+          "description": "Die ID der Aufgabe, die nochmal vergeben werden soll"
+        },
+        "child_id": {
+          "name": "Kinder-ID",
+          "description": "Die ID des Kindes, das sie bekommt"
+        },
+        "date": {
+          "name": "Datum",
+          "description": "Der Tag, an dem sie auf der Liste des Kindes steht. Ohne Angabe heute."
+        },
+        "mandatory": {
+          "name": "Pflicht",
+          "description": "Ob das Extra einer Pflichtaufgabe ebenfalls Pflicht ist. Hat bei anderen Aufgaben keine Wirkung."
+        }
+      }
+    },
     "postpone_mandatory_chore": {
       "name": "Pflichtaufgabe verschieben",
       "description": "Gewährt einer verpassten Pflichtaufgabe ohne Strafe einen weiteren Zeitraum (oder morgen) und entfernt den Prüfeintrag.",

@@ -1429,6 +1429,28 @@
         }
       }
     },
+    "give_chore_again": {
+      "name": "Dar tarea otra vez",
+      "description": "Da a un niño una tarea una vez más en el día elegido, sin cambiar el horario de la tarea ni a quién le toca.",
+      "fields": {
+        "chore_id": {
+          "name": "ID de la tarea",
+          "description": "El ID de la tarea que se da otra vez"
+        },
+        "child_id": {
+          "name": "ID del niño",
+          "description": "El ID del niño que la recibe"
+        },
+        "date": {
+          "name": "Fecha",
+          "description": "El día en que aparece en la lista del niño. Hoy si se deja vacío."
+        },
+        "mandatory": {
+          "name": "Obligatoria",
+          "description": "Si el extra de una tarea obligatoria también es obligatorio. No afecta a otras tareas."
+        }
+      }
+    },
     "postpone_mandatory_chore": {
       "name": "Aplazar tarea obligatoria",
       "description": "Da otra franja (o mañana) a una tarea obligatoria no hecha, sin penalización, y cierra el elemento de revisión.",

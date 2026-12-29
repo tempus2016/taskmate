@@ -849,8 +849,8 @@ class Chore:
     # The room the chore belongs to, as free text ("" = none). Only a label
     # that cards can filter on; the known rooms are the names on the chores.
     room: str = ""
-    # A one-day copy made by postponing a missed mandatory chore (#1427): the
-    # id of the chore it stands in for. "" on every other chore.
+    # A one-day copy made by postponing a missed mandatory chore (#1427) or
+    # giving a chore again (#1429): the id of the chore it stands in for. "" on every other chore.
     postponed_from: str = ""
     id: str = field(default_factory=generate_id)
 
@@ -1064,7 +1064,7 @@ class Chore:
 
 
 def is_postponed_copy(chore: Any) -> bool:
-    """True for the one-day copy of a postponed mandatory chore (#1427).
+    """True for the one-day copy of a postponed or given-again chore (#1427, #1429).
 
     A copy a parent has since given a regular schedule is an ordinary chore.
     """

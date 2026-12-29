@@ -1429,6 +1429,28 @@
         }
       }
     },
+    "give_chore_again": {
+      "name": "Giv pligt igen",
+      "description": "Giv ét barn en pligt en ekstra gang på en valgt dag uden at ændre pligtens plan, eller hvis tur det er.",
+      "fields": {
+        "chore_id": {
+          "name": "Pligt-ID",
+          "description": "ID'et på den pligt, der skal gives igen"
+        },
+        "child_id": {
+          "name": "Barn-ID",
+          "description": "ID'et på det barn, der får den"
+        },
+        "date": {
+          "name": "Dato",
+          "description": "Dagen, hvor den kommer på barnets liste. I dag, hvis feltet udelades."
+        },
+        "mandatory": {
+          "name": "Obligatorisk",
+          "description": "Om den ekstra gang af en obligatorisk pligt også er obligatorisk. Har ingen virkning for andre pligter."
+        }
+      }
+    },
     "postpone_mandatory_chore": {
       "name": "Udskyd obligatorisk pligt",
       "description": "Giv en misset obligatorisk pligt en ny periode (eller i morgen) uden straf, og ryd gennemgangspunktet.",

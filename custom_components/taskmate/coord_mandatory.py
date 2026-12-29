@@ -21,6 +21,7 @@ from .const import (
 from .coord_choice_sets import choice_set_miss_key
 from .coord_school_terms import term_hidden
 from .coord_set_times import mandatory_miss_key, set_time_label
+from .errors import TaskMateError
 from .models import Chore, MandatoryMiss, _hhmm_minutes, is_postponed_copy, parse_datetime
 
 # How often the escalation ladder is re-evaluated (FEAT-6).
@@ -482,12 +483,25 @@ class MandatoryMixin:
                 return True
         return False
 
+    def _done_for_day(self, chore, child_id: str, day: date) -> bool:
+        """Whether the child has done every go the chore gives them on ``day``."""
+        redo_ids = self.inspection_redo_completion_ids()
+        done = sum(
+            1
+            for comp in self.storage.get_completions()
+            if comp.chore_id == chore.id
+            and comp.child_id == child_id
+            and comp.id not in redo_ids
+            and not comp.bonus_subtask_id
+            and dt_util.as_local(comp.completed_at).date() == day
+        )
+        return done >= max(1, chore.daily_limit or 1, len(chore.times))
+
     def _copy_has_completion(self, chore_id: str) -> bool:
         return any(c.chore_id == chore_id for c in self.storage.get_completions())
 
-    def _add_postponed_copy(self, chore, child_id: str, day: date, origin_id: str) -> None:
-        """Put a one-day copy of ``chore`` on the child's list for ``day`` (#1427)."""
-        first_come = chore.assignment_mode == "first_come"
+    def _one_day_copy(self, chore, child_id: str, day: date, origin_id: str, *, first_come: bool) -> Chore:
+        """A one-day copy of ``chore`` for the child on ``day``, not stored yet."""
         data = {key: value for key, value in chore.to_dict().items() if key not in _NOT_COPIED}
         for sub in data["bonus_subtasks"]:
             sub.pop("id", None)
@@ -506,7 +520,94 @@ class MandatoryMixin:
             assigned_to=[child_id],
             assignment_mode="first_come" if first_come else "everyone",
         )
-        self.storage.add_chore(Chore.from_dict(data))
+        return Chore.from_dict(data)
+
+    def _add_postponed_copy(self, chore, child_id: str, day: date, origin_id: str) -> None:
+        """Put a one-day copy of ``chore`` on the child's list for ``day`` (#1427)."""
+        first_come = chore.assignment_mode == "first_come"
+        self.storage.add_chore(self._one_day_copy(chore, child_id, day, origin_id, first_come=first_come))
+
+    # ---- give again (#1429) --------------------------------------------------
+
+    @staticmethod
+    def _extra_origin(chore) -> str:
+        """The chore an extra stands in for: ``chore``, or the one it is a copy of."""
+        return chore.postponed_from if is_postponed_copy(chore) else chore.id
+
+    def check_extra(self, chore, child_id: str, day: date) -> None:
+        """Refuse an extra go the child can't have: a past day, or one they have it on."""
+        if self.storage.get_child(child_id) is None:
+            raise TaskMateError("child_not_found", child_id=child_id)
+        if day < dt_util.as_local(dt_util.now()).date():
+            raise TaskMateError("calendar_past_date")
+        origin_id = self._extra_origin(chore)
+        original = chore if origin_id == chore.id else self.storage.get_chore(origin_id)
+        has_it = (
+            original is not None
+            and self._on_childs_list_on(original, child_id, day)
+            and not self._done_for_day(original, child_id, day)
+        )
+        if not has_it:
+            has_it = any(
+                copy.enabled
+                and is_postponed_copy(copy)
+                and copy.postponed_from == origin_id
+                and copy.created_date == day.isoformat()
+                and child_id in copy.assigned_to
+                and not self._copy_has_completion(copy.id)
+                for copy in self.storage.get_chores()
+            )
+        if has_it:
+            raise TaskMateError("calendar_already_scheduled", chore=chore.name, date=day.isoformat())
+
+    def add_extra(self, chore, child_id: str, day: date, *, mandatory: bool = True) -> Chore:
+        """Store one extra go at ``chore`` for the child on ``day``; the caller saves.
+
+        It is the same one-day copy a postponed chore gets, but always the
+        child's own. ``mandatory=False`` makes the extra of a mandatory chore
+        optional; it never makes an ordinary chore mandatory.
+        """
+        copy = self._one_day_copy(chore, child_id, day, self._extra_origin(chore), first_come=False)
+        copy.mandatory = bool(chore.mandatory and mandatory)
+        self._open_for_rest_of_day(copy, day)
+        self.storage.add_chore(copy)
+        return copy
+
+    def _open_for_rest_of_day(self, copy: Chore, day: date) -> None:
+        """An extra for today can still be done when its time of day has gone.
+
+        Otherwise this morning's chore given again in the afternoon would be
+        missed, or paid with the late penalty, the moment it was added.
+        """
+        now = dt_util.as_local(dt_util.now())
+        if day != now.date():
+            return
+        if copy.times:
+            still = [t for t in copy.times if not self.set_time_has_closed(copy, t, now)]
+            if len(still) != len(copy.times):
+                copy.times = still
+                copy.times_bonus = 0
+        elif now >= self.mandatory_deadline(copy, copy.time_category, day):
+            copy.time_category = "anytime"
+        due = _hhmm_minutes(copy.due_time) if copy.due_time else None
+        if due is not None and now.hour * 60 + now.minute > due:
+            copy.due_time = ""
+            copy.early_bonus = 0
+            copy.late_penalty = 0
+
+    async def async_give_chore_again(
+        self, chore_id: str, child_id: str, day: date | None = None, *, mandatory: bool = True
+    ) -> Chore:
+        """Give one child an extra go at a chore on ``day`` (today by default)."""
+        chore = self.storage.get_chore(chore_id)
+        if chore is None:
+            raise TaskMateError("chore_not_found", chore_id=chore_id)
+        day = day or dt_util.as_local(dt_util.now()).date()
+        self.check_extra(chore, child_id, day)
+        copy = self.add_extra(chore, child_id, day, mandatory=mandatory)
+        await self.storage.async_save()
+        await self.async_refresh()
+        return copy
 
     async def _async_postpone_to_another_day(self, miss: MandatoryMiss, now: datetime) -> tuple[date | None, bool]:
         """Put a missed chore back on the child's list, today or tomorrow (#1427).
@@ -571,17 +672,21 @@ class MandatoryMixin:
         return True
 
     async def async_retire_postponed_copies(self) -> None:
-        """Midnight: switch off postponed copies whose day is over (#1427).
+        """Midnight: retire one-day copies whose day is over (#1427, #1429).
 
         Runs after miss detection, which skips disabled chores, so a copy that
-        was missed again is still raised.
+        was missed again is still raised. An optional extra nobody did has
+        nothing to review, so it is removed rather than left switched off.
         """
         today = dt_util.as_local(dt_util.now()).date().isoformat()
         changed = False
         for chore in self.storage.get_chores():
             if is_postponed_copy(chore) and chore.enabled and chore.created_date < today:
-                chore.enabled = False
-                self.storage.update_chore(chore)
+                if chore.mandatory or self._copy_has_completion(chore.id):
+                    chore.enabled = False
+                    self.storage.update_chore(chore)
+                else:
+                    await self.async_remove_chore(chore.id, keep_deleted=False, refresh=False)
                 changed = True
         if changed:
             await self.storage.async_save()

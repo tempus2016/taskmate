@@ -1429,6 +1429,28 @@
         }
       }
     },
+    "give_chore_again": {
+      "name": "Ge syssla igen",
+      "description": "Ge ett barn en syssla en extra gång på en vald dag, utan att ändra sysslans schema eller vems tur det är.",
+      "fields": {
+        "chore_id": {
+          "name": "Syssla-ID",
+          "description": "ID för sysslan som ska ges igen"
+        },
+        "child_id": {
+          "name": "Barn-ID",
+          "description": "ID för barnet som får den"
+        },
+        "date": {
+          "name": "Datum",
+          "description": "Dagen den hamnar på barnets lista. I dag om fältet utelämnas."
+        },
+        "mandatory": {
+          "name": "Obligatorisk",
+          "description": "Om den extra gången av en obligatorisk syssla också är obligatorisk. Påverkar inte andra sysslor."
+        }
+      }
+    },
     "postpone_mandatory_chore": {
       "name": "Skjut upp obligatorisk syssla",
       "description": "Ge en missad obligatorisk syssla en period till (eller imorgon) utan avdrag, och rensa granskningsposten.",

@@ -1429,6 +1429,28 @@
         }
       }
     },
+    "give_chore_again": {
+      "name": "Görevi Yeniden Ver",
+      "description": "Görevin programını veya sırayı değiştirmeden, seçilen günde bir çocuğa görevi bir kez daha verir.",
+      "fields": {
+        "chore_id": {
+          "name": "Görev kimliği",
+          "description": "Yeniden verilecek görevin kimliği"
+        },
+        "child_id": {
+          "name": "Çocuk kimliği",
+          "description": "Görevi alan çocuğun kimliği"
+        },
+        "date": {
+          "name": "Tarih",
+          "description": "Çocuğun listesine ekleneceği gün. Boş bırakılırsa bugün."
+        },
+        "mandatory": {
+          "name": "Zorunlu",
+          "description": "Zorunlu bir görevin ekinin de zorunlu olup olmadığı. Diğer görevleri etkilemez."
+        }
+      }
+    },
     "postpone_mandatory_chore": {
       "name": "Zorunlu Görevi Ertele",
       "description": "Kaçırılan zorunlu göreve cezasız başka bir dönem (veya yarın) ver ve inceleme öğesini temizle.",

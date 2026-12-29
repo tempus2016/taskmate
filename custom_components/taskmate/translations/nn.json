@@ -1429,6 +1429,28 @@
         }
       }
     },
+    "give_chore_again": {
+      "name": "Gje oppgåve på nytt",
+      "description": "Gje eitt born ei oppgåve ein ekstra gong på ein vald dag, utan å endre planen for oppgåva eller kven sin tur det er.",
+      "fields": {
+        "chore_id": {
+          "name": "Oppgåve-ID",
+          "description": "ID-en til oppgåva som skal gjevast på nytt"
+        },
+        "child_id": {
+          "name": "Born-ID",
+          "description": "ID-en til bornet som får ho"
+        },
+        "date": {
+          "name": "Dato",
+          "description": "Dagen ho kjem på lista til bornet. I dag om feltet er utelate."
+        },
+        "mandatory": {
+          "name": "Obligatorisk",
+          "description": "Om den ekstra gongen av ei obligatorisk oppgåve òg er obligatorisk. Har ingen verknad for andre oppgåver."
+        }
+      }
+    },
     "postpone_mandatory_chore": {
       "name": "Utsett obligatorisk oppgåve",
       "description": "Gi ei gløymd obligatorisk oppgåve ein ny periode (eller i morgon) utan straff, og fjern gjennomgangselementet.",

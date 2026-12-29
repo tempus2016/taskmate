@@ -1429,6 +1429,28 @@
         }
       }
     },
+    "give_chore_again": {
+      "name": "Gi oppgave på nytt",
+      "description": "Gi ett barn en oppgave en ekstra gang på en valgt dag, uten å endre planen for oppgaven eller hvem sin tur det er.",
+      "fields": {
+        "chore_id": {
+          "name": "Oppgave-ID",
+          "description": "ID-en til oppgaven som skal gis på nytt"
+        },
+        "child_id": {
+          "name": "Barn-ID",
+          "description": "ID-en til barnet som får den"
+        },
+        "date": {
+          "name": "Dato",
+          "description": "Dagen den kommer på barnets liste. I dag hvis feltet utelates."
+        },
+        "mandatory": {
+          "name": "Obligatorisk",
+          "description": "Om den ekstra gangen av en obligatorisk oppgave også er obligatorisk. Har ingen virkning for andre oppgaver."
+        }
+      }
+    },
     "postpone_mandatory_chore": {
       "name": "Utsett obligatorisk oppgave",
       "description": "Gi en glemt obligatorisk oppgave en ny periode (eller i morgen) uten straff, og fjern gjennomgangselementet.",

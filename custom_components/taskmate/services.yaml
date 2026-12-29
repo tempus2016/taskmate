@@ -188,6 +188,36 @@ postpone_mandatory_chore:
       selector:
         text:
 
+give_chore_again:
+  name: Give Chore Again
+  description: Give one child an extra go at a chore on a chosen day, without changing the chore's schedule or whose turn it is.
+  fields:
+    chore_id:
+      name: Chore ID
+      description: The ID of the chore to give again
+      required: true
+      selector:
+        text:
+    child_id:
+      name: Child ID
+      description: The ID of the child who gets it
+      required: true
+      selector:
+        text:
+    date:
+      name: Date
+      description: The day it goes on the child's list. Today when left out.
+      required: false
+      selector:
+        date:
+    mandatory:
+      name: Mandatory
+      description: Whether the extra of a mandatory chore is mandatory too. Does nothing for other chores.
+      required: false
+      default: true
+      selector:
+        boolean:
+
 clear_handover_note:
   name: Clear Handover Note
   description: Remove the note a child left on a chore for whoever has it next. Parents only.

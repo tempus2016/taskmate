@@ -1429,6 +1429,28 @@
         }
       }
     },
+    "give_chore_again": {
+      "name": "再给一次家务",
+      "description": "在选定的日期让一个孩子再做一次某项家务，不改变家务的安排或轮到谁。",
+      "fields": {
+        "chore_id": {
+          "name": "家务 ID",
+          "description": "要再给一次的家务的 ID"
+        },
+        "child_id": {
+          "name": "孩子 ID",
+          "description": "得到该家务的孩子的 ID"
+        },
+        "date": {
+          "name": "日期",
+          "description": "出现在孩子列表中的日期。留空则为今天。"
+        },
+        "mandatory": {
+          "name": "必做",
+          "description": "必做家务的额外一次是否也为必做。对其他家务无效。"
+        }
+      }
+    },
     "postpone_mandatory_chore": {
       "name": "推迟必做家务",
       "description": "给错过的必做家务再一个时段（或明天），不扣分，并清除审核项。",

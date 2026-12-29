@@ -1429,6 +1429,28 @@
         }
       }
     },
+    "give_chore_again": {
+      "name": "Redonner une corvée",
+      "description": "Donne une corvée une fois de plus à un enfant le jour choisi, sans changer son planning ni le tour de chacun.",
+      "fields": {
+        "chore_id": {
+          "name": "ID de la corvée",
+          "description": "L'identifiant de la corvée à redonner"
+        },
+        "child_id": {
+          "name": "ID de l'enfant",
+          "description": "L'identifiant de l'enfant qui la reçoit"
+        },
+        "date": {
+          "name": "Date",
+          "description": "Le jour où elle apparaît dans la liste de l'enfant. Aujourd'hui si ce champ est vide."
+        },
+        "mandatory": {
+          "name": "Obligatoire",
+          "description": "Indique si l'extra d'une corvée obligatoire est aussi obligatoire. Sans effet pour les autres corvées."
+        }
+      }
+    },
     "postpone_mandatory_chore": {
       "name": "Reporter la tâche obligatoire",
       "description": "Accorde à une tâche obligatoire manquée une autre période (ou demain) sans pénalité et supprime l'élément à vérifier.",
