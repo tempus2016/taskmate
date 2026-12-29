@@ -1429,6 +1429,28 @@
         }
       }
     },
+    "give_chore_again": {
+      "name": "Taak nog een keer geven",
+      "description": "Geef één kind een taak een extra keer op een gekozen dag, zonder het schema van de taak of de beurten te veranderen.",
+      "fields": {
+        "chore_id": {
+          "name": "Taak-ID",
+          "description": "Het ID van de taak om nog een keer te geven"
+        },
+        "child_id": {
+          "name": "Kind-ID",
+          "description": "Het ID van het kind dat hem krijgt"
+        },
+        "date": {
+          "name": "Datum",
+          "description": "De dag waarop hij op de lijst van het kind komt. Vandaag als je niets invult."
+        },
+        "mandatory": {
+          "name": "Verplicht",
+          "description": "Of de extra keer van een verplichte taak ook verplicht is. Heeft geen effect bij andere taken."
+        }
+      }
+    },
     "postpone_mandatory_chore": {
       "name": "Verplichte taak uitstellen",
       "description": "Geef een gemiste verplichte taak nog een periode (of morgen) zonder puntenaftrek, en ruim de melding op.",

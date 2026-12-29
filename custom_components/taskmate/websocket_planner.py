@@ -2,6 +2,8 @@
 
 ``taskmate/planner/week`` reads the rotation picks for a week;
 ``taskmate/planner/apply`` saves the parent's planned changes in one batch.
+``taskmate/give_chore_again`` gives one child an extra go at a chore; parents who
+may manage chores can use it too.
 """
 
 from __future__ import annotations
@@ -12,10 +14,11 @@ import voluptuous as vol
 from homeassistant.components import websocket_api
 
 from .coord_planner import PLANNER_MAX_CHANGES, WEEKDAYS
-from .websocket import _admin_only
+from .websocket import _admin_only, _chore_manager
 
 WS_PLANNER_WEEK = "taskmate/planner/week"
 WS_PLANNER_APPLY = "taskmate/planner/apply"
+WS_GIVE_CHORE_AGAIN = "taskmate/give_chore_again"
 
 
 def _iso_date(value):
@@ -31,6 +34,14 @@ def _iso_date(value):
 
 _MOVE_SCHEMA = vol.Schema({vol.Required("origin"): _iso_date, vol.Required("date"): _iso_date})
 
+_EXTRA_SCHEMA = vol.Schema(
+    {
+        vol.Required("child_id"): vol.All(str, vol.Length(min=1, max=64)),
+        vol.Required("date"): _iso_date,
+        vol.Optional("mandatory", default=True): bool,
+    }
+)
+
 _CHANGE_SCHEMA = vol.Schema(
     {
         vol.Required("chore_id"): vol.All(str, vol.Length(min=1, max=64)),
@@ -40,6 +51,7 @@ _CHANGE_SCHEMA = vol.Schema(
         vol.Optional("recurrence_start"): vol.Any("", _iso_date),
         vol.Optional("assigned_to"): vol.All([vol.All(str, vol.Length(min=1, max=64))], vol.Length(max=50)),
         vol.Optional("moves"): vol.All([_MOVE_SCHEMA], vol.Length(max=31)),
+        vol.Optional("extras"): vol.All([_EXTRA_SCHEMA], vol.Length(max=31)),
     }
 )
 
@@ -69,4 +81,22 @@ async def ws_planner_apply(hass, connection, msg, coordinator):
     connection.send_result(msg["id"], await coordinator.async_apply_week_plan(msg["changes"]))
 
 
-PLANNER_COMMANDS = (ws_planner_week, ws_planner_apply)
+@websocket_api.websocket_command(
+    {
+        vol.Required("type"): WS_GIVE_CHORE_AGAIN,
+        vol.Required("chore_id"): vol.All(str, vol.Length(min=1, max=64)),
+        vol.Required("child_id"): vol.All(str, vol.Length(min=1, max=64)),
+        vol.Required("date"): _iso_date,
+        vol.Optional("mandatory", default=True): bool,
+    }
+)
+@websocket_api.async_response
+@_chore_manager
+async def ws_give_chore_again(hass, connection, msg, coordinator):
+    copy = await coordinator.async_give_chore_again(
+        msg["chore_id"], msg["child_id"], date.fromisoformat(msg["date"]), mandatory=msg["mandatory"]
+    )
+    connection.send_result(msg["id"], {"id": copy.id})
+
+
+PLANNER_COMMANDS = (ws_planner_week, ws_planner_apply, ws_give_chore_again)

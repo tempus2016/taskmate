@@ -105,6 +105,7 @@ from .const import (
     SERVICE_DISMISS_MANDATORY_CHORE,
     SERVICE_GIFT_POINTS,
     SERVICE_GIVE_BACK_BOUNTY,
+    SERVICE_GIVE_CHORE_AGAIN,
     SERVICE_LEAVE_TEAM_CHORE,
     SERVICE_PAUSE_TIMED_TASK,
     SERVICE_POST_BOUNTY,
@@ -906,6 +907,16 @@ async def _async_register_services(hass: HomeAssistant) -> None:
             _LOGGER.error("No TaskMate coordinator available")
             return
         await coordinator.async_postpone_mandatory_chore(call.data["miss_id"])
+
+    async def handle_give_chore_again(call: ServiceCall) -> None:
+        """Handle give_chore_again (one extra go at a chore for one child, #1429)."""
+        coordinator = _get_coordinator(hass)
+        if not coordinator:
+            _LOGGER.error("No TaskMate coordinator available")
+            return
+        await coordinator.async_give_chore_again(
+            call.data["chore_id"], call.data["child_id"], call.data.get("date"), mandatory=call.data["mandatory"]
+        )
 
     async def handle_dismiss_mandatory_chore(call: ServiceCall) -> None:
         """Handle dismiss_mandatory_chore (clear a missed mandatory chore, no penalty)."""
@@ -1743,6 +1754,19 @@ async def _async_register_services(hass: HomeAssistant) -> None:
     )
     hass.services.async_register(
         DOMAIN,
+        SERVICE_GIVE_CHORE_AGAIN,
+        _parent(handle_give_chore_again),
+        schema=vol.Schema(
+            {
+                vol.Required("chore_id"): cv.string,
+                vol.Required("child_id"): cv.string,
+                vol.Optional("date"): cv.date,
+                vol.Optional("mandatory", default=True): cv.boolean,
+            }
+        ),
+    )
+    hass.services.async_register(
+        DOMAIN,
         SERVICE_DISMISS_MANDATORY_CHORE,
         _parent(handle_dismiss_mandatory_chore),
         schema=_miss_schema,
@@ -2383,6 +2407,7 @@ def _async_unregister_services(hass: HomeAssistant) -> None:
         SERVICE_STOP_TIMED_TASK,
         SERVICE_APPLY_MANDATORY_PENALTY,
         SERVICE_POSTPONE_MANDATORY_CHORE,
+        SERVICE_GIVE_CHORE_AGAIN,
         SERVICE_DISMISS_ALL_MANDATORY_CHORES,
         SERVICE_DISMISS_MANDATORY_CHORE,
         SERVICE_CLEAR_HANDOVER_NOTE,

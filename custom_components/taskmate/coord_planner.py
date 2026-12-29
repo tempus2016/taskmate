@@ -37,6 +37,7 @@ REASSIGNABLE_MODES = ("everyone", "first_come", "")
 _CALENDAR_CODES = {
     "calendar_past_date": "past_date",
     "calendar_already_scheduled": "already_scheduled",
+    "child_not_found": "unknown_child",
 }
 
 
@@ -166,4 +167,14 @@ class PlannerMixin:
                 chore, date.fromisoformat(move["origin"]), date.fromisoformat(move["date"]), today
             )
 
-        await self.async_update_chore(chore, refresh=False)
+        # One extra go for one child (#1429), checked against the plan above.
+        extras = [(e["child_id"], date.fromisoformat(e["date"]), e["mandatory"]) for e in change.get("extras") or []]
+        if len({(child_id, day) for child_id, day, _ in extras}) != len(extras):
+            raise PlanError("already_scheduled", "The same extra was planned twice")
+        for child_id, day, _ in extras:
+            self.check_extra(chore, child_id, day)
+
+        if any(key not in ("chore_id", "extras") for key in change):
+            await self.async_update_chore(chore, refresh=False)
+        for child_id, day, mandatory in extras:
+            self.add_extra(chore, child_id, day, mandatory=mandatory)

@@ -1429,6 +1429,28 @@
         }
       }
     },
+    "give_chore_again": {
+      "name": "Daj obowiązek jeszcze raz",
+      "description": "Daje jednemu dziecku obowiązek jeszcze raz w wybranym dniu, bez zmiany harmonogramu obowiązku ani kolejności.",
+      "fields": {
+        "chore_id": {
+          "name": "ID obowiązku",
+          "description": "ID obowiązku do ponownego przydzielenia"
+        },
+        "child_id": {
+          "name": "ID dziecka",
+          "description": "ID dziecka, które go dostaje"
+        },
+        "date": {
+          "name": "Data",
+          "description": "Dzień, w którym trafi na listę dziecka. Dzisiaj, jeśli nie podano."
+        },
+        "mandatory": {
+          "name": "Obowiązkowe",
+          "description": "Czy dodatkowy raz obowiązkowego zadania też jest obowiązkowy. Nie wpływa na inne obowiązki."
+        }
+      }
+    },
     "postpone_mandatory_chore": {
       "name": "Odłóż obowiązek obowiązkowy",
       "description": "Daj pominiętemu obowiązkowi obowiązkowemu kolejny okres (lub jutro) bez kary i usuń pozycję do przeglądu.",

@@ -1429,6 +1429,28 @@
         }
       }
     },
+    "give_chore_again": {
+      "name": "집안일 다시 주기",
+      "description": "집안일의 일정이나 차례를 바꾸지 않고, 고른 날에 한 아이에게 집안일을 한 번 더 줘요.",
+      "fields": {
+        "chore_id": {
+          "name": "집안일 ID",
+          "description": "다시 줄 집안일의 ID"
+        },
+        "child_id": {
+          "name": "아이 ID",
+          "description": "집안일을 받을 아이의 ID"
+        },
+        "date": {
+          "name": "날짜",
+          "description": "아이 목록에 올라갈 날이에요. 비워 두면 오늘이에요."
+        },
+        "mandatory": {
+          "name": "필수",
+          "description": "필수 집안일의 추가분도 필수로 할지 정해요. 다른 집안일에는 영향이 없어요."
+        }
+      }
+    },
     "postpone_mandatory_chore": {
       "name": "필수 집안일 미루기",
       "description": "놓친 필수 집안일에 벌점 없이 한 번 더(또는 내일) 기회를 주고 확인 항목을 정리해요.",

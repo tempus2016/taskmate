@@ -52,6 +52,18 @@ For a **repeating** chore:
 
 Only a day from today onwards can move on its own, and only to today or later. **This week only** never changes who the chore is assigned to, even with a child picked or when you drop it on a child's initial, because giving a chore to a child is permanent. Use **Give to** if you want that too.
 
+### Give again: one extra go
+
+Sometimes a child needs to do a chore once more: a makeup for a day you were away, or an extra clean in the holidays. Open the card's **⋮** menu and choose **Give again…**, then pick the child and the day.
+
+- The child gets the chore once on that day, for the same points. The chore's usual days don't change, and neither does whose turn it is.
+- It shows on the day as an **Extra** card and, like every change here, is only added when you press **Save week**. Press **×** on the card (hover over it on a computer) to take it off before saving.
+- The extra of a [mandatory](Mandatory-Chores.md) chore is mandatory too, so a missed one comes up for review. Untick **Mandatory, like the original** to make it optional. An optional extra nobody does is removed at midnight.
+- If you give it for today and its time of day has already passed, the child can do it any time today, with no late penalty.
+- It can't be given on a day the child already has the chore still to do. Once they've done it, you can give it again the same day.
+
+The same **Give again…** is in the **⋮** menu of each chore on the **Chores** tab. There it's added straight away. In an automation, use [`taskmate.give_chore_again`](Services.md#taskmategive_chore_again).
+
 ### What the planner won't do
 
 It refuses, with a message, anything that would quietly change more than you meant:
