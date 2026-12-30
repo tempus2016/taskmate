@@ -69,6 +69,25 @@ The file is wrapped with an export version marker (`taskmate_export_version`) an
 
 ---
 
+## Trying TaskMate Out, Then Starting Fresh
+
+There is no separate reset button. To test TaskMate and then clear the test points and history, use a backup:
+
+1. Set up your children, chores, rewards, penalties and bonuses the way you want them.
+2. Click **Export backup** before anyone completes a chore.
+3. Test as much as you like: complete chores, claim rewards, apply bonuses.
+4. Click **Restore backup** and choose that file, then **reload the integration**.
+
+Points, streaks, badges and history go back to how they were when you exported. You can restore the same file as many times as you like. Anything you add or change after the export is lost when you restore, so export again if you change your setup while testing.
+
+The [admin audit log](Admin-Audit-Log.md) isn't changed by a restore. To empty it, use **Clear log** on the **Audit** tab.
+
+**Already tested without a clean backup?** Export a backup first, in case you want anything back. Then delete the test child in **Children** and add them again. Their points, streaks, badges and history go with them; your chores, rewards and bonuses stay. Afterwards, set up the child's own settings again and check who each chore is assigned to: the new child isn't put back on chores automatically, and a chore left with nobody named can apply to every child.
+
+Don't edit TaskMate's files in `.storage/` by hand. Home Assistant can overwrite the edit, and emptying the history doesn't reset the points, streaks and totals kept on each child.
+
+---
+
 ## Tips
 
 - Export a backup before bulk edits, before upgrading across a major version, or before experimenting with new features.
