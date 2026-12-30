@@ -2851,16 +2851,16 @@
       "message": "„{name}“ hat feste Zeiten und kann deshalb nicht für einen vergangenen Tag eingetragen werden."
     },
     "backdate_holiday": {
-      "message": "{weekday, select, Monday {Am Montag} Tuesday {Am Dienstag} Wednesday {Am Mittwoch} Thursday {Am Donnerstag} Friday {Am Freitag} Saturday {Am Samstag} Sunday {Am Sonntag} other {Am {weekday}}} waren Ferien, also war keine Aufgabe fällig."
+      "message": "Am {weekday} waren Ferien, also war keine Aufgabe fällig."
     },
     "backdate_sick_day": {
-      "message": "{child} war {weekday, select, Monday {am Montag} Tuesday {am Dienstag} Wednesday {am Mittwoch} Thursday {am Donnerstag} Friday {am Freitag} Saturday {am Samstag} Sunday {am Sonntag} other {am {weekday}}} krank, also war keine Aufgabe fällig."
+      "message": "{child} war am {weekday} krank, also war keine Aufgabe fällig."
     },
     "backdate_away_day": {
       "message": "{child} war an diesem Tag weg, also war keine Aufgabe fällig."
     },
     "backdate_birthday": {
-      "message": "{child} hatte {weekday, select, Monday {am Montag} Tuesday {am Dienstag} Wednesday {am Mittwoch} Thursday {am Donnerstag} Friday {am Freitag} Saturday {am Samstag} Sunday {am Sonntag} other {am {weekday}}} Geburtstag, ein aufgabenfreier Tag."
+      "message": "{child} hatte am {weekday} Geburtstag, ein aufgabenfreier Tag."
     },
     "backdate_auction": {
       "message": "„{name}“ wurde an dem Tag ersteigert und kann deshalb nicht nachträglich eingetragen werden."
@@ -2872,10 +2872,10 @@
       "message": "„{name}“ braucht {days} Tage Abstand, und es wurde auch am {weekday} erledigt."
     },
     "backdate_not_due": {
-      "message": "„{name}“ war {weekday, select, Monday {am Montag} Tuesday {am Dienstag} Wednesday {am Mittwoch} Thursday {am Donnerstag} Friday {am Freitag} Saturday {am Samstag} Sunday {am Sonntag} other {am {weekday}}} nicht fällig."
+      "message": "„{name}“ war am {weekday} nicht fällig."
     },
     "backdate_daily_limit": {
-      "message": "„{name}“ wurde {weekday, select, Monday {am Montag} Tuesday {am Dienstag} Wednesday {am Mittwoch} Thursday {am Donnerstag} Friday {am Freitag} Saturday {am Samstag} Sunday {am Sonntag} other {am {weekday}}} schon {done}/{limit}-mal erledigt."
+      "message": "„{name}“ wurde am {weekday} schon {done}/{limit}-mal erledigt."
     },
     "chore_disabled": {
       "message": "Die Aufgabe „{name}“ ist deaktiviert"

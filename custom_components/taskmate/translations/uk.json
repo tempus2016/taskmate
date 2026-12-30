@@ -2851,7 +2851,7 @@
       "message": "«{name}» має визначений час, тож його не можна записати за минулий день."
     },
     "backdate_holiday": {
-      "message": "{weekday} був вихідним, тож справ не було."
+      "message": "{weekday} — вихідний, тож справ не було."
     },
     "backdate_sick_day": {
       "message": "{weekday} — лікарняний ({child}), тож справ не було."
@@ -2869,13 +2869,13 @@
       "message": "«{name}» уже досягло тижневої цілі ({target}) того тижня."
     },
     "backdate_min_days_between": {
-      "message": "«{name}» потребує перерви в {days} дн., а завдання вже виконано в {weekday}."
+      "message": "«{name}» потребує перерви в {days} дн., а завдання вже виконано в інший день ({weekday})."
     },
     "backdate_not_due": {
-      "message": "«{name}» не було заплановано на {weekday}."
+      "message": "«{name}» не було заплановано на цей день ({weekday})."
     },
     "backdate_daily_limit": {
-      "message": "«{name}» уже виконано {done}/{limit} разів у {weekday}."
+      "message": "«{name}» уже виконано {done}/{limit} разів у цей день ({weekday})."
     },
     "chore_disabled": {
       "message": "Завдання «{name}» вимкнено"
