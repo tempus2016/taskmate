@@ -99,6 +99,9 @@ from .storage import TaskMateStorage
 
 _LOGGER = logging.getLogger(__name__)
 
+# Refused calls written to the audit log per account and minute.
+DENIED_AUDITS_PER_MINUTE = 20
+
 # Shape of generate_id() — how a child id is recognised in a unique id (#946).
 _CHILD_ID_RE = re.compile(r"[0-9a-f]{16}")
 
@@ -488,6 +491,16 @@ class TaskMateCoordinator(
         """Record an admin config action in the audit log and persist it."""
         from .models import generate_id
 
+        # One account repeating refused calls gets a full account of the first
+        # few each minute, then a single line saying there were more.
+        if user_id and action.endswith("(denied)"):
+            seen = self.__dict__.setdefault(
+                "_denied_audits", (photos.UploadRateLimiter(DENIED_AUDITS_PER_MINUTE), photos.UploadRateLimiter(1))
+            )
+            if seen[0].check(user_id):
+                if seen[1].check(user_id):
+                    return
+                target = "…"
         self.storage.add_audit_entry(
             {
                 "id": generate_id(),
@@ -1233,6 +1246,7 @@ class TaskMateCoordinator(
 
     async def async_remove_child(self, child_id: str) -> None:
         """Remove a child and all associated data."""
+        evidence = [c.photo_url for c in self.storage.get_completions() if c.child_id == child_id and c.photo_url]
         self.storage.remove_child(child_id)
         self.storage.remove_completions_for_child(child_id)
         self.storage.remove_reward_claims_for_child(child_id)
@@ -1308,6 +1322,8 @@ class TaskMateCoordinator(
                 chore.assignment_current_child_id = daily.get(chore.id, "")
                 self.storage.update_chore(chore)
         await self.storage.async_save()
+        if evidence:
+            await photos.async_delete_photos_if_unreferenced(self.hass, self.storage, evidence)
         self._remove_child_entities(child_id)
         if routes_changed:
             # A bedtime/birthday route arms a per-child timer.

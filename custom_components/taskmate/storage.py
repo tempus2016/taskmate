@@ -61,6 +61,11 @@ def _within_seconds(earlier, later, seconds: int) -> bool:
 # How many audit entries are kept; the service and panel gates write the
 # "(denied)" marker that keeps a refused attempt in the log past the cap.
 AUDIT_LOG_CAP = 500
+# Of those, how many may be refusals. Past this the oldest refusal goes first,
+# so neither kind of line can push the other out of the log.
+AUDIT_DENIED_KEEP = 200
+# Enough for any name or id the panel shows; a caller can send far more.
+AUDIT_TEXT_MAX = 120
 _AUDIT_DENIED_MARKER = "(denied)"
 
 
@@ -1397,6 +1402,7 @@ class TaskMateStorage:
         routine entries quietly pushes an earlier one out of the log and the
         reader has no way to tell that anything is missing.
         """
+        entry = {k: v[:AUDIT_TEXT_MAX] if isinstance(v, str) else v for k, v in entry.items()}
         log = self._data.setdefault("audit_log", [])
         last = log[-1] if log else None
         if (
@@ -1416,8 +1422,15 @@ class TaskMateStorage:
             # log exists to show, and a child who was refused could otherwise
             # scroll it off the end with a few hundred ordinary completions.
             # Only when the denials alone are over the cap do the oldest go.
+            # Denials past their share go before any routine line does, so a
+            # caller refused over and over can't clear the log either.
+            spare = min(excess, max(0, sum(map(_is_denied_audit_entry, log)) - AUDIT_DENIED_KEEP))
+            excess -= spare
             keep = []
             for item in log:
+                if spare > 0 and _is_denied_audit_entry(item):
+                    spare -= 1
+                    continue
                 if excess > 0 and not _is_denied_audit_entry(item):
                     excess -= 1
                     continue

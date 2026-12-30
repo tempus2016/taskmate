@@ -8,6 +8,8 @@ without the custom cards.
 
 from __future__ import annotations
 
+from typing import Any
+
 from homeassistant.components.todo import (
     TodoItem,
     TodoItemStatus,
@@ -21,10 +23,10 @@ from homeassistant.helpers.entity import DeviceInfo
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
-from . import authz
 from .const import DOMAIN
 from .coordinator import TaskMateCoordinator
 from .entity import taskmate_device_info
+from .entity_actions import async_run_child_action
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry, async_add_entities: AddEntitiesCallback) -> None:
@@ -73,12 +75,35 @@ class TaskMateChildTodoList(CoordinatorEntity, TodoListEntity):
             if getattr(chore, "task_type", "standard") != "timed"
         ]
 
+    @callback
+    def async_set_context(self, context: Any) -> None:
+        """Remember the context of the service call that is about to update an item.
+
+        Home Assistant sets it immediately before the update, which consumes it
+        at once, so one caller's context can never vouch for the next.
+        """
+        parent = getattr(super(), "async_set_context", None)
+        if parent is not None:
+            parent(context)
+        self._item_context = context
+
+    def _open_to_anyone(self) -> bool:
+        """Whether this child may be ticked for by a caller nobody can name."""
+        child = self.coordinator.get_child(self._child_id)
+        return not getattr(child, "linked_user_id", "") and not self.coordinator.storage.get_require_linked_child()
+
     async def async_update_todo_item(self, item: TodoItem) -> None:
         """Checking an item off completes the chore for this child."""
-        ctx = getattr(self, "_context", None)
-        if not await authz.async_context_allows_child(
-            getattr(self, "hass", None), self.coordinator, ctx, self._child_id
-        ):
-            raise Unauthorized(context=ctx)
-        if item.status == TodoItemStatus.COMPLETED and item.uid:
-            await self.coordinator.async_complete_chore(item.uid, self._child_id)
+        ctx, self._item_context = getattr(self, "_item_context", None), None
+        # Assist's own list sentences come straight here without saying who
+        # spoke. That is fine for a child anyone may tick for, and only them.
+        if ctx is None and not self._open_to_anyone():
+            raise Unauthorized()
+
+        async def _complete() -> None:
+            if item.status == TodoItemStatus.COMPLETED and item.uid:
+                await self.coordinator.async_complete_chore(item.uid, self._child_id)
+
+        await async_run_child_action(
+            getattr(self, "hass", None), self.coordinator, ctx, self._child_id, "todo.complete_chore", _complete
+        )

@@ -323,6 +323,8 @@ WS_CONFIG_IMPORT: Final = "taskmate/config/import"
 # Read-only / audit-management commands that should NOT themselves be audited.
 # Everything else routed through @_admin_only mutates state and is logged.
 _AUDIT_EXCLUDE: Final = {
+    # Secret inspections: the dashboard card's read-only list.
+    "taskmate/inspection/secret",
     WS_GET_STATE,
     # Chore auctions (#982): the start sheet's read-only occurrence lookup.
     "taskmate/auctions/occurrences",
@@ -668,7 +670,11 @@ def _build_state_snapshot(coordinator: TaskMateCoordinator) -> dict[str, Any]:
             "quality_rating_multiplier_1": 0.75,
             "quality_rating_multiplier_2": 1.0,
             "quality_rating_multiplier_3": 1.25,
-            **(data.get("settings", {}) or {}),
+            **{
+                k: v
+                for k, v in (data.get("settings", {}) or {}).items()
+                if k not in coordinator.storage._EXPORT_SECRET_SETTINGS
+            },
         },
         "parent_completable": parent_completable,
         # Kiosk (#930): which children have a PIN — never the hash itself.
@@ -742,9 +748,59 @@ async def _ws_get_state(hass, connection, msg, coordinator):
     # A parent who may manage chores (#1324) gets the Chores page only: just
     # what that page and the chore editor read, never points, history, the
     # audit log or anything else on the admin pages.
-    connection.send_result(
-        msg["id"], {k: snapshot[k] for k in _CHORE_MANAGER_STATE_KEYS if k in snapshot} | {"access": "chores"}
-    )
+    connection.send_result(msg["id"], _chore_manager_state(snapshot))
+
+
+# The settings and child fields the Chores page and the chore editor read.
+# Anything new stays with admins until it is listed here.
+_CHORE_MANAGER_SETTINGS = frozenset(
+    {
+        "points_name",
+        "points_icon",
+        "card_design",
+        "set_times_layout",
+        "chore_sort",
+        "stage_scope",
+        "time_periods",
+        "difficulty_multiplier_easy",
+        "difficulty_multiplier_medium",
+        "difficulty_multiplier_hard",
+        "quality_rating_enabled",
+        "skip_confirmation_enabled",
+        "green_source_entity",
+        "style_hide_scope",
+        "family_style",
+    }
+    | {f"time_{period}_{edge}" for period in ("morning", "afternoon", "evening", "night") for edge in ("start", "end")}
+)
+_CHORE_MANAGER_CHILD_FIELDS = frozenset(
+    {
+        "id",
+        "name",
+        "avatar",
+        "picture_entity",
+        "color",
+        "age_group",
+        "is_adult",
+        "is_guest",
+        "birthday",  # the chore library suggests by age
+        "chore_order",
+        "chore_stage",
+        "availability_entity",
+        "availability_inverted",
+        "unavailability_entity",
+    }
+)
+
+
+def _chore_manager_state(snapshot: dict) -> dict:
+    """The part of the snapshot a parent who may manage chores gets (#1324)."""
+    out = {k: snapshot[k] for k in _CHORE_MANAGER_STATE_KEYS if k in snapshot}
+    if "settings" in out:
+        out["settings"] = {k: v for k, v in out["settings"].items() if k in _CHORE_MANAGER_SETTINGS}
+    if "children" in out:
+        out["children"] = [{k: v for k, v in c.items() if k in _CHORE_MANAGER_CHILD_FIELDS} for c in out["children"]]
+    return out | {"access": "chores"}
 
 
 # What get_state sends a parent who may manage chores (#1324).

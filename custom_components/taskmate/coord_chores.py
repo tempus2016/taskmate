@@ -781,6 +781,7 @@ class ChoresMixin:
         # with the snapshot and goes when the snapshot is purged.
         if keep_deleted:
             self._snapshot_chore(chore_id)
+        evidence = [c.photo_url for c in self.storage.get_completions() if c.chore_id == chore_id and c.photo_url]
         self.storage.remove_chore(chore_id)
         self.storage.remove_completions_for_chore(chore_id)
         self.storage.remove_last_completed_for_chore(chore_id)
@@ -813,6 +814,8 @@ class ChoresMixin:
         # Its Can do / Practising / Later marks (#1262) go with it.
         self.chore_stage_cleanup(chore_id)
         await self.storage.async_save()
+        if evidence:
+            await photos.async_delete_photos_if_unreferenced(self.hass, self.storage, evidence)
         if refresh:
             await self.async_refresh()
         for auction, bidders in called_off:

@@ -30,6 +30,8 @@ def _coord(child, due=None):
     coord.get_child = MagicMock(return_value=child)
     coord.get_due_chores_for_child = MagicMock(return_value=due or [])
     coord.async_complete_chore = AsyncMock()
+    coord.async_record_audit = AsyncMock()
+    coord.storage.get_require_linked_child = MagicMock(return_value=False)
     return coord
 
 

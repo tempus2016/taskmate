@@ -156,6 +156,17 @@ async def test_parent_state_is_the_chores_page_only(monkeypatch):
     coordinator = _coordinator(True)
     monkeypatch.setattr(ws, "_get_coordinator", lambda hass: coordinator)
     full = {k: [k] for k in (*ws._CHORE_MANAGER_STATE_KEYS, "audit_log", "points_transactions", "rewards")}
+    full["settings"] = {
+        "points_name": "Stars",
+        "time_morning_start": "06:00",
+        "quality_rating_enabled": True,
+        "ics_token": "x",
+        "outgoing_events": [{"url": "http://example.test"}],
+        "parent_user_ids": ["p1"],
+    }
+    full["children"] = [
+        {"id": "c1", "name": "Mia", "avatar": "mdi:cat", "age_group": "6-8", "points": 40, "notify_service": "notify.x"}
+    ]
     monkeypatch.setattr(ws, "_build_state_snapshot", lambda c: dict(full))
 
     connection = _connection(PARENT)
@@ -163,6 +174,9 @@ async def test_parent_state_is_the_chores_page_only(monkeypatch):
     sent = connection.send_result.call_args.args[1]
     assert sent["access"] == "chores"
     assert set(sent) == {*ws._CHORE_MANAGER_STATE_KEYS, "access"}
+    # Only what the Chores page and the chore editor read.
+    assert sent["settings"] == {"points_name": "Stars", "time_morning_start": "06:00", "quality_rating_enabled": True}
+    assert sent["children"] == [{"id": "c1", "name": "Mia", "avatar": "mdi:cat", "age_group": "6-8"}]
 
     admin = _connection("admin-uid", is_admin=True)
     await ws._ws_get_state(MagicMock(), admin, {"id": 1, "type": ws.WS_GET_STATE})

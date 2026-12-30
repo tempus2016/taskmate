@@ -83,6 +83,14 @@ Stale timed sessions (sessions from a previous day still in `running` or `paused
 
 TaskMate fires Home Assistant bus events for most state changes. Trigger your own automations off them with an `event` trigger. Every event carries a `timestamp` (ISO 8601) unless noted, and most carry `child_id` / `child_name`.
 
+Event entities, house celebrations and [outgoing events](Outgoing-Events.md) only react to events TaskMate fired itself, not to a `taskmate_*` event fired by hand or sent by an app. To do the same in an automation that matters (one that opens a door or switches on a console), add this condition:
+
+```yaml
+conditions:
+  - condition: template
+    value_template: "{{ trigger.event.context.user_id is none and trigger.event.origin | string == 'LOCAL' }}"
+```
+
 ### Points, rewards & penalties
 
 | Event | Data fields |

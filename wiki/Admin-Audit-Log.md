@@ -47,7 +47,9 @@ See [Admin Panel](Admin-Panel.md) for how to open the panel.
 
 ## Retention & Limits
 
-- The log is capped at **500 entries**. When full, the oldest entry is dropped as new ones are added.
+- The log is capped at **500 entries**. When full, the oldest entry is dropped as new ones are added. Up to 200 of them are refused attempts (marked "denied"); past that the oldest refusal goes first, so ordinary entries keep their place.
+- One account repeating refused actions gets 20 lines a minute, then one line with the target `…` for the rest of that minute.
+- Chores and rewards done with a button entity or ticked on a to-do list are listed as `button.complete_chore`, `button.claim_reward` and `todo.complete_chore`.
 - Entries are stored in TaskMate's own Store and persist across restarts.
 - Entries are included in a [backup export](Backup-and-Restore.md).
 

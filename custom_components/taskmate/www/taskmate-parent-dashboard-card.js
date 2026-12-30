@@ -199,6 +199,16 @@ class TaskMateParentDashboardCard extends LitElement {
     if (urls.length) this._ensureSignedPhotos(urls);
     this._balanceTabs();
     this._syncTabFade();
+    // Once inspections are on: straight away, then once a minute.
+    if (!this._inspAsked && this._inspSettingsOn()) {
+      this._inspAsked = true;
+      this._loadSecretInspections();
+    }
+  }
+
+  _inspSettingsOn() {
+    const attrs = window.__taskmate_attrs && window.__taskmate_attrs(this.hass, this.config?.entity);
+    return !!this._inspData(attrs || this.hass?.states?.[this.config?.entity]?.attributes);
   }
 
   connectedCallback() {
@@ -213,6 +223,7 @@ class TaskMateParentDashboardCard extends LitElement {
     if (!this._inspTick) {
       this._inspTick = setInterval(() => {
         if (this._activeSection === "inspections") this.requestUpdate();
+        if (this._inspAsked) this._loadSecretInspections();
       }, 60000);
     }
   }
@@ -1877,11 +1888,31 @@ class TaskMateParentDashboardCard extends LitElement {
      time, in both render paths, so they work the same on a phone. */
 
   _inspData(attrs) {
-    if (this.config.show_inspections === false) return null;
+    if (!this.config || this.config.show_inspections === false) return null;
     const settings = attrs && attrs.inspection_settings;
     if (!settings || typeof settings !== "object") return null;
     const list = (v) => (Array.isArray(v) ? v : []);
-    return { settings, open: list(attrs.open_inspections), recent: list(attrs.inspectable_completions) };
+    // Inspections the child wasn't told about aren't on the sensor, which the
+    // child can read too. The card asks for those itself.
+    const secret = list(this._inspSecret);
+    const hidden = new Set(secret.map((r) => r.completion_id));
+    return {
+      settings,
+      open: [...list(attrs.open_inspections), ...secret],
+      recent: list(attrs.inspectable_completions).filter((r) => !hidden.has(r.completion_id)),
+    };
+  }
+
+  /** Fetch the secret inspections; a non-parent is refused and sees none. */
+  async _loadSecretInspections() {
+    if (this.config?.show_inspections === false || !this.hass || typeof this.hass.callWS !== "function") return;
+    let rows = [];
+    try {
+      rows = ((await this.hass.callWS({ type: "taskmate/inspection/secret" })) || {}).open || [];
+    } catch (_e) { /* not a parent, or an older backend */ }
+    if (JSON.stringify(rows) === JSON.stringify(this._inspSecret || [])) return;
+    this._inspSecret = rows;
+    this.requestUpdate();
   }
 
   // "1h 58m" / "12m" until an ISO time (never negative), as in the panel.
@@ -1973,6 +2004,7 @@ class TaskMateParentDashboardCard extends LitElement {
     try {
       await this.hass.callService("taskmate", service, data);
       if (this._inspForm && this._inspForm.key === key) this._inspForm = null;
+      await this._loadSecretInspections();
     } catch (e) {
       this._notifyServiceError(service, e, `taskmate_dashboard_${service}_${key}`);
     } finally {

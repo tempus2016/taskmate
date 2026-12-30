@@ -39,6 +39,7 @@ from homeassistant.core import callback
 from homeassistant.util import dt as dt_util
 
 from . import notify_strings
+from .authz import is_own_event
 from .timewindow import is_within_window
 
 _LOGGER = logging.getLogger(__name__)
@@ -215,7 +216,7 @@ class HouseCelebrationsMixin:
         """A TaskMate event arrived. Cheap and synchronous: only queues work."""
         try:
             kind = HOUSE_BUS_EVENTS.get(event.event_type)
-            if kind is None:
+            if kind is None or not is_own_event(event):
                 return
             config = self.house_celebrations_config()
             if not config["enabled"] or not config["events"][kind]["on"]:

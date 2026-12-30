@@ -41,7 +41,7 @@ When the child has been told, their card shows an amber **Inspection coming!** b
 | **Passed** | A one-off celebration with your note, then a green banner and a **Passed +10** tag for the rest of the day |
 | **Failed — just noted** | A grey "Not this time. No points lost." |
 | **Failed — sent back** | The chore reappears as not done for today, with your note |
-| **Secret check** | Nothing at all until you decide |
+| **Secret check** | Nothing at all until you decide. It is kept off the sensors too; the Parent Dashboard Card shows it to admins and [parents](Parent-Access.md) only |
 
 ---
 

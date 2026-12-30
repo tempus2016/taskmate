@@ -17,6 +17,7 @@ from homeassistant.core import Event, HomeAssistant, callback
 from homeassistant.helpers.entity import DeviceInfo
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
+from .authz import is_own_event
 from .const import (
     DOMAIN,
     NOTIF_TYPE_HELP_REQUESTED,
@@ -152,6 +153,8 @@ async def async_setup_entry(
     def _make_child_listener(event_type: str):
         @callback
         def _on_event(event: Event) -> None:
+            if not is_own_event(event):
+                return
             for child_id in _child_ids(event.data or {}):
                 if entity := by_child.get(child_id):
                     entity.handle(event_type, event.data or {})
@@ -161,6 +164,8 @@ async def async_setup_entry(
     def _make_family_listener(event_type: str):
         @callback
         def _on_event(event: Event) -> None:
+            if not is_own_event(event):
+                return
             family.handle(event_type, event.data or {})
 
         return _on_event

@@ -716,7 +716,7 @@ def _wired_stress_coordinator():
     coord.inspection_bed_rule = MagicMock(return_value={"min_minutes": 30, "fallback_hours": 1})
     coord.inspection_can_redo = MagicMock(return_value=True)
     coord.inspection_item_name = MagicMock(return_value="A chore with a fairly long name to inspect")
-    coord.inspectable_completion_ids = MagicMock(return_value=[c.id for c in completions if c.approved])
+    coord.inspectable_listed_ids = MagicMock(return_value=[c.id for c in completions if c.approved])
     coord.storage.get_inspections = MagicMock(
         return_value=[
             {

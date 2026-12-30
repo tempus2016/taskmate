@@ -177,3 +177,24 @@ test("the editor offers show_inspections and drops the default", async () => {
   ed._formChanged({ detail: { value: { entity: ENTITY, show_inspections: true } } });
   assert.ok(!("show_inspections" in sent[0].detail.config));
 });
+
+test("a secret inspection comes from the parents-only call and leaves the start list", async () => {
+  const c = card({ attrs: { open_inspections: undefined } });
+  const secret = { id: "i7", completion_id: "c1", child_id: "kid1", child_name: "Mia", chore_name: "Dishes", points: 3, bonus: 5, until: inAnHour(), tell_child: false, source: "parent", can_redo: true };
+  const asked = [];
+  c.hass.callWS = async (msg) => { asked.push(msg.type); return { open: [secret] }; };
+  await c._loadSecretInspections();
+  assert.deepEqual(asked, ["taskmate/inspection/secret"]);
+  const data = plain(c._inspData(c.hass.states[ENTITY].attributes));
+  assert.deepEqual(data.open.map((r) => r.id), ["i7"]);
+  assert.deepEqual(data.recent, []);
+});
+
+test("someone who isn't a parent is refused and sees the plain list", async () => {
+  const c = card({ attrs: { open_inspections: undefined } });
+  c.hass.callWS = async () => { throw new Error("unauthorized"); };
+  await c._loadSecretInspections();
+  const data = plain(c._inspData(c.hass.states[ENTITY].attributes));
+  assert.deepEqual(data.open, []);
+  assert.deepEqual(data.recent.map((r) => r.completion_id), ["c1"]);
+});

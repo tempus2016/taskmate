@@ -198,6 +198,52 @@ class InspectionsMixin:
             if c.approved and (c.approved_at or c.completed_at) >= cutoff and self.inspectable_refusal(c, now) is None
         ]
 
+    def _secret_open(self, record: dict) -> bool:
+        return record.get("status") == "open" and not record.get("tell_child")
+
+    def inspectable_listed_ids(self) -> list[str]:
+        """What a sensor may list as inspectable: every signed-in user reads it.
+
+        A chore under a secret inspection stays on the list, because dropping
+        off it would give the inspection away.
+        """
+        ids = self.inspectable_completion_ids()
+        secret = {r.get("completion_id") for r in self.storage.get_inspections() if self._secret_open(r)}
+        if not secret:
+            return ids
+        cutoff = dt_util.now() - timedelta(hours=INSPECTABLE_HOURS)
+        return ids + [
+            c.id
+            for c in self.storage.get_completions()
+            if c.id in secret and c.approved and (c.approved_at or c.completed_at) >= cutoff
+        ]
+
+    def open_inspection_rows(self, *, secret: bool) -> list[dict]:
+        """Open inspections for the parent dashboard card: the secret ones, or the rest."""
+        rows = []
+        for r in self.storage.get_inspections():
+            if r.get("status") != "open" or self._secret_open(r) is not secret:
+                continue
+            child = self.get_child(r.get("child_id", ""))
+            if child is None:
+                continue
+            rows.append(
+                {
+                    "id": r.get("id", ""),
+                    "completion_id": r.get("completion_id", ""),
+                    "child_id": child.id,
+                    "child_name": child.name,
+                    "chore_name": r.get("chore_name", ""),
+                    "points": r.get("points", 0),
+                    "bonus": r.get("bonus", 0),
+                    "until": r.get("until", ""),
+                    "tell_child": bool(r.get("tell_child")),
+                    "source": r.get("source", "parent"),
+                    "can_redo": self.inspection_can_redo(r),
+                }
+            )
+        return rows
+
     def inspection_can_redo(self, record: dict) -> bool:
         """Whether a fail may send this chore back: a plain chore, done today."""
         completion = self._inspected_completion(record.get("completion_id", ""))
