@@ -319,7 +319,7 @@ class SetTimesMixin:
         day = dt_util.as_local(completion.completed_at).date()
         self._set_times_bonus_store().pop(f"{completion.chore_id}:{child.id}:{day.isoformat()}", None)
         chore = self.get_chore(completion.chore_id)
-        child.points = max(0, child.points - refund)
+        child.points = self._balance_after_reversal(child, refund)
         child.total_points_earned = max(0, child.total_points_earned - refund)
         self.storage.add_points_transaction(
             PointsTransaction(

@@ -198,7 +198,7 @@ class WeeklyGoalsMixin:
         goal.pop("reached_week", None)
         goal.pop("paid_target", None)
         if bonus:
-            child.points = max(0, child.points - bonus)
+            child.points = self._balance_after_reversal(child, bonus)
             child.total_points_earned = max(0, child.total_points_earned - bonus)
             child.career_score = child.total_points_earned - child.total_penalties_received
             self.storage.update_child(child)

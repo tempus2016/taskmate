@@ -2168,7 +2168,7 @@ class ChoresMixin:
                 # What it paid towards a loan comes back first, so the child
                 # ends where they were before the chore.
                 self._loan_reverse_repayment(completion, child)
-                child.points = max(0, child.points - completion.points_awarded)
+                child.points = self._balance_after_reversal(child, completion.points_awarded)
                 child.total_points_earned = max(0, child.total_points_earned - completion.points_awarded)
                 child.total_chores_completed = max(0, child.total_chores_completed - 1)
 
@@ -2254,7 +2254,7 @@ class ChoresMixin:
                                 milestones = self.parse_milestone_setting(self.DEFAULT_STREAK_MILESTONES)
                             refund = sum(milestones.get(d, 0) for d in lost)
                             if refund > 0:
-                                child.points = max(0, child.points - refund)
+                                child.points = self._balance_after_reversal(child, refund)
                                 child.total_points_earned = max(0, child.total_points_earned - refund)
                                 child.career_score = child.total_points_earned - child.total_penalties_received
                                 self.storage.add_points_transaction(
@@ -2308,7 +2308,7 @@ class ChoresMixin:
             for bc in bonus_completions:
                 if bc.approved and child:
                     self._loan_reverse_repayment(bc, child)
-                    child.points = max(0, child.points - bc.points_awarded)
+                    child.points = self._balance_after_reversal(child, bc.points_awarded)
                     child.total_points_earned = max(0, child.total_points_earned - bc.points_awarded)
                     child.total_chores_completed = max(0, child.total_chores_completed - 1)
 
@@ -3131,7 +3131,7 @@ class ChoresMixin:
         self.storage.set_weekly_target_bonus(completion.chore_id, child.id, paid or None)
         if refund <= 0:
             return
-        child.points = max(0, child.points - refund)
+        child.points = self._balance_after_reversal(child, refund)
         child.total_points_earned = max(0, child.total_points_earned - refund)
         self.storage.add_points_transaction(
             PointsTransaction(

@@ -266,7 +266,7 @@ class QuestsMixin:
         bonus = int(quest.bonus_points or 0)
         if bonus <= 0:
             return
-        child.points = max(0, child.points - bonus)
+        child.points = self._balance_after_reversal(child, bonus)
         child.total_points_earned = max(0, child.total_points_earned - bonus)
         child.career_score = child.total_points_earned - child.total_penalties_received
         self.storage.add_points_transaction(
