@@ -229,7 +229,7 @@ class ComboChainMixin:
         refund = max(0, int(finisher.combo_points))
         finisher.combo_paid = False
         self.storage.update_completion(finisher)
-        child.points = max(0, child.points - refund)
+        child.points = self._balance_after_reversal(child, refund)
         child.total_points_earned = max(0, child.total_points_earned - refund)
         self.storage.add_points_transaction(
             PointsTransaction(

@@ -186,7 +186,7 @@ class ChallengesMixin:
             self.storage.set_challenge_child_progress(ch.id, child_id, prog)
             bonus = int(ch.bonus_points or 0)
             if bonus > 0:
-                child.points = max(0, child.points - bonus)
+                child.points = self._balance_after_reversal(child, bonus)
                 child.total_points_earned = max(0, child.total_points_earned - bonus)
                 child.career_score = child.total_points_earned - child.total_penalties_received
                 self.storage.add_points_transaction(

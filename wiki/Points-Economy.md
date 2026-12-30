@@ -86,7 +86,9 @@ By default a child's balance can never drop below zero: if a penalty or deductio
 
 Turn **Allow negative balance** (`allow_negative_balance`) on if you'd rather a deduction takes the **full** amount even when it pushes the balance into the negative — modelling a small "debt" the child has to earn back before they're spending again. With it on, a 30-point penalty on a child holding 20 points leaves them at **−10** rather than **0**.
 
-This only changes how far a penalty can push the balance; everything else — career score, earned totals — is unaffected. The toggle lives alongside the other point mechanics in the Admin Panel settings.
+This only changes how far a penalty or an undo can push the balance; everything else — career score, earned totals — is unaffected. The toggle lives alongside the other point mechanics in the Admin Panel settings.
+
+Undoing something never clears a debt: a child on −30 who gets a 10-point penalty is back on −30 once it's undone. With the setting on, taking back points a child has already spent can leave them below zero too; with it off, that stops at **0**. If you turn the setting off while a child is in debt, the debt stays until they earn it back, and new penalties don't add to it.
 
 ---
 

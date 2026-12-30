@@ -76,7 +76,7 @@ class StampedBonusMixin:
             return
         chore = self.get_chore(completion.chore_id)
         name = getattr(chore, "name", "") or ""
-        child.points = max(0, child.points - refund)
+        child.points = self._balance_after_reversal(child, refund)
         child.total_points_earned = max(0, child.total_points_earned - refund)
         self.storage.add_points_transaction(
             PointsTransaction(

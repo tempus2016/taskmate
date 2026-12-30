@@ -274,7 +274,7 @@ class PointsMixin:
             return
         bonus = self._perfect_week_bonus_points()
         child.awarded_perfect_weeks = [w for w in awarded if w != week_key]
-        child.points = max(0, child.points - bonus)
+        child.points = self._balance_after_reversal(child, bonus)
         child.total_points_earned = max(0, child.total_points_earned - bonus)
         child.career_score = child.total_points_earned - child.total_penalties_received
         self.storage.update_child(child)
@@ -657,8 +657,9 @@ class PointsMixin:
             actual_deducted = points
             child.points = child.points - points
         else:
-            actual_deducted = min(points, child.points)  # Can't go below 0
-            child.points = max(0, child.points - points)
+            # Can't go below 0. A debt left from when the setting was on stays as it is.
+            actual_deducted = min(points, max(0, child.points))
+            child.points -= actual_deducted
         if reason.startswith("Penalty: "):
             child.total_penalties_received += actual_deducted
             child.career_score = child.total_points_earned - child.total_penalties_received
@@ -681,6 +682,18 @@ class PointsMixin:
         # path (reason starts with "Badge") to avoid recursion.
         if getattr(self, "badges", None) and not (reason or "").startswith("Badge"):
             await self.badges.evaluate_for_child(child_id, "points_changed")
+
+    def _balance_after_reversal(self, child, amount: int) -> int:
+        """The balance once ``amount`` (signed) that ``child`` was given is taken back.
+
+        Points already spent aren't chased below zero unless negative balances
+        are allowed. A child already in debt keeps the debt: flooring that at
+        zero would wipe it.
+        """
+        after = child.points - amount
+        if after >= 0 or child.points < 0 or self._setting_enabled("allow_negative_balance"):
+            return after
+        return 0
 
     # Reason prefixes for *derived* transactions — automatic consequences of
     # other actions. Reversing one in isolation would desync related state, so
@@ -787,7 +800,7 @@ class PointsMixin:
             for leg in legs:
                 leg_child = self.get_child(leg.child_id)
                 if leg_child:
-                    leg_child.points = max(0, leg_child.points - leg.points)
+                    leg_child.points = self._balance_after_reversal(leg_child, leg.points)
                     self.storage.update_child(leg_child)
                 self.storage.remove_points_transaction(leg.id)
             await self.storage.async_save()
@@ -803,7 +816,7 @@ class PointsMixin:
         if is_penalty:
             # Its make-it-right offer goes with it; refused if already earned back.
             self._settle_offer_for_undone_penalty(child.id, reason[len("Penalty: ") :], target.created_at)
-        child.points = max(0, child.points - pts)
+        child.points = self._balance_after_reversal(child, pts)
         if is_penalty:
             # Penalty removed points AND raised total_penalties_received.
             child.total_penalties_received = max(0, child.total_penalties_received - abs(pts))

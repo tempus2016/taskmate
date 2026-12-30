@@ -158,11 +158,7 @@ class RedemptionsMixin:
                 offer["status"] = "open"
                 offer.pop("completion_id", None)
                 offer.pop("redeemed_at", None)
-                child.points = (
-                    child.points - refund
-                    if self._setting_enabled("allow_negative_balance")
-                    else max(0, child.points - refund)
-                )
+                child.points = self._balance_after_reversal(child, refund)
                 child.total_penalties_received = (child.total_penalties_received or 0) + refund
                 child.career_score = child.total_points_earned - child.total_penalties_received
                 self.storage.add_points_transaction(
