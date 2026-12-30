@@ -16,6 +16,7 @@ from homeassistant.util import dt as dt_util
 
 from .errors import TaskMateError
 from .models import MandatoryMiss, PointsTransaction, _hhmm_minutes
+from .start_fresh import fresh_start_covers
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -361,6 +362,8 @@ class SetTimesMixin:
         now = now or dt_util.now()
         today = dt_util.as_local(now).date()
         day = day or today
+        if fresh_start_covers(self.storage, day):
+            return 0
         existing = {
             (m.chore_id, m.child_id, m.due_date, getattr(m, "time_id", "")) for m in self.storage.get_mandatory_misses()
         }

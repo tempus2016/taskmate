@@ -1577,6 +1577,9 @@ class TaskMatePanel extends HTMLElement {
     // Settings
     if (act === "save-settings") { this._doSaveSettings(); return; }
     if (act === "config-export") { this._doExportConfig(); return; }
+    if (act === "fresh-open") { this._freshOpen(); return; }
+    if (act === "fresh-backup") { this._freshBackup(); return; }
+    if (act === "fresh-go") { this._doStartFresh(); return; }
     if (act === "csv-export") { this._doExportCsv(); return; }
     if (act === "outgoing-event") { this._outgoingToggleEvent(t.dataset.id); return; }
     if (act === "outgoing-clear-secret") { this._outgoingClearSecret(); return; }
@@ -1749,6 +1752,7 @@ class TaskMatePanel extends HTMLElement {
     if (t.dataset.wzIn) { this._wizardInput(t); return; }
     if (t.dataset.libIn) { this._libInput(t, false); return; }
     if (t.dataset.outgoing) { this._outgoingChanged(t); return; }
+    if (t.dataset.role === "fresh-word") { this._freshWordInput(t); return; }
     if (t.dataset.palette === "q" && this._palette) {
       this._palette.q = t.value || "";
       this._palette.hi = 0;
@@ -4871,9 +4875,94 @@ class TaskMatePanel extends HTMLElement {
       a.click();
       URL.revokeObjectURL(url);
       this._showToast("ok", this._t("panel.backup_exported"));
+      return true;
     } catch (e) {
       this._showToast("err", String(e));
     }
+    return false;
+  }
+
+  // ---- Start fresh -----------------------------------------------------
+  // Clears points and history, keeps the setup. The button stays off until a
+  // backup has been downloaded from this dialog and the word typed.
+  _freshOpen() {
+    this._openDialog({ kind: "start-fresh", data: { saved: false, word: "", busy: false } });
+    // Nothing typed here is worth an "unsaved changes" question on Cancel.
+    if (this._freshData()) this._dialogInitialHash = null;
+  }
+
+  _freshData() {
+    return this._dialog && this._dialog.kind === "start-fresh" ? this._dialog.data : null;
+  }
+
+  _freshReady() {
+    const d = this._freshData();
+    // Case and accents don't count: Turkish "temizle" upper-cases to a
+    // dotless I that would never match "TEMİZLE".
+    const plain = (w) => w.trim().toUpperCase().normalize("NFD").replace(/\p{M}/gu, "");
+    return !!d && d.saved && !d.busy && plain(d.word) === plain(this._t("panel.fresh_word"));
+  }
+
+  _freshWordInput(t) {
+    const d = this._freshData();
+    if (!d) return;
+    d.word = t.value || "";
+    const go = this.querySelector("[data-act='fresh-go']");
+    if (go) go.disabled = !this._freshReady();
+  }
+
+  async _freshBackup() {
+    const d = this._freshData();
+    if (!d) return;
+    if (!(await this._doExportConfig())) return;
+    d.saved = true;
+    if (this._freshData() === d) this._render();
+  }
+
+  async _doStartFresh() {
+    if (!this._freshReady()) return;
+    const d = this._freshData();
+    d.busy = true;
+    this._render();
+    const { ok, err } = await this._callWS({ type: "taskmate/start_fresh", confirm: true });
+    d.busy = false;
+    if (!ok) {
+      this._showToast("err", this._t("panel.fresh_failed", { error: err }));
+      if (this._freshData() === d) this._render();
+      return;
+    }
+    if (this._freshData() === d) this._closeDialog(true);
+    await this._fetchState();
+    this._showToast("ok", this._t("panel.fresh_done"));
+  }
+
+  _renderStartFreshDialog() {
+    const d = this._dialog.data;
+    const list = (keys) => `<ul>${keys.map((k) => `<li>${this._t(k)}</li>`).join("")}</ul>`;
+    return this._dialogShell(this._t("panel.fresh_dialog_title"), `
+      <p class="tm-fresh-intro">${this._t("panel.fresh_intro")}</p>
+      <div class="tm-fresh-cols">
+        <div class="tm-fresh-box tm-fresh-cleared">
+          <h3>${this._t("panel.fresh_cleared")}</h3>
+          ${list(["panel.fresh_cleared_points", "panel.fresh_cleared_badges", "panel.fresh_cleared_history", "panel.fresh_cleared_claims", "panel.fresh_cleared_progress", "panel.fresh_cleared_games", "panel.fresh_cleared_pets"])}
+        </div>
+        <div class="tm-fresh-box">
+          <h3>${this._t("panel.fresh_kept")}</h3>
+          ${list(["panel.fresh_kept_children", "panel.fresh_kept_chores", "panel.fresh_kept_rewards", "panel.fresh_kept_badges", "panel.fresh_kept_wishes", "panel.fresh_kept_settings"])}
+        </div>
+      </div>
+      <div class="tm-fresh-step">
+        <h3>${this._t("panel.fresh_step_backup")}</h3>
+        <p class="tm-meta">${this._t("panel.fresh_step_backup_hint")}</p>
+        <button type="button" class="tm-btn" data-act="fresh-backup" ${d.busy ? "disabled" : ""}><ha-icon icon="mdi:download"></ha-icon> ${this._t("panel.fresh_backup_button")}</button>
+        <p class="tm-fresh-saved" role="status">${d.saved ? this._t("panel.backup_exported") : ""}</p>
+      </div>
+      <div class="tm-fresh-step">
+        <h3><label for="tm-fresh-word">${this._t("panel.fresh_step_type", { word: this._t("panel.fresh_word") })}</label></h3>
+        <input type="text" class="tm-input" id="tm-fresh-word" data-role="fresh-word" maxlength="40" autocomplete="off" autocapitalize="characters" spellcheck="false" value="${this._esc(d.word)}">
+      </div>`,
+      `<button type="button" class="tm-btn" data-act="close-dialog">${this._t("panel.btn_cancel")}</button>
+       <button type="button" class="tm-btn tm-btn-raised tm-btn-destroy" data-act="fresh-go" ${this._freshReady() ? "" : "disabled"}>${this._t("panel.fresh_go")}</button>`);
   }
 
   // ---- Export data (CSV) -----------------------------------------------
@@ -18078,6 +18167,12 @@ ${this._renderAiCheckSettings(s)}
             </div>
             ${this._renderExportData()}
             ${this._renderImportData()}
+            <div class="tm-setting-row">
+              <div class="tm-setting-label">${this._t("panel.fresh_title")}<small>${this._t("panel.fresh_hint")}</small></div>
+            </div>
+            <div class="tm-period-actions">
+              <button type="button" class="tm-btn tm-btn-danger" data-act="fresh-open"><ha-icon icon="mdi:restart"></ha-icon> ${this._t("panel.fresh_open")}</button>
+            </div>
           </div>
         </div>
 
@@ -19173,6 +19268,7 @@ ${this._renderAiCheckSettings(s)}
     if (this._dialog.kind === "reorder")       return this._renderReorderDialog();
     if (this._dialog.kind === "kid-drawer")    return this._renderKidDrawer();
     if (this._dialog.kind === "view-as")       return this._renderViewAsDialog();
+    if (this._dialog.kind === "start-fresh")  return this._renderStartFreshDialog();
     if (this._dialog.kind === "leave-settings") return this._renderLeaveSettingsDialog();
     if (this._dialog.kind === "family-style") return this._renderFamilyStyleDialog();
     if (this._dialog.kind === "create-template" || this._dialog.kind === "edit-template") return this._renderCreateEditTemplateDialog();
@@ -22328,6 +22424,20 @@ ${this._renderAiCheckSettings(s)}
         background: var(--tm-danger-soft);
         border-color: var(--tm-danger);
       } }
+      .tm-btn-destroy, .tm-btn-destroy:hover { background: #c5372b; border-color: #c5372b; color: #fff; }
+      .tm-fresh-intro { margin: 0; }
+      .tm-fresh-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr)); gap: 12px; margin: 14px 0 18px; }
+      .tm-fresh-box { border: 1px solid var(--tm-border); border-radius: var(--tm-radius-sm); padding: 12px 14px; }
+      .tm-fresh-cleared { background: var(--tm-danger-soft); border-color: transparent; }
+      .tm-fresh-box h3 { margin: 0 0 6px; font-size: 13px; font-weight: 600; }
+      .tm-fresh-box ul { margin: 0; padding-inline-start: 18px; font-size: 13px; line-height: 1.5; }
+      .tm-fresh-step { border-top: 1px solid var(--tm-border-soft); padding: 14px 0; }
+      .tm-fresh-step:last-child { padding-bottom: 0; }
+      .tm-fresh-step h3 { margin: 0 0 4px; font-size: 13px; font-weight: 600; }
+      .tm-fresh-step .tm-btn { margin-top: 10px; }
+      .tm-fresh-step .tm-input { margin-top: 6px; }
+      .tm-fresh-saved { margin: 0; font-size: 13px; color: var(--tm-text); }
+      .tm-fresh-saved:not(:empty) { margin-top: 8px; }
       .tm-icon-btn {
         width: 28px; height: 28px;
         border: 0; background: transparent;

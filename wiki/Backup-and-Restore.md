@@ -71,18 +71,43 @@ The file is wrapped with an export version marker (`taskmate_export_version`) an
 
 ## Trying TaskMate Out, Then Starting Fresh
 
-There is no separate reset button. To test TaskMate and then clear the test points and history, use a backup:
+Try TaskMate for a week or two, change the chores and rewards as you go, then clear the points and history before you begin for real.
 
-1. Set up your children, chores, rewards, penalties and bonuses the way you want them.
-2. Click **Export backup** before anyone completes a chore.
-3. Test as much as you like: complete chores, claim rewards, apply bonuses.
-4. Click **Restore backup** and choose that file, then **reload the integration**.
+1. Open **Admin Panel → Settings → Backup & restore** and click **Start fresh…**
+2. Click **Download backup** in the dialog.
+3. Type the word shown and click **Clear points and history**.
 
-Points, streaks, badges and history go back to how they were when you exported. You can restore the same file as many times as you like. Anything you add or change after the export is lost when you restore, so export again if you change your setup while testing.
+Only Home Assistant admins can do this. The button stays off until you have downloaded the backup and typed the word.
 
-The [admin audit log](Admin-Audit-Log.md) isn't changed by a restore. To empty it, use **Clear log** on the **Audit** tab.
+### What is cleared and what stays
 
-**Already tested without a clean backup?** Export a backup first, in case you want anything back. Then delete the test child in **Children** and add them again. Their points, streaks, badges and history go with them; your chores, rewards and bonuses stay. Afterwards, set up the child's own settings again and check who each chore is assigned to: the new child isn't put back on chores automatically, and a chore left with nobody named can apply to every child.
+| Cleared | Kept |
+|---|---|
+| Points, levels, streaks, streak freezes and personal bests | Children and all their settings |
+| Earned badges | Badges themselves |
+| Completed chores, points history and missed chores | Chores, who does them and whose turn it is |
+| Reward claims, savings jars, loans and money owed | Rewards, bonuses and penalties |
+| Quest, challenge, season, skill and training progress | Quests, challenges and skills |
+| Bounties, auctions, duels and the boss | Season packs, boost rules and boosts still to come |
+| Pets, their wardrobes and screen-time balances | The pet shop and screen-time settings |
+| [Recaps](Recaps.md), moods, help requests, appeals and swap requests | Days off, school terms and home/away schedules |
+| Donations and points in the give jar | The give jar's causes |
+| Which children have seen the [tour](Kid-Onboarding-Tour.md), so they see it again | Notifications, sounds, kiosk PINs and every other setting |
+
+A few things are kept but put back to how they started:
+
+- **One-off chores that were done** are back to not done. A one-off lasts one day, so it is there for the rest of today. One whose deadline or end date has passed stays off, and so do bin-day chores, shopping-list jobs and postponed copies.
+- **Limited rewards** get back the stock used by approved claims. If you topped the stock up by hand during the trial, check the number.
+- **Wishes** stay, with nothing saved or pledged towards them.
+- **Open raffles** stay, with no tickets sold.
+- **The family goal** starts again at 0.
+- **Recently deleted** items can still be restored, without their old history.
+
+Nothing counts as missed on the day you start fresh, so no child is penalised for a chore they did before you cleared it. A reward unlock that is running still ends on time. The [admin audit log](Admin-Audit-Log.md) is kept, and records who started fresh.
+
+### Changing your mind
+
+Restoring the backup you downloaded is the only way back. Photos children attached to chores are not in the backup file: they are deleted in the nightly tidy-up once nothing uses them.
 
 Don't edit TaskMate's files in `.storage/` by hand. Home Assistant can overwrite the edit, and emptying the history doesn't reset the points, streaks and totals kept on each child.
 

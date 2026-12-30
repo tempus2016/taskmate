@@ -6,6 +6,7 @@ export.
 Economy insight, removing a season event pack, the CSV export, and the
 outgoing-events (MQTT / webhook) config.
 CSV import of chores and rewards.
+Start fresh: clear points and history, keep the setup.
 """
 
 from __future__ import annotations
@@ -41,6 +42,16 @@ WS_OUTGOING_SET = "taskmate/outgoing_events/set"
 WS_OUTGOING_TEST = "taskmate/outgoing_events/test"
 WS_IMPORT_CSV_PREVIEW = "taskmate/import/csv_preview"
 WS_IMPORT_CSV = "taskmate/import/csv"
+WS_START_FRESH = "taskmate/start_fresh"
+
+
+@websocket_api.websocket_command({vol.Required("type"): WS_START_FRESH, vol.Required("confirm"): vol.In([True])})
+@websocket_api.async_response
+@_admin_only
+async def ws_start_fresh(hass, connection, msg, coordinator):
+    """Clear every child's points and history, keeping the setup. Cannot be undone."""
+    await coordinator.async_start_fresh()
+    connection.send_result(msg["id"], {"ok": True})
 
 
 @websocket_api.websocket_command({vol.Required("type"): WS_TRASH_LIST})
@@ -214,4 +225,5 @@ PANEL_TOOL_COMMANDS = (
     ws_outgoing_test,
     ws_import_csv_preview,
     ws_import_csv,
+    ws_start_fresh,
 )
