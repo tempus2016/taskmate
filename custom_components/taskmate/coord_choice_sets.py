@@ -28,6 +28,7 @@ from homeassistant.util import dt as dt_util
 from .coord_set_times import mandatory_miss_key
 from .errors import TaskMateError
 from .models import ChoiceSet, MandatoryMiss
+from .start_fresh import fresh_start_covers
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -267,6 +268,8 @@ class ChoiceSetsMixin:
     # ── end of day ───────────────────────────────────────────────────────
     async def async_detect_choice_set_misses(self, day: date) -> int:
         """One review item per unmet set, child and day. Idempotent."""
+        if fresh_start_covers(self.storage, day):
+            return 0
         existing = {
             (getattr(m, "set_id", ""), m.child_id, m.due_date)
             for m in self.storage.get_mandatory_misses()

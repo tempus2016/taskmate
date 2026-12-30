@@ -94,6 +94,7 @@ from .coord_wellbeing import WellbeingMixin
 from .coord_wishlist import WishlistMixin
 from .errors import TaskMateError
 from .models import Child, Chore, is_postponed_copy
+from .start_fresh import StartFreshMixin
 from .storage import TaskMateStorage
 
 _LOGGER = logging.getLogger(__name__)
@@ -195,6 +196,7 @@ class TaskMateCoordinator(
     ChoreRemindersMixin,
     HouseCelebrationsMixin,
     MoneyLedgerMixin,
+    StartFreshMixin,
     DataUpdateCoordinator,
 ):
     """Coordinator to manage TaskMate data."""
