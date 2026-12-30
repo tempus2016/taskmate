@@ -479,13 +479,41 @@ function _ensureExceptionStrings(hass) {
   }
 }
 
+/**
+ * The backend names a refused day in English ("Monday"). Its long name in
+ * `lang`, or '' when it isn't an English day name or Intl can't write that
+ * language. Not dateArgs: its "system" date format would give the browser's
+ * language, not the message's.
+ */
+const _ENGLISH_DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+function _weekdayIn(lang, englishDay) {
+  const i = _ENGLISH_DAYS.indexOf(englishDay);
+  if (i < 0 || !lang) return '';
+  try {
+    if (!Intl.DateTimeFormat.supportedLocalesOf([lang]).length) return '';
+    // 1 January 2024 is a Monday.
+    return new Intl.DateTimeFormat(lang, { weekday: 'long', timeZone: 'UTC' }).format(new Date(Date.UTC(2024, 0, 1 + i)));
+  } catch (e) {
+    return '';  // not a valid language tag
+  }
+}
+
 function errorText(hass, err) {
   _ensureExceptionStrings(hass);
   const key = err && err.translation_key;
   if (key && (!err.translation_domain || err.translation_domain === 'taskmate')
       && hass && typeof hass.localize === 'function') {
     try {
-      const s = hass.localize(`component.taskmate.exceptions.${key}.message`, err.translation_placeholders || {});
+      const values = { ...err.translation_placeholders };
+      const lang = hass.language === 'pt' ? 'pt-PT' : hass.language;
+      const day = _weekdayIn(lang, values.weekday);
+      if (day) values.weekday = day;
+      const s = hass.localize(`component.taskmate.exceptions.${key}.message`, values);
+      // Many languages write day names in lower case, but not at the start of a sentence.
+      if (s && day && s.startsWith(day)) {
+        const [first, ...rest] = s;
+        return first.toLocaleUpperCase(lang) + rest.join('');
+      }
       if (s) return s;
     } catch (e) { /* fall through to the sent message */ }
   }

@@ -2851,16 +2851,16 @@
       "message": "»{name}« har faste tidspunkter, så den kan ikke registreres for en tidligere dag."
     },
     "backdate_holiday": {
-      "message": "Der var ferie {weekday, select, Monday {i mandags} Tuesday {i tirsdags} Wednesday {i onsdags} Thursday {i torsdags} Friday {i fredags} Saturday {i lørdags} Sunday {i søndags} other {om {weekday}}}, så ingen opgaver skulle laves."
+      "message": "Der var ferie i {weekday}s, så ingen opgaver skulle laves."
     },
     "backdate_sick_day": {
-      "message": "{child} var syg {weekday, select, Monday {i mandags} Tuesday {i tirsdags} Wednesday {i onsdags} Thursday {i torsdags} Friday {i fredags} Saturday {i lørdags} Sunday {i søndags} other {om {weekday}}}, så ingen opgaver skulle laves."
+      "message": "{child} var syg i {weekday}s, så ingen opgaver skulle laves."
     },
     "backdate_away_day": {
       "message": "{child} var væk den dag, så ingen opgaver skulle laves."
     },
     "backdate_birthday": {
-      "message": "{child} havde fødselsdag {weekday, select, Monday {i mandags} Tuesday {i tirsdags} Wednesday {i onsdags} Thursday {i torsdags} Friday {i fredags} Saturday {i lørdags} Sunday {i søndags} other {om {weekday}}}, en fridag fra opgaver."
+      "message": "{child} havde fødselsdag i {weekday}s, en fridag fra opgaver."
     },
     "backdate_auction": {
       "message": "»{name}« blev vundet på auktion den dag, så den kan ikke registreres bagefter."
@@ -2869,13 +2869,13 @@
       "message": "»{name}« nåede allerede sine {target} den uge."
     },
     "backdate_min_days_between": {
-      "message": "“{name}” skal have {days} dage imellem, og den blev også lavet {weekday}."
+      "message": "“{name}” skal have {days} dage imellem, og den blev også lavet i {weekday}s."
     },
     "backdate_not_due": {
-      "message": "»{name}« skulle ikke laves {weekday, select, Monday {i mandags} Tuesday {i tirsdags} Wednesday {i onsdags} Thursday {i torsdags} Friday {i fredags} Saturday {i lørdags} Sunday {i søndags} other {om {weekday}}}."
+      "message": "»{name}« skulle ikke laves i {weekday}s."
     },
     "backdate_daily_limit": {
-      "message": "»{name}« blev allerede lavet {done}/{limit} gange {weekday, select, Monday {i mandags} Tuesday {i tirsdags} Wednesday {i onsdags} Thursday {i torsdags} Friday {i fredags} Saturday {i lørdags} Sunday {i søndags} other {om {weekday}}}."
+      "message": "»{name}« blev allerede lavet {done}/{limit} gange i {weekday}s."
     },
     "chore_disabled": {
       "message": "Opgaven »{name}« er slået fra"

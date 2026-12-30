@@ -2851,16 +2851,16 @@
       "message": "„{name}” ma ustalone godziny, więc nie można go wpisać za miniony dzień."
     },
     "backdate_holiday": {
-      "message": "Były wolne {weekday, select, Monday {w poniedziałek} Tuesday {we wtorek} Wednesday {w środę} Thursday {w czwartek} Friday {w piątek} Saturday {w sobotę} Sunday {w niedzielę} other {w dniu {weekday}}}, więc nie było żadnych obowiązków."
+      "message": "Były wolne tego dnia ({weekday}), więc nie było żadnych obowiązków."
     },
     "backdate_sick_day": {
-      "message": "{child} chorował(a) {weekday, select, Monday {w poniedziałek} Tuesday {we wtorek} Wednesday {w środę} Thursday {w czwartek} Friday {w piątek} Saturday {w sobotę} Sunday {w niedzielę} other {w dniu {weekday}}}, więc nie było żadnych obowiązków."
+      "message": "{child} chorował(a) tego dnia ({weekday}), więc nie było żadnych obowiązków."
     },
     "backdate_away_day": {
       "message": "{child} tego dnia poza domem, więc nie było zadań."
     },
     "backdate_birthday": {
-      "message": "{child} miał(a) urodziny {weekday, select, Monday {w poniedziałek} Tuesday {we wtorek} Wednesday {w środę} Thursday {w czwartek} Friday {w piątek} Saturday {w sobotę} Sunday {w niedzielę} other {w dniu {weekday}}}, dzień wolny od obowiązków."
+      "message": "{child} miał(a) urodziny tego dnia ({weekday}), dzień wolny od obowiązków."
     },
     "backdate_auction": {
       "message": "„{name}” został tego dnia wygrany na licytacji, więc nie można go wpisać później."
@@ -2869,13 +2869,13 @@
       "message": "„{name}” osiągnął już w tamtym tygodniu swoje {target}."
     },
     "backdate_min_days_between": {
-      "message": "„{name}” wymaga {days} dni odstępu, a zostało też zrobione w {weekday}."
+      "message": "„{name}” wymaga {days} dni odstępu, a zostało też zrobione w innym dniu ({weekday})."
     },
     "backdate_not_due": {
-      "message": "„{name}” nie był zaplanowany {weekday, select, Monday {w poniedziałek} Tuesday {we wtorek} Wednesday {w środę} Thursday {w czwartek} Friday {w piątek} Saturday {w sobotę} Sunday {w niedzielę} other {w dniu {weekday}}}."
+      "message": "„{name}” nie był zaplanowany tego dnia ({weekday})."
     },
     "backdate_daily_limit": {
-      "message": "„{name}” został już wykonany {done}/{limit} razy {weekday, select, Monday {w poniedziałek} Tuesday {we wtorek} Wednesday {w środę} Thursday {w czwartek} Friday {w piątek} Saturday {w sobotę} Sunday {w niedzielę} other {w dniu {weekday}}}."
+      "message": "„{name}” został już wykonany {done}/{limit} razy tego dnia ({weekday})."
     },
     "chore_disabled": {
       "message": "Obowiązek „{name}” jest wyłączony"

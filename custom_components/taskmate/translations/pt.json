@@ -2851,16 +2851,16 @@
       "message": "“{name}” tem horários fixos, por isso não pode ser registada num dia passado."
     },
     "backdate_holiday": {
-      "message": "Eram férias {weekday, select, Monday {na segunda-feira} Tuesday {na terça-feira} Wednesday {na quarta-feira} Thursday {na quinta-feira} Friday {na sexta-feira} Saturday {no sábado} Sunday {no domingo} other {em {weekday}}}, por isso não havia tarefas."
+      "message": "Eram férias nesse dia ({weekday}), por isso não havia tarefas."
     },
     "backdate_sick_day": {
-      "message": "{child} esteve doente {weekday, select, Monday {na segunda-feira} Tuesday {na terça-feira} Wednesday {na quarta-feira} Thursday {na quinta-feira} Friday {na sexta-feira} Saturday {no sábado} Sunday {no domingo} other {em {weekday}}}, por isso não havia tarefas."
+      "message": "{child} esteve doente nesse dia ({weekday}), por isso não havia tarefas."
     },
     "backdate_away_day": {
       "message": "{child} estava fora nesse dia, por isso não havia tarefas."
     },
     "backdate_birthday": {
-      "message": "{child} fez anos {weekday, select, Monday {na segunda-feira} Tuesday {na terça-feira} Wednesday {na quarta-feira} Thursday {na quinta-feira} Friday {na sexta-feira} Saturday {no sábado} Sunday {no domingo} other {em {weekday}}}, um dia sem tarefas."
+      "message": "{child} fez anos nesse dia ({weekday}), um dia sem tarefas."
     },
     "backdate_auction": {
       "message": "“{name}” foi ganha em leilão nesse dia, por isso não pode ser registada depois."
@@ -2869,13 +2869,13 @@
       "message": "“{name}” já tinha atingido as suas {target} nessa semana."
     },
     "backdate_min_days_between": {
-      "message": "“{name}” precisa de {days} dias entre vezes e também foi feita a {weekday}."
+      "message": "“{name}” precisa de {days} dias entre vezes e também foi feita noutro dia ({weekday})."
     },
     "backdate_not_due": {
-      "message": "“{name}” não estava prevista {weekday, select, Monday {na segunda-feira} Tuesday {na terça-feira} Wednesday {na quarta-feira} Thursday {na quinta-feira} Friday {na sexta-feira} Saturday {no sábado} Sunday {no domingo} other {em {weekday}}}."
+      "message": "“{name}” não estava prevista nesse dia ({weekday})."
     },
     "backdate_daily_limit": {
-      "message": "“{name}” já foi feita {done}/{limit} vezes {weekday, select, Monday {na segunda-feira} Tuesday {na terça-feira} Wednesday {na quarta-feira} Thursday {na quinta-feira} Friday {na sexta-feira} Saturday {no sábado} Sunday {no domingo} other {em {weekday}}}."
+      "message": "“{name}” já foi feita {done}/{limit} vezes nesse dia ({weekday})."
     },
     "chore_disabled": {
       "message": "A tarefa “{name}” está desligada"

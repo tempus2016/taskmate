@@ -2869,13 +2869,13 @@
       "message": "«{name}» уже достигло цели ({target}) на той неделе."
     },
     "backdate_min_days_between": {
-      "message": "«{name}» требует перерыва в {days} дн., а задание уже выполнено в {weekday}."
+      "message": "«{name}» требует перерыва в {days} дн., а задание уже выполнено в другой день ({weekday})."
     },
     "backdate_not_due": {
-      "message": "«{name}» не было назначено на {weekday}."
+      "message": "«{name}» не было назначено на этот день ({weekday})."
     },
     "backdate_daily_limit": {
-      "message": "«{name}» уже было выполнено {done}/{limit} раз(а) в {weekday}."
+      "message": "«{name}» уже было выполнено {done}/{limit} раз(а) в этот день ({weekday})."
     },
     "chore_disabled": {
       "message": "Задание «{name}» выключено"

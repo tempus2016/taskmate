@@ -2851,16 +2851,16 @@
       "message": "‘{name}’ heeft vaste tijden, dus je kunt hem niet voor een eerdere dag invullen."
     },
     "backdate_holiday": {
-      "message": "Het was vakantie {weekday, select, Monday {op maandag} Tuesday {op dinsdag} Wednesday {op woensdag} Thursday {op donderdag} Friday {op vrijdag} Saturday {op zaterdag} Sunday {op zondag} other {op {weekday}}}, dus er waren geen taken."
+      "message": "Het was vakantie op {weekday}, dus er waren geen taken."
     },
     "backdate_sick_day": {
-      "message": "{child} was ziek {weekday, select, Monday {op maandag} Tuesday {op dinsdag} Wednesday {op woensdag} Thursday {op donderdag} Friday {op vrijdag} Saturday {op zaterdag} Sunday {op zondag} other {op {weekday}}}, dus er waren geen taken."
+      "message": "{child} was ziek op {weekday}, dus er waren geen taken."
     },
     "backdate_away_day": {
       "message": "{child} was die dag weg, dus er waren geen taken."
     },
     "backdate_birthday": {
-      "message": "{child} was jarig {weekday, select, Monday {op maandag} Tuesday {op dinsdag} Wednesday {op woensdag} Thursday {op donderdag} Friday {op vrijdag} Saturday {op zaterdag} Sunday {op zondag} other {op {weekday}}}, een dag zonder taken."
+      "message": "{child} was jarig op {weekday}, een dag zonder taken."
     },
     "backdate_auction": {
       "message": "‘{name}’ is die dag op de veiling gewonnen, dus je kunt hem achteraf niet invullen."
@@ -2872,10 +2872,10 @@
       "message": "“{name}” heeft {days} dagen tussen twee keer nodig, en is ook op {weekday} gedaan."
     },
     "backdate_not_due": {
-      "message": "‘{name}’ stond {weekday, select, Monday {op maandag} Tuesday {op dinsdag} Wednesday {op woensdag} Thursday {op donderdag} Friday {op vrijdag} Saturday {op zaterdag} Sunday {op zondag} other {op {weekday}}} niet gepland."
+      "message": "‘{name}’ stond op {weekday} niet gepland."
     },
     "backdate_daily_limit": {
-      "message": "‘{name}’ is {weekday, select, Monday {op maandag} Tuesday {op dinsdag} Wednesday {op woensdag} Thursday {op donderdag} Friday {op vrijdag} Saturday {op zaterdag} Sunday {op zondag} other {op {weekday}}} al {done}/{limit} keer gedaan."
+      "message": "‘{name}’ is op {weekday} al {done}/{limit} keer gedaan."
     },
     "chore_disabled": {
       "message": "Taak ‘{name}’ staat uit"

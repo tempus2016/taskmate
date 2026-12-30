@@ -2851,16 +2851,16 @@
       "message": "«{name}» har faste tider, så den kan ikke føres for en tidligere dag."
     },
     "backdate_holiday": {
-      "message": "Det var ferie {weekday, select, Monday {på mandag} Tuesday {på tirsdag} Wednesday {på onsdag} Thursday {på torsdag} Friday {på fredag} Saturday {på lørdag} Sunday {på søndag} other {på {weekday}}}, så ingen oppgaver skulle gjøres."
+      "message": "Det var ferie på {weekday}, så ingen oppgaver skulle gjøres."
     },
     "backdate_sick_day": {
-      "message": "{child} var syk {weekday, select, Monday {på mandag} Tuesday {på tirsdag} Wednesday {på onsdag} Thursday {på torsdag} Friday {på fredag} Saturday {på lørdag} Sunday {på søndag} other {på {weekday}}}, så ingen oppgaver skulle gjøres."
+      "message": "{child} var syk på {weekday}, så ingen oppgaver skulle gjøres."
     },
     "backdate_away_day": {
       "message": "{child} var borte den dagen, så ingen oppgaver skulle gjøres."
     },
     "backdate_birthday": {
-      "message": "{child} hadde bursdag {weekday, select, Monday {på mandag} Tuesday {på tirsdag} Wednesday {på onsdag} Thursday {på torsdag} Friday {på fredag} Saturday {på lørdag} Sunday {på søndag} other {på {weekday}}}, en fridag fra oppgaver."
+      "message": "{child} hadde bursdag på {weekday}, en fridag fra oppgaver."
     },
     "backdate_auction": {
       "message": "«{name}» ble vunnet på auksjon den dagen, så den kan ikke føres i etterkant."
@@ -2872,10 +2872,10 @@
       "message": "«{name}» trenger {days} dager mellom hver gang, og den ble også gjort {weekday}."
     },
     "backdate_not_due": {
-      "message": "«{name}» skulle ikke gjøres {weekday, select, Monday {på mandag} Tuesday {på tirsdag} Wednesday {på onsdag} Thursday {på torsdag} Friday {på fredag} Saturday {på lørdag} Sunday {på søndag} other {på {weekday}}}."
+      "message": "«{name}» skulle ikke gjøres på {weekday}."
     },
     "backdate_daily_limit": {
-      "message": "«{name}» ble allerede gjort {done}/{limit} ganger {weekday, select, Monday {på mandag} Tuesday {på tirsdag} Wednesday {på onsdag} Thursday {på torsdag} Friday {på fredag} Saturday {på lørdag} Sunday {på søndag} other {på {weekday}}}."
+      "message": "«{name}» ble allerede gjort {done}/{limit} ganger på {weekday}."
     },
     "chore_disabled": {
       "message": "Oppgaven «{name}» er slått av"
