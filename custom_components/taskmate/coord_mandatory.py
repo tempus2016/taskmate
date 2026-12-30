@@ -23,6 +23,7 @@ from .coord_school_terms import term_hidden
 from .coord_set_times import mandatory_miss_key, set_time_label
 from .errors import TaskMateError
 from .models import Chore, MandatoryMiss, _hhmm_minutes, is_postponed_copy, parse_datetime
+from .start_fresh import fresh_start_covers
 
 # How often the escalation ladder is re-evaluated (FEAT-6).
 _ESCALATION_INTERVAL = timedelta(minutes=5)
@@ -305,6 +306,8 @@ class MandatoryMixin:
         is checked again once the allowance runs out (#1326). ``only_chores``
         limits detection to those chore ids.
         """
+        if fresh_start_covers(self.storage, day):
+            return 0
         local_now = dt_util.as_local(now or dt_util.now())
         is_today = day == local_now.date()
         existing = {(m.chore_id, m.child_id, m.due_date) for m in self.storage.get_mandatory_misses()}

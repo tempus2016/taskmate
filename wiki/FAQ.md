@@ -15,6 +15,9 @@ Home Assistant 2024.7 or newer (matches the value in `hacs.json`).
 ### How do I back up my TaskMate data?
 Your normal Home Assistant backups include the `.storage/` directory, which is where TaskMate keeps everything. Nothing extra required.
 
+### Can I reset the points and history but keep my chores and rewards?
+Yes. Use **Start fresh** in the admin panel under **Settings → Backup & restore**. It clears points, streaks, badges and history and keeps your setup. See [Trying TaskMate Out, Then Starting Fresh](Backup-and-Restore.md#trying-taskmate-out-then-starting-fresh) for exactly what goes and what stays.
+
 ## Chores
 
 ### What's the difference between "specific days" and "recurring" chore modes?
