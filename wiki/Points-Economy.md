@@ -78,7 +78,7 @@ A random daily chance for each child to receive a surprise points bonus — a sm
 
 ## Negative Balances
 
-By default a child's balance can never drop below zero: if a penalty or deduction is larger than what they hold, the balance simply floors at **0** and only the points they actually had are taken. This keeps things simple for younger children — you can't owe points.
+By default a child's balance can never drop below zero: if a penalty or deduction is larger than what they hold, the balance simply floors at **0** and only the points they actually had are taken. This keeps things simple for younger children — you can't owe points. Points the child has put into a [wish](Wishlist.md) stay there, but settle what the penalty couldn't take if they are moved back out.
 
 | Setting | Default | Description |
 |---------|---------|-------------|

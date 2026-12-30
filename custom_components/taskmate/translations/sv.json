@@ -3159,6 +3159,9 @@
     "timed_not_timed": {
       "message": "Sysslan ”{name}” är ingen tidtagen uppgift"
     },
+    "chore_use_timer": {
+      "message": "”{name}” är en tidtagen uppgift. Starta timern och stoppa den när du är klar."
+    },
     "timed_already_running": {
       "message": "Timern går redan"
     },

@@ -3159,6 +3159,9 @@
     "timed_not_timed": {
       "message": "La faccenda “{name}” non è a tempo"
     },
+    "chore_use_timer": {
+      "message": "“{name}” è una faccenda a tempo. Avvia il timer e fermalo quando hai finito."
+    },
     "timed_already_running": {
       "message": "Il timer è già in corso"
     },

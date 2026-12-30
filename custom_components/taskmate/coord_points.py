@@ -675,6 +675,8 @@ class PointsMixin:
             created_at=dt_util.now(),
         )
         self.storage.add_points_transaction(transaction)
+        if reason.startswith("Penalty: ") and points > actual_deducted and hasattr(self, "hold_penalty_on_wishes"):
+            self.hold_penalty_on_wishes(child_id, transaction.id, reason[len("Penalty: ") :], points - actual_deducted)
         await self.storage.async_save()
         await self.async_refresh()
 
@@ -816,6 +818,8 @@ class PointsMixin:
         if is_penalty:
             # Its make-it-right offer goes with it; refused if already earned back.
             self._settle_offer_for_undone_penalty(child.id, reason[len("Penalty: ") :], target.created_at)
+            if hasattr(self, "drop_penalty_holds"):
+                self.drop_penalty_holds(child.id, target.id)
         child.points = self._balance_after_reversal(child, pts)
         if is_penalty:
             # Penalty removed points AND raised total_penalties_received.

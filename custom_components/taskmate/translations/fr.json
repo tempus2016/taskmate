@@ -3159,6 +3159,9 @@
     "timed_not_timed": {
       "message": "La tâche « {name} » n’est pas une tâche chronométrée"
     },
+    "chore_use_timer": {
+      "message": "« {name} » est une tâche chronométrée. Lancez le chronomètre, puis arrêtez-le à la fin."
+    },
     "timed_already_running": {
       "message": "Le minuteur tourne déjà"
     },

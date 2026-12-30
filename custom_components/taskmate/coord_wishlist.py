@@ -25,6 +25,7 @@ would desync the wish from the balance.
 from __future__ import annotations
 
 import logging
+from datetime import timedelta
 from typing import TYPE_CHECKING
 
 from homeassistant.util import dt as dt_util
@@ -58,6 +59,11 @@ _LOGGER = logging.getLogger(__name__)
 
 # Statuses that hold a slot against the per-child limit.
 OPEN_STATUSES = ("pending", "active", "redeem_requested")
+
+# "Wish added" pushes one child can send parents, and over how long. Later
+# wishes are still added and listed; they just don't each buzz a phone.
+WISH_PUSH_MAX = 5
+WISH_PUSH_WINDOW = timedelta(minutes=10)
 
 # Pledge chips carried per wish on the sensor; the panel has the full list.
 _SENSOR_PLEDGERS = 6
@@ -156,6 +162,63 @@ class WishlistMixin:
             raise TaskMateError("wish_target_range", max=WISH_MAX_TARGET)
         return value
 
+    # ── penalties and savings ────────────────────────────────────────────
+    def hold_penalty_on_wishes(self, child_id: str, tx_id: str, name: str, points: int) -> None:
+        """Remember the part of a penalty the balance couldn't cover.
+
+        Savings are safe while they stay in the wish. Taken back out, they
+        settle this first, so putting points by isn't a way round a penalty.
+        Never more than the wish holds: nobody ends up owing points.
+        """
+        for wish in self.storage.get_wishes():
+            if points <= 0:
+                return
+            if wish.child_id != child_id or wish.status != "active":
+                continue
+            part = min(points, wish.saved - sum(h["n"] for h in wish.penalty_holds))
+            if part <= 0:
+                continue
+            wish.penalty_holds.append({"tx": tx_id, "name": name, "n": part})
+            self.storage.upsert_wish(wish)
+            points -= part
+
+    def drop_penalty_holds(self, child_id: str, tx_id: str) -> None:
+        """A penalty was undone: nothing is left to settle for it."""
+        for wish in self.storage.get_wishes():
+            if wish.child_id == child_id and any(h["tx"] == tx_id for h in wish.penalty_holds):
+                wish.penalty_holds = [h for h in wish.penalty_holds if h["tx"] != tx_id]
+                self.storage.upsert_wish(wish)
+
+    def _settle_penalty_holds(self, wish: Wish, child, returned: int) -> int:
+        """Take waiting penalties out of ``returned`` points just given back. Returns what went."""
+        settled = 0
+        while wish.penalty_holds and settled < returned:
+            hold = wish.penalty_holds[0]
+            part = min(hold["n"], returned - settled)
+            settled += part
+            hold["n"] -= part
+            if hold["n"] <= 0:
+                wish.penalty_holds.pop(0)
+            child.points -= part
+            child.total_penalties_received += part
+            child.career_score = child.total_points_earned - child.total_penalties_received
+            self._wish_log(child.id, -part, f"Penalty: {hold['name']}", key="penalty", params={"name": hold["name"]})
+        return settled
+
+    def _wish_push_allowed(self, child_id: str) -> bool:
+        """Whether another "wish added" push may go to parents for this child yet.
+
+        The wish itself is always kept; only a run of pushes is held back.
+        """
+        now = dt_util.now()
+        recent = self.__dict__.setdefault("_wish_pushes", {})
+        times = [t for t in recent.get(child_id, []) if now - t < WISH_PUSH_WINDOW]
+        allowed = len(times) < WISH_PUSH_MAX
+        if allowed:
+            times.append(now)
+        recent[child_id] = times
+        return allowed
+
     # ── child actions ────────────────────────────────────────────────────
     async def async_add_wish(
         self,
@@ -189,7 +252,7 @@ class WishlistMixin:
         await self.async_refresh()
 
         self._fire_wish_event("taskmate_wish_added", wish, child)
-        if getattr(self, "notifications", None):
+        if getattr(self, "notifications", None) and self._wish_push_allowed(child.id):
             await self.notifications.fire(
                 "wish_requested",
                 {
@@ -279,9 +342,7 @@ class WishlistMixin:
         returned, wish.saved_lots = split_saved_lots(wish.saved_lots, taken)
         self.restore_lots(child, returned)
         child.points += taken
-        self.storage.update_child(child)
         wish.saved -= taken
-        self.storage.upsert_wish(wish)
         # The child's own points coming home, not new ones: keep it off the
         # leaderboard, or moving points in and out would farm season points.
         self._wish_log(
@@ -292,6 +353,9 @@ class WishlistMixin:
             key="wish_taken_back",
             params={"name": wish.name},
         )
+        taken -= self._settle_penalty_holds(wish, child, taken)
+        self.storage.update_child(child)
+        self.storage.upsert_wish(wish)
         await self.storage.async_save()
         await self.async_refresh()
         return taken
@@ -630,7 +694,6 @@ class WishlistMixin:
         child = self.get_child(wish.child_id)
         if wish.saved > 0 and child is not None:
             child.points += wish.saved
-            self.storage.update_child(child)
             self._wish_log(
                 child.id,
                 wish.saved,
@@ -639,6 +702,9 @@ class WishlistMixin:
                 key=f"wish_refund_{why}" if why in ("declined", "removed") else "",
                 params={"name": wish.name},
             )
+            self._settle_penalty_holds(wish, child, wish.saved)
+            self.storage.update_child(child)
+        wish.penalty_holds = []
         # A refund starts the expiry clock again, like every other refund.
         wish.saved = 0
         wish.saved_lots = []

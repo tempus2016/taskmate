@@ -289,7 +289,7 @@ def _reset_wish(wish: dict[str, Any]) -> None:
     """The wish stays; what was saved, pledged and matched towards it goes."""
     if wish.get("status") in ("redeem_requested", "redeemed"):
         wish["status"] = "active"
-    wish.update(saved=0, saved_lots=[], pledges=[], match_paid=0, claim_id="", redeemed_at=None)
+    wish.update(saved=0, saved_lots=[], penalty_holds=[], pledges=[], match_paid=0, claim_id="", redeemed_at=None)
 
 
 def _reset_give_jar(jar: Any) -> None:

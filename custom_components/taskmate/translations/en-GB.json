@@ -3159,6 +3159,9 @@
     "timed_not_timed": {
       "message": "Chore “{name}” is not a timed task"
     },
+    "chore_use_timer": {
+      "message": "“{name}” is a timed task. Start its timer, then stop it when you finish."
+    },
     "timed_already_running": {
       "message": "Timer is already running"
     },

@@ -3159,6 +3159,9 @@
     "timed_not_timed": {
       "message": "Die Aufgabe „{name}“ ist keine Aufgabe mit Timer"
     },
+    "chore_use_timer": {
+      "message": "„{name}“ ist eine Aufgabe mit Timer. Starte den Timer und stoppe ihn, wenn du fertig bist."
+    },
     "timed_already_running": {
       "message": "Der Timer läuft schon"
     },

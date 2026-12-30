@@ -6641,6 +6641,8 @@ class TaskMateChildCard extends LitElement {
         chore_id: chore.id, child_id: child.id
       }).then(() => {
         this._loading = { ...this._loading, [`timed_${chore.id}`]: false };
+        // Under a minute is a timer opened by mistake: it isn't recorded.
+        if (elapsed < 60) { this.requestUpdate(); return; }
         const sound = chore.completion_sound || this.config.default_sound || 'coin';
         this._playSound(sound);
         this._celebrating = chore.id;

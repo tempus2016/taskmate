@@ -3159,6 +3159,9 @@
     "timed_not_timed": {
       "message": "Oppgåva «{name}» er ikkje ei tidsoppgåve"
     },
+    "chore_use_timer": {
+      "message": "«{name}» er ei tidsoppgåve. Start timaren, og stopp han når du er ferdig."
+    },
     "timed_already_running": {
       "message": "Tidtakaren går alt"
     },

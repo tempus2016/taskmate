@@ -17,6 +17,9 @@ if TYPE_CHECKING:
 
 _LOGGER = logging.getLogger(__name__)
 
+# A session stopped sooner than this was never a go at the chore.
+TIMED_MIN_SESSION_SECONDS = 60
+
 
 class TimedMixin:
     """Mixin providing timed task start/pause/stop and session management."""
@@ -132,6 +135,15 @@ class TimedMixin:
             )
             total_seconds = min(total_seconds, remaining)
 
+        # Barely started, or another go today that never reached a full step:
+        # the timer just closes. Counting it would log a finished chore for no work.
+        if self._timed_session_too_short(chore, child_id, total_seconds):
+            self.storage.remove_timed_session(session.id)
+            await self.storage.async_save()
+            if refresh:
+                await self.async_refresh()
+            return
+
         # Calculate points. Guard against a mis-configured zero rate, which
         # would otherwise raise ZeroDivisionError and wedge the session.
         rate_seconds = chore.timed_rate_minutes * 60
@@ -215,6 +227,17 @@ class TimedMixin:
                 if dow not in due_days and override is not True:
                     return False
         return True
+
+    def _timed_session_too_short(self, chore, child_id: str, total_seconds: int) -> bool:
+        """Whether a stopped session is too short to count as doing the chore.
+
+        The first one of the day counts from a minute. After that a session
+        has to reach a full step of the rate, since it adds nothing otherwise.
+        """
+        if total_seconds < TIMED_MIN_SESSION_SECONDS:
+            return True
+        rate_seconds = chore.timed_rate_minutes * 60
+        return total_seconds < rate_seconds and self._timed_seconds_credited_today(chore.id, child_id) > 0
 
     def _timed_seconds_credited_today(self, chore_id: str, child_id: str) -> int:
         """Seconds already credited today for this timed chore + child.

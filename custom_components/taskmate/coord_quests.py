@@ -21,6 +21,9 @@ from .season_packs import is_quest_only_chore
 
 _LOGGER = logging.getLogger(__name__)
 
+# Completion ids remembered per child and quest once a run has paid its bonus.
+QUEST_PAID_BY_KEEP = 200
+
 
 def _local_date(value) -> str:
     """The local calendar date of a stored ISO timestamp, or "" if unreadable."""
@@ -217,8 +220,29 @@ class QuestsMixin:
 
             if was_finished:
                 prog["completed_count"] = max(0, completed - 1)
+                # This run is open again, so its completions are no longer spent.
+                reopened = set(prog["advanced_by"]) | {completion_id}
+                prog["paid_by"] = [x for x in (prog.get("paid_by") or []) if x not in reopened]
             plan.append((quest, prog, was_finished))
         return plan
+
+    def _quest_holds_completion(self, child_id: str, chore_id: str, completion_id: str) -> bool:
+        """Whether a quest step rests on this completion and can't be handed back alone.
+
+        Steps come off a quest in the order they went on. Taking an earlier one
+        away, or one from a run that has already been finished and paid, would
+        leave the quest where it is, so a child can't do that on their own.
+        """
+        if not completion_id:
+            return False
+        rewound = {quest.id for quest, _prog, _done in self._quest_rewind_plan(child_id, chore_id, completion_id)}
+        for quest in self.storage.get_quests():
+            if quest.id in rewound:
+                continue
+            prog = self.storage.get_quest_child_progress(quest.id, child_id)
+            if any(completion_id in (prog.get(key) or []) for key in ("advanced_by", "prev_advanced_by", "paid_by")):
+                return True
+        return False
 
     @staticmethod
     def _completion_owns_step(advanced_by: list[str], completion_id: str) -> bool:
@@ -285,6 +309,8 @@ class QuestsMixin:
         """Award the quest bonus and reset/finalise progress."""
         prog["completed_count"] = int(prog.get("completed_count", 0)) + 1
         prog["last_completed"] = dt_util.now().isoformat()
+        spent = [str(x) for x in (prog.get("paid_by") or [])] + [x for x in (prog.get("advanced_by") or []) if x]
+        prog["paid_by"] = spent[-QUEST_PAID_BY_KEEP:]
 
         bonus = int(quest.bonus_points or 0)
         if bonus > 0:

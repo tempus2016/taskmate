@@ -3159,6 +3159,9 @@
     "timed_not_timed": {
       "message": "Obowiązek „{name}” nie jest obowiązkiem z licznikiem czasu"
     },
+    "chore_use_timer": {
+      "message": "„{name}” to obowiązek z licznikiem czasu. Włącz licznik i zatrzymaj go, gdy skończysz."
+    },
     "timed_already_running": {
       "message": "Licznik czasu już działa"
     },

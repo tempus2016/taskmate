@@ -3159,6 +3159,9 @@
     "timed_not_timed": {
       "message": "Opgaven »{name}« er ikke en tidsopgave"
     },
+    "chore_use_timer": {
+      "message": "»{name}« er en tidsopgave. Start timeren, og stop den, når du er færdig."
+    },
     "timed_already_running": {
       "message": "Timeren kører allerede"
     },

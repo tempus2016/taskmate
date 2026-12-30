@@ -111,6 +111,9 @@ def chore_has_button(chore: Chore, child_id: str) -> bool:
     """Whether ``child_id`` gets a complete button for ``chore``."""
     if getattr(chore, "assignment_mode", "everyone") == "unassigned":
         return False
+    # A timed chore is finished by stopping its timer.
+    if getattr(chore, "task_type", "standard") == "timed":
+        return False
     return not chore.assigned_to or child_id in chore.assigned_to
 
 

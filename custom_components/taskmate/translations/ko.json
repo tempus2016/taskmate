@@ -3159,6 +3159,9 @@
     "timed_not_timed": {
       "message": "집안일 “{name}”: 시간제 할 일이 아니에요"
     },
+    "chore_use_timer": {
+      "message": "“{name}”: 시간제 할 일이에요. 타이머를 시작하고 끝나면 멈춰 주세요."
+    },
     "timed_already_running": {
       "message": "타이머가 이미 실행 중이에요"
     },

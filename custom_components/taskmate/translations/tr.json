@@ -3159,6 +3159,9 @@
     "timed_not_timed": {
       "message": "“{name}” süreli bir görev değil"
     },
+    "chore_use_timer": {
+      "message": "“{name}” süreli bir görev. Zamanlayıcıyı başlat, bitirince durdur."
+    },
     "timed_already_running": {
       "message": "Zamanlayıcı zaten çalışıyor"
     },
