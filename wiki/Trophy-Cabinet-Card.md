@@ -15,7 +15,7 @@ The card only shows what TaskMate already keeps. There is nothing to set up and 
 ```yaml
 type: custom:taskmate-trophy-cabinet-card
 entity: sensor.taskmate_overview
-title: Mackinnon Trophy Cabinet   # optional — default: Trophy Cabinet
+title: Robinson Trophy Cabinet   # optional — default: Trophy Cabinet
 ```
 
 Point it at the **Overview** sensor, as with the other family cards. It finds each child's badges sensor through the Overview sensor, so it keeps working if Home Assistant has put an area in front of the entity ids or you have renamed them.
@@ -81,7 +81,7 @@ Every option is in the visual editor.
 ```yaml
 type: custom:taskmate-trophy-cabinet-card
 entity: sensor.taskmate_overview
-title: Mackinnon Trophy Cabinet
+title: Robinson Trophy Cabinet
 shelves: [seasons, bests, badges, quests, perfect_weeks, pets]
 badges_per_shelf: 6
 new_days: 14

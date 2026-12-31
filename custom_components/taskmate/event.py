@@ -99,8 +99,7 @@ FAMILY_EVENTS: dict[str, str] = {
 
 # Payload keys never copied onto the entity: they are long, internal, or the
 # child's own words. The bus event is for automations; the entity's state is
-# readable by every HA user, and the sensors already keep a help request's
-# message, an appeal's reasoning and a rejection's note off the state machine.
+# readable by every HA user and is kept in the recorder's history.
 _SKIP_ATTRS = {"timestamp", "message", "message_text", "note", "handover_note", "reason", "request_id"}
 
 

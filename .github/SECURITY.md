@@ -3,7 +3,9 @@
 TaskMate is a Home Assistant custom integration. It stores all of its data —
 children, chores, points, reward claims and completion history — locally inside
 your Home Assistant instance using HA's native storage helpers. Nothing is sent
-to any external service.
+to any outside service unless you turn on outgoing events (messages to an
+address you enter) or the AI photo check (photos go to the AI service you
+choose in Home Assistant). Both are off by default.
 
 Because TaskMate runs inside Home Assistant, the most relevant security
 boundaries are the ones Home Assistant itself enforces (authenticated users,

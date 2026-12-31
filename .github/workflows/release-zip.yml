@@ -98,6 +98,9 @@ jobs:
               sys.exit(1)
           tag = sys.argv[1].lstrip("v")
           path = "custom_components/taskmate/www/manual/manual.json"
+          found = sorted(os.listdir(os.path.dirname(path)))
+          if found != ["manual.json", "manual.json.gz"]:
+              fail(f"www/manual/ must hold only manual.json and manual.json.gz, not {found}")
           size_cap = 16 * 1024 * 1024
           try:
               size = os.path.getsize(path)

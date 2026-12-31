@@ -30,7 +30,7 @@ For the last 10 seconds before it returns, a full-screen **Still there?** countd
 ```yaml
 type: custom:taskmate-kiosk-card
 entity: sensor.taskmate_overview
-title: The Mackinnons
+title: The Robinsons
 timeout: 90
 children:
   - child_id: b803da068e6a4b21

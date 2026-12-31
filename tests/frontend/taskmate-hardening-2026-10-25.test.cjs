@@ -65,8 +65,8 @@ function feedbackPanel() {
   const { get } = loadPanel({ fetch });
   const p = Object.create(get("taskmate-panel").prototype);
   p._t = (key, params) => localize(key, params);
-  p._state = { children: [{ id: "k1", name: "Malia Mackinnon" }, { id: "k2", name: "Vaiha" }], settings: {} };
-  p._hass = { user: { name: "John Mackinnon" } };
+  p._state = { children: [{ id: "k1", name: "Malia Quillfeather" }, { id: "k2", name: "Vaiha" }], settings: {} };
+  p._hass = { user: { name: "Robin Quillfeather" } };
   p._fbPaint = () => {};
   p._render = () => {};
   return { p, calls };
@@ -75,10 +75,10 @@ function feedbackPanel() {
 test("the feedback search query carries no household names", async () => {
   const { p, calls } = feedbackPanel();
   const d = p._fbDraft();
-  d.bug.title = "Malia points vanish overnight for Vaiha and Mackinnon";
+  d.bug.title = "Malia points vanish overnight for Vaiha and Quillfeather";
   const q = p._fbSearchQuery();
   assert.ok(q, "a long enough title must still produce a search");
-  for (const name of ["Malia", "Vaiha", "Mackinnon"]) {
+  for (const name of ["Malia", "Vaiha", "Quillfeather"]) {
     assert.ok(!q.includes(name), `search query leaked "${name}": ${q}`);
   }
   assert.ok(q.includes("points") && q.includes("vanish"), `the useful words survive: ${q}`);
@@ -89,7 +89,7 @@ test("the feedback search query carries no household names", async () => {
   assert.equal(calls.length, 1, "one request to GitHub");
   assert.ok(calls[0].startsWith("https://api.github.com/search/issues?"));
   const sent = decodeURIComponent(calls[0]);
-  for (const name of ["Malia", "Vaiha", "Mackinnon"]) {
+  for (const name of ["Malia", "Vaiha", "Quillfeather"]) {
     assert.ok(!sent.includes(name), `request to GitHub leaked "${name}": ${sent}`);
   }
 });
