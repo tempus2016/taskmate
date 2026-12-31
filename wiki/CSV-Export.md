@@ -109,7 +109,7 @@ To keep a longer record, export regularly, for example once a month with the ser
 
 - Dates are written as `2026-11-03T16:02`, in your Home Assistant's local time.
 - The file is UTF-8 with a byte-order mark, so Excel shows accented letters and other alphabets correctly when you double-click the file.
-- **Formula protection.** A spreadsheet treats text that starts with `=`, `+`, `-` or `@` as a formula. So that a chore name or note cannot run as one, TaskMate puts an apostrophe (`'`) in front of any such text. Numbers in the points and amount columns are left as numbers.
+- **Formula protection.** A spreadsheet treats text that starts with `=`, `+`, `-` or `@` as a formula. So that a chore name or note cannot run as one, TaskMate puts an apostrophe (`'`) in front of any such text, and does the same inside a text where a `;`, a tab or a new line comes right before one of those characters. Numbers in the points and amount columns are left as numbers.
 
 ---
 

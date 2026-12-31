@@ -73,7 +73,9 @@ The AI can be wrong. It can also be fooled: a photo of a tidy corner says nothin
 
 **Settings → Photo proof: AI check → Approve without me when the AI says it looks done**
 
-Off by default. With it on, a photo the AI calls **Looks done** is approved straight away and the points are paid, with nobody looking at it. Think about that before you switch it on.
+Off by default. With it on, a photo the AI calls **Looks done** is approved straight away and the points are paid, with nobody looking at it. A photo of an old photo, or of somebody else's tidy room, can still pass. Think about that before you switch it on, and leave it off for chores worth a lot.
+
+A photo file that is the same as the reference photo, or as one handed in earlier, isn't sent to the AI. It is marked **Not sure** and waits for you.
 
 Even with it on:
 

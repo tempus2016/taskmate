@@ -105,7 +105,7 @@ def _complete(coord, mod, chore, kid, photo=PHOTO, **kw):
 def _photo(tmp_path: Path, n: int) -> str:
     """Another stored photo: one photo is one submission's proof."""
     name = f"{n:032x}.jpg"
-    (tmp_path / "taskmate_photos" / name).write_bytes(b"\xff\xd8\xff photo")
+    (tmp_path / "taskmate_photos" / name).write_bytes(b"\xff\xd8\xff photo %d" % n)
     return f"/api/taskmate/photo/{name}"
 
 
@@ -252,6 +252,20 @@ class TestTheCheck:
         coord, _storage, mod, kid, chore, scheduled = _system(tmp_path)
         comp = _complete(coord, mod, chore, kid, as_parent=True)
         assert comp.approved and scheduled == []
+
+    def test_a_photo_handed_in_before_waits_for_a_parent(self, tmp_path):
+        coord, _storage, mod, kid, chore, scheduled = _system(tmp_path, auto=True)
+        (other,) = _more_kids(coord, mod, chore, 1)
+        first = _complete(coord, mod, chore, kid, photo=_photo(tmp_path, 1))
+        _run_checks(coord, mod, scheduled)
+        copy = _photo(tmp_path, 2)
+        (tmp_path / "taskmate_photos" / copy.rsplit("/", 1)[1]).write_bytes(b"\xff\xd8\xff photo 1")
+        second = _complete(coord, mod, chore, other, photo=copy)
+        _run_checks(coord, mod, scheduled)
+        assert _stored(coord.storage, first).approved
+        again = _stored(coord.storage, second)
+        assert again.ai_verdict == "not_sure" and not again.approved
+        assert coord.hass.services.async_call.await_count == 1
 
     def test_a_completion_is_never_checked_twice(self, tmp_path):
         coord, _storage, mod, kid, chore, scheduled = _system(tmp_path)

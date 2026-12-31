@@ -85,12 +85,61 @@ def _finite_number(value: Any, default: int | float) -> int | float:
         return default
     try:
         num = float(value)
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, OverflowError):
         return default
     if num != num or num in (float("inf"), float("-inf")):
         return default
     return int(num) if float(num).is_integer() else num
 
+
+# What an imported section must look like. Sections of records keep only the
+# entries that are objects; a map's second value is what each entry must be.
+_LIST_SECTIONS = ("chore_display_order", "mandatory_handled", "season_champions", "custom_sounds")
+_RECORD_LIST_SECTIONS = (
+    "templates",
+    "recently_deleted",
+    "raffles",
+    "duels",
+    "appeals",
+    "boosts",
+    "boost_rules",
+    "help_requests",
+    "custom_notifications",
+    "scheduled_changes",
+    "swap_requests",
+    "allowance_payouts",
+    "penalty_redemptions",
+    "sibling_checks",
+)
+_MAP_SECTIONS: dict[str, type | None] = {
+    "last_completed": dict,
+    "chore_steps": dict,
+    "chore_training": dict,
+    "career_score_history": list,
+    "season_points": dict,
+    "daily_progress": dict,
+    "skill_progress": dict,
+    "notification_config": dict,
+    "team_joins": dict,
+    "all_done_flags": None,
+}
+_TRASH_BUCKETS = {"chore": "chores", "reward": "rewards", "quest": "quests"}
+_TRASH_EXTRA_BUCKETS = {
+    "completions": "completions",
+    "claims": "reward_claims",
+    "pool_allocations": "pool_allocations",
+}
+_TRASH_EXTRA_SHAPES: dict[str, type] = {
+    "completions": list,
+    "claims": list,
+    "pool_allocations": list,
+    "last_completed": dict,
+    "weekly_target_bonuses": dict,
+    "scheduled_changes": list,
+    "task_groups": list,
+    "chore_order": dict,
+    "progress": dict,
+}
 
 STORAGE_VERSION = 1
 STORAGE_KEY = f"{DOMAIN}.storage"
@@ -2314,8 +2363,76 @@ class TaskMateStorage:
         if not isinstance(self._data.get("weekly_target_bonuses"), dict):
             self._data["weekly_target_bonuses"] = {}
         self._restore_authorisation_state(kept)
+        self._reset_mistyped_sections()
+        trash = self._borrow_trashed_records()
         self._sanitize_imported_records()
+        self._return_trashed_records(trash)
         self._stamp_choice_set_dates()
+
+    def _reset_mistyped_sections(self) -> None:
+        """Empty every imported section that isn't the shape its readers expect.
+
+        One wrong shape (text where a list belongs) would otherwise raise on
+        every refresh, with no way back in to import a good file.
+        """
+        for key in _LIST_SECTIONS:
+            if key in self._data and not isinstance(self._data[key], list):
+                self._data[key] = []
+        for key in _RECORD_LIST_SECTIONS:
+            if key in self._data:
+                value = self._data[key]
+                self._data[key] = [r for r in value if isinstance(r, dict)] if isinstance(value, list) else []
+        for key, inner in _MAP_SECTIONS.items():
+            if key not in self._data:
+                continue
+            value = self._data[key]
+            value = value if isinstance(value, dict) else {}
+            self._data[key] = value if inner is None else {k: v for k, v in value.items() if isinstance(v, inner)}
+        for by_child in (self._data.get("last_completed") or {}).values():
+            for child_id in [c for c, record in by_child.items() if not isinstance(record, dict)]:
+                del by_child[child_id]
+        for month in (self._data.get("season_points") or {}).values():
+            for child_id in month:
+                month[child_id] = int(_finite_number(month[child_id], 0))
+        history = self._data.get("career_score_history") or {}
+        for child_id, entries in history.items():
+            history[child_id] = [e for e in entries if isinstance(e, dict)]
+
+    def _borrow_trashed_records(self) -> list[dict]:
+        """Put deleted-but-restorable records with the live ones to be checked too."""
+        kept = []
+        for entry in self._data.get("recently_deleted") or []:
+            bucket = _TRASH_BUCKETS.get(entry.get("kind"))
+            if bucket is None or not isinstance(entry.get("item"), dict):
+                continue
+            extra = entry.get("extra") if isinstance(entry.get("extra"), dict) else {}
+            entry["extra"] = extra
+            for key, kind in _TRASH_EXTRA_SHAPES.items():
+                if key in extra and not isinstance(extra[key], kind):
+                    extra[key] = kind()
+            self._data[bucket].append(entry["item"])
+            for key, extra_bucket in _TRASH_EXTRA_BUCKETS.items():
+                self._data[extra_bucket].extend(extra.get(key) or [])
+            kept.append(entry)
+        return kept
+
+    def _return_trashed_records(self, trash: list[dict]) -> None:
+        """Undo ``_borrow_trashed_records``, leaving out what didn't pass."""
+        if "recently_deleted" not in self._data:
+            return
+        buckets = {*_TRASH_BUCKETS.values(), *_TRASH_EXTRA_BUCKETS.values()}
+        passed = {id(r) for b in buckets for r in self._data[b]}
+        borrowed: set[int] = set()
+        for entry in trash:
+            borrowed.add(id(entry["item"]))
+            for key in _TRASH_EXTRA_BUCKETS:
+                rows = entry["extra"].get(key) or []
+                borrowed.update(id(r) for r in rows)
+                if key in entry["extra"]:
+                    entry["extra"][key] = [r for r in rows if id(r) in passed]
+        for bucket in buckets:
+            self._data[bucket] = [r for r in self._data[bucket] if id(r) not in borrowed]
+        self._data["recently_deleted"] = [e for e in trash if id(e["item"]) in passed]
 
     def _sanitize_imported_records(self) -> None:
         """Re-validate untrusted inner records after a full-replace import (SEC-5).
@@ -2413,6 +2530,27 @@ class TaskMateStorage:
                 for sub in record.get("bonus_subtasks", []) or []:
                     if isinstance(sub, dict) and "points" in sub:
                         sub["points"] = _finite_number(sub["points"], 0)
+
+        for raffle in self._data.get("raffles", []) or []:
+            for key in ("ticket_cost", "max_tickets"):
+                if key in raffle:
+                    raffle[key] = int(_finite_number(raffle[key], 0))
+            tickets = raffle.get("tickets")
+            tickets = tickets if isinstance(tickets, dict) else {}
+            raffle["tickets"] = {k: int(_finite_number(v, 0)) for k, v in tickets.items()}
+
+        # Saved templates get the checks a shared template pack gets.
+        from .coord_templates import clean_template_chore
+
+        for template in self._data.get("templates", []) or []:
+            chores = template.get("chores")
+            template["name"] = str(template.get("name") or "")[:120] or "?"
+            template["icon"] = str(template.get("icon") or "mdi:clipboard-list")
+            template["chores"] = [
+                clean_template_chore(c, str(c["name"]))
+                for c in (chores if isinstance(chores, list) else [])
+                if isinstance(c, dict) and c.get("name")
+            ]
 
         # quantity is "unlimited" when absent/None, so it can't share the loop
         # above — but a string or NaN there breaks the sold-out comparison.

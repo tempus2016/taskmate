@@ -80,6 +80,7 @@ from .const import (
     DIFFICULTY_TIERS,
     DOMAIN,
     MAX_CHORE_TAGS,
+    MAX_POINTS_PER_ACTION,
     MAX_RECURRENCE_INTERVAL_DAYS,
     MAX_TIME_PERIODS,
     MIN_DAYS_BETWEEN_MAX,
@@ -1231,7 +1232,7 @@ def _chore_payload_schema(*, require_name: bool):
     return {
         name_field: vol.All(str, vol.Length(min=1, max=200)),
         vol.Optional("description"): str,
-        vol.Optional("points"): vol.All(int, vol.Range(min=0)),
+        vol.Optional("points"): vol.All(int, vol.Range(min=0, max=MAX_POINTS_PER_ACTION)),
         vol.Optional("assigned_to"): [str],
         vol.Optional("depends_on"): [str],
         vol.Optional("requires_approval"): bool,
@@ -1307,7 +1308,7 @@ def _chore_payload_schema(*, require_name: bool):
         vol.Optional("bonus_subtasks"): [
             {
                 vol.Required("name"): vol.All(str, vol.Length(min=1, max=200)),
-                vol.Optional("points"): vol.All(int, vol.Range(min=0)),
+                vol.Optional("points"): vol.All(int, vol.Range(min=0, max=MAX_POINTS_PER_ACTION)),
                 vol.Optional("description"): str,
                 vol.Optional("id"): str,
             }
@@ -2299,7 +2300,7 @@ _REDEMPTION_SCHEMA = {
     {
         vol.Required("type"): WS_ADD_PENALTY,
         vol.Required("name"): vol.All(str, vol.Length(min=1, max=200)),
-        vol.Required("points"): vol.All(int, vol.Range(min=1)),
+        vol.Required("points"): vol.All(int, vol.Range(min=1, max=MAX_POINTS_PER_ACTION)),
         vol.Optional("description", default=""): str,
         vol.Optional("icon", default="mdi:alert-circle-outline"): str,
         vol.Optional("assigned_to", default=[]): [str],
@@ -2329,7 +2330,7 @@ async def _ws_add_penalty(hass, connection, msg, coordinator):
         vol.Required("type"): WS_UPDATE_PENALTY,
         vol.Required("penalty_id"): str,
         vol.Optional("name"): vol.All(str, vol.Length(min=1, max=200)),
-        vol.Optional("points"): vol.All(int, vol.Range(min=1)),
+        vol.Optional("points"): vol.All(int, vol.Range(min=1, max=MAX_POINTS_PER_ACTION)),
         vol.Optional("description"): str,
         vol.Optional("icon"): str,
         vol.Optional("assigned_to"): [str],
@@ -2397,7 +2398,7 @@ async def _ws_apply_penalty(hass, connection, msg, coordinator):
     {
         vol.Required("type"): WS_ADD_BONUS,
         vol.Required("name"): vol.All(str, vol.Length(min=1, max=200)),
-        vol.Required("points"): vol.All(int, vol.Range(min=1)),
+        vol.Required("points"): vol.All(int, vol.Range(min=1, max=MAX_POINTS_PER_ACTION)),
         vol.Optional("description", default=""): str,
         vol.Optional("icon", default="mdi:star-circle-outline"): str,
         vol.Optional("assigned_to", default=[]): [str],
@@ -2421,7 +2422,7 @@ async def _ws_add_bonus(hass, connection, msg, coordinator):
         vol.Required("type"): WS_UPDATE_BONUS,
         vol.Required("bonus_id"): str,
         vol.Optional("name"): vol.All(str, vol.Length(min=1, max=200)),
-        vol.Optional("points"): vol.All(int, vol.Range(min=1)),
+        vol.Optional("points"): vol.All(int, vol.Range(min=1, max=MAX_POINTS_PER_ACTION)),
         vol.Optional("description"): str,
         vol.Optional("icon"): str,
         vol.Optional("assigned_to"): [str],
@@ -3410,7 +3411,7 @@ async def _ws_complete_bonus_subtask(hass, connection, msg, coordinator):
         vol.Required("type"): WS_APPROVE_CHORE,
         vol.Required("completion_id"): str,
         # Optional per-approval award (#832) — replaces the chore's own points.
-        vol.Optional("points"): vol.All(vol.Coerce(int), vol.Range(min=0)),
+        vol.Optional("points"): vol.All(vol.Coerce(int), vol.Range(min=0, max=MAX_POINTS_PER_ACTION)),
         # Optional 1-3 star quality rating (#927).
         vol.Optional("rating"): vol.All(vol.Coerce(int), vol.Range(min=1, max=3)),
         # Optional praise note the child sees on their card.
@@ -3577,7 +3578,7 @@ async def _ws_set_global_chore_order(hass, connection, msg, coordinator):
 _ADD_CHORES_BULK_SCHEMA = {
     vol.Required("type"): WS_ADD_CHORES_BULK,
     vol.Required("chore_names"): [str],
-    vol.Optional("points"): vol.All(int, vol.Range(min=0)),
+    vol.Optional("points"): vol.All(int, vol.Range(min=0, max=MAX_POINTS_PER_ACTION)),
     vol.Optional("assigned_to"): [str],
     vol.Optional("requires_approval"): bool,
     vol.Optional("time_category"): str,
@@ -3663,7 +3664,7 @@ async def _ws_templates_get(hass, connection, msg, coordinator):
         vol.Required("chores"): [
             {
                 vol.Required("name"): vol.All(str, vol.Length(min=1, max=200)),
-                vol.Optional("points"): vol.All(int, vol.Range(min=0)),
+                vol.Optional("points"): vol.All(int, vol.Range(min=0, max=MAX_POINTS_PER_ACTION)),
                 vol.Optional("description"): str,
                 vol.Optional("assigned_to"): [str],
                 vol.Optional("requires_approval"): bool,
@@ -4249,7 +4250,7 @@ async def _ws_bulk_edit_chores(hass, connection, msg, coordinator):
         vol.Required("type"): WS_GIFT_POINTS,
         vol.Required("from_child_id"): str,
         vol.Required("to_child_id"): str,
-        vol.Required("points"): vol.All(int, vol.Range(min=1)),
+        vol.Required("points"): vol.All(int, vol.Range(min=1, max=MAX_POINTS_PER_ACTION)),
     }
 )
 @websocket_api.async_response

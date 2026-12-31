@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING
 from homeassistant.util import dt as dt_util
 
 from . import notify_strings, photos
+from .const import MAX_POINTS_PER_ACTION
 from .coord_give_jar import GIVE_REASON_PREFIX
 from .errors import TaskMateError
 from .models import Bonus, Child, Penalty, PointsTransaction, generate_id
@@ -616,6 +617,7 @@ class PointsMixin:
         """Add points to a child (bonus)."""
         if points < 0:
             raise TaskMateError("points_non_negative")
+        points = min(points, MAX_POINTS_PER_ACTION)
         child = self.get_child(child_id)
         if not child:
             raise TaskMateError("child_not_found", child_id=child_id)
@@ -649,6 +651,7 @@ class PointsMixin:
         """Remove points from a child (penalty)."""
         if points < 0:
             raise TaskMateError("points_non_negative")
+        points = min(points, MAX_POINTS_PER_ACTION)
         child = self.get_child(child_id)
         if not child:
             raise TaskMateError("child_not_found", child_id=child_id)

@@ -7346,7 +7346,7 @@ class TaskMatePanel extends HTMLElement {
     const btn = (delta) => {
       const amount = Math.abs(delta);
       const label = this._t(delta < 0 ? "panel.adjust_remove_title" : "panel.adjust_add_title",
-                            { amount, points: this._fmtNum(pointsName), child: name });
+                            { amount, points: pointsName, child: name });
       return `<button type="button" class="tm-btn tm-btn-sm ${delta < 0 ? "tm-btn-danger" : "tm-btn-raised"}"
                 data-act="adjust-points" data-id="${id}" data-delta="${delta}"
                 title="${this._esc(label)}" aria-label="${this._esc(label)}">${delta < 0 ? "−" : "+"}${this._fmtNum(amount)}</button>`;
@@ -15855,7 +15855,7 @@ class TaskMatePanel extends HTMLElement {
           <span class="tm-tpl-expand ${expanded ? "open" : ""}">▶</span>
           <span class="tm-tpl-preview-name">${this._esc(chore.name)}</span>
           <span class="tm-tpl-preview-summary">
-            <span>${this._t("panel.pts_display", {count: chore.points || 0, points_name: this._esc(this._pointsName())})}</span>
+            <span>${this._t("panel.pts_display", {count: this._fmtNum(this._num(chore.points)), points_name: this._esc(this._pointsName())})}</span>
             <span>${schedLabel}</span>
             <span>${this._esc(this._timeCategoryLabel(chore.time_category))}</span>
             ${assigned.length > 0 ? `<span>${assigned.map(c => this._esc(c.name)).join(", ")}</span>` : ""}
@@ -15933,7 +15933,7 @@ class TaskMatePanel extends HTMLElement {
                 <label class="tm-tpl-check-row">
                   <input type="checkbox" data-tpl-chore-check="${this._esc(c.id)}">
                   <span>${this._esc(c.name)}</span>
-                  <span class="tm-text-muted" style="margin-inline-start:auto">${this._t("panel.pts_display", {count: c.points, points_name: this._esc(this._pointsName())})}</span>
+                  <span class="tm-text-muted" style="margin-inline-start:auto">${this._t("panel.pts_display", {count: this._fmtNum(this._num(c.points)), points_name: this._esc(this._pointsName())})}</span>
                 </label>
               `).join("")}
             </div>
@@ -19309,7 +19309,7 @@ ${this._renderAiCheckSettings(s)}
               <div class="tm-tpl-preview-card" style="margin-bottom:8px">
                 <div style="display:flex;align-items:center;gap:10px;padding:10px 14px">
                   <span style="font-weight:600;flex:1">${this._esc(c.name || this._t("panel.template_unnamed"))}</span>
-                  <span class="tm-meta">${this._t("panel.pts_display", {count: c.points || 0, points_name: this._esc(this._pointsName())})}</span>
+                  <span class="tm-meta">${this._t("panel.pts_display", {count: this._fmtNum(this._num(c.points)), points_name: this._esc(this._pointsName())})}</span>
                   <button type="button" class="tm-tpl-remove" data-act="tpl-dialog-remove-chore" data-idx="${i}" title="${this._t("panel.tooltip_remove")}" aria-label="${this._t("panel.tooltip_remove")}">✕</button>
                 </div>
                 <div style="padding:0 14px 12px;border-top:1px solid var(--tm-border-soft)">
@@ -21659,7 +21659,7 @@ ${this._renderAiCheckSettings(s)}
     if (n == null) return "0";
     // Numeric strings (settings, typed fields) are numbers here too.
     const v = typeof n === "number" ? n : Number(n);
-    return Number.isFinite(v) ? __tmNum(this._hass, v) : String(n);
+    return Number.isFinite(v) ? __tmNum(this._hass, v) : this._esc(String(n));
   }
 
   // Keeps number runs like "3 / 1" reading left to right when the panel is

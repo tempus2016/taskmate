@@ -128,9 +128,15 @@ def _rows(export: dict) -> list[list[str]]:
 # ── Cells ────────────────────────────────────────────────────────────────────
 
 
-@pytest.mark.parametrize("text", ["=1+1", "+SUM(A1)", "-2+3", "@cmd", "\t=1", "\r=1"])
+@pytest.mark.parametrize("text", ["=1+1", "+SUM(A1)", "-2+3", "@cmd"])
 def test_formula_looking_text_is_escaped(text):
     assert escape_cell(text) == "'" + text
+
+
+@pytest.mark.parametrize("gap", ["\t", "\r"])
+def test_a_formula_after_a_leading_tab_is_escaped_on_both_sides(gap):
+    # Split at the tab or not, no cell starts with "=".
+    assert escape_cell(gap + "=1") == "'" + gap + "'=1"
 
 
 def test_numbers_and_plain_text_are_left_alone():

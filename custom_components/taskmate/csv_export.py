@@ -25,6 +25,7 @@ from __future__ import annotations
 
 import csv
 import io
+import re
 from datetime import date, datetime
 from decimal import Decimal
 from pathlib import Path
@@ -67,6 +68,11 @@ _HEADERS: dict[str, tuple[str, ...]] = {
 }
 
 
+# Where a spreadsheet set to another separator would start a new cell: opening
+# the file with ";" or tabs splits the text there, whatever the quotes say.
+_INNER_FORMULA = re.compile(r"([;|\t\r\n][\s\"']*)(?=[=+\-@])")
+
+
 def escape_cell(value: Any) -> Any:
     """Make one cell safe to open in a spreadsheet.
 
@@ -79,8 +85,8 @@ def escape_cell(value: Any) -> Any:
         return "true" if value else "false"
     if isinstance(value, (int, float)):
         return value
-    text = str(value)
-    if text.startswith(_FORMULA_STARTS):
+    text = _INNER_FORMULA.sub(r"\1'", str(value))
+    if text.startswith(_FORMULA_STARTS) or text.lstrip().startswith(_FORMULA_STARTS):
         return "'" + text
     return text
 
