@@ -16,7 +16,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
 
 
 def _context_user_id(context: Any) -> str:
@@ -107,3 +107,17 @@ async def async_context_allows_child(hass: HomeAssistant, coordinator: Any, cont
     if coordinator is not None and coordinator.storage.get_require_linked_child():
         return False
     return True
+
+
+@callback
+def is_own_event(event: Any) -> bool:
+    """Whether a ``taskmate_*`` bus event came from TaskMate itself.
+
+    Anything a person can fire by hand or from a phone carries their user id or
+    is marked as remote. TaskMate's own events are neither.
+    """
+    origin = getattr(event, "origin", None)
+    if str(getattr(origin, "value", "") or "").upper() == "REMOTE":
+        return False
+    user_id = getattr(getattr(event, "context", None), "user_id", None)
+    return not (isinstance(user_id, str) and user_id)

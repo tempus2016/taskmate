@@ -99,6 +99,7 @@ class TaskMatePhotoUploadView(HomeAssistantView):
         self._limiter = photos.UploadRateLimiter(self.MAX_UPLOADS_PER_WINDOW, self.RATE_WINDOW_SECONDS)
         self._slots = asyncio.Semaphore(self.MAX_CONCURRENT_UPLOADS)
         self._owners = photos.UploadOwners()
+        self._uploading: set[str] = set()
 
     async def post(self, request: web.Request) -> web.Response:
         user = request.get("hass_user")
@@ -110,10 +111,15 @@ class TaskMatePhotoUploadView(HomeAssistantView):
         # Every slot busy means every slot is buffering somebody's body. Say
         # so now rather than queue: a queue of waiting handlers is itself a
         # pile of open connections one account can build.
-        if self._slots.locked():
+        # One at a time per account, so nobody can hold every slot themselves.
+        if self._slots.locked() or user_id in self._uploading:
             return self.json(error_body("upload_photo_busy"), HTTPStatus.TOO_MANY_REQUESTS)
-        async with self._slots:
-            return await self._handle_upload(request, user_id)
+        self._uploading.add(user_id)
+        try:
+            async with self._slots:
+                return await self._handle_upload(request, user_id)
+        finally:
+            self._uploading.discard(user_id)
 
     async def _handle_upload(self, request: web.Request, user_id: str) -> web.Response:
         # Cheap pre-check on the declared length before reading the body.

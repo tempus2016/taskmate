@@ -41,6 +41,7 @@ import aiohttp
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.util import dt as dt_util
 
+from .authz import is_own_event
 from .errors import TaskMateError
 
 _LOGGER = logging.getLogger(__name__)
@@ -401,6 +402,8 @@ class OutgoingEvents:
         def _on_event(event) -> None:
             # A bus listener: whatever goes wrong here must never reach the
             # code that fired the event.
+            if not is_own_event(event):
+                return
             try:
                 for payload in build_payloads(self.coordinator, kind, bus_event, getattr(event, "data", None) or {}):
                     self._dispatch(kind, payload, self.config())

@@ -122,6 +122,8 @@ Then translate **only** the `sentences:` lines into that language. Leave the int
 
 ## Voice-Friendly To-do Lists
 
+> **Linked children:** Home Assistant's own "tick … off the list" sentences don't tell TaskMate who is speaking. They work for a child with no linked user. For a child linked to a Home Assistant user, or any child while **Require a linked account per child** is on, tick the chore in the to-do card, or use the TaskMate sentences above.
+
 TaskMate also publishes each child's outstanding chores as a native HA to-do list (`todo.taskmate_<child name>`). Because those are standard to-do lists, voice assistants can read them out and tick items off — completing the chore — with no extra setup. This pairs well with the intents above. See [To-Do Lists](To-Do-Lists.md).
 
 ---

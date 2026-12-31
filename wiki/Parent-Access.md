@@ -63,7 +63,7 @@ With it on, every parent ticked in that list can open TaskMate from the sidebar 
 - Change who a chore is assigned to and how it rotates
 - Reorder, clone, switch on and off, and delete chores (and undo a delete)
 
-Nothing else opens for them: no Today page, children, rewards, points, history, templates, settings or audit log, and the backend refuses those commands too. Rewards in the library stay admin-only. The `add_chore`, `update_chore` and `delete_chore` [services](Services.md) follow the same rule.
+Nothing else opens for them: no Today page, children, rewards, points, history, templates, settings or audit log, and the backend refuses those commands too. Of the settings and the children they receive only what the chore list and editor show, such as names, pictures and the points name. Rewards in the library stay admin-only. The `add_chore`, `update_chore` and `delete_chore` [services](Services.md) follow the same rule.
 
 Home Assistant can only show a sidebar panel to admins or to everyone. So while the switch is on (and at least one parent is ticked), the TaskMate entry appears in every user's sidebar. Anyone who is neither an admin nor a ticked parent, such as a child's account, just sees a "No access" message. If that is in the way, hide the entry for that user from their Home Assistant profile (long-press the sidebar to edit it).
 

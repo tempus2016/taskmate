@@ -71,15 +71,15 @@ def test_settings_ride_along_and_empty_lists_stay_out():
     assert "inspectable_completions" not in attrs
 
 
-def test_approved_chore_is_offered_then_moves_to_open():
+def test_secret_inspection_is_not_on_the_sensor_only_in_the_parents_list():
     async def go():
         coord = await _system()
         child, _chore, completion = await _approved(coord, points=7)
         before = _attrs(coord)
         record = await coord.async_start_inspection(completion.id, bonus=12, window="1h", tell_child=False)
-        return child, completion, record, before, _attrs(coord)
+        return child, completion, record, before, _attrs(coord), coord.open_inspection_rows(secret=True)
 
-    child, completion, record, before, after = run(go())
+    child, completion, record, before, after, secret = run(go())
     (row,) = before["inspectable_completions"]
     assert row == {
         "completion_id": completion.id,
@@ -91,9 +91,9 @@ def test_approved_chore_is_offered_then_moves_to_open():
     }
     assert "open_inspections" not in before
 
-    # Once flagged it can't be flagged again; it waits for a decision instead.
-    assert "inspectable_completions" not in after
-    (open_row,) = after["open_inspections"]
+    # The sensor looks exactly as it did: any signed-in user can read it.
+    assert after == before
+    (open_row,) = secret
     assert open_row["id"] == record["id"]
     assert open_row["completion_id"] == completion.id
     assert open_row["child_name"] == "Vaiha"
@@ -105,6 +105,43 @@ def test_approved_chore_is_offered_then_moves_to_open():
     assert open_row["source"] == "parent"
     # A plain chore done today can be sent back to redo.
     assert open_row["can_redo"] is True
+
+
+def test_announced_inspection_moves_to_the_open_list():
+    async def go():
+        coord = await _system()
+        _child, _chore, completion = await _approved(coord)
+        record = await coord.async_start_inspection(completion.id, tell_child=True)
+        return record, _attrs(coord), coord.open_inspection_rows(secret=True)
+
+    record, attrs, secret = run(go())
+    assert [r["id"] for r in attrs["open_inspections"]] == [record["id"]]
+    assert "inspectable_completions" not in attrs
+    assert secret == []
+
+
+def test_only_a_parent_gets_the_secret_list(monkeypatch):
+    from custom_components.taskmate import websocket as ws
+    from custom_components.taskmate import websocket_inspections as insp
+
+    async def go():
+        coord = await _system()
+        _child, _chore, completion = await _approved(coord)
+        record = await coord.async_start_inspection(completion.id, tell_child=False)
+        coord.storage.set_setting("parent_user_ids", ["mum"])
+        monkeypatch.setattr(ws, "_get_coordinator", lambda hass: coord)
+        out = {}
+        for uid, admin in (("mum", False), ("boss", True), ("kid", False)):
+            conn = MagicMock()
+            conn.user = MagicMock(id=uid, is_admin=admin)
+            await insp.ws_inspection_secret(MagicMock(), conn, {"id": 1, "type": insp.WS_INSPECTION_SECRET})
+            out[uid] = (
+                [r["id"] for r in conn.send_result.call_args.args[1]["open"]] if conn.send_result.called else None
+            )
+        return record, out
+
+    record, out = run(go())
+    assert out == {"mum": [record["id"]], "boss": [record["id"]], "kid": None}
 
 
 def test_decided_inspection_leaves_the_open_list():

@@ -7,15 +7,14 @@ import logging
 from homeassistant.components.button import ButtonEntity
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, callback
-from homeassistant.exceptions import Unauthorized
 from homeassistant.helpers.entity import DeviceInfo
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
-from . import authz
 from .const import DOMAIN
 from .coordinator import TaskMateCoordinator, button_keys, chore_has_button
 from .entity import taskmate_device_info
+from .entity_actions import async_run_child_action
 from .entity_names import TranslatedNameMixin
 from .models import Child, Chore, Reward
 
@@ -105,6 +104,24 @@ class TaskMateBaseButton(TranslatedNameMixin, CoordinatorEntity, ButtonEntity):
         """Return device info."""
         return taskmate_device_info(self._entry.entry_id)
 
+    async def _async_as_child(self, action: str, act, what: str) -> None:
+        """Do ``act`` for this button's child, if whoever pressed it may."""
+
+        async def _run() -> None:
+            try:
+                await act()
+            except ValueError as err:
+                _LOGGER.error("Failed to %s: %s", what, err)
+
+        await async_run_child_action(
+            getattr(self, "hass", None),
+            self.coordinator,
+            getattr(self, "_context", None),
+            self.child_id,
+            action,
+            _run,
+        )
+
 
 class CompleteChoreButton(TaskMateBaseButton):
     """Button to mark a chore as completed."""
@@ -152,15 +169,11 @@ class CompleteChoreButton(TaskMateBaseButton):
 
     async def async_press(self) -> None:
         """Handle the button press."""
-        ctx = getattr(self, "_context", None)
-        if not await authz.async_context_allows_child(
-            getattr(self, "hass", None), self.coordinator, ctx, self.child_id
-        ):
-            raise Unauthorized(context=ctx)
-        try:
-            await self.coordinator.async_complete_chore(self.chore_id, self.child_id)
-        except ValueError as err:
-            _LOGGER.error("Failed to complete chore: %s", err)
+        await self._async_as_child(
+            "button.complete_chore",
+            lambda: self.coordinator.async_complete_chore(self.chore_id, self.child_id),
+            "complete chore",
+        )
 
 
 class ClaimRewardButton(TaskMateBaseButton):
@@ -247,12 +260,8 @@ class ClaimRewardButton(TaskMateBaseButton):
 
     async def async_press(self) -> None:
         """Handle the button press."""
-        ctx = getattr(self, "_context", None)
-        if not await authz.async_context_allows_child(
-            getattr(self, "hass", None), self.coordinator, ctx, self.child_id
-        ):
-            raise Unauthorized(context=ctx)
-        try:
-            await self.coordinator.async_claim_reward(self.reward_id, self.child_id)
-        except ValueError as err:
-            _LOGGER.error("Failed to claim reward: %s", err)
+        await self._async_as_child(
+            "button.claim_reward",
+            lambda: self.coordinator.async_claim_reward(self.reward_id, self.child_id),
+            "claim reward",
+        )

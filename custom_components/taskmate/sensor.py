@@ -2600,31 +2600,12 @@ class PendingApprovalsSensor(TaskMateBaseSensor):
                 "bed_rule": coord.inspection_bed_rule(),
             }
         }
-        open_rows = []
-        for r in coord.storage.get_inspections():
-            if r.get("status") != "open":
-                continue
-            child = coord.get_child(r.get("child_id", ""))
-            if child is None:
-                continue
-            open_rows.append(
-                {
-                    "id": r.get("id", ""),
-                    "completion_id": r.get("completion_id", ""),
-                    "child_id": child.id,
-                    "child_name": child.name,
-                    "chore_name": r.get("chore_name", ""),
-                    "points": r.get("points", 0),
-                    "bonus": r.get("bonus", 0),
-                    "until": r.get("until", ""),
-                    "tell_child": bool(r.get("tell_child")),
-                    "source": r.get("source", "parent"),
-                    "can_redo": coord.inspection_can_redo(r),
-                }
-            )
+        # Secret ones are fetched by the card instead (taskmate/inspection/secret):
+        # a sensor is readable by the child being inspected.
+        open_rows = coord.open_inspection_rows(secret=False)
         if open_rows:
             out["open_inspections"] = open_rows
-        ids = set(coord.inspectable_completion_ids())
+        ids = set(coord.inspectable_listed_ids())
         if ids:
             rows = []
             for comp in coord.storage.get_completions():

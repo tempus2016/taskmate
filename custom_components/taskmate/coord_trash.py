@@ -24,6 +24,7 @@ from datetime import datetime, timedelta
 
 from homeassistant.util import dt as dt_util
 
+from . import photos
 from .errors import TaskMateError
 from .models import Chore, PointsTransaction, PoolAllocation, Quest, Reward
 
@@ -279,4 +280,8 @@ class RecentlyDeletedMixin:
             for key in ("image_url", "reference_image_url"):
                 if item.get(key):
                     await self._async_release_image(item[key])
+            completions = (entry.get("extra") or {}).get("completions") or []
+            await photos.async_delete_photos_if_unreferenced(
+                self.hass, self.storage, [c.get("photo_url") for c in completions if isinstance(c, dict)]
+            )
         await self.storage.async_save()

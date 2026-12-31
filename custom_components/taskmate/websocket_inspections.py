@@ -12,12 +12,13 @@ import voluptuous as vol
 from homeassistant.components import websocket_api
 
 from .coord_inspections import INSPECTION_BONUS_MAX, INSPECTION_NOTE_MAX, INSPECTION_WINDOWS
-from .websocket import _admin_only
+from .websocket import _admin_only, _guarded
 
 WS_INSPECTION_START = "taskmate/inspection/start"
 WS_INSPECTION_PASS = "taskmate/inspection/pass"
 WS_INSPECTION_FAIL = "taskmate/inspection/fail"
 WS_INSPECTION_CANCEL = "taskmate/inspection/cancel"
+WS_INSPECTION_SECRET = "taskmate/inspection/secret"
 
 _BONUS = vol.All(vol.Coerce(int), vol.Range(min=0, max=INSPECTION_BONUS_MAX))
 _NOTE = vol.All(str, vol.Length(max=INSPECTION_NOTE_MAX))
@@ -87,4 +88,23 @@ async def ws_inspection_cancel(hass, connection, msg, coordinator):
     connection.send_result(msg["id"], {"inspection_id": msg["inspection_id"]})
 
 
-INSPECTION_COMMANDS = (ws_inspection_start, ws_inspection_pass, ws_inspection_fail, ws_inspection_cancel)
+def _is_parent(user, coordinator) -> bool:
+    return (getattr(user, "id", "") or "") in (coordinator.storage.get_parent_user_ids() or [])
+
+
+@websocket_api.websocket_command({vol.Required("type"): WS_INSPECTION_SECRET})
+@websocket_api.async_response
+@_guarded(_is_parent)
+async def ws_inspection_secret(hass, connection, msg, coordinator):
+    """Open inspections the child hasn't been told about, for the dashboard card."""
+    rows = coordinator.open_inspection_rows(secret=True) if coordinator.inspections_enabled() else []
+    connection.send_result(msg["id"], {"open": rows})
+
+
+INSPECTION_COMMANDS = (
+    ws_inspection_start,
+    ws_inspection_pass,
+    ws_inspection_fail,
+    ws_inspection_cancel,
+    ws_inspection_secret,
+)

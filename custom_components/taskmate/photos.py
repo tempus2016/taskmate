@@ -241,14 +241,21 @@ def referenced_photo_urls(storage, completions=None) -> set[str]:
     if completions is None:
         completions = storage.get_completions()
     urls = {getattr(c, "photo_url", "") for c in completions}
-    joins = getattr(storage, "_data", None)
-    joins = (joins.get("team_joins", {}) or {}) if isinstance(joins, dict) else {}
+    raw = getattr(storage, "_data", None)
+    joins = (raw.get("team_joins", {}) or {}) if isinstance(raw, dict) else {}
     for entry in joins.values():
         if not isinstance(entry, dict):
             continue
         for join in entry.get("joined", []) or []:
             if isinstance(join, dict) and join.get("photo_url"):
                 urls.add(join["photo_url"])
+    # A deleted chore can come back for 7 days with its completions, and they
+    # keep their photos until then.
+    for kept in (raw.get("recently_deleted") or []) if isinstance(raw, dict) else []:
+        extra = kept.get("extra") if isinstance(kept, dict) else None
+        for comp in (extra.get("completions") or []) if isinstance(extra, dict) else []:
+            if isinstance(comp, dict) and comp.get("photo_url"):
+                urls.add(comp["photo_url"])
     urls.discard("")
     urls.discard(None)
     return urls
@@ -272,6 +279,17 @@ async def async_delete_photo_if_unreferenced(hass, storage, photo_url: str, comp
         return False
     await async_delete_photo(hass, photo_url)
     return True
+
+
+async def async_delete_photos_if_unreferenced(hass, storage, photo_urls) -> None:
+    """Delete each file no record points at, once its completions are gone.
+
+    Left behind, a photo somebody has already seen could be handed in again as
+    proof of another chore until the daily sweep.
+    """
+    left = {url for url in photo_urls if url and is_taskmate_photo_url(url)} - referenced_photo_urls(storage)
+    for url in left:
+        await async_delete_photo(hass, url)
 
 
 async def async_delete_photo(hass, photo_url: str) -> None:
