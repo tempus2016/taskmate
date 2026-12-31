@@ -3159,6 +3159,9 @@
     "timed_not_timed": {
       "message": "Taak ‘{name}’ is geen taak met timer"
     },
+    "chore_use_timer": {
+      "message": "‘{name}’ is een taak met timer. Start de timer en stop hem als je klaar bent."
+    },
     "timed_already_running": {
       "message": "De timer loopt al"
     },

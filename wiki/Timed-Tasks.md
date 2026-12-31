@@ -54,6 +54,10 @@ When creating or editing a chore, set the **Task Type** to `timed`. Three additi
 3. If the chore requires approval, a completion is created as pending
 4. If no approval required, points are awarded immediately
 
+A session stopped within a minute isn't recorded: it's treated as a timer opened by mistake. After the first session of the day, a session also has to reach one full rate window (5 minutes in the example above) to be recorded, because a shorter one earns nothing.
+
+A timed chore is finished only by stopping its timer. It has no **Complete** button entity, isn't on the child's to-do list or the [routine card](Routine-Mode.md), and `taskmate.complete_chore` refuses it unless a parent uses `as_parent: true`.
+
 ### Daily Cap
 
 When `timed_max_daily_minutes` is set (non-zero):

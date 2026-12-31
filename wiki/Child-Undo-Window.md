@@ -36,6 +36,11 @@ Some completions always stay parent-only:
 
 Turning the window on later doesn't open up older completions.
 
+Two more cases need a parent:
+
+- **[Quest](Quests.md) steps** come off in the order they went on. Once a later step is done, or the quest has paid its bonus and started again, the earlier steps can't be undone by the child. The step that finished the quest still can be, and gives the bonus back.
+- **Points already moved on.** If the points the chore earned, including any streak milestone bonus, have gone into a wish or been spent, the child has to put them back first.
+
 ---
 
 ## On the Child Card

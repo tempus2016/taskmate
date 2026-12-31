@@ -3159,6 +3159,9 @@
     "timed_not_timed": {
       "message": "Завдання «{name}» не є завданням на час"
     },
+    "chore_use_timer": {
+      "message": "«{name}» — завдання на час. Запусти таймер і зупини його, коли закінчиш."
+    },
     "timed_already_running": {
       "message": "Таймер уже запущено"
     },

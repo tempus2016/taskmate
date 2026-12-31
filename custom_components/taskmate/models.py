@@ -2884,6 +2884,10 @@ class Wish:
     # them with their original dates instead of starting their clock again.
     # Empty when expiry is off.
     saved_lots: list[dict[str, Any]] = field(default_factory=list)
+    # Penalties that found the balance short while these savings were put by
+    # (``[{"tx": transaction id, "name": penalty, "n": points}]``). Settled out
+    # of the savings if the child takes them back; never touches the wish itself.
+    penalty_holds: list[dict[str, Any]] = field(default_factory=list)
     pledges: list[WishPledge] = field(default_factory=list)
     decline_reason: str = ""
     claim_id: str = ""
@@ -2956,6 +2960,11 @@ class Wish:
                 for lot in (data.get("saved_lots") or [])
                 if isinstance(lot, dict) and lot.get("d") and _points(lot.get("n")) > 0
             ],
+            penalty_holds=[
+                {"tx": str(h.get("tx", "")), "name": str(h.get("name", ""))[:120], "n": _points(h.get("n"))}
+                for h in (data.get("penalty_holds") or [])
+                if isinstance(h, dict) and _points(h.get("n")) > 0
+            ],
             pledges=[WishPledge.from_dict(p) for p in data.get("pledges", []) or [] if isinstance(p, dict)],
             decline_reason=clean_label(data.get("decline_reason"), WISH_DECLINE_REASON_MAX),
             claim_id=str(data.get("claim_id", "") or ""),
@@ -2980,6 +2989,7 @@ class Wish:
             "image_url": self.image_url,
             "saved": self.saved,
             **({"saved_lots": [dict(lot) for lot in self.saved_lots]} if self.saved_lots else {}),
+            **({"penalty_holds": [dict(h) for h in self.penalty_holds]} if self.penalty_holds else {}),
             "pledges": [p.to_dict() for p in self.pledges],
             "decline_reason": self.decline_reason,
             "claim_id": self.claim_id,

@@ -244,6 +244,8 @@ class TaskMateRoutineCard extends LitElement {
       const assigned = Array.isArray(chore.assigned_to) ? chore.assigned_to.map(String) : [];
       if (assigned.length && !assigned.includes(childId)) return false;
       if (completedToday.has(id)) return false;
+      // A timed chore is finished with its own timer, on the child card.
+      if (chore.task_type === "timed") return false;
       if (period !== "all" && chore.time_category !== period) return false;
       return true;
     });

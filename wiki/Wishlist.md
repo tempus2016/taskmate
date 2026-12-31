@@ -32,6 +32,8 @@ Saved points leave the child's spendable balance straight away, like a savings j
 - **Redeeming** a wish takes nothing more from the wallet, because the saved points already left it.
 - Moving points in and taking them back out doesn't count towards the monthly leaderboard, so it can't be used to farm season points.
 - With [points expiry](Points-Economy.md) on, saved points keep the dates they were earned: taking them back out doesn't restart their clock. With decay on, saved points shrink by the same share as the balance.
+- A penalty bigger than the child's balance leaves the wish alone. The part the balance couldn't cover, up to what is saved, is taken if those savings come back out. Points spent on the wish are never touched, and undoing the penalty clears it. This doesn't apply when **Allow negative balance** is on.
+- A child who adds many wishes in a row sends parents at most 5 notifications in 10 minutes. Every wish is still listed.
 - Every movement (save, take back, pledge, pledge removed, parent match, refund, redeem) is written to the activity log.
 
 ---

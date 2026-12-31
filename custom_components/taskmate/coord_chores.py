@@ -979,6 +979,11 @@ class ChoresMixin:
         if not child:
             raise TaskMateError("child_not_found", child_id=child_id)
 
+        # A timed chore is finished by stopping its timer, which works out the
+        # pay. A parent may still tick it off for the child.
+        if not as_parent and getattr(chore, "task_type", "standard") == "timed":
+            raise TaskMateError("chore_use_timer", name=chore.name)
+
         # Security: photo_url must be one of OUR upload URLs
         # (/api/taskmate/photo/<uuid>.<ext>). The service accepts it as a free
         # string, so reject foreign/crafted values (e.g. "javascript:..." or an
@@ -2147,6 +2152,65 @@ class ChoresMixin:
                 return
         _LOGGER.warning("Completion %s not found for approval", completion_id)
 
+    def _streak_day_after_reversal(self, completion, completions) -> list | None:
+        """The other approved work holding ``completion``'s streak day, or None.
+
+        None means this completion never moved the streak, so reversing it
+        leaves the streak alone. An empty list means it was all the day had:
+        the streak goes down with it.
+        """
+        # Only reverse streak for parent completions, and only
+        # when this was the child's sole completion that day —
+        # streaks are day-based, not per-completion. A backdated one
+        # never advanced the streak, so it has nothing to give back; nor
+        # did one approved after a later day had already counted.
+        # A set time that didn't finish the day never moved the streak;
+        # one that did leaves it standing only if other work that day
+        # (not this chore's other times) still earns it. Nor did one whose
+        # last time was approved too late to count.
+        set_time_chore = self.get_chore(completion.chore_id) if getattr(completion, "time_id", "") else None
+        reject_date = dt_util.as_local(completion.completed_at).date()
+        same_day = [
+            c
+            for c in completions
+            if c.id != completion.id
+            and c.child_id == completion.child_id
+            and c.approved
+            and not c.bonus_subtask_id
+            and dt_util.as_local(c.completed_at).date() == reject_date
+        ]
+        set_time_moved_streak = set_time_chore is None or (
+            self.set_times_full_day(set_time_chore, completion.child_id, reject_date, approved_only=True)
+            and not any(c.streak_skipped for c in same_day if c.chore_id == completion.chore_id)
+        )
+        if (
+            completion.bonus_subtask_id
+            or completion.backdated
+            or completion.streak_skipped
+            or not set_time_moved_streak
+        ):
+            return None
+        return [c for c in same_day if set_time_chore is None or c.chore_id != completion.chore_id]
+
+    def _streak_milestones_lost(self, child, streak: int) -> tuple[list[int], int]:
+        """Milestones ``child`` no longer holds at ``streak`` days, and the points they paid."""
+        lost = [d for d in (child.streak_milestones_achieved or []) if d > streak]
+        if not lost:
+            return [], 0
+        try:
+            milestones = self.parse_milestone_setting(
+                self.storage.get_setting("streak_milestones", self.DEFAULT_STREAK_MILESTONES)
+            )
+        except ValueError:
+            milestones = self.parse_milestone_setting(self.DEFAULT_STREAK_MILESTONES)
+        return lost, sum(milestones.get(d, 0) for d in lost)
+
+    def _streak_milestone_refund_owed(self, completion, completions, child) -> int:
+        """Milestone points a reversal of ``completion`` would take back, without doing it."""
+        if self._streak_day_after_reversal(completion, completions) != []:
+            return 0
+        return self._streak_milestones_lost(child, max(0, (child.current_streak or 0) - 1))[1]
+
     def _reverse_completion_awards(self, target_completion, completions) -> list:
         """Reverse every point/streak/counter award granted by an approved completion.
 
@@ -2172,39 +2236,10 @@ class ChoresMixin:
                 child.total_points_earned = max(0, child.total_points_earned - completion.points_awarded)
                 child.total_chores_completed = max(0, child.total_chores_completed - 1)
 
-                # Only reverse streak for parent completions, and only
-                # when this was the child's sole completion that day —
-                # streaks are day-based, not per-completion. A backdated one
-                # never advanced the streak, so it has nothing to give back; nor
-                # did one approved after a later day had already counted.
-                # A set time that didn't finish the day never moved the streak;
-                # one that did leaves it standing only if other work that day
-                # (not this chore's other times) still earns it. Nor did one whose
-                # last time was approved too late to count.
                 set_time_chore = self.get_chore(completion.chore_id) if getattr(completion, "time_id", "") else None
                 reject_date = dt_util.as_local(completion.completed_at).date()
-                same_day = [
-                    c
-                    for c in completions
-                    if c.id != completion.id
-                    and c.child_id == completion.child_id
-                    and c.approved
-                    and not c.bonus_subtask_id
-                    and dt_util.as_local(c.completed_at).date() == reject_date
-                ]
-                set_time_moved_streak = set_time_chore is None or (
-                    self.set_times_full_day(set_time_chore, completion.child_id, reject_date, approved_only=True)
-                    and not any(c.streak_skipped for c in same_day if c.chore_id == completion.chore_id)
-                )
-                if (
-                    not completion.bonus_subtask_id
-                    and not completion.backdated
-                    and not completion.streak_skipped
-                    and set_time_moved_streak
-                ):
-                    other_same_day = [
-                        c for c in same_day if set_time_chore is None or c.chore_id != completion.chore_id
-                    ]
+                other_same_day = self._streak_day_after_reversal(completion, completions)
+                if other_same_day is not None:
                     # The day stays for as long as other work holds it, so a late
                     # approval left behind must give it back when it goes in turn.
                     # With every chore needed, an unfinished day never counted.
@@ -2244,15 +2279,8 @@ class ChoresMixin:
                         # (not part of points_awarded), so dropping the streak
                         # below a previously-achieved milestone must refund it.
                         achieved = list(child.streak_milestones_achieved or [])
-                        lost = [d for d in achieved if d > child.current_streak]
+                        lost, refund = self._streak_milestones_lost(child, child.current_streak)
                         if lost:
-                            try:
-                                milestones = self.parse_milestone_setting(
-                                    self.storage.get_setting("streak_milestones", self.DEFAULT_STREAK_MILESTONES)
-                                )
-                            except ValueError:
-                                milestones = self.parse_milestone_setting(self.DEFAULT_STREAK_MILESTONES)
-                            refund = sum(milestones.get(d, 0) for d in lost)
                             if refund > 0:
                                 child.points = self._balance_after_reversal(child, refund)
                                 child.total_points_earned = max(0, child.total_points_earned - refund)
@@ -2362,6 +2390,11 @@ class ChoresMixin:
             raise TaskMateError("undo_already_undone")
         if not child_can_undo(completion, completions, undo_window_seconds(self.storage)):
             raise TaskMateError("undo_window_passed")
+        # A quest that has moved on from this completion can't give its step back.
+        if hasattr(self, "_quest_holds_completion") and self._quest_holds_completion(
+            completion.child_id, completion.chore_id, completion.id
+        ):
+            raise TaskMateError("undo_window_passed")
         # The reversal floors the balance at zero, so points already moved on
         # (into a wish, a pool, a claim) would never come back. An undo is only
         # the child's to take while every point it would reverse is still there.
@@ -2392,6 +2425,7 @@ class ChoresMixin:
         child = self.get_child(completion.child_id)
         if child is None:
             return owed
+        owed += self._streak_milestone_refund_owed(completion, completions, child)
         owed += self._weekly_target_refund_owed(completion, child)
         owed += self._set_times_bonus_refund_owed(completion, child)
         if getattr(completion, "early_bird_points", 0):

@@ -3159,6 +3159,9 @@
     "timed_not_timed": {
       "message": "家务“{name}”不是计时任务"
     },
+    "chore_use_timer": {
+      "message": "“{name}”是计时任务。请先启动计时器，完成后再停止。"
+    },
     "timed_already_running": {
       "message": "计时器已在运行"
     },

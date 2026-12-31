@@ -43,3 +43,8 @@ test("a chore with no assigned_to list belongs to everyone", () => {
   const chores = [{ ...chore("dress", []), assigned_to: undefined }];
   assert.deepEqual(routineFor("b", chores)._tasks().map((c) => c.id), ["dress"]);
 });
+
+test("a timed chore is left to its own timer on the child card", () => {
+  const chores = [chore("teeth", []), { ...chore("reading", []), task_type: "timed" }];
+  assert.deepEqual(routineFor("b", chores)._tasks().map((c) => c.id), ["teeth"]);
+});

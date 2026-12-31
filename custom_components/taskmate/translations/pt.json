@@ -3159,6 +3159,9 @@
     "timed_not_timed": {
       "message": "A tarefa “{name}” não é uma tarefa cronometrada"
     },
+    "chore_use_timer": {
+      "message": "“{name}” é uma tarefa cronometrada. Inicia o cronómetro e para-o quando terminares."
+    },
     "timed_already_running": {
       "message": "O temporizador já está a contar"
     },

@@ -3159,6 +3159,9 @@
     "timed_not_timed": {
       "message": "お手伝い「{name}」は時間制タスクではありません"
     },
+    "chore_use_timer": {
+      "message": "「{name}」は時間制タスクです。タイマーを開始し、終わったら止めてください。"
+    },
     "timed_already_running": {
       "message": "タイマーはすでに動いています"
     },

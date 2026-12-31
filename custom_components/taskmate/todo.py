@@ -69,6 +69,8 @@ class TaskMateChildTodoList(CoordinatorEntity, TodoListEntity):
         return [
             TodoItem(summary=chore.name, uid=chore.id, status=TodoItemStatus.NEEDS_ACTION)
             for chore in self.coordinator.get_due_chores_for_child(self._child_id)
+            # A timed chore is finished by stopping its timer, not ticked off.
+            if getattr(chore, "task_type", "standard") != "timed"
         ]
 
     async def async_update_todo_item(self, item: TodoItem) -> None:
