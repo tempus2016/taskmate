@@ -79,6 +79,7 @@ from .const import (
     DIFFICULTY_TIERS,
     DOMAIN,
     EVENT_PREVIEW_SOUND,
+    MAX_POINTS_PER_ACTION,
     SERVICE_ADD_BONUS,
     SERVICE_ADD_CHORE,
     SERVICE_ADD_PENALTY,
@@ -158,6 +159,9 @@ from .panel import async_register_panel, panel_requires_admin
 from .websocket import async_register_websocket_commands
 
 _LOGGER = logging.getLogger(__name__)
+
+# A points amount or a price in a service call.
+_POINTS = vol.All(cv.positive_int, vol.Range(max=MAX_POINTS_PER_ACTION))
 
 PLATFORMS: list[Platform] = [
     Platform.SENSOR,
@@ -1698,7 +1702,7 @@ async def _async_register_services(hass: HomeAssistant) -> None:
         schema=vol.Schema(
             {
                 vol.Required("completion_id"): cv.string,
-                vol.Optional("points"): vol.All(vol.Coerce(int), vol.Range(min=0)),
+                vol.Optional("points"): vol.All(vol.Coerce(int), vol.Range(min=0, max=MAX_POINTS_PER_ACTION)),
                 # 1-3 star quality rating (#927); ignored while the feature is off.
                 vol.Optional("rating"): vol.All(vol.Coerce(int), vol.Range(min=1, max=3)),
                 # A short praise note the child sees on their card.
@@ -1826,7 +1830,7 @@ async def _async_register_services(hass: HomeAssistant) -> None:
             {
                 vol.Required("from_child_id"): cv.string,
                 vol.Required("to_child_id"): cv.string,
-                vol.Required("points"): vol.All(vol.Coerce(int), vol.Range(min=1)),
+                vol.Required("points"): vol.All(vol.Coerce(int), vol.Range(min=1, max=MAX_POINTS_PER_ACTION)),
             }
         ),
     )
@@ -1850,7 +1854,7 @@ async def _async_register_services(hass: HomeAssistant) -> None:
         schema=vol.Schema(
             {
                 vol.Required("child_id"): cv.string,
-                vol.Required("points"): vol.All(vol.Coerce(int), vol.Range(min=1)),
+                vol.Required("points"): vol.All(vol.Coerce(int), vol.Range(min=1, max=MAX_POINTS_PER_ACTION)),
             }
         ),
     )
@@ -1979,7 +1983,7 @@ async def _async_register_services(hass: HomeAssistant) -> None:
             {
                 vol.Required(ATTR_CHILD_ID): cv.string,
                 vol.Required(ATTR_REWARD_ID): cv.string,
-                vol.Required(ATTR_POINTS): cv.positive_int,
+                vol.Required(ATTR_POINTS): _POINTS,
             }
         ),
     )
@@ -1991,7 +1995,7 @@ async def _async_register_services(hass: HomeAssistant) -> None:
         schema=vol.Schema(
             {
                 vol.Required(ATTR_CHILD_ID): cv.string,
-                vol.Required(ATTR_POINTS): cv.positive_int,
+                vol.Required(ATTR_POINTS): _POINTS,
                 vol.Optional(ATTR_REASON, default=""): cv.string,
             }
         ),
@@ -2004,7 +2008,7 @@ async def _async_register_services(hass: HomeAssistant) -> None:
         schema=vol.Schema(
             {
                 vol.Required(ATTR_CHILD_ID): cv.string,
-                vol.Required(ATTR_POINTS): cv.positive_int,
+                vol.Required(ATTR_POINTS): _POINTS,
                 vol.Optional(ATTR_REASON, default=""): cv.string,
             }
         ),
@@ -2040,7 +2044,7 @@ async def _async_register_services(hass: HomeAssistant) -> None:
         schema=vol.Schema(
             {
                 vol.Required(ATTR_PENALTY_NAME): cv.string,
-                vol.Required(ATTR_PENALTY_POINTS): cv.positive_int,
+                vol.Required(ATTR_PENALTY_POINTS): _POINTS,
                 vol.Optional(ATTR_PENALTY_DESCRIPTION, default=""): cv.string,
                 vol.Optional(ATTR_PENALTY_ICON, default="mdi:alert-circle-outline"): cv.string,
                 vol.Optional(ATTR_PENALTY_ASSIGNED_TO, default=[]): vol.All(cv.ensure_list, [cv.string]),
@@ -2056,7 +2060,7 @@ async def _async_register_services(hass: HomeAssistant) -> None:
             {
                 vol.Required(ATTR_PENALTY_ID): cv.string,
                 vol.Optional(ATTR_PENALTY_NAME): cv.string,
-                vol.Optional(ATTR_PENALTY_POINTS): cv.positive_int,
+                vol.Optional(ATTR_PENALTY_POINTS): _POINTS,
                 vol.Optional(ATTR_PENALTY_DESCRIPTION): cv.string,
                 vol.Optional(ATTR_PENALTY_ICON): cv.string,
                 vol.Optional(ATTR_PENALTY_ASSIGNED_TO): vol.All(cv.ensure_list, [cv.string]),
@@ -2090,7 +2094,7 @@ async def _async_register_services(hass: HomeAssistant) -> None:
         schema=vol.Schema(
             {
                 vol.Required(ATTR_BONUS_NAME): cv.string,
-                vol.Required(ATTR_BONUS_POINTS): cv.positive_int,
+                vol.Required(ATTR_BONUS_POINTS): _POINTS,
                 vol.Optional(ATTR_BONUS_DESCRIPTION, default=""): cv.string,
                 vol.Optional(ATTR_BONUS_ICON, default="mdi:star-circle-outline"): cv.string,
                 vol.Optional(ATTR_BONUS_ASSIGNED_TO, default=[]): vol.All(cv.ensure_list, [cv.string]),
@@ -2106,7 +2110,7 @@ async def _async_register_services(hass: HomeAssistant) -> None:
             {
                 vol.Required(ATTR_BONUS_ID): cv.string,
                 vol.Optional(ATTR_BONUS_NAME): cv.string,
-                vol.Optional(ATTR_BONUS_POINTS): cv.positive_int,
+                vol.Optional(ATTR_BONUS_POINTS): _POINTS,
                 vol.Optional(ATTR_BONUS_DESCRIPTION): cv.string,
                 vol.Optional(ATTR_BONUS_ICON): cv.string,
                 vol.Optional(ATTR_BONUS_ASSIGNED_TO): vol.All(cv.ensure_list, [cv.string]),
@@ -2141,20 +2145,20 @@ async def _async_register_services(hass: HomeAssistant) -> None:
             {
                 vol.Required(ATTR_CHORE_NAME): cv.string,
                 vol.Optional(ATTR_CHORE_DESCRIPTION, default=""): cv.string,
-                vol.Optional(ATTR_CHORE_POINTS, default=10): cv.positive_int,
+                vol.Optional(ATTR_CHORE_POINTS, default=10): _POINTS,
                 vol.Optional(ATTR_CHORE_ASSIGNED_TO, default=[]): vol.All(cv.ensure_list, [cv.string]),
                 vol.Optional(ATTR_CHORE_TIME_CATEGORY, default="anytime"): vol.In(TIME_CATEGORIES),
                 vol.Optional("difficulty", default=DEFAULT_DIFFICULTY): vol.In(DIFFICULTY_TIERS),
                 vol.Optional(ATTR_CHORE_ONE_SHOT, default=False): cv.boolean,
                 vol.Optional(ATTR_CHORE_REQUIRES_APPROVAL, default=True): cv.boolean,
                 vol.Optional(ATTR_CHORE_EXPIRES_IN_MINUTES, default=0): vol.All(cv.positive_int, vol.Range(max=10080)),
-                vol.Optional(ATTR_CHORE_SPEED_BONUS_POINTS, default=0): cv.positive_int,
+                vol.Optional(ATTR_CHORE_SPEED_BONUS_POINTS, default=0): _POINTS,
                 # Teamwork (#928). The service creates "everyone" chores, so the
                 # only cross-field rule left to check is the size range, which
                 # async_add_chore enforces.
                 vol.Optional("team_size", default=0): vol.All(vol.Coerce(int), vol.Range(min=0, max=TEAM_SIZE_MAX)),
                 vol.Optional("team_points_mode", default="each"): vol.In(TEAM_POINTS_MODES),
-                vol.Optional("team_bonus", default=0): cv.positive_int,
+                vol.Optional("team_bonus", default=0): _POINTS,
                 # Set times (several times a day): a list of
                 # {name, start "HH:MM", end "HH:MM", points}.
                 vol.Optional("times"): vol.All(cv.ensure_list, [dict]),
@@ -2229,7 +2233,9 @@ async def _async_register_services(hass: HomeAssistant) -> None:
                 vol.Optional(ATTR_BADGE_DESCRIPTION, default=""): cv.string,
                 vol.Optional(ATTR_BADGE_ICON, default="mdi:trophy"): cv.string,
                 vol.Optional(ATTR_BADGE_TIER, default="bronze"): vol.In(BADGE_TIERS),
-                vol.Optional(ATTR_BADGE_POINT_BONUS, default=0): vol.Coerce(int),
+                vol.Optional(ATTR_BADGE_POINT_BONUS, default=0): vol.All(
+                    vol.Coerce(int), vol.Range(min=-MAX_POINTS_PER_ACTION, max=MAX_POINTS_PER_ACTION)
+                ),
                 vol.Optional(ATTR_BADGE_CRITERIA, default=[]): list,
                 vol.Optional(ATTR_BADGE_COMBINATOR, default="AND"): cv.string,
                 vol.Optional(ATTR_BADGE_ASSIGNED_TO, default=[]): vol.All(cv.ensure_list, [cv.string]),
@@ -2249,7 +2255,9 @@ async def _async_register_services(hass: HomeAssistant) -> None:
                 vol.Optional(ATTR_BADGE_DESCRIPTION): cv.string,
                 vol.Optional(ATTR_BADGE_ICON): cv.string,
                 vol.Optional(ATTR_BADGE_TIER): vol.In(BADGE_TIERS),
-                vol.Optional(ATTR_BADGE_POINT_BONUS): vol.Coerce(int),
+                vol.Optional(ATTR_BADGE_POINT_BONUS): vol.All(
+                    vol.Coerce(int), vol.Range(min=-MAX_POINTS_PER_ACTION, max=MAX_POINTS_PER_ACTION)
+                ),
                 vol.Optional(ATTR_BADGE_CRITERIA): list,
                 vol.Optional(ATTR_BADGE_COMBINATOR): cv.string,
                 vol.Optional(ATTR_BADGE_ASSIGNED_TO): vol.All(cv.ensure_list, [cv.string]),

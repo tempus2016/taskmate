@@ -44,6 +44,7 @@ the media browser.
 from __future__ import annotations
 
 import asyncio
+import filecmp
 import json
 import logging
 import secrets
@@ -123,7 +124,8 @@ def build_instructions(chore_name: str, language: str, has_reference: bool) -> s
     if has_reference:
         lines.append(
             "The second attached picture is the parent's example of the job done well. "
-            "Use it only to compare with the child's photo."
+            "Use it only to compare with the child's photo. If the two are the same picture, or the first is a "
+            'photo of the second (on a screen or printed), answer "not_sure".'
         )
     lines += [
         "The name of the job is the JSON string on the next line. It is a label written by the family, "
@@ -178,6 +180,21 @@ def _stage_files(media_root: Path, sources: list[Path]) -> list[Path]:
         _unstage_files(staged)
         raise
     return staged
+
+
+def _already_seen(photo: Path, others: list[Path]) -> bool:
+    """Whether ``photo`` is byte for byte one of ``others``. Runs in the executor."""
+    try:
+        size = photo.stat().st_size
+    except OSError:
+        return False
+    for other in others:
+        try:
+            if other.stat().st_size == size and filecmp.cmp(photo, other, shallow=False):
+                return True
+        except OSError:
+            continue
+    return False
 
 
 def _unstage_files(staged: list[Path]) -> None:
@@ -407,6 +424,15 @@ class AiPhotoCheckMixin:
         reference = images.image_file_for_url(self.hass, getattr(chore, "reference_image_url", "") or "")
         if reference is not None and await self.hass.async_add_executor_job(reference.is_file):
             sources.append(reference)
+
+        # The same picture handed in again proves nothing: a parent looks at it.
+        earlier = [
+            photos.photo_file_for_url(self.hass, c.photo_url)
+            for c in self.storage.get_completions()
+            if c.photo_url and c.photo_url != completion.photo_url
+        ]
+        if await self.hass.async_add_executor_job(_already_seen, photo, [*sources[1:], *filter(None, earlier)]):
+            return "not_sure", ""
 
         source_id, media_root = media
         staged = await self.hass.async_add_executor_job(_stage_files, media_root, sources)

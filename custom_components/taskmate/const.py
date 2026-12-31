@@ -492,3 +492,7 @@ SERVICE_PLEDGE_TO_WISH: Final = "pledge_to_wish"
 SERVICE_REMOVE_WISH_PLEDGE: Final = "remove_wish_pledge"
 SERVICE_SET_WISH_MATCH: Final = "set_wish_match"
 SERVICE_REMOVE_WISH: Final = "remove_wish"
+
+# The most points one action can hand out, take or be worth. Far past any real
+# family; it keeps balances in the range a save file can hold.
+MAX_POINTS_PER_ACTION = 1_000_000

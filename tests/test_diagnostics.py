@@ -87,3 +87,30 @@ def test_diagnostics_when_not_loaded():
     out = run_async(diagnostics.async_get_config_entry_diagnostics(hass, entry))
     assert out["loaded"] is False
     assert "children" not in out
+
+
+def test_diagnostics_settings_keep_modes_and_drop_what_the_family_typed():
+    out = diagnostics._plain_settings(
+        {
+            "card_design": "playroom",
+            "inspection_bedtime": "20:00",
+            "streak_milestones": "3:5, 7:10",
+            "points_icon": "mdi:star",
+            "weekend_multiplier": 2.0,
+            "school_calendar": "calendar.oakfield",
+            "bin_day_calendars": ["calendar.bins"],
+            "screen_time_devices": {"c1": ["switch.mia_tv"]},
+            "read_aloud_tts_entity": "tts.kitchen",
+            "vacation_periods": [{"name": "**REDACTED**", "start": "2026-07-01", "end": "2026-07-14"}],
+            "leaderboard_enabled": True,
+        }
+    )
+    text = repr(out)
+    for private in ("oakfield", "calendar.", "mia_tv", "kitchen"):
+        assert private not in text
+    assert out["card_design"] == "playroom"
+    assert out["inspection_bedtime"] == "20:00"
+    assert out["streak_milestones"] == "3:5, 7:10"
+    assert out["points_icon"] == "mdi:star"
+    assert out["vacation_periods"][0]["start"] == "2026-07-01"
+    assert out["leaderboard_enabled"] is True

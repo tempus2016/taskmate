@@ -53,6 +53,29 @@ def _pack_number(value, default):
     return int(num) if float(num).is_integer() else num
 
 
+def clean_template_chore(raw: dict, chore_name: str) -> dict:
+    """A template chore from outside (a pack or a backup) as the panel can show it."""
+    # Whitelist: unknown keys are dropped, never carried through.
+    cleaned = {k: v for k, v in raw.items() if k in TEMPLATE_CHORE_FIELDS}
+    cleaned["name"] = chore_name[:200]
+    # The whitelist controls which keys survive, not what they hold.
+    # A shared pack is arbitrary JSON, so a field the rest of the app
+    # treats as a number has to actually be one — otherwise it lands
+    # in a Chore and every later read of it (points arithmetic, the
+    # panel's number inputs, the sensor attribute build) inherits a
+    # string, inf or NaN.
+    for key, default in _NUMERIC_TEMPLATE_FIELDS.items():
+        if key in cleaned:
+            cleaned[key] = _pack_number(cleaned[key], default)
+    for key in _OPTIONAL_NUMERIC_TEMPLATE_FIELDS:
+        if cleaned.get(key) is not None:
+            cleaned[key] = _pack_number(cleaned[key], None)
+    for key, (options, default) in _ENUM_TEMPLATE_FIELDS.items():
+        if key in cleaned and cleaned[key] not in options:
+            cleaned[key] = default
+    return cleaned
+
+
 class TemplatesMixin:
     """Mixin providing template CRUD and application logic."""
 
@@ -269,25 +292,7 @@ class TemplatesMixin:
                 chore_name = str(raw.get("name", "")).strip()
                 if not chore_name:
                     raise TaskMateError("template_pack_unnamed_chore", name=name)
-                # Whitelist: unknown keys are dropped, never carried through.
-                cleaned = {k: v for k, v in raw.items() if k in TEMPLATE_CHORE_FIELDS}
-                cleaned["name"] = chore_name[:200]
-                # The whitelist controls which keys survive, not what they hold.
-                # A shared pack is arbitrary JSON, so a field the rest of the app
-                # treats as a number has to actually be one — otherwise it lands
-                # in a Chore and every later read of it (points arithmetic, the
-                # panel's number inputs, the sensor attribute build) inherits a
-                # string, inf or NaN.
-                for key, default in _NUMERIC_TEMPLATE_FIELDS.items():
-                    if key in cleaned:
-                        cleaned[key] = _pack_number(cleaned[key], default)
-                for key in _OPTIONAL_NUMERIC_TEMPLATE_FIELDS:
-                    if cleaned.get(key) is not None:
-                        cleaned[key] = _pack_number(cleaned[key], None)
-                for key, (options, default) in _ENUM_TEMPLATE_FIELDS.items():
-                    if key in cleaned and cleaned[key] not in options:
-                        cleaned[key] = default
-                chores.append(cleaned)
+                chores.append(clean_template_chore(raw, chore_name))
 
             clean.append(
                 {

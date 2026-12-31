@@ -16,6 +16,7 @@ from .const import (
     CHORE_NOTE_MAX_LENGTH,
     CHORE_SUGGESTED_POINTS_MAX,
     DAILY_PROGRESS_KEEP_DAYS,
+    MAX_POINTS_PER_ACTION,
     QUALITY_RATINGS,
     recurrence_interval_days,
 )
@@ -1946,6 +1947,8 @@ class ChoresMixin:
         stored on the completion with ``note_by``, the approving grown-up's
         name, and shown on the child's card for the rest of the day.
         """
+        if points is not None:
+            points = min(points, MAX_POINTS_PER_ACTION)
         completions = self.storage.get_completions()
         for completion in completions:
             if completion.id == completion_id:

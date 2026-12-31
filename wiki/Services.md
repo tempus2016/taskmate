@@ -568,7 +568,7 @@ Add bonus points to a child.
 | Field | Required | Description |
 | --- | --- | --- |
 | `child_id` | ✅ | ID of the child |
-| `points` | ✅ | Points to add |
+| `points` | ✅ | Points to add (up to 1,000,000) |
 | `reason` |  | Optional reason logged to activity |
 
 ### `taskmate.remove_points`
@@ -577,7 +577,7 @@ Remove points from a child.
 | Field | Required | Description |
 | --- | --- | --- |
 | `child_id` | ✅ | ID of the child |
-| `points` | ✅ | Points to remove |
+| `points` | ✅ | Points to remove (up to 1,000,000) |
 | `reason` |  | Optional reason |
 
 ### `taskmate.gift_points` (v4.0.0)

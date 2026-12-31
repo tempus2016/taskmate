@@ -1107,7 +1107,7 @@ def _clamp_int(value: Any, lo: int, hi: int) -> int:
     """A stored number coerced into [lo, hi]; anything unparseable is lo."""
     try:
         number = int(value or 0)
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, OverflowError):
         return lo
     return max(lo, min(hi, number))
 
