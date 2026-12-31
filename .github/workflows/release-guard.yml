@@ -104,7 +104,7 @@ jobs:
           digest src/custom_components/taskmate > tag.txt
 
           python3 - "$TAG" <<'PY'
-          import gzip, json, sys
+          import gzip, json, os, sys
           def fail(msg):
               print(f"::error::{msg}")
               sys.exit(1)
@@ -114,6 +114,9 @@ jobs:
               raw = open(path, "rb").read()
           except FileNotFoundError:
               fail("taskmate.zip has no www/manual/manual.json; the Manual will not load.")
+          found = sorted(os.listdir(os.path.dirname(path)))
+          if found != ["manual.json", "manual.json.gz"]:
+              fail(f"www/manual/ must hold only manual.json and manual.json.gz, not {found}")
           if json.loads(raw).get("version") != tag:
               fail(f"The bundled Manual is not for {tag}.")
           if gzip.open(path + ".gz").read() != raw:

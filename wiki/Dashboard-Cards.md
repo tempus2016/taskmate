@@ -1176,7 +1176,7 @@ header_color: "#2e7d32"
 ```yaml
 type: custom:taskmate-trophy-cabinet-card
 entity: sensor.taskmate_overview
-title: Mackinnon Trophy Cabinet   # optional — default: Trophy Cabinet
+title: Robinson Trophy Cabinet   # optional — default: Trophy Cabinet
 shelves: [seasons, bests, badges, quests, perfect_weeks]   # optional — add pets for legendary pets
 children: [a8c8376a, 5f2e91bc]    # optional — leave out for every child
 badges_per_shelf: 5               # optional — trophies before the "N more" tile

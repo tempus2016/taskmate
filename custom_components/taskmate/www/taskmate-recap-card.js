@@ -495,6 +495,8 @@ h1 { font-size: 30pt; margin: 0 0 2pt; }
     try {
       const frame = document.createElement("iframe");
       frame.setAttribute("aria-hidden", "true");
+      // A page to print, nothing to run: no scripts, only the print dialog.
+      frame.setAttribute("sandbox", "allow-same-origin allow-modals");
       frame.style.cssText = "position:fixed;inset-inline-end:0;bottom:0;width:0;height:0;border:0;";
       frame.onload = () => {
         try {

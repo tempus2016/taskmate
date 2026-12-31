@@ -619,7 +619,9 @@ button.tmd-tag::after,.photo-badge.tm-help-btn::after,.mode-btn::after{inset:-12
     const base = customElements.get("hui-masonry-view") || customElements.get("hui-view");
     const html = base ? Object.getPrototypeOf(base).prototype.html : null;
     if (!html) return "";
-    const { defaultValue, current, label, helper, resetLabel, onInput, onPreset, onReset } = opts;
+    const { defaultValue, label, helper, resetLabel, onInput, onPreset, onReset } = opts;
+    // Goes into a style attribute, so only a colour gets through.
+    const current = /^#[0-9a-f]{3,8}$/i.test(String(opts.current)) ? opts.current : defaultValue;
     const presets = [defaultValue, ...(opts.presets || _DEFAULT_COLOUR_PRESETS)];
     const isActive = (c) => String(c).toLowerCase() === String(current).toLowerCase();
     return html`
@@ -881,7 +883,8 @@ button.tmd-tag::after,.photo-badge.tm-help-btn::after,.mode-btn::after{inset:-12
    * each site keep its existing icon and fallback handling untouched.
    */
   window.__taskmate_chore_visual = window.__taskmate_chore_visual || function (chore) {
-    if (chore && chore.image_url) return { kind: "image", url: chore.image_url };
+    const picture = avatarUrl(chore && chore.image_url);
+    if (picture) return { kind: "image", url: picture };
     if (chore && chore.icon) return { kind: "icon", icon: chore.icon };
     return { kind: "none" };
   };

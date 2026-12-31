@@ -42,7 +42,7 @@
 
 Everything is managed from the **TaskMate panel** in the Home Assistant sidebar, and surfaced on your dashboards through 37 Lovelace cards.
 
-All data stays inside your Home Assistant instance. Nothing is sent to any external service.
+All data stays inside your Home Assistant instance. Nothing is sent to any outside service unless you turn on [outgoing events](https://github.com/tempus2016/taskmate/blob/main/wiki/Outgoing-Events.md) or the [AI photo check](https://github.com/tempus2016/taskmate/blob/main/wiki/AI-Photo-Check.md); both are off by default.
 
 <p align="center">
   <img src="https://raw.githubusercontent.com/tempus2016/taskmate/main/images/adminPanel.png" alt="TaskMate admin panel" width="700">
