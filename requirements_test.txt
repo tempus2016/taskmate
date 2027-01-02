@@ -9,7 +9,7 @@
 # Keep this in step with the CI Python (3.14): 0.13.206+ require >=3.13 and
 # 0.13.317+ require >=3.14, so bumping the harness past those floors means
 # bumping python-version in the workflows too.
-pytest-homeassistant-custom-component==0.13.373
+pytest-homeassistant-custom-component==0.13.375
 
 # The harness does not pin this one. habluetooth 10.0.0 dropped
 # `habluetooth.util.recover_adapter`, which the harness patches in every test's
